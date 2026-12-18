@@ -12,8 +12,28 @@ permissions:
   contents: read
 
 jobs:
-  guard:
+  # On a push to main, asks GitHub whether the merged PR's head, with the same
+  # tree, already passed this workflow; jobs that check only the tree then skip.
+  tested:
     if: github.event_name == 'push' || github.event.action != 'edited'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.tested.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Already tested
+        id: tested
+        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci_tested.py
+
+  guard:
+    needs: tested
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +43,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Tracked files
+        if: needs.tested.outputs.skip != 'true'
         run: python -I tools/check_repo.py
+      # Always runs: a squash merge's commit message is new, written at merge.
       - name: Every new commit
         env:
           EVENT: ${{ github.event_name }}
@@ -55,7 +77,8 @@ jobs:
         run: printf '%s' "$BODY" | python -I tools/check_repo.py --text -
 
   tools:
-    if: github.event_name == 'push' || github.event.action != 'edited'
+    needs: tested
+    if: needs.tested.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
