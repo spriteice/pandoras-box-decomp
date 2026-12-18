@@ -1,0 +1,6 @@
+# Python packages for splitting (Python 3.12 venv in the checkout's .venv).
+# Compile the hash-pinned config/requirements.txt from this file with:
+#   uv pip compile config/requirements.in --universal --python-version 3.12 --generate-hashes -o config/requirements.txt
+splat64[mips]==0.50.1
+spimdisasm==1.43.0
+rabbitizer==1.16.2

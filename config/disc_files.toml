@@ -1,0 +1,78 @@
+# Every file on the God of War (USA) disc, SCUS-97399: path, size and SHA-1.
+# Written by tools/hash_disc.py from a verified dump; never edit by hand.
+# tools/check_repo.py refuses any committed file whose SHA-1 is listed here.
+
+[[file]]
+path = "SYSTEM.CNF"
+size = 57
+sha1 = "08b2bddbbf306a5c220248e58ba3e5a2ed36158e"
+
+[[file]]
+path = "SCUS_973.99"
+size = 1911580
+sha1 = "64b10db280304115da4bc2066238d29023df0a06"
+
+[[file]]
+path = "IOPRP300.IMG"
+size = 278305
+sha1 = "13e6a7b48c3af96840c6a7f6a2bd807c504a60a3"
+
+[[file]]
+path = "SIO2MAN.IRX"
+size = 6641
+sha1 = "2eeb68eaf5b73659be9d4986578b0caadaafe484"
+
+[[file]]
+path = "DBCMAN.IRX"
+size = 15653
+sha1 = "1b0ad14240c01385636477931ecc5f80181c40a4"
+
+[[file]]
+path = "SIO2D.IRX"
+size = 11289
+sha1 = "60048bb16da274a5f137d8bf16c15c8d1e3956a1"
+
+[[file]]
+path = "MC2_S1.IRX"
+size = 20165
+sha1 = "43960dcb2d7886e77636848ebf39f8a1b74a78f8"
+
+[[file]]
+path = "DS1O_S1.IRX"
+size = 9437
+sha1 = "e80e343e81a1bbf5d5ec155d1a750569ff73ad6a"
+
+[[file]]
+path = "MC2_D.IRX"
+size = 20221
+sha1 = "34c326dc9cfdab150a71c189b10af5e47402550d"
+
+[[file]]
+path = "DS2U_D.IRX"
+size = 11725
+sha1 = "143f4745b32df28166730524e29340c197001d79"
+
+[[file]]
+path = "LIBSD.IRX"
+size = 28573
+sha1 = "4fbaa13579d733e14deec9179ac7ad0b9497852e"
+
+[[file]]
+path = "989NOMID.IRX"
+size = 178884
+sha1 = "07f5a4618ad769cd4958735a64f1e38504e77ec2"
+
+[[file]]
+path = "SMPD_IOP.IRX"
+size = 47948
+sha1 = "956d244ab8d1c676e9c9e76de7e040ae698c39ad"
+
+[[file]]
+path = "GODOFWAR.TOC"
+size = 40068
+sha1 = "80a33137ecf6a2f273bc264bda53ea82ea3bcd84"
+
+[[file]]
+path = "PART1.PAK"
+size = 4257794048
+sha1 = "58cedb4eaeb0e2506610c6ab4567469d8d06cb22"

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuses a push that would carry game data, SDK or compiler files, listings
+# or Claude session links. Enable once per clone:
+#     git config core.hooksPath .githooks
+root=$(git rev-parse --show-toplevel) || exit 1
+for py in python3 python "py -3"; do
+    if $py -c "import tomllib" >/dev/null 2>&1; then
+        exec $py "$root/tools/check_repo.py" --pre-push "$@"
+    fi
+done
+echo "pre-push: no Python 3.11 or later found; refusing to push unchecked" >&2
+exit 1
