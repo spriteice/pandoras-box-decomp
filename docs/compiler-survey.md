@@ -51,8 +51,8 @@ fields covered by relocations are masked.
 
 ## Branch-target alignment
 
-The original pads 3,641 branch targets in the game code to 8 bytes with one
-`nop`. **The game's own compiler does this**: build 136 at
+The original pads 3,632 branch targets in the compiled game code to 8 bytes
+with one `nop`. **The game's own compiler does this**: build 136 at
 `-Os -G0 -fno-exceptions` emits `.p2align 3` before the first code label that
 follows each loop-begin note, and its assembler fills the gap with a `nop`.
 No toolchain change is needed; a padded label is a fact about the source.
@@ -72,10 +72,11 @@ No toolchain change is needed; a padded label is a fact about the source.
   it in the code: the loop's head for an ordinary loop, but for an empty
   loop whichever label comes next, often the end of an `if` or a `switch`.
   This is why padded labels are not only loop heads: of the padded labels,
-  1,482 are loop heads, 2,063 forward branch targets and 96 jump-table
-  targets.
-- **A loop head without padding** means another label came between the
-  loop note and the head, or the loop was written with `goto`.
+  1,478 are loop heads, 2,058 forward branch targets and 96 jump-table
+  targets, in 1,704 functions.
+- **A loop head without padding** (149 of them) most likely means another
+  label came between the loop note and the head, or the loop was written
+  with `goto`; none has been matched yet to show which.
 - **Proof.** With `default: do {} while (0); break;` added, `func_0016D148`
   matches byte for byte, padding included; without it, the compiler emits no
   padding there and stops at 17 of 22. A test file with a `for` loop, a
@@ -86,7 +87,7 @@ No toolchain change is needed; a padded label is a fact about the source.
   before a misaligned label or were already aligned.
 
 `tools/branch_align.py` measures the padding over the game region of the
-split assembly, and lists the padded labels of one function, which is where
+split assembly (the range is in `config/regions.toml`), and lists the padded labels of one function, which is where
 its source has a loop statement:
 
 ```bat
@@ -95,14 +96,24 @@ wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py --function 
 ```
 
 It also sorts every `nop` outside a delay slot, so that another source of
-padding would show. Over the game region (5,764 functions, 26 handwritten
-and skipped) the classes are: 3,641 label padding, 1,318 R5900 short-loop
-nops before a backward branch, 1,733 assembler hazard fills after a
-coprocessor move or compare, 2,690 function-end alignment, and RESULT_OTHER
-others. The others are inline assembly in compiled functions (`nop`s in
-hardware wait loops, `mtsab` hazards) and short runs of `insn; nop` pairs
-between functions that nothing references; none is a nop before a label that
-the rule does not explain.
+padding would show. Over the game region (5,764 functions; 8 handwritten,
+skipped) the classes are:
+
+| Class | Nops | What they are |
+|---|---|---|
+| pad | 3,632 | label padding, the rule above |
+| loop | 1,310 | R5900 short-loop fix before a backward branch |
+| hazard | 1,687 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
+| tail | 2,689 | function-end alignment |
+| bare | 542 | shaped like padding, but no branch in the function reaches the next instruction |
+| other | 20 | none of these |
+
+The `bare` nops are almost all in runs of `instruction, nop` pairs at the
+start of functions that nothing calls, most of them between `0x238B30` and
+`0x244E00`; what those runs are is not known yet. The `other` nops do not end
+at an 8-byte boundary, so none of them can be label padding; they are
+explicit nops in hardware wait loops, before `mtsab`, and inside the runs
+above.
 
 ## Source shapes found so far
 
