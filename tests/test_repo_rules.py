@@ -37,6 +37,15 @@ class Rules(unittest.TestCase):
                             bad.append(f"{path}:{n}")
         self.assertEqual(bad, [])
 
+    def test_splat_leaves_the_tracked_macro_files_alone(self):
+        # splat rewrites include/include_asm.h on every split unless told not
+        # to, dropping the SKIP_ASM guard the match check relies on.
+        with open(os.path.join(ROOT, "config", "SCUS_973.99.yaml"), encoding="utf-8") as f:
+            options = f.read().split("\nsegments:", 1)[0]
+        self.assertRegex(options, r"\n  generate_asm_macros_files: false\n")
+        with open(os.path.join(ROOT, "include", "include_asm.h"), encoding="utf-8") as f:
+            self.assertIn("!defined(SKIP_ASM)", f.read())
+
     def test_docs_links_resolve(self):
         link = re.compile(r"\]\(([^)#:]+)(#[^)]*)?\)")
         bad = []
