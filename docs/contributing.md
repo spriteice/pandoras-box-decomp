@@ -38,6 +38,8 @@ This repository is public. Nothing below may reach it, in any commit, ever.
 - Plan item numbers, because the plan is private. Say what is pending in
   words; linking an item's issue (`#n`) is fine.
 - Personal details of the person: names, e-mail addresses, paths on their PC.
+- A README file, anywhere and under any extension. Everything is recorded
+  under `docs/`, starting at [index.md](index.md). **(checked)**
 - Allowed: source we write that rebuilds the original, including decompiled
   data tables and strings. Large embedded assets are read from the person's
   disc at build time, from byte ranges listed in config.

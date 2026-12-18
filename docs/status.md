@@ -8,14 +8,14 @@ next. The plan itself is private; this page says what is pending in words.
 | Step | Status | What exists / what is missing |
 |---|---|---|
 | Repository | Done | Public on GitHub, default branch `main`, work on `claude/<topic>` branches |
-| Rules | Done | [agents.md](agents.md), [contributing.md](contributing.md); `AGENTS.md` and `CLAUDE.md` point to them |
+| Rules | Done | [agents.md](agents.md), [contributing.md](contributing.md); `AGENTS.md` and `CLAUDE.md` point to them. No README file |
 | Guard | Done | `tools/check_repo.py`, `config/guard.toml`, `config/disc_files.toml` (all 15 disc files), `.githooks/pre-push`, the `guard` CI job |
 | Verify the disc, copy the executable | Done | `tools/extract_disc.py` checks the executable against `config/executables.toml`; `tools/hash_disc.py --check` checks the whole disc |
 | Pin every tool | Done for compilers and Python | `config/toolchain.toml` (SHA-256 per archive and per game-compiler file), `config/requirements.txt` (hashes). apt packages are checked by version prefix only |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md). Open: branch-target alignment, and the library region |
 | Match check and records | Partial | Whole-executable byte match and single-function scoring. No per-function records, objdiff or behaviour check yet ([matching.md](matching.md)) |
-| Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, empty README, doc links. Declarations, types, near-miss comments and the inline-assembly allow-list are not checked yet |
+| Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. Declarations, types, near-miss comments and the inline-assembly allow-list are not checked yet |
 | CI | Done for the guard and tools | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
 | GPT subagent wrapper | Written, not yet run | `tools/codex/gpt_task.py`; PC setup in [subagents.md](subagents.md) |
 | `HANDOFF.md` | On the PC | Machine facts, outside the repository |

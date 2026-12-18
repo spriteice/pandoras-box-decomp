@@ -64,6 +64,11 @@ class FileRules(unittest.TestCase):
     def test_forbidden_name(self):
         self.assertTrue(self.refused("include/eekernel.h", b"int x;\n"))
 
+    def test_readme_anywhere(self):
+        for path in ("README.md", "README", "docs/README.md", "src/readme.txt", "Readme.rst"):
+            self.assertTrue(self.refused(path, b""), path)
+        self.assertEqual(self.refused("docs/index.md", b"# Docs\n"), [])
+
     def test_size(self):
         self.assertTrue(self.refused("src/big.cpp", b"a" * (self.r.max_bytes + 1)))
 

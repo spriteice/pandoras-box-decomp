@@ -41,6 +41,10 @@ forbidden_names = [
     "app.cmd",
 ]
 
+# File names refused anywhere, as case-insensitive globs. The project has no
+# README: everything is recorded under docs/, starting at docs/index.md.
+forbidden_name_globs = ["readme", "readme.*"]
+
 # Text that only a file copied from the SDK, a compiler or middleware carries.
 # ([t] and [c] keep these patterns from matching their own text.)
 forbidden_text_patterns = [

@@ -4,8 +4,9 @@ A matching decompilation of **God of War** (2005, PS2), NTSC-U `SCUS-97399`.
 The repository holds only source we write, tools, configuration and these
 documents. It contains no game data: you need your own disc.
 
-Everything about the project is recorded here; the top-level `README.md` is
-empty on purpose, and `AGENTS.md` and `CLAUDE.md` only point here.
+Everything about the project is recorded here. The repository has no README
+file anywhere, and `tools/check_repo.py` refuses one; `AGENTS.md` and
+`CLAUDE.md` only point here.
 
 | Document | What it covers |
 |---|---|
