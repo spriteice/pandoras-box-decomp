@@ -17,7 +17,7 @@ next. The plan itself is private; this page says what is pending in words.
 | Match check and records | Partial | Whole-executable byte match on the PC. Per-function hashes, near misses and compiler warnings checked on the PC and in CI. No objdiff or behaviour check yet ([matching.md](matching.md)) |
 | Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. Declarations, types, near-miss comments and the inline-assembly allow-list are not checked yet |
 | CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
-| GPT subagent wrapper | Written, not yet run | `tools/codex/gpt_task.py`; PC setup in [subagents.md](subagents.md) |
+| GPT subagent wrapper | In use | `tools/codex/gpt_task.py`; PC setup and the run workflow in [subagents.md](subagents.md) |
 | `HANDOFF.md` | On the PC | Machine facts, outside the repository |
 
 ## Blockers, biggest first

@@ -182,8 +182,14 @@ class CodeModeHost(unittest.TestCase):
 
     def test_not_executable_refused(self):
         with tempfile.TemporaryDirectory() as d:
+            codex = self.make(d, 0o644)
+            host = os.path.join(os.path.dirname(os.path.realpath(codex)), gpt_task.CODE_MODE_HOST)
+            if os.access(host, os.X_OK):
+                # Windows drives in WSL (9p, drvfs) report every file as
+                # executable; CI and the distro's own disk do not.
+                self.skipTest("this filesystem ignores file modes")
             with self.assertRaises(gpt_task.Refused):
-                gpt_task.check_code_mode_host(self.make(d, 0o644))
+                gpt_task.check_code_mode_host(codex)
 
 
 class Summary(unittest.TestCase):

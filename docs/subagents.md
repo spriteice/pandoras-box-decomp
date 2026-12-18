@@ -93,6 +93,29 @@ to `logs\` and delete the run folder ([pc.md](pc.md)).
    `wsl -d gow-decomp -- env CODEX_HOME=/root/.codex-gow /opt/codex/current/codex login --device-auth`.
 5. Add the auto-mode allow entry for subagent runs ([pc.md](pc.md)).
 
+## A run from a cloud thread
+
+A cloud thread cannot read the PC's files, so it drives a run through a
+Remote Control session on the PC:
+
+1. The thread writes the brief; the session saves it under `scratch\runs\`,
+   outside the worktree, starts the run in the background and reports the
+   first event line.
+2. A run sends the brief and the files it reads to OpenAI, so the PC's
+   permission check asks the person to approve each run in their own words.
+   Downloads, commits and pushes on the PC can ask too: name the step and
+   its target when asking.
+3. When the run ends, the session sends the summary line, the exit code and
+   `last.md`, then the changed files verbatim for review, each labelled with
+   its path (generated data as a sample and counts). Nothing goes to GitHub
+   before the thread has reviewed it: the repository is public.
+4. After review the session commits the draft in the worktree, saying in the
+   message that a GPT subagent wrote it from Claude's brief, and pushes it.
+   The thread's fixes follow as its own commits; the session fetches them
+   and runs the checks on the PC.
+5. The brief, `last.md` and the run's logs move to `logs\`, and the run
+   folder is deleted ([pc.md](pc.md)).
+
 ## Skeleton of a brief
 
 1. **Header comment:** which batch, which branch, which run of the batch.
