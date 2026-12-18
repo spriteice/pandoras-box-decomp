@@ -13,6 +13,7 @@ next. The plan itself is private; this page says what is pending in words.
 | Verify the disc, copy the executable | Done | `tools/extract_disc.py` checks the executable against `config/executables.toml`; `tools/hash_disc.py --check` checks the whole disc |
 | Pin every tool | Done for compilers and Python | `config/toolchain.toml` (SHA-256 per archive and per game-compiler file), `config/requirements.txt` (hashes). apt packages are checked by version prefix only |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
+| [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
 | Match check and records | Partial | Whole-executable byte match on the PC. Per-function hashes, near misses and compiler warnings checked on the PC and in CI. Near-miss behaviour check pending ([matching.md](matching.md)) |
 | [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for every source. All four functions score 100% in 3.8.3. Windows GUI rebuild still to verify |

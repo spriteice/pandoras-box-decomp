@@ -113,14 +113,14 @@ def resolve(rel, addend, starts, symbols):
     raise ValueError(f"unknown relocation symbol {rel.name}")
 
 
-def relocate(function, address, starts, symbols):
-    code = bytearray(function.code)
+def resolved_targets(function, address, starts, symbols):
+    """Yield (fixup, original word, target) in pairing order."""
     pending = {}
     high_parts = {}
     for rel in function.relocations:
         if rel.addend is not None:
             raise ValueError("expected REL, got RELA")
-        word, = U32.unpack_from(code, rel.offset)
+        word, = U32.unpack_from(function.code, rel.offset)
         key = (rel.name, rel.section)
         if rel.type == R_MIPS_26:
             # A named external has a signed word addend. A section symbol
@@ -132,29 +132,41 @@ def relocate(function, address, starts, symbols):
             pc = address + rel.offset + WORD
             if target % WORD or target >> 28 != pc >> 28:
                 raise ValueError("unaligned or out-of-range R_MIPS_26")
-            word = (word & ~JUMP_MASK) | ((target >> 2) & JUMP_MASK)
         elif rel.type == R_MIPS_32:
-            word = resolve(rel, word, starts, symbols) & WORD_MASK
+            target = resolve(rel, word, starts, symbols) & WORD_MASK
         elif rel.type == R_MIPS_HI16:
-            pending.setdefault(key, []).append((rel.offset, word))
+            pending.setdefault(key, []).append((rel, word))
             continue
         elif rel.type == R_MIPS_LO16:
             low = (word & HALF_MASK) - ((word & SIGN) << 1)
-            for offset, high in pending.pop(key, []):
+            for fixup, high in pending.pop(key, []):
                 high_parts[key] = (high & HALF_MASK) << 16
                 target = resolve(rel, high_parts[key] + low, starts, symbols)
-                # The consumer sign-extends the low half, so round the high half up.
-                upper = ((target + SIGN) >> 16) & HALF_MASK
-                U32.pack_into(code, offset, (high & ~HALF_MASK) | upper)
+                yield fixup, high, target
             # Several LO16s can use a single HI16. For a section symbol we
             # need the full object offset to find the referenced function.
             target = resolve(rel, high_parts.get(key, 0) + low, starts, symbols)
-            word = (word & ~HALF_MASK) | (target & HALF_MASK)
         else:
             raise ValueError(f"unsupported relocation type {rel.type}")
-        U32.pack_into(code, rel.offset, word)
+        yield rel, word, target
     if pending:
         raise ValueError("R_MIPS_HI16 without following R_MIPS_LO16 for the same symbol")
+
+
+def relocate(function, address, starts, symbols):
+    code = bytearray(function.code)
+    for rel, word, target in resolved_targets(function, address, starts, symbols):
+        if rel.type == R_MIPS_26:
+            word = (word & ~JUMP_MASK) | ((target >> 2) & JUMP_MASK)
+        elif rel.type == R_MIPS_32:
+            word = target
+        elif rel.type == R_MIPS_HI16:
+            # The consumer sign-extends the low half, so round the high half up.
+            upper = ((target + SIGN) >> 16) & HALF_MASK
+            word = (word & ~HALF_MASK) | upper
+        elif rel.type == R_MIPS_LO16:
+            word = (word & ~HALF_MASK) | (target & HALF_MASK)
+        U32.pack_into(code, rel.offset, word)
     return bytes(code)
 
 
