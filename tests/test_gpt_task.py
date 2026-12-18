@@ -33,6 +33,13 @@ class Env(unittest.TestCase):
                 self.assertEqual(env["GIT_WORK_TREE"], os.path.abspath(d))
             self.assertNotIn("GIT_INDEX_FILE", env)
 
+    def test_processor_settings_not_passed_on(self):
+        # The run is started with GOW_CPUS=0-3; a byte match inside it must
+        # fall back to limit.sh's two processors.
+        env = gpt_task.clean_env({"GOW_CPUS": "0-3", "GOW_JOBS": "4", "PATH": "p"}, "/h", "/t")
+        self.assertNotIn("GOW_CPUS", env)
+        self.assertNotIn("GOW_JOBS", env)
+
     def test_api_keys_removed(self):
         env = gpt_task.clean_env({"OPENAI_API_KEY": "k", "openai_api_key": "k",
                                   "CODEX_API_KEY": "k", "CODEX_ACCESS_TOKEN": "k",

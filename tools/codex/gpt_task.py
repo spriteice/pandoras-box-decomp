@@ -44,6 +44,10 @@ CODEX_VAR = "GOW_CODEX"
 DEFAULT_CODEX = "/opt/codex/current/codex"
 DENY_FILE = "deny.txt"
 WRITER, READER = "gow-subagent", "gow-reader"
+# The run itself may use four processors, but the byte match inside it only
+# two: the subagent's own limit.sh calls start from limit.sh's defaults, so a
+# `make` gets two unless the subagent asks for more for other work.
+LIMIT_VARS = ("GOW_CPUS", "GOW_JOBS")
 API_KEY_VARS = ("OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN",
                 "AZURE_OPENAI_API_KEY", "OPENAI_BASE_URL")
 CHATGPT_MARK = "chatgpt"
@@ -59,7 +63,8 @@ def clean_env(env, codex_home, tmp, worktree=None):
     the subagent in a worktree Windows git made."""
     if worktree is not None:
         env = gitenv.env_for(worktree, env)
-    out = {k: v for k, v in env.items() if k.upper() not in API_KEY_VARS}
+    out = {k: v for k, v in env.items()
+           if k.upper() not in API_KEY_VARS and k not in LIMIT_VARS}
     out["CODEX_HOME"] = codex_home
     out["TMPDIR"] = out["TMP"] = out["TEMP"] = tmp
     return out
