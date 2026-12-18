@@ -1,7 +1,7 @@
 # Contributing: the rules for every change
 
-Rules marked **(checked)** are enforced by a tool: `tools/check_repo.py` (in
-CI and the pre-push hook) or the tests under `tests/`. Rules marked
+Rules marked **(checked)** are enforced by `tools/check_repo.py` (in CI and
+the pre-push hook), the match checks or the tests under `tests/`. Rules marked
 **(planned check)** are binding now, and a tool will enforce them once it
 exists ([status.md](status.md)).
 
@@ -66,15 +66,17 @@ git config core.hooksPath .githooks
 - Code that matches but cannot be what the developers wrote carries a
   `FAKEMATCH` comment saying why.
 - Compiler warnings fail the build unless `config/compiler_warnings.toml`
-  allows them, each with a `why`. **(planned check)**
+  allows them, each with a `why`. Unused entries fail too. **(checked** by
+  `tools/check_matches.py`**)**
 - Inline assembly and `register` only for an instruction C++ cannot express
   (EE-only instructions such as `mult` with three operands, `lq`/`sq`, COP0
   and COP2 access) or a function the original wrote in assembly. Never to
   coax the compiler. Each use is listed in `config/inline_asm.toml` with a
   `why`. **(planned check)**
-- Run the byte match on the PC before pushing C++ or assembly, and commit the
-  match records it writes. Never edit a record by hand. **(planned check:** CI
-  refuses a record that no longer holds; see [matching.md](matching.md)**)**
+- Run the [match checks](matching.md) and the byte match on the PC before
+  pushing C++ or assembly. Regenerate the records from the disc when a
+  function boundary changes. Never edit a record by hand. **(checked** by CI
+  against the recorded hashes and by the PC against the disc**)**
 - Game code is built with SN ee-gcc 2.95.3 build 136,
   `-Os -G0 -fno-exceptions` ([compiler-survey.md](compiler-survey.md)). Any
   other compiler or flag for a unit is chosen by the written rule from a

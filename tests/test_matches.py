@@ -1,0 +1,128 @@
+import hashlib
+from pathlib import Path
+import sys
+import unittest
+
+from tests.elf_writer import DATA, TEXT, object_file, words
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import elf32
+from hash_functions import Definition, Record
+import matches
+
+BASE = 64
+FUNCTION = ("sample", 0, 8, 2, 1, TEXT)
+EXTERNAL = ("other", 0, 0, 0, 1, 0)
+SECTION = ("", 0, 0, 3, 0, TEXT)
+
+
+def unit(code, symbols, rel=(), rela=(), markers=()):
+    return matches.Unit(elf32.Elf(object_file(code, symbols, rel, rela)), markers)
+
+
+def link(code, rel, symbols, target=EXTERNAL):
+    obj = unit(code, [("sample", 0, len(code), 2, 1, TEXT), target], rel)
+    return matches.relocate(obj.functions["sample"], BASE, obj.starts, symbols)
+
+
+class Relocations(unittest.TestCase):
+    def test_jump_and_full_word_addends(self):
+        opcode = 3 << 26
+        code = words(opcode | 2, 3)
+        result = link(code, [(0, 2, 4), (4, 2, 2)], {"other": Definition(BASE, True)})
+        self.assertEqual(result, words(opcode | (BASE // 4 + 2), BASE + 3))
+
+    def test_jump_with_negative_external_addend(self):
+        opcode = 3 << 26
+        result = link(words(opcode | ((1 << 26) - 1)), [(0, 2, 4)], {"other": Definition(BASE, True)})
+        self.assertEqual(result, words(opcode | (BASE // 4 - 1)))
+
+    def test_placeholder_prefixes_and_config_precedence(self):
+        for prefix in ("func", "B", "D", "handler", "jtbl"):
+            name = f"{prefix}_{BASE:08X}"
+            target = (name, *EXTERNAL[1:])
+            self.assertEqual(link(words(0), [(0, 2, 2)], {}, target), words(BASE))
+            symbols = {name: Definition(BASE * 2, False)}
+            self.assertEqual(link(words(0), [(0, 2, 2)], symbols, target), words(BASE * 2))
+
+    def test_negative_low_half_and_multiple_lows(self):
+        # The high addend is one, the low addend is negative. After adding
+        # the symbol the low half wraps, with no extra carry into the high.
+        opcode = 7 << 16
+        code = words(opcode | 1, opcode | 0xfff0, opcode | 0xfff4)
+        rel = [(0, 2, 5), (4, 2, 6), (8, 2, 6)]
+        result = link(code, rel, {"other": Definition(BASE, False)})
+        self.assertEqual(result, words(opcode | 1, opcode | (BASE - 16), opcode | (BASE - 12)))
+
+    def test_high_carry_and_multiple_highs_in_table_order(self):
+        code = words(8, 0, 1)
+        rel = [(4, 2, 5), (8, 2, 5), (0, 2, 6)]
+        result = link(code, rel, {"other": Definition((1 << 15) - 4, False)})
+        self.assertEqual(result, words((1 << 15) + 4, 1, 2))
+
+    def test_hi_requires_following_lo_for_same_symbol(self):
+        symbols = {"other": Definition(BASE, True), "sample": Definition(BASE, True)}
+        for rel in ([(0, 2, 5), (4, 1, 6)], [(4, 2, 6), (0, 2, 5)]):
+            with self.assertRaisesRegex(ValueError, "HI16"):
+                link(words(0, 0), rel, symbols)
+
+    def test_section_relative_call_and_word_find_another_function(self):
+        obj = unit(words(2, 8, 0), [FUNCTION, SECTION, ("next", 8, 4, 2, 0, TEXT)],
+                   [(0, 2, 4), (4, 2, 2)])
+        destination = BASE * 3
+        result = matches.relocate(obj.functions["sample"], BASE, obj.starts,
+                                  {"next": Definition(destination, True, 4)})
+        self.assertEqual(result, words(destination // 4, destination))
+
+    def test_unresolved_section_data_type_and_jump_refusals(self):
+        data = ("", 0, 0, 3, 0, DATA)
+        for target, kind, config, message in [
+            (EXTERNAL, 2, {}, "unknown"),
+            (EXTERNAL, 3, {}, "unsupported"),
+            (SECTION, 4, {}, "function start"),
+            (data, 2, {}, "against .data"),
+            (("other", 0, 4, 1, 1, DATA), 2, {"other": Definition(BASE, False)}, "against .data"),
+            (EXTERNAL, 4, {"other": Definition(1 << 28, True)}, "out-of-range"),
+        ]:
+            with self.subTest(reason=message), self.assertRaisesRegex(ValueError, message):
+                link(words(1), [(0, 2, kind)], config, target)
+        obj = unit(words(1, 2), [FUNCTION, EXTERNAL], rela=[(0, 2, 2, -4)])
+        with self.assertRaisesRegex(ValueError, "RELA"):
+            matches.relocate(obj.functions["sample"], BASE, obj.starts, {})
+
+
+class Placement(unittest.TestCase):
+    def test_padding_is_zero_and_less_than_alignment(self):
+        self.assertEqual(matches.pad(words(1), 8), words(1, 0))
+        self.assertEqual(matches.pad(words(1, 2), 8), words(1, 2))
+        for code, size in [(words(1, 2), 16), (words(1), 12), (words(1, 2), 4), (words(1), 6), (words(1, 2), 12), (bytes(3), 4)]:
+            with self.subTest(length=len(code), size=size), self.assertRaises(ValueError):
+                matches.pad(code, size)
+
+    def test_requires_sized_config_and_manifest_agreement(self):
+        obj = unit(words(1, 2), [FUNCTION])
+        records = {BASE: Record(BASE, 8, "0"*64)}
+        for symbols in ({}, {"sample": Definition(BASE, True)},
+                        {"sample": Definition(BASE, False, 8)}, {"sample": Definition(BASE, True, 4)},
+                        {"sample": Definition(BASE + 8, True, 8)}):
+            with self.assertRaises(ValueError):
+                matches.placed(obj, "sample", symbols, records)
+
+    def test_func_size_markers_and_unclaimed_code(self):
+        marker = ("compiler", 0, 0, 0, 0, TEXT)
+        code = words(1, 2)
+        self.assertIn("sample", unit(code, [marker, FUNCTION], markers=["compiler"]).functions)
+        for symbols in ([marker, FUNCTION], [("sample", 0, 8, 0, 1, TEXT)],
+                        [("sample", 0, 0, 2, 1, TEXT)], [("sample", 0, 4, 2, 1, TEXT)],
+                        [FUNCTION, FUNCTION], [("sample", 0, 12, 2, 1, TEXT)]):
+            with self.assertRaises(ValueError):
+                unit(code, symbols)
+
+    def test_hash_or_disc_diagnostic(self):
+        code = words(1, 2, 3)
+        record = Record(BASE, len(code), hashlib.sha256(code).hexdigest())
+        self.assertIsNone(matches.difference(record, code, None))
+        self.assertIn("SHA-256", matches.difference(record, words(0, 2, 3), None))
+        disc = elf32.Elf(object_file(words(0, 1, 0, 0), address=BASE - 4)).section(".text")
+        self.assertEqual(matches.difference(record, code, disc),
+                         "first differing word at +0x4 bytes, 2 words differ")

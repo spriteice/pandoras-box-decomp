@@ -16,7 +16,8 @@ processors. Local checks run one after another, never at the same time
 | `tested` | every push and PR | on a push to `main` only: whether the merge was already tested (below) |
 | `guard` | every push and PR | `tools/check_repo.py` on the tree, and on every commit the push or PR adds (a new branch: every commit not yet on `main`): no file from the disc, no SDK or compiler file, no listing, no session link in a file or commit message |
 | `pull-request-text` | PR opened, edited, reopened, synchronised | the PR body has no session link |
-| `tools` | every push and PR | `python -m unittest discover -s tests` |
+| `tools` | every push and PR | `python -m unittest discover -s tests -t .` |
+| `matches` | every push and PR | installs pinned wibo and the game compiler and checks [function hashes](matching.md), near misses and warnings. Totals go in the job summary |
 
 ## Merges are not tested twice
 
@@ -31,13 +32,10 @@ both hold:
 
 Only a push run on the head counts, because it checked out exactly that tree;
 a `pull_request` run tested GitHub's merge into the `main` of that moment.
-When it skips, `guard` still checks the new commit itself, because a squash
-merge's message is written at merge time, and `tools` does not run. Any other
-push to `main`, or an error from the GitHub API, runs every job (the API error
-as a warning). This relies on `main` never being force-pushed.
-
-Planned, once match records exist: a `matches` job that installs the pinned
-compilers and Wine, compiles `src/`, and checks every record.
+When `tools` and `matches` skip the tree, `guard` still checks the new commit.
+A squash merge's message is written at merge time. Any other push to `main`
+or an error from the GitHub API runs every job (the API error as a warning).
+This relies on `main` never being force-pushed.
 
 ## Safety
 

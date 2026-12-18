@@ -1,0 +1,631 @@
+# Written by tools/hash_functions.py from the disc. Never edit by hand.
+
+[[function]]
+address = 0x00100000
+size = 0x8
+sha256 = "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+
+[[function]]
+address = 0x00100008
+size = 0x1c8
+sha256 = "103948111524f12e7d9d1ff37828baa5789478c494949d7e4b769d9a94707ceb"
+
+[[function]]
+address = 0x001001d0
+size = 0x8
+sha256 = "93d5ae61fc00b92f5485224c79625184850b215c32d49744fbffa383f235d678"
+
+[[function]]
+address = 0x001001d8
+size = 0x1e8
+sha256 = "6d557498bfb2fef3bcf4913f3b429089ecfb2055f4fb4fc454775ab9ec43f0d4"
+
+[[function]]
+address = 0x001003c0
+size = 0x48
+sha256 = "e2275ee9aa669bbcfd5374c15524bf1365d32b45a349d84f36aa0f77bf2c588c"
+
+[[function]]
+address = 0x00100408
+size = 0xb0
+sha256 = "2b4bee2a7e52416c2e8ccd76c1e491b70ee81f1a2b40bbecd4ade8c3af2d6414"
+
+[[function]]
+address = 0x001004b8
+size = 0x58
+sha256 = "f8a5b5fcfb7f0c88d4be7f3983c9950672110fcc365c6babb00a9009b934f263"
+
+[[function]]
+address = 0x00100510
+size = 0x68
+sha256 = "4333e3a4148e3efd998c72076e726558ca442bd65c39e9301793cba5f32b443e"
+
+[[function]]
+address = 0x00100578
+size = 0x58
+sha256 = "7cda9cf8bd7769b95c2e3c3d3267ea0cc8f1881f5cf3862d5b024a2475c8a3b1"
+
+[[function]]
+address = 0x001005d0
+size = 0x58
+sha256 = "6df47a34c7955cc2de4aa08811656416f948da336fd35d8b18febf90c73e1ea9"
+
+[[function]]
+address = 0x00100628
+size = 0x68
+sha256 = "aa72f802bb4319c65018ba8c397c49e601ba519329529a4bb14eb539b2b979d1"
+
+[[function]]
+address = 0x00100690
+size = 0x68
+sha256 = "bc93b8bdb854734a792b0b50310c0b4ea0b834fe4ec0c3a3a8f8530308f3ec98"
+
+[[function]]
+address = 0x001006f8
+size = 0x60
+sha256 = "af2118b19af0d4d2ba8bd5ab006ba98d4f42d3317e1d173e7ac4b492fbf3dd99"
+
+[[function]]
+address = 0x00100758
+size = 0x70
+sha256 = "709b2f176a3ce125c53cd4e0771e64e935e1d07ead18bbe5b5e4b80d3b994c09"
+
+[[function]]
+address = 0x001007c8
+size = 0x298
+sha256 = "bada6783d195878349f3eabae03f884a41149d4a0f1a93a7785d07aa6e0e2500"
+
+[[function]]
+address = 0x00100a60
+size = 0x58
+sha256 = "bdabe1005c0c0f313fcc5a180f8aff91e804c9a2612622c3937d460fccfb2928"
+
+[[function]]
+address = 0x00100ab8
+size = 0x60
+sha256 = "3238e5c879416b9ff5034ae92740dc75bb234aa3573ae3ac9c9231c34c46e915"
+
+[[function]]
+address = 0x00100b18
+size = 0x60
+sha256 = "c151f693eebe3811e78eb1315e7f53634da53c29ca795384b3cbae335583d584"
+
+[[function]]
+address = 0x00100b78
+size = 0x78
+sha256 = "357840279440b8df13b66036c9e2ebcc37a2db7d04f743859ae956a3b552307b"
+
+[[function]]
+address = 0x00100bf0
+size = 0x60
+sha256 = "986ffc275abc83fea90db1f59485bdd8f31780c12928174c856e0a8df47ac4f5"
+
+[[function]]
+address = 0x00100c50
+size = 0x60
+sha256 = "e2de43061d2ebbe77884c8366cc0503cdf510351a009a9653a2dbb08837b5fce"
+
+[[function]]
+address = 0x00100cb0
+size = 0x100
+sha256 = "fe0f79db4fce4739665bff4abcb6c8f2446598a438108665e2acaec3c5869e75"
+
+[[function]]
+address = 0x00100db0
+size = 0x8
+sha256 = "9dd6c10f2dc5ea7e9cb7e5025b2deff59e34e6d83c1fb98788ecb6614014ca10"
+
+[[function]]
+address = 0x00100db8
+size = 0x70
+sha256 = "1cac6b290a705fb2b15af5a6fbc6530e0b1b2006ed35911278b38b7aff0abaa9"
+
+[[function]]
+address = 0x00100e28
+size = 0x80
+sha256 = "2e17853f077c3d245a8b68b6a3b11a26b446f4ad9ea1fbbf48bf16ce4e3f8182"
+
+[[function]]
+address = 0x00100ea8
+size = 0x980
+sha256 = "232bac6c6a46a9960fac016570f16c0cb9640594d1b06f6b98189c1a088e7442"
+
+[[function]]
+address = 0x00101828
+size = 0x60
+sha256 = "cc34f1d3fce8d76c3aff53737fbb04eb4f474d4af976a12168d6e2bf160c6e54"
+
+[[function]]
+address = 0x00101888
+size = 0xf0
+sha256 = "eb2ee4ca0cbe2139dbd8e82d3a5cc42d2681bce13021af52c62d43c352c967df"
+
+[[function]]
+address = 0x00101978
+size = 0x68
+sha256 = "18522a4d61845fd9da0eb49ba56f02c0944c7472348f365802a61ab4ee48a825"
+
+[[function]]
+address = 0x001019e0
+size = 0x20
+sha256 = "14525abfd87a8141752fa72c770b8c0057ffeaefde2c2116fc496a1b65e021e8"
+
+[[function]]
+address = 0x00101a00
+size = 0x78
+sha256 = "3d2eb7a3801613d2e685efd4feef53cc3f009df2bd689e46f841fb64356fe3d1"
+
+[[function]]
+address = 0x00101a78
+size = 0x360
+sha256 = "595f7701fd896d2d62770c89ba4acfa01a4d73e266bc304beaf84f02ce72345b"
+
+[[function]]
+address = 0x00101dd8
+size = 0xb0
+sha256 = "37a328c1c8c90e9a2c9530e84499648b5eddf18d3f667eac1dbbeeeeae22dc82"
+
+[[function]]
+address = 0x00101e88
+size = 0x120
+sha256 = "c67e451417577e276b38be0344af8b9b80f00d661251e24deddf1cb4c69d477e"
+
+[[function]]
+address = 0x00101fa8
+size = 0x3b0
+sha256 = "e3fbd8e6949db7be8998c5d46ffc54115e854f2d3b2f28cdbdbb9f103dede449"
+
+[[function]]
+address = 0x00102358
+size = 0x2b0
+sha256 = "50b4af3bd37855eac58d922a8a452cc2d9bbff96c04235f9b131829f1454c204"
+
+[[function]]
+address = 0x00102608
+size = 0x2f8
+sha256 = "d1c1c20954e534c47fa1406c8e0f2b44c8e116fc34d3fa32965d6437b8d0b4b1"
+
+[[function]]
+address = 0x00102900
+size = 0x2a8
+sha256 = "78517ed6d34c3e0a261ac899d8bc718147e43babf23bd1b67dd8f9b6c617e98b"
+
+[[function]]
+address = 0x00102ba8
+size = 0x8
+sha256 = "c43e72dc5d0b1fe0365ccc5b9e94fec2850c7f0a3da7970d1d059da6759b1c72"
+
+[[function]]
+address = 0x00102bb0
+size = 0x208
+sha256 = "12f5f6eea4c9b647557fad50060f5f2308122b8aee82601c34b5fc8e9705a41d"
+
+[[function]]
+address = 0x00102db8
+size = 0x8
+sha256 = "117bed6d956bb26295e19f54b8c80ccfee9c5faa3d33a96ffbae2aac2520692b"
+
+[[function]]
+address = 0x00102dc0
+size = 0x1e0
+sha256 = "21c9192973c0ab39d377718503139e1f829de56640446b3c887d947831d7b068"
+
+[[function]]
+address = 0x00102fa0
+size = 0x2e8
+sha256 = "c87421af0508fc3c8363a5f920efa5123af351c65aa3812b2c6e25ab0063c93e"
+
+[[function]]
+address = 0x00103288
+size = 0x2e8
+sha256 = "f62b85881e722c2cba2b256b9d02e275fa69a12a4c5be1c83ff23c2627ba995f"
+
+[[function]]
+address = 0x00103570
+size = 0x8
+sha256 = "9dd6c10f2dc5ea7e9cb7e5025b2deff59e34e6d83c1fb98788ecb6614014ca10"
+
+[[function]]
+address = 0x00103578
+size = 0xd8
+sha256 = "a602106be5a055317c91010b6f4190397f2d178a8b095459253f34047bc08366"
+
+[[function]]
+address = 0x00103650
+size = 0x4a0
+sha256 = "2b00951040c0f66d6470ee8c6f436a027baa60039403fae3ac94aa3ee4939c7e"
+
+[[function]]
+address = 0x00103af0
+size = 0x2c8
+sha256 = "21afc309dd5cd844123d70b10cf2a3f7881e1a364801e73ce29405ef32e85dfc"
+
+[[function]]
+address = 0x00103db8
+size = 0x950
+sha256 = "b1afb60866944f0c40c5813aa11679650cf74a39823aa79a7fb17056f216da27"
+
+[[function]]
+address = 0x00104708
+size = 0x13d0
+sha256 = "47c606d7ce6bdfaff933a38bdf9d416271f4b2d2106b1097e817d2765165af1f"
+
+[[function]]
+address = 0x00105ad8
+size = 0x158
+sha256 = "9153111edd1051d00c865750689dca942de36696d172578c127afe1e93d12681"
+
+[[function]]
+address = 0x00105c30
+size = 0x308
+sha256 = "4204a09ed1f6a333663915aff289d63eb401ee4596306d13d3406dc7c232b2ee"
+
+[[function]]
+address = 0x00105f38
+size = 0x248
+sha256 = "cdc5fda78d00d60724982290f37935de67172875f2734be345d6c263d2834908"
+
+[[function]]
+address = 0x00106180
+size = 0x28
+sha256 = "84a5175e5fcdc09db5a8c448708d32d291f2c7a31d5e83a2988c2e44fb739d23"
+
+[[function]]
+address = 0x001061a8
+size = 0x20
+sha256 = "0887e3e328ebfec5a69349191c24b8d6660036317921ead5af38c6cf640b09ea"
+
+[[function]]
+address = 0x001061c8
+size = 0x30
+sha256 = "703822faf716c3d68196a332d2af742d428f6d4a7ea6bbcb7c4888db5bffacbc"
+
+[[function]]
+address = 0x001061f8
+size = 0x130
+sha256 = "453b0cb7e18eaa405c0d0c22da22c1323f179358e199ab5a8c2fee3400dc280d"
+
+[[function]]
+address = 0x00106328
+size = 0xb0
+sha256 = "56bdacd9bc60bcb572a987c2434426fde08efc9dd3dc8ad186f33d6b51e9fb51"
+
+[[function]]
+address = 0x001063d8
+size = 0x30
+sha256 = "ab1043c6e082795fad8d99e869de797102a171321cb871e6bed40f28fb07e44d"
+
+[[function]]
+address = 0x00106408
+size = 0x60
+sha256 = "c56d7ef9d749b0226df7c8b14543631cc96b0345deea6c8f24a1e070c5aebc23"
+
+[[function]]
+address = 0x00106468
+size = 0x88
+sha256 = "2c5337d9990a0452691945e6ecbe8e5587d8ee3870d4828af25449157a13666c"
+
+[[function]]
+address = 0x001064f0
+size = 0xb8
+sha256 = "ac49a612473ffa851805ac0a45b3cd5a8834988fc1c7cc3ddf02a297464be871"
+
+[[function]]
+address = 0x001065a8
+size = 0x80
+sha256 = "6efaf9d9772ec5213b3acf269175caa1a14bfeded01ed17c21679cf2c74754cb"
+
+[[function]]
+address = 0x00106628
+size = 0xb0
+sha256 = "d7c62d94a8a69afd4e98e5e167441aebed7a7c7b1eb26220fc96d7b4d4e05cc2"
+
+[[function]]
+address = 0x001066d8
+size = 0xd0
+sha256 = "0223b0f947c63d3d6e82ce054632a438122f4713ea5c4a3faf2668aa4aa7ba9b"
+
+[[function]]
+address = 0x001067a8
+size = 0x378
+sha256 = "c04e0c4a2fe7a508c101628ff9bf7364edfb7c132590a331a80870ffdfa44f43"
+
+[[function]]
+address = 0x00106b20
+size = 0x168
+sha256 = "46820cf2e651bf2605b81a3f91393eb6e8d5d2acba9f69ef3f4593b0a43f05ea"
+
+[[function]]
+address = 0x00106c88
+size = 0xc8
+sha256 = "283c4cb49e8ec77118e19337bbfc945b3cc1603017e7cd000ee28caa91c7cd15"
+
+[[function]]
+address = 0x00106d50
+size = 0xd0
+sha256 = "efbf14b36f56ff9781b5b701642861425f99653460c0e1c9b1a74a5e8dd0a25e"
+
+[[function]]
+address = 0x00106e20
+size = 0x1e8
+sha256 = "25932be39754ce36326666c69472ab1899472c1c6b12387478b3ca067d1e8342"
+
+[[function]]
+address = 0x00107008
+size = 0x1f8
+sha256 = "2a322b7ef4824ae1043401e1ee9bb8d582c5681d04c0c3bff1f175bf51473a28"
+
+[[function]]
+address = 0x00107200
+size = 0x190
+sha256 = "4efde09cebcf369ecec51f5e13630802943cbd0aa5890214e003d029fa1c3d95"
+
+[[function]]
+address = 0x00107390
+size = 0xb0
+sha256 = "549325cbf63c6578e7e5350c78ec5ea0e675386b4c123ce52ef24c27594d4e13"
+
+[[function]]
+address = 0x00107440
+size = 0x40
+sha256 = "39a509c0b959ffff44f1b16982e7669efddc52b369829ac770a2be02b2afa64f"
+
+[[function]]
+address = 0x00107480
+size = 0x58
+sha256 = "5ecb2da943ebc1a3f8aefe710b845f403ab6dfa7837b0f2bb7252127f78077b2"
+
+[[function]]
+address = 0x001074d8
+size = 0x60
+sha256 = "4a172f9446bdf6f64572354bf8c3737f2b7dce5966f76c6cc52add1ddd34d539"
+
+[[function]]
+address = 0x00107538
+size = 0x58
+sha256 = "647912272dcf19f15962b3eb964885b0e697b1b65abc7916de0661281e582a84"
+
+[[function]]
+address = 0x00107590
+size = 0x8
+sha256 = "496bc093126f9b24d455590475e833a6b6b395aa735f1d7dbebfff95fdba313d"
+
+[[function]]
+address = 0x00107598
+size = 0x90
+sha256 = "d6b69ec566bcbf9969e39db80c8079dc7097f919f4fd1e858f4a98ea12bbb940"
+
+[[function]]
+address = 0x00107628
+size = 0x108
+sha256 = "fb8f962ffa740d4185fc8010439f2164b14cd0e5880ae0e68b8cfe5eac969980"
+
+[[function]]
+address = 0x00107730
+size = 0x148
+sha256 = "d30a5700f6a4eea0f54ff26ee9244ef2644c1aeda48f3801500e80367b422f7e"
+
+[[function]]
+address = 0x00107878
+size = 0xb0
+sha256 = "de6bfb94830cf670d70c52f193e6e6363abc541d9a8b1272414e83c0d2a67f27"
+
+[[function]]
+address = 0x00107928
+size = 0x268
+sha256 = "fb7f2c6971731cd3ce345da7293b72fe79567f35a24256e343136eedf6a20519"
+
+[[function]]
+address = 0x00107b90
+size = 0x80
+sha256 = "c1f08ed11fb08884f174e0991d77554bc98cb2868432abc6d83dc015c3ddb51f"
+
+[[function]]
+address = 0x00107c10
+size = 0x38
+sha256 = "8d06cef62c1d6294fe348aedb355e691abd961ae21e1eef4fa4fd238990c5b53"
+
+[[function]]
+address = 0x00107c48
+size = 0x70
+sha256 = "b7f055200fae9bf6cf631a5a9fc72fa02e3d9fcc27d70cae9393fd3b75e7e3b5"
+
+[[function]]
+address = 0x00107cb8
+size = 0x1a8
+sha256 = "61037f55af5c73a3d94486376fa50402f55dbd0d0dd897b3eb5ab71ffb264506"
+
+[[function]]
+address = 0x00107e60
+size = 0x2c0
+sha256 = "d1f6a333219539c601aaed885e1cb998ee5d81843819bc72d706bc802b90abd6"
+
+[[function]]
+address = 0x00108120
+size = 0x170
+sha256 = "f2e48ca98e1bc89eef1ca9542c363ab51b4b28d676c7722a34421a1f29cdbce6"
+
+[[function]]
+address = 0x00108290
+size = 0x4d0
+sha256 = "4ab01fd8c8b1e378549ea0c3bf81f58f6d2ce16f9361fa627de5cf1f89467c67"
+
+[[function]]
+address = 0x00108760
+size = 0x248
+sha256 = "df3007e2b578631a2673f9b06de267e94935c0ab93e7f386470f5517ee3cdf63"
+
+[[function]]
+address = 0x001089a8
+size = 0x30
+sha256 = "8cf4965a07f587863f714597b501911fea43ecab409c609a75b262f60ca41298"
+
+[[function]]
+address = 0x001089d8
+size = 0x58
+sha256 = "387304b4664e14e8e46b55841254e3c6b05e2d5ee696deffd2f6399247015244"
+
+[[function]]
+address = 0x00108a30
+size = 0x58
+sha256 = "e80d50bf775be86b6379b42fb8b664339e9633832be4245b4e6c9fa473c3bb07"
+
+[[function]]
+address = 0x00108a88
+size = 0x70
+sha256 = "7e93057f4d06245d37b4892bbb1aa1e70f4234d9cb5d53424974df0ff0c84bef"
+
+[[function]]
+address = 0x00108af8
+size = 0x88
+sha256 = "b9ff45af417876af888a206280eddd131690da5793cddb5a198743230cacd41a"
+
+[[function]]
+address = 0x00108b80
+size = 0x148
+sha256 = "83998f4ab781c4913c07296edee2753305d81fda1d13294037a4e3198db2fb47"
+
+[[function]]
+address = 0x00108cc8
+size = 0xa0
+sha256 = "8e2ab873c115a131e5b5d3de0086577eb8daf29ea4c57297be53f9c58d9286ec"
+
+[[function]]
+address = 0x00108d68
+size = 0x258
+sha256 = "e9e6d04da171390e7bb9d283cb0e3eda787dfbebf4e0a5e3d828a2d0ab5a985f"
+
+[[function]]
+address = 0x00108fc0
+size = 0xa8
+sha256 = "2e1f5422800b1937ebb3a0c2a2400405d2cd598a641fd23f5ef29083ff12ff6d"
+
+[[function]]
+address = 0x00109068
+size = 0x4b0
+sha256 = "0ebd7653d9d00aa5e5ba41fcc961827bb9225cd181f6a8009d4ba6a948170605"
+
+[[function]]
+address = 0x00109518
+size = 0x1018
+sha256 = "7d182e8f5cbd5a175d5dc7aaf49785f85b30f6347f0d8269be9ea3a00797472e"
+
+[[function]]
+address = 0x0010a530
+size = 0x1b0
+sha256 = "5d8cd7785698f64bd749513cda013d0ddc31de54ddbd50a59c9721f338e11356"
+
+[[function]]
+address = 0x0010a6e0
+size = 0x1c0
+sha256 = "8725d0078c89cbc96b61d1faaa95f0bf627b124ff8834e524607ee93d126ede7"
+
+[[function]]
+address = 0x0010a8a0
+size = 0x68
+sha256 = "da8d986661a7d30f94e941419496f37f611e455ad07c4e7f33331bb7336cd85c"
+
+[[function]]
+address = 0x0010a908
+size = 0x70
+sha256 = "ecd594915b037dc8c26a4e9ba677cf9db45b6474e9b3a6101f2c37ac08377a2b"
+
+[[function]]
+address = 0x0010a978
+size = 0x108
+sha256 = "bec6055a2a274127005895b2b891f410a7e3d981ce0c87b2db00cda4ff648998"
+
+[[function]]
+address = 0x0010aa80
+size = 0x40
+sha256 = "35a19f2bce4fbe12b36f4d934009aaca4dffbc785e6eaeb2713a841f602f2c3e"
+
+[[function]]
+address = 0x0010aac0
+size = 0x208
+sha256 = "f6a86f6c8224026886ddfa96155c7a95c3a0154d64f863ff1c0203949feac42d"
+
+[[function]]
+address = 0x0010acc8
+size = 0x400
+sha256 = "ccfdd315850520bd8c2106bba701471a91f678e7ae8cb1f1fe9df7129bf5e40d"
+
+[[function]]
+address = 0x0010b0c8
+size = 0x2c8
+sha256 = "f8ff0b794ae9289a5af16e4110f6ca01d5d93786c03f52a0ad0ed02f74c4bb53"
+
+[[function]]
+address = 0x0010b390
+size = 0xf8
+sha256 = "5554beaf6323650917978ca48e87c8bb4e23009886da453979ed2e2c055da580"
+
+[[function]]
+address = 0x0010b488
+size = 0x538
+sha256 = "6a576be1321c7ab7b388a6977353af3b921eff4cf0e90423d9a4974e68097d16"
+
+[[function]]
+address = 0x0010b9c0
+size = 0x478
+sha256 = "5c3ce837c8cb8a42841cd12afecb3fcd4d915db73dbc07ed203c5c2500e10b69"
+
+[[function]]
+address = 0x0010be38
+size = 0x4d8
+sha256 = "d4ada878c32b4a418fd0b84a36740814a2d7f5f2b2c67cf45e2d972776a8bcdf"
+
+[[function]]
+address = 0x0010c310
+size = 0x680
+sha256 = "c3f61eb47409070665b05ea5f639e5f676b6f2db0bb23effaf9c41bff1bdacf8"
+
+[[function]]
+address = 0x0010c990
+size = 0x4d8
+sha256 = "298c7295c92ed28c71988865efe72a6625124043ea6c12eb7e6e5e62bfda92aa"
+
+[[function]]
+address = 0x0010ce68
+size = 0x550
+sha256 = "ed7ded72c61c13433ba9e1a3e9c10ac507dc1b3d2dfd0e2453c4ba2cab7a84c5"
+
+[[function]]
+address = 0x0010d3b8
+size = 0x598
+sha256 = "c3c0c5704b4f22d3cbf66d7ce6252fad3485c3fe3847a53c6644b10212c27e0b"
+
+[[function]]
+address = 0x0010d950
+size = 0x6e8
+sha256 = "f2a8eb87ee05182a997ccc8a1ab1c88390e23fb282041456a83210d46859015a"
+
+[[function]]
+address = 0x0010e038
+size = 0x500
+sha256 = "324b1db3ceec6df8de12403e57993cb055d9d97ba680d3b7c7a98734f7ad5f89"
+
+[[function]]
+address = 0x0010e538
+size = 0x558
+sha256 = "01896935c689fa745684ba9ebff09ba0c951784916f4d581976b1938132534d4"
+
+[[function]]
+address = 0x0010ea90
+size = 0x5c0
+sha256 = "ef8eb2d250be93b930b4b5e6ec4fa3f52e4fee7107eb85d1de20d85bb808581c"
+
+[[function]]
+address = 0x0010f050
+size = 0x620
+sha256 = "cd54706eb27fef87475173a1e8855bdab0f2cba9b0691bf8d0cdcd869e1ab31d"
+
+[[function]]
+address = 0x0010f670
+size = 0x618
+sha256 = "0ee8b8ec4e6e49245afa260c3ccaa00044f38e46ad82e80a80826817b554d233"
+
+[[function]]
+address = 0x0010fc88
+size = 0x570
+sha256 = "f65b980bc0a2d1d8f2026e29488936066cc7a09f75a69a5b22ef90ad960a5ef7"

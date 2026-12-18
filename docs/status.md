@@ -14,9 +14,9 @@ next. The plan itself is private; this page says what is pending in words.
 | Pin every tool | Done for compilers and Python | `config/toolchain.toml` (SHA-256 per archive and per game-compiler file), `config/requirements.txt` (hashes). apt packages are checked by version prefix only |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md). Open: branch-target alignment, and the library region |
-| Match check and records | Partial | Whole-executable byte match and single-function scoring. No per-function records, objdiff or behaviour check yet ([matching.md](matching.md)) |
+| Match check and records | Partial | Whole-executable byte match on the PC. Per-function hashes, near misses and compiler warnings checked on the PC and in CI. No objdiff or behaviour check yet ([matching.md](matching.md)) |
 | Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. Declarations, types, near-miss comments and the inline-assembly allow-list are not checked yet |
-| CI | Done for the guard and tools | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
+| CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
 | GPT subagent wrapper | Written, not yet run | `tools/codex/gpt_task.py`; PC setup in [subagents.md](subagents.md) |
 | `HANDOFF.md` | On the PC | Machine facts, outside the repository |
 
@@ -52,7 +52,7 @@ on the PC.
   and pinned compilers, and builds the venv.
 - Branch-target alignment: find the rule or the tool.
 - Split `.rodata` and `.data` with the code, so a unit carries its own data.
-- Per-function match records, the CI `matches` job, and objdiff.
+- Add objdiff for comparing functions.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.

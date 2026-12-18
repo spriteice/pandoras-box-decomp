@@ -7,10 +7,21 @@ compiler_dir = "/opt/compilers"
 cache_dir = "/opt/compilers/_dl"
 base_url = "https://github.com/decompme/compilers/releases/download/compilers"
 
+[runner]
+url = "https://github.com/decompals/wibo/releases/download/1.2.0/wibo-x86_64"
+sha256 = "13f86a2d618f0dbe67179d349625345eabf9b46450295cb4c904e49f6aff85af"
+
 # The game's compiler. The build checks these files before it compiles.
 [game_compiler]
 name = "ee-gcc2.95.3-136"
 flags = "-Os -G0 -fno-exceptions"
+# Only local, zero-size NOTYPE labels at the start of .text qualify.
+text_markers = [
+    { name = "gcc2_compiled.", why = "SN marks GCC 2 output with this label in both C and C++." },
+    { name = "__gnu_compiled_cplusplus", why = "SN marks the source language in C++ objects." },
+    { name = "__gnu_compiled_c", why = "SN marks the source language in C objects." },
+]
+# The first pinned file is the compiler driver.
 files = [
     { path = "bin/ee-gcc.exe", sha256 = "522d28f9d74ddfce89568437156c8ee323c806de525d99907f698050dee8d81e" },
     { path = "lib/gcc-lib/ee/2.95.3/cc1plus.exe", sha256 = "78a0df900a396098986cbc97a8d3eab6dbbc587a343d4dbd22929a4112c003fb" },

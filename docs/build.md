@@ -101,8 +101,18 @@ Two build steps work around the mix of old and new tools:
 2. Add a `cpp` segment for it in `config/SCUS_973.99.yaml`, from the
    function's start to the next function's start, with `asm` segments on
    either side ([units.md](units.md)).
-3. Give it its GCC 2.95 mangled name in `config/symbol_addrs.txt`.
-4. Delete `asm/`, re-split, then run the byte match.
+3. Add its GCC 2.95 mangled name and address to `config/symbol_addrs.txt`.
+   Put `type:func size:0x...` in the comment. Count bytes up to the next
+   function start, including alignment padding.
+4. Delete `asm/` and re-split. In the distro, run the [match checks](matching.md)
+   one at a time, then run the byte match.
+
+   ```sh
+   sh tools/limit.sh python3 tools/hash_functions.py --check
+   sh tools/limit.sh python3 tools/check_matches.py
+   sh tools/limit.sh python3 tools/check_matches.py --disc
+   sh tools/limit.sh make
+   ```
 
 Functions with a jump table or other `.rodata` cannot go in yet: the object's
 `.rodata` would link at the wrong address until `.rodata` is split with the
