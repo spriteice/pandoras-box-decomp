@@ -1,7 +1,6 @@
 """Tests for tools/check_repo.py. Each rule has a case that it must refuse."""
 import hashlib
 import os
-import subprocess
 import sys
 import tempfile
 import tomllib
@@ -10,6 +9,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import check_repo  # noqa: E402
+import gitenv  # noqa: E402
 
 # Built at run time so this file never holds a session link itself.
 SESSION_LINK = "https://claude.ai/code/" + "session_" + "01AbCdEfGhIjKlMnOpQrSt"
@@ -118,8 +118,8 @@ class Commits(unittest.TestCase):
     def git(self, *args):
         env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                    GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
-        return subprocess.run(["git", *args], cwd=self.dir, env=env, check=True,
-                              capture_output=True).stdout.decode()
+        return gitenv.run(args, self.dir, env=env, check=True,
+                          capture_output=True).stdout.decode()
 
     def head(self):
         return self.git("rev-parse", "HEAD").strip()

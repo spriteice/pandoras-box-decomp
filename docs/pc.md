@@ -30,7 +30,15 @@ paths.
   starting Remote Control: another project may have a folder of the same name.
 - Each thread that needs a branch works in its own worktree under
   `worktrees\`, named without hyphens, and removes it and its local branch
-  when the work ends.
+  when the work ends. Create worktrees with Windows git.
+- Windows git writes the worktree's `.git` file with a drive path
+  (`gitdir: E:/...`), which Linux git in the distro cannot read. The tools and
+  tests run git through `tools/gitenv.py`, which points git at the translated
+  `/mnt/e/...` path for that one command, so they work from a worktree inside
+  WSL. Plain `git` typed in the distro inside a worktree still fails: use
+  Windows git for git commands. Never export `GIT_DIR` or `GIT_WORK_TREE` by
+  hand: tests that create throwaway repositories would write into the real
+  one.
 - Run Windows command-line tools through `cmd.exe`, not PowerShell. Build and
   compiler commands run in the `gow-decomp` distro through `tools/limit.sh`
   ([build.md](build.md#processor-limits)), which also makes them run one at a
