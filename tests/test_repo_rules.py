@@ -1,17 +1,18 @@
 """Repository rules that are checked by tests (docs/contributing.md)."""
 import os
 import re
-import subprocess
+import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import gitenv  # noqa: E402
 PLACEHOLDER = re.compile(r"\b(func|D|B|jtbl|handler)_[0-9A-Fa-f]{8}\b")
 TOOL_SUFFIXES = (".py", ".sh", ".cmd", ".toml")
 
 
 def tracked():
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True,
-                         capture_output=True).stdout.decode()
+    out = gitenv.run(["ls-files", "-z"], ROOT, check=True, capture_output=True).stdout.decode()
     return [p for p in out.split("\0") if p]
 
 

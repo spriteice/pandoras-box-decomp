@@ -15,9 +15,11 @@ import fnmatch
 import hashlib
 import os
 import re
-import subprocess
 import sys
 import tomllib
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gitenv  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZERO_SHA = "0" * 40
@@ -106,7 +108,7 @@ class Rules:
 
 
 def git(*args, root=ROOT, data=None):
-    r = subprocess.run(["git", *args], cwd=root, capture_output=True, input=data)
+    r = gitenv.run(args, root, capture_output=True, input=data)
     if r.returncode:
         sys.exit(f"git {' '.join(args)}: {r.stderr.decode(errors='replace').strip()}")
     return r.stdout
