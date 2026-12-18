@@ -48,6 +48,9 @@ def is_branch(mnemonic):
     return mnemonic.startswith("b") or mnemonic in ("j", "jal", "jalr", "jr")
 
 
+Nop = collections.namedtuple("Nop", "addr before after")
+
+
 class Insn:
     __slots__ = ("addr", "op", "args", "label")
 
@@ -79,7 +82,7 @@ def parse(lines):
 
 
 def classify(insns):
-    """Return ({class: [address]}, {kind: count}) for one function.
+    """Return ({class: [Nop]}, {kind: count}) for one function.
 
     kind counts the padded labels: `loop` for a backward-branch target,
     `forward` for a forward-branch target, `table` for a label reached only
@@ -116,7 +119,8 @@ def classify(insns):
             cls = "fpu"
         else:
             cls = "other"
-        nops[cls].append(ins.addr)
+        prev = insns[i - 1].op if i > 0 else None
+        nops[cls].append(Nop(ins.addr, prev, nxt.op if nxt else None))
     return nops, kinds
 
 
@@ -163,9 +167,9 @@ def check(files, start, end):
                 kinds.update(k)
                 if nops.get("pad"):
                     padded_funcs += 1
-                for cls, addrs in nops.items():
-                    totals[cls] += len(addrs)
-                other.extend((name, a) for a in nops.get("other", []))
+                for cls, found in nops.items():
+                    totals[cls] += len(found)
+                other.extend((name, n) for n in nops.get("other", []))
     return funcs, padded_funcs, totals, kinds, other
 
 
@@ -188,8 +192,12 @@ def main(argv=None):
           + ", ".join(f"{c} {totals[c]}" for c in ("pad", "loop", "fpu", "tail", "other")))
     if other:
         print(f"branch_align: FAIL: {len(other)} nops are not explained by the toolchain's rules")
-        for name, addr in other if args.verbose else other[:10]:
-            print(f"  {name} 0x{addr:08X}")
+        if args.verbose:
+            pairs = collections.Counter((n.before, n.after) for _, n in other)
+            for (before, after), count in pairs.most_common():
+                print(f"  {count:5d} after {before}, before {after}")
+        for name, n in other if args.verbose else other[:10]:
+            print(f"  {name} 0x{n.addr:08X} (after {n.before}, before {n.after})")
         return 1
     print("branch_align: OK")
     return 0
