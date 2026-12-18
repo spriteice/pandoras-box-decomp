@@ -81,12 +81,14 @@ class Compiler:
             raise ValueError("duplicate compiler marker or missing why")
         self.warnings = warnings
 
-    def compile(self, source, mode):
-        output = BUILD / f"{source}.{mode}.o"
+    def _run(self, source, mode, output, extra=()):
         obj = ROOT / output
         obj.parent.mkdir(parents=True, exist_ok=True)
         obj.unlink(missing_ok=True)
         args = self.command.copy()
+        if mode == "assembly":
+            args[args.index("-c")] = "-S"
+        args.extend(extra)
         if mode != "build":
             args.append("-DSKIP_ASM")
         if mode == "near":
@@ -103,8 +105,20 @@ class Compiler:
             problems.append(f"compiler exited {result.returncode}")
         if problems:
             raise ValueError("\n".join(f"{mode}: {p}" for p in problems))
+        return obj
+
+    def assembly(self, source, extra=()):
+        # Keep the listing beside the generated input in its temporary directory.
+        if not (ROOT / source).resolve().is_relative_to(ROOT / BUILD):
+            raise ValueError("assembly input must be generated under build/check")
+        output = source.with_suffix(".s")
+        return self._run(source, "assembly", output, extra).read_text(encoding="utf-8")
+
+    def compile(self, source, mode):
+        output = BUILD / f"{source}.{mode}.o"
+        obj = self._run(source, mode, output)
         unit = matches.Unit(elf32.Elf(obj.read_bytes()), self.markers)
-        near = mode == "check" and mentions_nonmatching(ROOT / deps)
+        near = mode == "check" and mentions_nonmatching(obj.with_suffix(".d"))
         return unit, near
 
 

@@ -1,20 +1,8 @@
+#include "game/wadContext.h"
+
 // wadContext::FindData: recursive search through up to six child contexts,
 // falling back to a global string database. Matches with ee-gcc 2.95.3-136
 // -Os -G0 -fno-exceptions.
-struct stdDynaStringDB {
-    int m_notFound;
-};
-
-extern "C" void *func_00175AB0(stdDynaStringDB *db, const char *name);
-extern "C" stdDynaStringDB *func_00175948();
-
-struct wadContext {
-    char m_pad[0x4C];
-    stdDynaStringDB *m_db;           // 0x4C
-    wadContext *m_children[6];       // 0x50
-    void *FindData(const char *name, int *found);
-};
-
 void *wadContext::FindData(const char *name, int *found) {
     void *data = func_00175AB0(m_db, name);
     if (!m_db->m_notFound) {

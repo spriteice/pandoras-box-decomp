@@ -61,8 +61,13 @@ git config core.hooksPath .githooks
   (`INCLUDE_ASM`).
 - A near miss does what the original does, bugs included, with a comment
   directly above saying how its code differs (registers, stack slots, order,
-  size, branch-target padding). **(planned check:** run each near miss beside
-  the original in an R5900 interpreter**)**
+  size, branch-target padding). **(checked)** `tools/check_sources.py` looks
+  for `original`, `compiler`, `ee-gcc` or a word beginning with `differ` in
+  adjacent comment lines above a function in or containing a branch selected
+  by `NONMATCHING`. Only the tools define that macro. Use `#ifdef`, `#ifndef`
+  or a direct `defined` test, optionally negated with `!`. Review checks the
+  explanation. **(planned check)** Run each near miss beside the original in
+  an R5900 interpreter.
 - Code that matches but cannot be what the developers wrote carries a
   `FAKEMATCH` comment saying why.
 - Compiler warnings fail the build unless `config/compiler_warnings.toml`
@@ -72,7 +77,11 @@ git config core.hooksPath .githooks
   (EE-only instructions such as `mult` with three operands, `lq`/`sq`, COP0
   and COP2 access) or a function the original wrote in assembly. Never to
   coax the compiler. Each use is listed in `config/inline_asm.toml` with a
-  `why`. **(planned check)**
+  `why`. **(checked)** `tools/check_sources.py` checks tokens, including in
+  macros. Each `[[allow]]` table names the repository-relative `file`, the
+  qualified `function` (or `scope = "file"` for uses outside functions),
+  `uses = ["asm"]`, `["register"]` or both in one array, and a nonempty
+  `why`. Duplicate and unused permissions fail.
 - Run the [match checks](matching.md) and the byte match on the PC before
   pushing C++ or assembly. Regenerate the records from the disc when a
   function boundary changes. Never edit a record by hand. **(checked** by CI
@@ -97,7 +106,8 @@ git config core.hooksPath .githooks
 - In tools and config, every constant gets a name. In decompiled code, name a
   constant once its meaning is known; an unknown literal stays a literal.
 - Unknown struct fields are `unk<OFFSET>` and padding is `pad<OFFSET>`,
-  offsets in upper-case hex.
+  offsets in upper-case hex. **(checked)** `tools/check_decls.py` checks
+  names and `tools/check_layout.py` checks offsets.
 - There is one build (NTSC-U). If a PAL or NTSC-J build is added later, one
   source serves them all and each difference is tested by a named macro,
   never by which executable is being built.
@@ -107,16 +117,28 @@ git config core.hooksPath .githooks
 - A class, struct, function or global used by more than one file has exactly
   one declaration in a header under `include/game/`, and every file, the
   defining one too, includes it. Never copy a type to read a few fields.
-  **(planned check)**
+  **(checked)** `tools/check_decls.py` checks unique type definitions,
+  placement of types named by another file, duplicate prototypes and
+  `extern` declarations, and the header included by a function definition.
+  It follows quoted includes beside the file and under `include/`. There are
+  no SDK or system headers. Keep prototypes and `extern` declarations in
+  the owning header (`include/game/unknown.h` for unplaced functions).
+  A source may forward-declare a function it defines.
 - Prototypes list parameters. In C++, `()` already means no parameters;
   `extern "C"` functions from C units use `(void)`.
 - A type whose first bytes are not understood lives in a header, never in a
-  source file, so the next reader of that object finds it.
+  source file, so the next reader of that object finds it. **(checked)**
+  `tools/check_decls.py` requires types with unknown fields, padding or
+  field offset comments to be in headers under `include/game/`.
 - Classes follow the GCC 2.x layout the game uses: GCC 2.95 places the vtable
   pointer after the data members of the class that introduces virtual
   functions (so not always at offset 0), and vtable entries are
   `{short delta, short index, void *pfn}`. Declare members in the order that
-  reproduces the original offsets; never pad around a guessed vtable pointer.
+  reproduces the original offsets. Never pad around a guessed vtable pointer.
+  **(checked)** `tools/check_layout.py` measures class and struct offsets
+  with the game compiler. It compares each `unk` or `pad` name and each
+  trailing comment starting with an offset (for example `// 0x4C`) to the
+  measured value.
 
 ## Shortcuts review refuses, however green CI is
 

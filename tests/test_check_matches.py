@@ -162,6 +162,26 @@ class Compile(unittest.TestCase):
         compiler.compile(self.source, "build")
         self.assertNotIn("-DSKIP_ASM", self.run_driver.call_args.args[0])
 
+    def test_assembly_uses_game_flags_and_warning_policy(self):
+        compiler = cm.Compiler(self.config, cm.Warnings([]))
+        with self.assertRaisesRegex(ValueError, "build/check"):
+            compiler.assembly(self.source)
+        self.source = Path("build/check/layout.cpp")
+        output = ""
+
+        def assemble(args, **kwargs):
+            (self.root / args[args.index("-o") + 1]).write_text("sample")
+            return subprocess.CompletedProcess(args, 0, output)
+
+        self.run_driver.side_effect = assemble
+        self.assertEqual(compiler.assembly(self.source, ["-Dprivate=public"]), "sample")
+        args = self.run_driver.call_args.args[0]
+        self.assertEqual(args[2:8], ["-S", "-flag", "-flag2", "-Iinclude",
+                                     "-Dprivate=public", "-DSKIP_ASM"])
+        output = "unexpected"
+        with self.assertRaisesRegex(ValueError, "assembly: unexpected compiler output"):
+            compiler.assembly(self.source)
+
     def test_environment_and_pin_before_compile(self):
         os.environ.update(GOW_WIN32_RUNNER="runner", GOW_COMPILER_DIR=str(self.root))
         self.config["compiler_dir"] = "unused"

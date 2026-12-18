@@ -2,8 +2,9 @@
 # Matching). Only for an instruction C++ cannot express, such as an EE-only
 # instruction or a COP0 access, or a function the original wrote in assembly.
 # Never to coax the compiler. Each entry carries a why.
-#
-# [[allow]]
-# file = "src/..."
-# function = "..."
-# why = "..."
+
+[[allow]]
+file = "include/include_asm.h"
+scope = "file"
+uses = ["asm"]
+why = "Defines INCLUDE_ASM to include the original assembly of functions not yet decompiled."

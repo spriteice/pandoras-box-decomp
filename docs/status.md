@@ -15,7 +15,7 @@ next. The plan itself is private; this page says what is pending in words.
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md). Open: branch-target alignment, and the library region |
 | Match check and records | Partial | Whole-executable byte match on the PC. Per-function hashes, near misses and compiler warnings checked on the PC and in CI. No objdiff or behaviour check yet ([matching.md](matching.md)) |
-| Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. Declarations, types, near-miss comments and the inline-assembly allow-list are not checked yet |
+| Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, the inline-assembly allow-list, declarations, type placement, field names and measured offsets. Relocation checks for address literals are pending |
 | CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
 | GPT subagent wrapper | In use | `tools/codex/gpt_task.py`; PC setup and the run workflow in [subagents.md](subagents.md) |
 | `HANDOFF.md` | On the PC | Machine facts, outside the repository |
@@ -37,14 +37,6 @@ next. The plan itself is private; this page says what is pending in words.
 5. **`ringBuffer::GetBytes`** stops at 39 of 52 instructions.
 6. **The library region** (989snd, libkernel and the rest of the SDK) was
    built with another compiler and is not surveyed.
-
-## Known rule debt
-
-The four files in `src/` predate the rules: each declares the types and
-functions it uses locally instead of including one header under
-`include/game/`, and padding fields are named `m_pad` rather than
-`pad<OFFSET>`. Moving them to shared headers must be followed by a byte match
-on the PC.
 
 ## Suggested next work
 

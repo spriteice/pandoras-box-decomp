@@ -1,12 +1,18 @@
 """Repository rules that are checked by tests (docs/contributing.md)."""
 import os
 import re
+import shutil
 import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import check_decls
+import check_layout
+import check_sources
+import cxx_scan
 import gitenv  # noqa: E402
+import setup_toolchain
 PLACEHOLDER = re.compile(r"\b(func|D|B|jtbl|handler)_[0-9A-Fa-f]{8}\b")
 TOOL_SUFFIXES = (".py", ".sh", ".cmd", ".toml")
 
@@ -17,6 +23,21 @@ def tracked():
 
 
 class Rules(unittest.TestCase):
+    def test_source_rules(self):
+        self.assertEqual(check_sources.repository(cxx_scan.scan()), [])
+
+    def test_declaration_rules(self):
+        self.assertEqual(check_decls.check(cxx_scan.scan()), [])
+
+    def test_layout(self):
+        config = setup_toolchain.load()
+        directory = os.environ.get("GOW_COMPILER_DIR", config["compiler_dir"])
+        if not os.path.isdir(os.path.join(directory, config["game_compiler"]["name"])):
+            self.skipTest("game compiler not installed")
+        if not shutil.which(os.environ.get("GOW_WIN32_RUNNER", "wine")):
+            self.skipTest("game compiler runner not installed")
+        self.assertEqual(check_layout.check(cxx_scan.scan()), [])
+
     def test_no_readme(self):
         # Everything is recorded under docs/; there is no README file anywhere.
         self.assertEqual([p for p in tracked() if os.path.basename(p).lower().startswith("readme")], [])

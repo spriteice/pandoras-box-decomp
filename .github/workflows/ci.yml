@@ -106,8 +106,9 @@ jobs:
         run: |
           python -I tools/setup_toolchain.py --runner "$RUNNER_TEMP/runner"
           python -I tools/setup_toolchain.py --game-only --compiler-dir "$RUNNER_TEMP/compilers"
-      - name: Check function matches
+      - name: Check function matches and field offsets
         run: |
           export GOW_COMPILER_DIR="$RUNNER_TEMP/compilers"
           export GOW_WIN32_RUNNER="$RUNNER_TEMP/runner/wibo-x86_64"
           python -I tools/check_matches.py --markdown "$GITHUB_STEP_SUMMARY"
+          python -I tools/check_layout.py
