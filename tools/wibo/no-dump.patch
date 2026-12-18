@@ -1,0 +1,18 @@
+--- a/src/setup_linux.cpp
++++ b/src/setup_linux.cpp
+@@ -9,6 +9,7 @@
+ #include <mutex>
+ 
+ #include <asm/ldt.h>
++#include <sys/prctl.h>
+ #include <sys/syscall.h>
+ #include <sys/wait.h>
+ #include <unistd.h>
+@@ -230,6 +231,7 @@
+ 	}
+ 	pid_t pid = fork();
+ 	if (pid == 0) {
++		prctl(PR_SET_DUMPABLE, 0); // no core dump if the sandbox kills this probe
+ 		_exit(setThreadArea64(g_threadAreaEntry, teb) >= 0 ? 0 : 1);
+ 	}
+ 	if (pid < 0) {

@@ -8,10 +8,10 @@
 _start = 0x00100008; // type:func
 
 // Decompiled (src/). Names were matched from the code they compile to.
-GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func
-Boot2__3sysv = 0x0017A940; // type:func
-Flip__3vidv = 0x001837B8; // type:func
-FindData__10wadContextPCcPi = 0x00186710; // type:func
+GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
+Boot2__3sysv = 0x0017A940; // type:func size:0x70
+Flip__3vidv = 0x001837B8; // type:func size:0x20
+FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
 
 // Interrupt handler that sys::Boot2 registers. splat merged its start into
 // the two words before it.

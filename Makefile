@@ -20,6 +20,10 @@ OBJCOPY  := $(CROSS)objcopy
 # with its own assembler. docs/compiler-survey.md says how this was established.
 EEGCC    := /opt/compilers/ee-gcc2.95.3-136/bin/ee-gcc.exe
 CXXFLAGS := -Os -G0 -fno-exceptions
+# What runs the Win32 compiler: Wine, or wibo where Wine cannot run, such as
+# inside a GPT subagent's sandbox (docs/subagents.md). Both give the same
+# objects, byte for byte.
+GOW_WIN32_RUNNER ?= wine
 export WINEDEBUG  := -all
 export WINEPREFIX := /opt/wineprefix
 
@@ -32,27 +36,41 @@ LDFLAGS  := -EL -nostdlib --no-check-sections \
 
 # Every object the splat linker script names.
 O_FILES  := $(shell grep -o '$(BUILD)/[^ ()]*\.o' $(TARGET).ld 2>/dev/null | sort -u)
+SOURCES  := $(shell find src -type f \( -iname '*.cpp' -o -iname '*.cc' -o -iname '*.cxx' -o -iname '*.c' \))
+HEADERS  := $(shell find include -type f)
+DIFF_TARGETS := $(patsubst src/%,$(BUILD)/objdiff/target/%.o,$(basename $(SOURCES)))
 
-.PHONY: all check clean
+.PHONY: all check clean objdiff
 all: check
 
 # GNU as gives every MIPS .text section 16-byte alignment. Functions here are
 # 8-aligned, so an assembly segment that starts on an 8-byte boundary would be
 # padded out of place; set the alignment the original objects had.
-$(BUILD)/%.s.o: %.s
+define assemble
 	@mkdir -p $(dir $@)
-	$(AS) $(ASFLAGS) -o $@ $<
+	$(AS) $(ASFLAGS) -o $@ $(1)
 	$(OBJCOPY) --set-section-alignment .text=8 $@
+endef
+
+$(BUILD)/%.s.o: %.s
+	$(call assemble,$<)
 
 # Wine takes the relative paths as they are, so this must run from the
 # repository root. SN's assembler writes a symbol table whose local-symbol
 # count (sh_info) is too low, which GNU ld rejects; objcopy rewrites the
 # table without touching code or relocations.
-$(BUILD)/%.cpp.o: %.cpp
+define compile
 	@mkdir -p $(dir $@)
-	wine $(EEGCC) -c $(CXXFLAGS) -Iinclude -o $@.sn $<
+	$(GOW_WIN32_RUNNER) $(EEGCC) -c $(CXXFLAGS) -Iinclude -o $@.sn $<
 	$(OBJCOPY) $@.sn $@
 	@rm -f $@.sn
+endef
+
+$(BUILD)/%.cpp.o: %.cpp $(HEADERS)
+	$(compile)
+
+$(BUILD)/src/%.o: src/% $(HEADERS)
+	$(compile)
 
 $(BUILD)/$(TARGET).elf: $(O_FILES) $(TARGET).ld
 	$(LD) $(LDFLAGS) -o $@
@@ -65,3 +83,19 @@ check: $(BUILD)/$(TARGET)
 
 clean:
 	rm -rf $(BUILD)
+
+# The GUI asks make for objdiff and the selected base object. Use the
+# regular C++ rule above, including its objcopy pass, for every base.
+objdiff: $(SOURCES:%=$(BUILD)/%.o) $(DIFF_TARGETS)
+	python3 tools/objdiff_config.py
+
+# Track the directory too, so removing a function after a split rebuilds
+# the target. Expand the wildcard once make knows the unit name ($*).
+.SECONDEXPANSION:
+$(DIFF_TARGETS): $(BUILD)/objdiff/target/%.o: asm/matchings/% \
+        $$(wildcard asm/matchings/$$*/*.s) tools/objdiff_config.py \
+        config/symbol_addrs.txt include/macro.inc
+	@mkdir -p $(dir $@)
+	python3 tools/objdiff_config.py --assembly $* > $@.s
+	$(call assemble,$@.s)
+	@rm -f $@.s

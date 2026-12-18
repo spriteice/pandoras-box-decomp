@@ -53,9 +53,14 @@ paths.
   gave for this project.
 - Cloud threads reach the PC two ways: folder tools (read files, write in
   place) and a Remote Control session (git, builds, tools, every delete).
-- Cleanup when work ends: delete scratch, the worktree, its local branch and
-  build output, and say in one line what was removed. Keep the folders marked
-  kept above, `/opt/compilers` in the distro, and files attached to replies.
+- Cleanup when work ends, for a thread and for each subagent run: delete
+  every file the work created that is no longer needed (scratch, temp
+  folders, the worktree and its local branch, every scratch copy of the
+  repository or of game files such as an extracted `disc/`, a split `asm/`
+  and build output, downloaded leftovers, subagent run folders), and say in one line what was removed and
+  what was kept. Keep logs (move a run's brief and `last.md` to `logs\`
+  first), files attached to replies, the folders marked kept above, and
+  the tools installed under `/opt` in the distro.
 
 ## Auto mode
 
