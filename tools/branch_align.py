@@ -17,9 +17,11 @@ Every `nop` outside a delay slot in a compiled function is put in one class:
   loop     directly before a backward branch: the R5900 short-loop fix
   hazard   the assembler's fill after a coprocessor move or compare whose
            result the next instruction reads
+  bare     ends at an 8-byte boundary like padding, but no branch in the
+           function reaches the next instruction
   tail     after the function's last instruction (function alignment)
-  other    none of these (inline assembly, code nothing references); listed
-           with --verbose so a new source of padding would show
+  other    none of these (inline assembly); listed with --verbose, so that
+           a new source of padding would show
 
 Functions spimdisasm marks as handwritten, or that hold a handwritten
 instruction, are not compiler output: they are counted and skipped. With
@@ -46,7 +48,7 @@ HANDWRITTEN_INSN = "handwritten instruction"
 COP_MOVES = ("mfc1", "dmfc1", "cfc1", "mfc0", "cfc2", "qmfc2")
 FPU_COMPARE = re.compile(r"^c\.\w+\.[sd]$")
 FPU_BRANCH = re.compile(r"^bc1[tf]l?$")
-CLASSES = ("pad", "loop", "hazard", "tail", "other")
+CLASSES = ("pad", "loop", "hazard", "bare", "tail", "other")
 
 Nop = collections.namedtuple("Nop", "addr before after")
 Function = collections.namedtuple("Function", "name insns handwritten")
@@ -131,6 +133,8 @@ def classify(insns):
             cls = "loop"
         elif hazard_nop(insns, i):
             cls = "hazard"
+        elif ins.addr % 8 == 4 and nxt is not None:
+            cls = "bare"
         else:
             cls = "other"
         prev = insns[i - 1].op if i > 0 else None
@@ -196,7 +200,7 @@ def survey(funcs):
         padded_funcs += bool(padded)
         for cls, found in nops.items():
             totals[cls] += len(found)
-        other.extend((fn.name, n) for n in nops.get("other", []))
+        other.extend((cls, fn.name, n) for cls in ("bare", "other") for n in nops.get(cls, []))
     return count, handwritten, padded_funcs, totals, kinds, other
 
 
@@ -205,7 +209,7 @@ def main(argv=None):
     ap.add_argument("--asm", default=os.path.join(ROOT, "asm"), help="split assembly folder")
     ap.add_argument("--regions", default=REGIONS)
     ap.add_argument("--function", help="list the padded labels of this function")
-    ap.add_argument("--verbose", action="store_true", help="list every nop of class `other`")
+    ap.add_argument("--verbose", action="store_true", help="list every nop of class `bare` and `other`")
     args = ap.parse_args(argv)
     files = sorted(glob.glob(os.path.join(args.asm, "**", "*.s"), recursive=True))
     if not files:
@@ -230,8 +234,8 @@ def main(argv=None):
     print("branch_align: nops outside delay slots: "
           + ", ".join(f"{c} {totals[c]}" for c in CLASSES))
     if args.verbose:
-        for name, n in other:
-            print(f"  other {name} 0x{n.addr:08X} (after {n.before}, before {n.after})")
+        for cls, name, n in sorted(other, key=lambda o: o[2].addr):
+            print(f"  {cls} {name} 0x{n.addr:08X} (after {n.before}, before {n.after})")
     return 0
 
 

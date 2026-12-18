@@ -93,14 +93,25 @@ class Classify(unittest.TestCase):
         ])
         self.assertEqual(nops, {})
 
-    def test_break_does_not_own_a_delay_slot(self):
+    def test_bare_alignment_without_label(self):
+        # Shaped like padding, but nothing in the function branches past it.
         nops, _ = classes([
-            insn(0x100000, "break 7"),
+            insn(0x100000, "addiu $sp, $sp, 0x10"),
             insn(0x100004, "nop"),
             insn(0x100008, "jr $ra"),
             insn(0x10000C, "nop", delay=True),
         ])
-        self.assertEqual(nops, {"other": ["0x100004"]})
+        self.assertEqual(nops, {"bare": ["0x100004"]})
+
+    def test_break_does_not_own_a_delay_slot(self):
+        nops, _ = classes([
+            insn(0x100000, "daddu $v0, $zero, $zero"),
+            insn(0x100004, "break 7"),
+            insn(0x100008, "nop"),
+            insn(0x10000C, "jr $ra"),
+            insn(0x100010, "nop", delay=True),
+        ])
+        self.assertEqual(nops, {"other": ["0x100008"]})
 
     def test_short_loop_nops(self):
         nops, _ = classes([
@@ -117,15 +128,16 @@ class Classify(unittest.TestCase):
 
     def test_nop_before_forward_branch_is_not_short_loop(self):
         nops, _ = classes([
-            insn(0x100000, "lw $v0, 0x0($a0)"),
-            insn(0x100004, "nop"),
-            insn(0x100008, "bnez $v0, .L00100010"),
-            insn(0x10000C, "nop", delay=True),
-            "  .L00100010:",
-            insn(0x100010, "jr $ra"),
-            insn(0x100014, "nop", delay=True),
+            insn(0x100000, "daddu $v0, $zero, $zero"),
+            insn(0x100004, "lw $v0, 0x0($a0)"),
+            insn(0x100008, "nop"),
+            insn(0x10000C, "bnez $v0, .L00100014"),
+            insn(0x100010, "nop", delay=True),
+            "  .L00100014:",
+            insn(0x100014, "jr $ra"),
+            insn(0x100018, "nop", delay=True),
         ])
-        self.assertEqual(nops, {"other": ["0x100004"]})
+        self.assertEqual(nops, {"other": ["0x100008"]})
 
     def test_coprocessor_move_hazard(self):
         nops, _ = classes([
@@ -141,12 +153,13 @@ class Classify(unittest.TestCase):
 
     def test_coprocessor_move_without_reader_is_not_hazard(self):
         nops, _ = classes([
-            insn(0x100000, "mfc1 $s2, $f0"),
-            insn(0x100004, "nop"),
-            insn(0x100008, "jr $ra"),
-            insn(0x10000C, "daddu $v0, $zero, $zero", delay=True),
+            insn(0x100000, "daddu $v0, $zero, $zero"),
+            insn(0x100004, "mfc1 $s2, $f0"),
+            insn(0x100008, "nop"),
+            insn(0x10000C, "jr $ra"),
+            insn(0x100010, "daddu $v0, $zero, $zero", delay=True),
         ])
-        self.assertEqual(nops, {"other": ["0x100004"]})
+        self.assertEqual(nops, {"other": ["0x100008"]})
 
     def test_fpu_compare_hazard(self):
         nops, _ = classes([
@@ -207,12 +220,12 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("2 functions (0 handwritten, skipped); 1 with padded labels", out)
         self.assertIn("0 loop heads, 1 forward targets, 0 jump-table targets", out)
-        self.assertIn("pad 1, loop 0, hazard 0, tail 0, other 2", out)
+        self.assertIn("pad 1, loop 0, hazard 0, bare 1, tail 0, other 1", out)
 
     def test_verbose_lists_other_nops(self):
         _, out = self.run_main(PADDED + STRAY, "--verbose")
         self.assertIn("other stray 0x00100018 (after None, before nop)", out)
-        self.assertIn("other stray 0x0010001C (after nop, before jr)", out)
+        self.assertIn("bare stray 0x0010001C (after nop, before jr)", out)
 
     def test_functions_outside_the_region_are_skipped(self):
         _, out = self.run_main(PADDED, start=0x200000, end=0x300000)
@@ -227,7 +240,7 @@ class Main(unittest.TestCase):
         ]) + PADDED
         _, out = self.run_main(text)
         self.assertIn("3 functions (2 handwritten, skipped)", out)
-        self.assertIn("other 0", out)
+        self.assertIn("bare 0, tail 0, other 0", out)
 
     def test_function_lists_padded_labels(self):
         code, out = self.run_main(PADDED + STRAY, "--function", "func")
