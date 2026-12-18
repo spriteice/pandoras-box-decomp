@@ -18,8 +18,16 @@ class Translate(unittest.TestCase):
         self.assertEqual(gitenv.windows_to_wsl("E:/Games/gow/repo/.git/worktrees/a"),
                          "/mnt/e/Games/gow/repo/.git/worktrees/a")
         self.assertEqual(gitenv.windows_to_wsl("C:\\x\\y"), "/mnt/c/x/y")
+        self.assertEqual(gitenv.windows_to_wsl("/e/Games/gow/repo/.git/worktrees/a"),
+                         "/mnt/e/Games/gow/repo/.git/worktrees/a")
         self.assertIsNone(gitenv.windows_to_wsl("/home/x/.git/worktrees/a"))
         self.assertIsNone(gitenv.windows_to_wsl("../.git/worktrees/a"))
+
+    def test_existing_linux_path_is_not_a_drive(self):
+        path = "/e/data/.git/worktrees/a"
+        self.assertIsNone(gitenv.windows_to_wsl(path, exists=lambda p: p == path))
+        self.assertEqual(gitenv.windows_to_wsl(path, exists=lambda p: False),
+                         "/mnt/e/data/.git/worktrees/a")
 
     def test_location_vars_dropped(self):
         with tempfile.TemporaryDirectory() as d:
@@ -48,10 +56,9 @@ class WindowsMadeWorktree(unittest.TestCase):
         git("add", "f.txt", cwd=self.main)
         git("commit", "-q", "-m", "one", cwd=self.main)
         git("worktree", "add", "-q", "--detach", self.wt, cwd=self.main)
-        # Rewrite the .git file the way Windows git writes it: drive z:, forward slashes.
-        gitdir = os.path.join(self.main, ".git", "worktrees", "a")
-        with open(os.path.join(self.wt, ".git"), "w") as f:
-            f.write(f"gitdir: Z:{gitdir}\n")
+        self.gitdir = os.path.join(self.main, ".git", "worktrees", "a")
+        # Rewrite the .git file the way Git for Windows writes it: drive z:, forward slashes.
+        self.write_dotgit(f"Z:{self.gitdir}")
         self.mount = os.path.join(base, "mnt")
         os.makedirs(self.mount)
         os.symlink("/", os.path.join(self.mount, "z"))
@@ -59,12 +66,25 @@ class WindowsMadeWorktree(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def write_dotgit(self, target):
+        with open(os.path.join(self.wt, ".git"), "w") as f:
+            f.write(f"gitdir: {target}\n")
+
     def test_plain_git_cannot_read_it(self):
         r = subprocess.run(["git", "ls-files"], cwd=self.wt, capture_output=True,
                            env=gitenv.env_for(self.wt, native=True))
         self.assertNotEqual(r.returncode, 0)
 
     def test_translated_env_reads_it(self):
+        env = gitenv.env_for(self.wt, mount_root=self.mount, native=False)
+        r = subprocess.run(["git", "ls-files"], cwd=self.wt, env=env,
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.split(), ["f.txt"])
+
+    def test_msys_style_path(self):
+        # MSYS2 git (such as devkitPro's) writes /z/... instead of Z:/...
+        self.write_dotgit(f"/z{self.gitdir}")
         env = gitenv.env_for(self.wt, mount_root=self.mount, native=False)
         r = subprocess.run(["git", "ls-files"], cwd=self.wt, env=env,
                            capture_output=True, text=True)

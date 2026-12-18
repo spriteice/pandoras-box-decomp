@@ -1,7 +1,8 @@
 """Run git on a work tree, from Windows or from inside WSL.
 
 Worktrees under worktrees\\ are made by Windows git, which writes an absolute
-Windows path into the worktree's .git file (`gitdir: E:/.../.git/worktrees/x`).
+Windows path into the worktree's .git file: `gitdir: E:/.../.git/worktrees/x`
+from Git for Windows, or `gitdir: /e/.../.git/worktrees/x` from an MSYS2 git.
 Linux git in the gow-decomp distro cannot read that path, so every git command
 the tools run from such a worktree inside WSL would fail. env_for() returns an
 environment that points git at the translated path (/mnt/e/...) for that one
@@ -25,13 +26,21 @@ GIT_LOCATION_VARS = (
 WSL_MOUNT_ROOT = "/mnt"
 GITDIR_PREFIX = "gitdir:"
 WINDOWS_PATH = re.compile(r"^([A-Za-z]):[\\/](.*)$")
+MSYS_PATH = re.compile(r"^/([A-Za-z])/(.*)$")
 
 
-def windows_to_wsl(path, mount_root=WSL_MOUNT_ROOT):
-    """E:/Games/x or E:\\Games\\x -> /mnt/e/Games/x; None if not a drive path."""
+def windows_to_wsl(path, mount_root=WSL_MOUNT_ROOT, exists=os.path.exists):
+    """E:/Games/x, E:\\Games\\x or MSYS2's /e/Games/x -> /mnt/e/Games/x.
+
+    None if the path is not a Windows drive path. An MSYS2-style path is
+    taken as one only when it does not exist as it stands, so a real Linux
+    path such as /e/... is left alone.
+    """
     m = WINDOWS_PATH.match(path)
     if not m:
-        return None
+        m = MSYS_PATH.match(path)
+        if not m or exists(path):
+            return None
     rest = m.group(2).replace("\\", "/")
     return f"{mount_root.rstrip('/')}/{m.group(1).lower()}/{rest}"
 

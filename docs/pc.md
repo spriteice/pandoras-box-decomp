@@ -30,9 +30,12 @@ paths.
   starting Remote Control: another project may have a folder of the same name.
 - Each thread that needs a branch works in its own worktree under
   `worktrees\`, named without hyphens, and removes it and its local branch
-  when the work ends. Create worktrees with Windows git.
+  when the work ends. Create worktrees with Git for Windows
+  (`"C:\Program Files\Git\cmd\git.exe"`): the `git` first on `PATH` in
+  `cmd.exe` may be devkitPro's MSYS2 git.
 - Windows git writes the worktree's `.git` file with a drive path
-  (`gitdir: E:/...`), which Linux git in the distro cannot read. The tools and
+  (`gitdir: E:/...`, or `/e/...` from an MSYS2 git), which Linux git in the
+  distro cannot read. The tools and
   tests run git through `tools/gitenv.py`, which points git at the translated
   `/mnt/e/...` path for that one command, so they work from a worktree inside
   WSL. Plain `git` typed in the distro inside a worktree still fails: use
