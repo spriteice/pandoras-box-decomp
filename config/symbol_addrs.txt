@@ -1,0 +1,30 @@
+// Symbols for SCUS_973.99 (sha1 64b10db280304115da4bc2066238d29023df0a06).
+// Format: name = 0xADDRESS; // type:func|data size:0x...
+// Functions defined in src/ must use the GCC 2.95 mangled name the compiler
+// emits (Method__<len>Class<args>), or the link fails. Names not yet backed by
+// source are written Class__Method.
+
+// ELF entry point (e_entry).
+_start = 0x00100008; // type:func
+
+// Decompiled (src/). Names were matched from the code they compile to.
+GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func
+Boot2__3sysv = 0x0017A940; // type:func
+Flip__3vidv = 0x001837B8; // type:func
+FindData__10wadContextPCcPi = 0x00186710; // type:func
+
+// Interrupt handler that sys::Boot2 registers. splat merged its start into
+// the two words before it.
+handler_00157358 = 0x00157358; // type:func
+
+// Names below come from the status notes of KIexster/god-of-war-recomp, which
+// matched demo-build symbols to this ELF. Each address is a function start
+// here; the names themselves have not been checked independently.
+memcpy_asm = 0x0016AFD8; // type:func
+ringBuffer__GetBytes = 0x0016B120; // type:func
+vid__WaitForDMAComplete = 0x00183878; // type:func
+renEEPrimContext__ProcessServer = 0x00141B78; // type:func
+attachment__tChained__Connect = 0x001FCD48; // type:func
+snd_SendIOPCommandAndWait = 0x0026BF28; // type:func
+snd_DoExternCall = 0x0026C940; // type:func
+cbTimerHandler = 0x00299D08; // type:func

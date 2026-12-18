@@ -1,0 +1,65 @@
+# Rules for tools/check_repo.py: what may never be committed, pushed or
+# written in a pull request. See docs/contributing.md, "Never in the repo".
+# disc_files.toml and executables.toml add the SHA-1 of every file on the disc.
+
+# Claude session links. The project-thread link in a PR attribution header is
+# allowed; links to a single session are not.
+session_link_patterns = ['claude\.ai/code/session_[0-9A-Za-z]{6,}']
+
+# Any file larger than this is refused: nothing we write comes close, and every
+# file on the disc is larger.
+max_file_bytes = 262144
+
+# Folders that hold the disc, the SDK, compilers, generated output or local
+# working files. Matched against each path's first component(s).
+forbidden_dirs = [
+    "ROM/", "sdk/", "disc/", "orig/", "asm/", "assets/", "build/",
+    "toolchain/", "reference/", "scratch/", "logs/", "worktrees/", ".venv/",
+]
+
+# Extensions of disc images, executables, objects, libraries, archives,
+# manuals, images, video and audio. Our own files are text.
+forbidden_extensions = [
+    ".iso", ".bin", ".img", ".cue", ".mdf", ".nrg", ".elf", ".irx", ".erx",
+    ".pak", ".toc", ".wad", ".vag", ".vab", ".vh", ".vb",
+    ".o", ".obj", ".a", ".lib", ".so", ".dll", ".exe", ".msi",
+    ".7z", ".zip", ".rar", ".gz", ".xz", ".bz2", ".tar", ".lzh",
+    ".pdf", ".chm", ".doc", ".docx",
+    ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tga", ".tim2", ".tm2", ".dds",
+    ".mp4", ".mkv", ".avi", ".webm", ".mov", ".wav", ".mp3", ".ogg", ".flac",
+    ".map", ".ld",
+]
+
+# File names that belong to the Sony PS2 SDK, its compilers or RenderWare.
+# Our own headers go under include/game/ with names of their own.
+forbidden_names = [
+    "eekernel.h", "eeregs.h", "eestruct.h", "eetypes.h", "sifdev.h", "sifrpc.h",
+    "sifcmd.h", "libgraph.h", "libdma.h", "libdev.h", "libvu0.h", "libpad.h",
+    "libpad2.h", "libmc.h", "libmc2.h", "libcdvd.h", "libipu.h", "libscf.h",
+    "libdbc.h", "libsdr.h", "libgifpk.h", "libvifpk.h", "libpkt.h", "devvu0.h",
+    "devvif0.h", "devvif1.h", "devgif.h", "rwcore.h", "rpworld.h", "rtfsyst.h",
+    "app.cmd",
+]
+
+# Text that only a file copied from the SDK, a compiler or middleware carries.
+# ([t] and [c] keep these patterns from matching their own text.)
+forbidden_text_patterns = [
+    '(?i)copyrigh[t].{0,60}(sony computer entertainment|sony interactive entertainment|criterion software|sn systems|metrowerks|cygnus solutions)',
+    '(?i)\bsce confidentia[l]\b',
+]
+
+# Generated disassembly or listings from the original executable: splat and
+# spimdisasm comments carrying file offset, address and the raw word.
+listing_patterns = ['/[*] [0-9A-F]{1,8} [0-9A-F]{8} [0-9A-F]{8} [*]/']
+
+# Raw data directives, with or without a leading comment. A file with this
+# many or more is treated as a listing.
+data_directive_pattern = '^\s*(/[*].*?[*]/\s*)?\.(word|half|hword|short|byte|incbin|ascii|asciz|float|double)\b'
+data_directive_limit = 16
+
+# Files allowed despite a rule above. Each entry needs a why that holds
+# against the original.
+# [[allow]]
+# path = "..."
+# rule = "forbidden_extensions"
+# why = "..."

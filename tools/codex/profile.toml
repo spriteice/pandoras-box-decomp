@@ -1,0 +1,19 @@
+# Codex CLI profile for GPT subagents. tools/codex/gpt_task.py copies it to
+# config.toml in the project's own Codex home (GOW_CODEX_HOME) before every
+# run, so a run never picks up the person's personal Codex settings.
+# See docs/subagents.md.
+
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
+
+# Never stop to ask: the subagent runs unattended in the background.
+approval_policy = "never"
+
+# Write only inside the worktree (and any --add-dir), with no network.
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
+[tools]
+web_search = false

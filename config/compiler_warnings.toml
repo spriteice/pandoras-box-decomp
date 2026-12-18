@@ -1,0 +1,8 @@
+# Compiler warnings the build allows. Any other warning fails the build once
+# the match check enforces it (see docs/matching.md). Each entry names the
+# file and the warning text and carries a why that holds against the original.
+#
+# [[allow]]
+# file = "src/..."
+# warning = "..."
+# why = "..."

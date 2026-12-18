@@ -1,0 +1,85 @@
+# Every tool the build and the compiler survey use, pinned. Read by
+# tools/setup_toolchain.py, which refuses an archive whose SHA-256 differs.
+# Nothing listed here is ever committed: archives and compilers live in the
+# gow-decomp WSL distro under compiler_dir.
+
+compiler_dir = "/opt/compilers"
+cache_dir = "/opt/compilers/_dl"
+base_url = "https://github.com/decompme/compilers/releases/download/compilers"
+
+# The game's compiler. The build checks these files before it compiles.
+[game_compiler]
+name = "ee-gcc2.95.3-136"
+flags = "-Os -G0 -fno-exceptions"
+files = [
+    { path = "bin/ee-gcc.exe", sha256 = "522d28f9d74ddfce89568437156c8ee323c806de525d99907f698050dee8d81e" },
+    { path = "lib/gcc-lib/ee/2.95.3/cc1plus.exe", sha256 = "78a0df900a396098986cbc97a8d3eab6dbbc587a343d4dbd22929a4112c003fb" },
+    { path = "lib/gcc-lib/ee/2.95.3/cpp.exe", sha256 = "b9c50aa66f9cf5dbd80b2affe9874ec7674b7328965c629476f6ad7c77943154" },
+    { path = "lib/gcc-lib/ee/2.95.3/as.exe", sha256 = "7f504e571215fead2a15a14520bd22dc13507a1f13b479ca8c06a165f4a886a4" },
+]
+
+# Archives that hold one compiler each; it is unpacked into compiler_dir/<name>.
+[[archive]]
+file = "ee-gcc2.9-990721.tar.xz"
+sha256 = "ad2ea68afff2be25d21a1d51a75e8a0eea8f259018e6580622355cd01b95676b"
+[[archive]]
+file = "ee-gcc2.9-991111.tar.xz"
+sha256 = "99cb5db603cd985b50fc6851157020ad69489f2227309ccf825bd43ac7bc19dd"
+[[archive]]
+file = "ee-gcc2.9-991111a.tar.xz"
+sha256 = "f07d1f38afa847197fb816237dbce64e79b2d37b738cb93fa4df3ac7aa1d16f3"
+[[archive]]
+file = "ee-gcc2.9-991111-01.tar.xz"
+sha256 = "ed684fd98f89d36b0121caab311052089103e3b36241fcef4338cc9ea41c75b8"
+[[archive]]
+file = "ee-gcc2.95.2-273a.tar.gz"
+sha256 = "ee9d9a7fccb59aebfa78a5587f6f8059660b91f705acddbc292ad2243c8e562e"
+[[archive]]
+file = "ee-gcc2.95.3-114.tar.gz"
+sha256 = "dbc2c8c764631788d4cbb4c848c3cb0002fded0f4a95bae39e6d8b794391a6cb"
+[[archive]]
+file = "ee-gcc2.95.3-136.tar.gz"
+sha256 = "3b6ae6897229ad005aaf1b0afaa1f3cb46e74b4c21a42e01130c07c0c598067f"
+[[archive]]
+file = "ee-gcc2.96.tar.xz"
+sha256 = "0590d2ca9da8f5903889d66761220d14b47a8d14ba987ca53db84a1650a1fd0a"
+[[archive]]
+file = "mwcps2-3.0-011126.tar.gz"
+sha256 = "b83fef398fd765aaeb48576dae0fa0751bf9c1496036d0d878e7a2a0e71c2a7f"
+
+# The combined archive; only the compilers it alone carries are installed.
+# Metrowerks 2.x and 3.0.1 builds are left out: they need a FlexLM license,
+# and the license check is not bypassed.
+[bundle]
+file = "ps2_compilers.tar.xz"
+sha256 = "f337a65a4fbab5cf0e335efe266dcbc7cf69b19c665c6b3a8924736df151a02a"
+install = [
+    "ee-gcc2.95.2-274",
+    "ee-gcc2.95.3-107",
+    "mwcps2-3.0b22-011126",
+    "mwcps2-3.0b22-020123",
+    "mwcps2-3.0b22-020716",
+    "mwcps2-3.0b22-020926",
+]
+
+# Ubuntu 24.04 packages in the gow-decomp distro, checked by version prefix
+# (apt cannot pin a version that the archive no longer serves).
+[[apt]]
+package = "binutils-mips-linux-gnu"
+version_prefix = "2.42"
+[[apt]]
+package = "make"
+[[apt]]
+package = "ninja-build"
+[[apt]]
+package = "curl"
+[[apt]]
+package = "xz-utils"
+[[apt]]
+package = "libc6:i386"
+[[apt]]
+package = "wine"
+version_prefix = "9.0"
+[[apt]]
+package = "wine32:i386"
+version_prefix = "9.0"

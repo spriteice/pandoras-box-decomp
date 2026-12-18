@@ -1,0 +1,7 @@
+# The executables the build reproduces, as extract_disc.py must find them on
+# the disc. The build compares its output against these bytes.
+
+[[executable]]
+name = "SCUS_973.99"
+size = 1911580
+sha1 = "64b10db280304115da4bc2066238d29023df0a06"

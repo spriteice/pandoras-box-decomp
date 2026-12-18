@@ -1,0 +1,54 @@
+"""Repository rules that are checked by tests (docs/contributing.md)."""
+import os
+import re
+import subprocess
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLACEHOLDER = re.compile(r"\b(func|D|B|jtbl|handler)_[0-9A-Fa-f]{8}\b")
+TOOL_SUFFIXES = (".py", ".sh", ".cmd", ".toml")
+
+
+def tracked():
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True,
+                         capture_output=True).stdout.decode()
+    return [p for p in out.split("\0") if p]
+
+
+class Rules(unittest.TestCase):
+    def test_readme_is_empty(self):
+        # Everything is recorded under docs/; the README stays empty.
+        self.assertEqual(os.path.getsize(os.path.join(ROOT, "README.md")), 0)
+
+    def test_agent_entry_points_lead_to_docs(self):
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                self.assertIn("docs/agents.md", f.read(), name)
+
+    def test_no_placeholder_symbols_in_tools(self):
+        # Addresses and symbol names live in config/, never in tools.
+        bad = []
+        for path in tracked():
+            if path.startswith(("tools/", "tests/")) and path.endswith(TOOL_SUFFIXES):
+                with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                    for n, line in enumerate(f, 1):
+                        if PLACEHOLDER.search(line):
+                            bad.append(f"{path}:{n}")
+        self.assertEqual(bad, [])
+
+    def test_docs_links_resolve(self):
+        link = re.compile(r"\]\(([^)#:]+)(#[^)]*)?\)")
+        bad = []
+        for path in tracked():
+            if not path.endswith(".md"):
+                continue
+            base = os.path.dirname(os.path.join(ROOT, path))
+            with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                for target, _ in link.findall(f.read()):
+                    if not os.path.exists(os.path.normpath(os.path.join(base, target))):
+                        bad.append(f"{path} -> {target}")
+        self.assertEqual(bad, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

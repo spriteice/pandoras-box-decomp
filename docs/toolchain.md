@@ -1,0 +1,40 @@
+# Toolchain
+
+Every tool is pinned, and nothing the tools are made of is ever committed.
+
+| What | Where it comes from | Pinned by |
+|---|---|---|
+| PS2 compilers (10 ee-gcc builds, 5 Metrowerks 3.0 builds) | [decompme/compilers](https://github.com/decompme/compilers) releases | SHA-256 of each archive in `config/toolchain.toml` |
+| The game's compiler, ee-gcc 2.95.3-136 | the archive above | SHA-256 of `ee-gcc.exe`, `cc1plus.exe`, `cpp.exe` and `as.exe` in `config/toolchain.toml` |
+| GNU binutils for MIPS, make, Wine | Ubuntu 24.04 apt | package version prefix in `config/toolchain.toml` |
+| splat, spimdisasm, rabbitizer and their dependencies | PyPI | SHA-256 of every file in `config/requirements.txt` |
+| Python | 3.12 on Windows (venv), 3.12 in the distro | |
+
+## Compilers
+
+`tools/setup_toolchain.py --install` (run as root in the `gow-decomp` distro)
+downloads each archive into `/opt/compilers/_dl/`, refuses and deletes any
+whose SHA-256 differs from the config, and unpacks each compiler into
+`/opt/compilers/<name>/`. Builds that are published only inside the combined
+`ps2_compilers.tar.xz` are taken from it. `--check` verifies the game
+compiler's files and the apt package versions; the build should run it first.
+
+- Linux builds (ee-gcc 2.9 and 2.96) are 32-bit and need `libc6:i386`.
+- SN builds (ee-gcc 2.95.x) and Metrowerks builds are Windows programs run
+  through Wine; the Wine prefix is `/opt/wineprefix`.
+- Metrowerks 2.x and 3.0.1 builds need a FlexLM license, so they are left
+  out, and the license check is not bypassed.
+- The game's compiler is `/opt/compilers/ee-gcc2.95.3-136/bin/ee-gcc.exe`.
+  Its bundled assembler is `as.exe` 2.9-ee-991111b; `Ps2EeAs.exe` 1.9.25 is
+  in the same folder.
+
+The SDK (Sony's libraries and headers, RenderWare) is never downloaded or
+committed. Anything that needs it reads the person's own copy through an
+environment variable, set on the PC only.
+
+## Updating a pin
+
+Change a pin only with the reason in the commit message: download the new
+archive, compute its SHA-256, update `config/toolchain.toml`, and run
+`setup_toolchain.py --install` and the byte match. Python pins are compiled
+from `config/requirements.in` with the `uv` command at the top of that file.

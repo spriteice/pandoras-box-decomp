@@ -1,0 +1,70 @@
+name: God of War (USA)
+sha1: 64b10db280304115da4bc2066238d29023df0a06
+options:
+  basename: SCUS_973.99
+  target_path: disc/SCUS_973.99
+  base_path: ..
+  platform: ps2
+  compiler: EEGCC
+
+  asm_path: asm
+  src_path: src
+  build_path: build
+  asset_path: assets
+  ld_script_path: SCUS_973.99.ld
+  symbol_addrs_path: config/symbol_addrs.txt
+  undefined_funcs_auto_path: config/undefined_funcs_auto.txt
+  undefined_syms_auto_path: config/undefined_syms_auto.txt
+  create_undefined_funcs_auto: true
+  create_undefined_syms_auto: true
+
+  # From .reginfo. The game is built with small-data addressing; $gp points
+  # 0x7ff0 past the start of .bss.
+  gp_value: 0x2CF070
+
+  find_file_boundaries: true
+  disasm_unknown: true
+  named_regs_for_c_funcs: false
+  rodata_string_guesser_level: 2
+  data_string_guesser_level: 2
+  string_encoding: ASCII
+  section_order: [".text", ".data", ".rodata", ".bss"]
+  subalign: null
+
+segments:
+  # ELF header + the single PT_LOAD program header.
+  - [0x0, databin, elf_header]
+
+  - name: main
+    type: code
+    start: 0x1000
+    vram: 0x100000
+    bss_size: 0x95128
+    subsegments:
+      # .text 0x100000-0x29BBA4. Mostly assembly. Each cpp segment holds
+      # functions that compile to a match from src/; its range runs to the next
+      # function start, so the alignment padding after it is covered too.
+      # Translation-unit boundaries are not known yet (see docs/units.md), so these
+      # ranges are single functions rather than real source files.
+      - [0x1000, asm, text_00100000]
+      - [0x76890, cpp, stdDynaStringDB]   # 0x175890 GetDynaStringNode
+      - [0x768F8, asm, text_001758F8]
+      - [0x7B940, cpp, sys]               # 0x17A940 Boot2
+      - [0x7B9B0, asm, text_0017A9B0]
+      - [0x847B8, cpp, vid]               # 0x1837B8 Flip
+      - [0x847D8, asm, text_001837D8]
+      - [0x87710, cpp, wadContext]        # 0x186710 FindData
+      - [0x87818, asm, text_00186818]
+      # .data 0x29BC00 (align 0x100)
+      - [0x19CC00, data, data]
+      # .rodata 0x2B1300 (align 0x10). Holds the GCC 2.x vtables.
+      - [0x1B2300, rodata, rodata]
+      # .bss 0x2C7080 (align 0x40), size 0x95128
+      - { type: bss, vram: 0x2C7080, name: bss }
+
+  # Not loaded: .reginfo, 24 .DVP.overlay.* sections (VU1 microcode),
+  # .DVP.ovlytab/.DVP.ovlystrtab, .shstrtab and the section header table.
+  # Starts at the file offset the ELF gives .bss (0x1C8080) so that the main
+  # segment's zero padding carries .rodata up to the .bss address 0x2C7080.
+  - [0x1C8080, databin, elf_trailer]
+  - [0x1D2B1C]

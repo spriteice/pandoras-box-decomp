@@ -1,0 +1,123 @@
+# Building
+
+The PC holds the disc and runs everything that touches it: extracting the
+executable, splitting it, and the byte match. GitHub Actions runs only what
+needs no game data ([ci.md](ci.md)).
+
+## Processor limits
+
+Other projects share the PC and the WSL VM, so this project never changes the
+global WSL settings (`.wslconfig`). Instead every command in the `gow-decomp`
+distro runs through `tools/limit.sh`, which pins it to this project's
+processors:
+
+- the byte match (`make`) runs on at most **two** processors: the default
+  (`GOW_CPUS=0-1`, `GOW_JOBS=2`);
+- anything else in the distro, such as a compiler survey, may use at most
+  **four**: `GOW_CPUS=0-3`. `limit.sh` refuses a wider set.
+
+## One-time setup
+
+1. **WSL distro** (Ubuntu 24.04), used only by this project:
+
+   ```bat
+   wsl --install -d Ubuntu-24.04 --name gow-decomp --no-launch
+   wsl -d gow-decomp -u root -- bash -c "dpkg --add-architecture i386 && apt-get update && apt-get install -y binutils-mips-linux-gnu make ninja-build curl xz-utils python3 libc6:i386 wine wine32:i386"
+   ```
+
+2. **Compilers**, pinned by SHA-256 in `config/toolchain.toml`
+   ([toolchain.md](toolchain.md)). From the repository root:
+
+   ```bat
+   wsl -d gow-decomp -u root -- sh tools/limit.sh python3 tools/setup_toolchain.py --install
+   wsl -d gow-decomp -- python3 tools/setup_toolchain.py --check
+   ```
+
+3. **Python venv** for splitting (Python 3.12; splat's `pygfxd` dependency
+   does not build on 3.15). Packages are pinned by hash:
+
+   ```bat
+   py -3.12 -m venv .venv
+   .venv\Scripts\python -m pip install --require-hashes -r config\requirements.txt
+   ```
+
+4. **The guard hook**, in every clone and worktree:
+
+   ```bat
+   git config core.hooksPath .githooks
+   ```
+
+## Extract and split
+
+The disc image stays outside the checkout. `extract_disc.py` copies the boot
+executable into the git-ignored `disc/` and refuses it unless its size and
+SHA-1 match `config/executables.toml`:
+
+```bat
+py -3.12 -I tools\extract_disc.py "<disc image>" disc
+```
+
+Then split. Delete `asm\` first: splat leaves stale files behind.
+
+```bat
+rmdir /s /q asm
+.venv\Scripts\python -m splat split config\SCUS_973.99.yaml
+```
+
+This writes `asm/`, `assets/` and `SCUS_973.99.ld`, all git-ignored.
+
+## Build and byte match
+
+From the repository root:
+
+```bat
+wsl -d gow-decomp -- sh tools/limit.sh make
+```
+
+This assembles `asm/`, compiles `src/` with ee-gcc 2.95.3-136 under Wine,
+links with the splat linker script and compares the result with
+`disc/SCUS_973.99`. It prints `SCUS_973.99: OK (matches original)` when the
+output is byte-identical.
+
+Two build steps work around the mix of old and new tools:
+
+- **SN objects and GNU ld.** SN's assembler writes a symbol table whose local
+  count (`sh_info`) is too low, and GNU ld rejects it. Each compiled object is
+  passed through `objcopy`, which rewrites the table and leaves code and
+  relocations alone.
+- **Section alignment.** GNU as gives every MIPS `.text` section 16-byte
+  alignment; the game's functions are 8-aligned, so assembly objects are set
+  back to 8.
+
+## Adding a decompiled function
+
+1. Write it under `src/` and get it to match, using
+   `tools/compiler_id/run.py --diff` (copy it into `tools/compiler_id/cases/`
+   with an `// @addr 0x... @size 0x...` header).
+2. Add a `cpp` segment for it in `config/SCUS_973.99.yaml`, from the
+   function's start to the next function's start, with `asm` segments on
+   either side ([units.md](units.md)).
+3. Give it its GCC 2.95 mangled name in `config/symbol_addrs.txt`.
+4. Delete `asm/`, re-split, then run the byte match.
+
+Functions with a jump table or other `.rodata` cannot go in yet: the object's
+`.rodata` would link at the wrong address until `.rodata` is split with the
+code ([status.md](status.md)).
+
+## Traps
+
+- **Assembler encodings.** Modern gas assembles `move` as `or`, where SN's
+  assembler uses `daddu`, and encodes `break 7` differently. Assemble compiled
+  code with SN's own assembler (`ee-gcc.exe -c` does).
+- **Exception frames.** Without `-fno-exceptions`, every C++ object adds an
+  unwind frame to `.data` and shifts it.
+- **Wine paths.** Wine takes relative paths as given, so compile from the
+  repository root.
+- **WSL from Git Bash.** Set `MSYS_NO_PATHCONV=1`, or `/opt/...` paths get
+  rewritten. Loop variables passed through `wsl ... bash -c "..."` get eaten;
+  put the commands in a script file. `/tmp` in the distro does not survive
+  between invocations. `pkill -f <pattern>` inside `bash -c` can match and
+  kill its own shell.
+- **splat gap.** splat shows the EE's `cvt.w.s` as a raw `.word`.
+- **Hyphens.** ee-gcc under Wine has no problem with hyphens in paths, but
+  keep worktree names hyphen-free anyway ([pc.md](pc.md)).
