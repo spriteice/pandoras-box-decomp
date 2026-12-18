@@ -16,6 +16,10 @@ import extract_disc
 CONFIG = ROOT / "config"
 MANIFEST = CONFIG / "functions"
 WORD = 4
+# splat's default matchings_path under asm/ (config/SCUS_973.99.yaml sets
+# disassemble_all, so the original's code of each decompiled function is
+# written there for objdiff).
+MATCHINGS = "matchings"
 SHARD = 1 << 16
 HEADER = "# Written by tools/hash_functions.py from the disc. Never edit by hand.\n"
 LABEL = re.compile(r"^\s*glabel\s+([^,\s]+)")
@@ -62,8 +66,13 @@ def original():
 
 
 def assembly(folder):
-    """Yield each instruction's source, optional glabel and VRAM address."""
+    """Yield each instruction's source, optional glabel and VRAM address.
+
+    Skips MATCHINGS: splat's copies of decompiled functions, which the build
+    never assembles and which must not stand in for missing assembly."""
     for path in sorted(folder.rglob("*.s")):
+        if path.relative_to(folder).parts[0] == MATCHINGS:
+            continue
         label = None
         with path.open(encoding="utf-8") as lines:
             for line in lines:

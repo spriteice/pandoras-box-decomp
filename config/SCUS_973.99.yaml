@@ -20,6 +20,10 @@ options:
   # include/include_asm.h, macro.inc and labels.inc are ours and tracked
   # (include_asm.h honours SKIP_ASM); splat would rewrite them on every split.
   generate_asm_macros_files: false
+  # Also write the original's code of decompiled functions, to
+  # asm/matchings/ (splat's default matchings_path), as objdiff's targets.
+  # The build links only what the linker script names, so it never uses them.
+  disassemble_all: true
 
   # From .reginfo. The game is built with small-data addressing; $gp points
   # 0x7ff0 past the start of .bss.

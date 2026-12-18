@@ -43,6 +43,11 @@ class Rules(unittest.TestCase):
         with open(os.path.join(ROOT, "config", "SCUS_973.99.yaml"), encoding="utf-8") as f:
             options = f.read().split("\nsegments:", 1)[0]
         self.assertRegex(options, r"\n  generate_asm_macros_files: false\n")
+        # Decompiled functions' original code goes where the tools expect
+        # it (hash_functions.MATCHINGS under asm/), for objdiff.
+        self.assertRegex(options, r"\n  asm_path: asm\n")
+        self.assertRegex(options, r"\n  disassemble_all: true\n")
+        self.assertNotRegex(options, r"\n\s*matchings_path\s*:")
         with open(os.path.join(ROOT, "include", "include_asm.h"), encoding="utf-8") as f:
             self.assertIn("!defined(SKIP_ASM)", f.read())
 

@@ -50,6 +50,17 @@ class Manifest(unittest.TestCase):
         hf.sync(self.folder, files, True)
         self.assertFalse(hf.sync(self.folder, files, False))
 
+    def test_matchings_copies_are_ignored(self):
+        # splat's copy of a decompiled function neither covers the split nor
+        # adds a start: only the configured size does.
+        copy = self.folder / hf.MATCHINGS / "unit" / "middle.s"
+        copy.parent.mkdir(parents=True)
+        copy.write_text("glabel middle\n" + instruction(self.base + 8) + instruction(self.base + 12)
+                        + "glabel bogus\n" + instruction(self.base + 12))
+        records = hf.generate(self.text, self.folder, hf.definitions(self.config))
+        self.assertEqual([r.size for r in records], [8, 8, 4])
+        self.assertNotIn("bogus", {label for _, label, _ in hf.assembly(self.folder)})
+
     def test_split_gap_overlap_and_missing_instruction(self):
         for size, message in [(4, "gap"), (12, "overlap")]:
             with self.assertRaisesRegex(ValueError, message):

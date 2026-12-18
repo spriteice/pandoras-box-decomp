@@ -69,6 +69,10 @@ rmdir /s /q asm
 ```
 
 This writes `asm/`, `assets/` and `SCUS_973.99.ld`, all git-ignored.
+`asm/matchings/` holds the original's code of every decompiled function, for
+comparing in objdiff; the build never assembles it, and the match tools
+ignore it. splat leaves `include/include_asm.h`, `macro.inc` and
+`labels.inc` alone: they are tracked and ours.
 
 ## Build and byte match
 
