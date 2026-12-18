@@ -15,6 +15,10 @@ processors:
   (`GOW_CPUS=0-1`, `GOW_JOBS=2`);
 - anything else in the distro, such as a compiler survey, may use at most
   **four**: `GOW_CPUS=0-3`. `limit.sh` refuses a wider set.
+- local checks run **one after another, never at the same time**: `limit.sh`
+  holds a lock (`/tmp/gow-decomp.lock` in the distro) while its command runs,
+  and a second command waits for the first to finish. This covers every
+  worktree, since they all run in the one distro.
 
 ## One-time setup
 

@@ -33,7 +33,8 @@ paths.
   when the work ends.
 - Run Windows command-line tools through `cmd.exe`, not PowerShell. Build and
   compiler commands run in the `gow-decomp` distro through `tools/limit.sh`
-  ([build.md](build.md#processor-limits)).
+  ([build.md](build.md#processor-limits)), which also makes them run one at a
+  time across all worktrees.
 - Never change the global WSL settings, and leave the other WSL distros alone:
   they belong to other projects.
 - The PC may have no git identity: commit with

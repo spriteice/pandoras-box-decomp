@@ -6,7 +6,8 @@ self-hosted runner would run code from any pull request on the person's PC.
 
 The byte match needs the disc, so it runs on the PC by hand, before every
 push of C++ or assembly ([matching.md](matching.md)), on at most two
-processors. A PR merges only when both are green.
+processors. Local checks run one after another, never at the same time
+(`tools/limit.sh` holds a lock). A PR merges only when both are green.
 
 ## Jobs (`.github/workflows/ci.yml`)
 
