@@ -13,17 +13,37 @@ processors. Local checks run one after another, never at the same time
 
 | Job | Runs on | Checks |
 |---|---|---|
+| `tested` | every push and PR | on a push to `main` only: whether the merge was already tested (below) |
 | `guard` | every push and PR | `tools/check_repo.py` on the tree, and on every commit the push or PR adds: no file from the disc, no SDK or compiler file, no listing, no session link in a file or commit message |
 | `pull-request-text` | PR opened, edited, reopened, synchronised | the PR body has no session link |
 | `tools` | every push and PR | `python -m unittest discover -s tests` |
+
+## Merges are not tested twice
+
+A push to `main` is usually a squash merge of a PR whose branch CI has just
+tested. `tested` runs `tools/ci_tested.py`, which asks GitHub for the PR
+merged as the pushed commit and skips the jobs that check only the tree when
+both hold:
+
+- the PR's head commit has the same tree as the pushed commit (the branch was
+  up to date with `main`, so the merge holds nothing CI has not seen), and
+- this workflow's push run on that head commit succeeded.
+
+Only a push run on the head counts, because it checked out exactly that tree;
+a `pull_request` run tested GitHub's merge into the `main` of that moment.
+When it skips, `guard` still checks the new commit itself, because a squash
+merge's message is written at merge time, and `tools` does not run. Any other
+push to `main`, or an error from the GitHub API, runs every job (the API error
+as a warning). This relies on `main` never being force-pushed.
 
 Planned, once match records exist: a `matches` job that installs the pinned
 compilers and Wine, compiles `src/`, and checks every record.
 
 ## Safety
 
-- The workflows need only `contents: read`. No job uploads artifacts or
-  caches anything derived from the game.
+- The workflows need only `contents: read`; `tested` also reads Actions runs
+  and pull requests. No job uploads artifacts or caches anything derived from
+  the game.
 - Fork pull requests run with GitHub's default restrictions (no secrets, a
   read-only token). The repository holds no secrets.
 - `main` is never force-pushed.
