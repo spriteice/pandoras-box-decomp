@@ -24,7 +24,7 @@ fields covered by relocations are masked.
 | `func_0021FCE8` | float compare and branch | exact (13) | exact (2.9, 2.95) |
 | `func_00183150` | 59-case jump table | exact (15) | exact (2.9, 2.95) |
 | `func_001D8730` | biased jump table | exact (21) | exact (2.9, 2.95) |
-| `func_0016D148` | jump table, EE 3-operand `mult` | 17 of 22 | 17 |
+| `func_0016D148` | jump table, EE 3-operand `mult`, padded label | exact (22) | 17 |
 | `ringBuffer::GetBytes` | buffer copy | 39 of 52 | 30 |
 
 - **GCC 2.x for the EE.** `.rodata` holds 5,845 vtable entries in the GCC 2.x
@@ -49,23 +49,71 @@ fields covered by relocations are masked.
   libkernel start, most functions use another frame layout: the Sony
   libraries were built with another compiler.
 
-## Open: branch-target alignment
+## Branch-target alignment
 
-The original pads 3,669 branch targets in the game code to 8 bytes with a
-`nop`: 91% of the loop heads that would otherwise be misaligned, and about 24%
-of other targets.
+The original pads 3,632 branch targets in the compiled game code to 8 bytes
+with one `nop`. **The game's own compiler does this**: build 136 at
+`-Os -G0 -fno-exceptions` emits `.p2align 3` before the first code label that
+follows each loop-begin note, and its assembler fills the gap with a `nop`.
+No toolchain change is needed; a padded label is a fact about the source.
 
-- No ee-gcc build here does it at `-Os` or `-O2`, and neither SN assembler
-  (`as.exe` 2.9-ee-991111b, `Ps2EeAs` 1.9.25) adds it.
-- It is not a per-file flag: 1,210 functions have both padded and unpadded
-  labels.
-- 1,708 of 5,764 game functions (30%) contain such a label and cannot match
-  until this is solved. `func_0016D148` misses only on it.
+- **The rule.** `shorten_branches` in GCC 2.95's `final.c` gives the first
+  `CODE_LABEL` after every `NOTE_INSN_LOOP_BEG` the alignment `LOOP_ALIGN`,
+  which SN's build sets to 3 (8 bytes), with no maximum skip. Labels after
+  an unconditional jump get `LABEL_ALIGN_AFTER_BARRIER`, which is 2 (no
+  padding) unless `-malign-jumps=3` is given; the game does not use it.
+  Every SN 2.95 build here (2.95.2-273a, 2.95.2-274, 2.95.3-107, -114, -136)
+  does the same at `-Os` and `-O2`. The 2.96 build aligns loops only at
+  `-O2`, and the 2.9-ee-991111 build at both.
+- **Every loop statement counts**, not only loops that run: `for`, `while`
+  and `do`, including `while (0) {}` and an empty `do {} while (0)`, which is
+  what a debug macro compiled out of a release build leaves. The note is
+  placed before the statement, so the label aligned is the first one after
+  it in the code: the loop's head for an ordinary loop, but for an empty
+  loop whichever label comes next, often the end of an `if` or a `switch`.
+  This is why padded labels are not only loop heads: of the padded labels,
+  1,478 are loop heads, 2,058 forward branch targets and 96 jump-table
+  targets, in 1,704 functions.
+- **A loop head without padding** (about 150 of them) most likely means another
+  label came between the loop note and the head, or the loop was written
+  with `goto`; none has been matched yet to show which.
+- **Proof.** With `default: do {} while (0); break;` added, `func_0016D148`
+  matches byte for byte, padding included; without it, the compiler emits no
+  padding there and stops at 17 of 22. A test file with a `for` loop, a
+  `while` loop, a `do {} while (0)` and a plain `if` gets `.p2align 3` before
+  exactly the three loop labels from every SN 2.95 build.
+- **The earlier finding was wrong.** This page used to say no ee-gcc build
+  pads branch targets. The cases it was based on either had no loop note
+  before a misaligned label or were already aligned.
 
-Options: find the later SN tool that did it, or add a step between compiler
-and assembler that inserts `.align 3` before the labels the original padded,
-listed per function in `config/`. The second is a toolchain exception and
-needs the person's approval.
+`tools/branch_align.py` measures the padding over the game region of the
+split assembly (the range is in `config/regions.toml`), and lists the padded
+labels of one function, which is where its source has a loop statement:
+
+```bat
+wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py
+wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py --function func_0016D148
+```
+
+It also sorts every `nop` outside a delay slot, so that another source of
+padding would show. Over the game region (5,764 functions; 8 handwritten,
+skipped) the classes are:
+
+| Class | Nops | What they are |
+|---|---|---|
+| pad | 3,632 | label padding, the rule above |
+| loop | 1,310 | R5900 short-loop fix before a backward branch |
+| hazard | 1,687 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
+| tail | 2,689 | function-end alignment |
+| bare | 542 | shaped like padding, but no branch in the function reaches the next instruction |
+| other | 20 | none of these |
+
+The `bare` nops are almost all in runs of `instruction, nop` pairs at the
+start of functions that nothing calls, most of them between `0x238B30` and
+`0x244E00`; what those runs are is not known yet. The `other` nops do not end
+at an 8-byte boundary, so none of them can be label padding; they are
+explicit nops in hardware wait loops, before `mtsab`, and inside the runs
+above.
 
 ## Source shapes found so far
 
@@ -75,6 +123,11 @@ needs the person's approval.
 - In a pointer test, the null case must come first.
 - `ringBuffer::GetBytes` differs in instruction order at the start, most
   likely from the source.
+- A padded label needs a loop statement just before it in the source, and an
+  unpadded one must not have one; where no real loop fits, the original had
+  an empty one, such as a compiled-out debug macro
+  ([above](#branch-target-alignment)). This is the original's shape, not
+  steering: the padding shows the loop note was there.
 
 ## Running the survey
 

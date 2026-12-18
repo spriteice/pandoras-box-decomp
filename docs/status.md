@@ -13,7 +13,7 @@ next. The plan itself is private; this page says what is pending in words.
 | Verify the disc, copy the executable | Done | `tools/extract_disc.py` checks the executable against `config/executables.toml`; `tools/hash_disc.py --check` checks the whole disc |
 | Pin every tool | Done for compilers and Python | `config/toolchain.toml` (SHA-256 per archive and per game-compiler file), `config/requirements.txt` (hashes). apt packages are checked by version prefix only |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md). Open: branch-target alignment, and the library region |
+| Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
 | Match check and records | Partial | Whole-executable byte match on the PC. Per-function hashes, near misses and compiler warnings checked on the PC and in CI. Near-miss behaviour check pending ([matching.md](matching.md)) |
 | [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for every source. All four functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
 | Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, the inline-assembly allow-list, declarations, type placement, field names and measured offsets. Relocation checks for address literals are pending |
@@ -23,27 +23,22 @@ next. The plan itself is private; this page says what is pending in words.
 
 ## Blockers, biggest first
 
-1. **Branch-target alignment.** 30% of game functions contain a branch target
-   the original padded to 8 bytes, which no tool here reproduces
-   ([compiler-survey.md](compiler-survey.md#open-branch-target-alignment)).
-   The fallback is a toolchain exception and needs the person's approval.
-2. **`.rodata` and `.data` are not split with the code.** Functions with jump
+1. **`.rodata` and `.data` are not split with the code.** Functions with jump
    tables or other rodata cannot go into the build. Two matched switch
    functions are waiting on this.
-3. **Unit boundaries are unknown.** The four `cpp` segments are single
+2. **Unit boundaries are unknown.** The four `cpp` segments are single
    functions ([units.md](units.md)).
-4. **No trusted symbols.** Eight names in `config/symbol_addrs.txt` are
+3. **No trusted symbols.** Eight names in `config/symbol_addrs.txt` are
    second-hand. Demo discs of God of War 1 are unchecked for symbol tables or
    map files.
-5. **`ringBuffer::GetBytes`** stops at 39 of 52 instructions.
-6. **The library region** (989snd, libkernel and the rest of the SDK) was
+4. **`ringBuffer::GetBytes`** stops at 39 of 52 instructions.
+5. **The library region** (989snd, libkernel and the rest of the SDK) was
    built with another compiler and is not surveyed.
 
 ## Suggested next work
 
 - One-command setup: a script that creates the WSL distro, installs packages
   and pinned compilers, and builds the venv.
-- Branch-target alignment: find the rule or the tool.
 - Split `.rodata` and `.data` with the code, so a unit carries its own data.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
