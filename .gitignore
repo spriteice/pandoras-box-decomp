@@ -7,6 +7,7 @@ orig/
 asm/
 assets/
 build/
+/objdiff.json
 toolchain/
 *.iso
 *.bin

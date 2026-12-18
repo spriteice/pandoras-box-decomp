@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Write the Windows objdiff project or an assembler input for one target."""
+import argparse
+import json
+from pathlib import Path, PureWindowsPath
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from cxx_scan import SOURCES
+import hash_functions
+import matches
+
+TARGET = Path("build/objdiff/target")
+RETURN_TAIL = 3  # return, delay slot and possible padding
+PREAMBLE = """.include "macro.inc"
+.set noat
+.set noreorder
+.text
+"""
+
+
+def wsl_path(path):
+    if not path.is_absolute():
+        raise ValueError(f"expected an absolute worktree path: {path}")
+    if isinstance(path, PureWindowsPath):
+        if not path.drive.endswith(":"):
+            raise ValueError(f"expected a drive letter: {path}")
+        return f"/mnt/{path.drive[0].lower()}/" + "/".join(path.parts[1:])
+    return path.as_posix()
+
+
+def write_config(root):
+    units = {}
+    for path in sorted((root / "src").rglob("*")):
+        if path.suffix.lower() not in SOURCES or not path.is_file():
+            continue
+        source = path.relative_to(root)
+        name = path.relative_to(root / "src").with_suffix("").as_posix()
+        if name in units:
+            raise ValueError(f"duplicate unit name: {name}")
+        units[name] = {
+            "name": name,
+            "target_path": f"{TARGET.as_posix()}/{name}.o",
+            "base_path": f"build/{source.as_posix()}.o",
+            "metadata": {"source_path": source.as_posix()},
+        }
+    if not units:
+        raise ValueError("no sources under src/")
+    project = {
+        "custom_make": "wsl",
+        "custom_args": ["-d", "gow-decomp", "--cd", wsl_path(root), "--",
+                        "sh", "tools/limit.sh", "make", "objdiff"],
+        # objdiff appends the requested object. One invocation builds both sides.
+        "build_base": True,
+        "build_target": False,
+        "watch_patterns": ["src/**", "include/**", "asm/matchings/**"],
+        "options": {"function_reloc_diffs": "all"},
+        "units": list(units.values()),
+    }
+    output = root / "objdiff.json"
+    data = (json.dumps(project, indent=2) + "\n").encode()
+    if not output.exists() or output.read_bytes() != data:
+        output.write_bytes(data)
+
+
+def function(path, symbols):
+    """Check splat's single-function file and identify return alignment padding."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    labels = [m[1] for line in lines if (m := hash_functions.LABEL.match(line))]
+    if len(labels) != 1:
+        raise ValueError(f"{path}: expected one glabel")
+    name, = labels
+    entry = matches.definition(name, symbols)
+    address = entry.address
+    tail = []
+    for line in lines:
+        if m := hash_functions.INSTRUCTION.match(line):
+            if int(m[1], 16) != address:
+                raise ValueError(f"{path}: instruction address disagrees with {name}")
+            address += hash_functions.WORD
+            tail.append(line[m.end():].split())
+        elif line.split() != ["endlabel", name]:
+            # A label between the return and nop could be a branch target.
+            tail.clear()
+    if address - entry.address != entry.size:
+        raise ValueError(f"{path}: size disagrees with {name}")
+
+    # splat counts the alignment nop in the function. SN ends the symbol
+    # after the return delay slot. Leave the padding itself in .text.
+    padding = (address % matches.ALIGNMENT == 0 and len(tail) >= RETURN_TAIL
+               and tail[-RETURN_TAIL] == ["jr", "$31"] and tail[-1] == ["nop"])
+    return entry.address, name, padding
+
+
+def assembly(root, unit):
+    folder = root / "asm" / hash_functions.MATCHINGS / unit
+    symbols = hash_functions.definitions(root / "config/symbol_addrs.txt")
+    functions = {}
+    for path in folder.glob("*.s"):
+        address, name, padding = function(path, symbols)
+        if address in functions:
+            raise ValueError(f"{path}: duplicate function address for {name}")
+        lines = [f'.include "{path.relative_to(root).as_posix()}"\n']
+        if padding:
+            lines.append(f".size {name}, . - {name} - {hash_functions.WORD}\n")
+        functions[address] = "".join(lines)
+    if not functions:
+        raise ValueError(f"{folder}: no matching assembly, clean and re-split")
+    return PREAMBLE + "".join(functions[key] for key in sorted(functions))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assembly", metavar="UNIT", help="write the unit's assembly to stdout")
+    args = parser.parse_args()
+    try:
+        if args.assembly:
+            sys.stdout.write(assembly(ROOT, args.assembly))
+        else:
+            write_config(ROOT)
+    except (OSError, ValueError) as error:
+        sys.exit(str(error))
+
+
+if __name__ == "__main__":
+    main()

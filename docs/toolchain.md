@@ -10,6 +10,16 @@ Every tool is pinned, and nothing the tools are made of is ever committed.
 | GNU binutils for MIPS, make, Wine | Ubuntu 24.04 apt | package version prefix in `config/toolchain.toml` |
 | splat, spimdisasm, rabbitizer and their dependencies | PyPI | SHA-256 of every file in `config/requirements.txt` |
 | Python | 3.12 on Windows (venv), 3.12 in the distro | |
+| objdiff GUI and CLI | [encounter/objdiff releases](https://github.com/encounter/objdiff/releases) | 3.8.3 |
+
+## objdiff
+
+Use the Windows GUI and Linux x86-64 `objdiff-cli` from the same upstream
+release. In the distro, `$GOW_OBJDIFF_VERSION` is `3.8.3` and
+`$GOW_OBJDIFF_CLI` points to the installed Linux executable. Check the
+version with `sh tools/limit.sh "$GOW_OBJDIFF_CLI" -V`. Only viewing a
+diff or generating a [report](matching.md#diffing) needs objdiff.
+`make objdiff` itself uses Python and the existing build tools.
 
 ## Compilers
 

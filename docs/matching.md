@@ -69,5 +69,40 @@ ran. No such interpreter exists in the repository yet.
 
 ## Diffing
 
-Use `tools/compiler_id/run.py --diff <compiler> <case> --flags=-Os` for one
-function. A patched objdiff for humans is planned.
+After a [clean split](build.md#extract-and-split), run this from the worktree
+root on Windows.
+
+```bat
+wsl -d gow-decomp -- sh tools/limit.sh make objdiff
+```
+
+Open that folder as a project in [objdiff](toolchain.md#objdiff) on Windows.
+Select a unit and then a function. The target on the left is the original
+from splat. The base on the right is the compiled object the linker uses.
+Both carry the R5900 ELF flag. The project sets `function_reloc_diffs` to
+`all` so a different callee shows up even if the instruction words agree.
+
+The build button runs the following command. The generated project supplies
+the Linux path to this worktree and objdiff appends the selected base path.
+One make invocation updates both sides.
+
+```bat
+wsl -d gow-decomp --cd "<worktree in WSL>" -- sh tools/limit.sh make objdiff
+```
+
+For a report on every unit, run this in the distro after building.
+
+```sh
+sh tools/limit.sh "$GOW_OBJDIFF_CLI" report generate -p . -o build/objdiff/report.json
+```
+
+Read `units[].functions[].fuzzy_match_percent` for individual scores. The
+four current functions score 100% over 500 bytes. The [match checks](#match-records)
+also cover 12 bytes of alignment padding and verify the relocated bytes.
+Use those checks and the byte match to decide whether a function matches.
+
+Objdiff 3.8.3 takes one base path per unit and has no switch for a
+`NONMATCHING` compile. The project shows the normal build, including
+`INCLUDE_ASM` where used. Run `check_matches.py` for the near-miss compile.
+For a single compiler survey case, use
+`tools/compiler_id/run.py --diff <compiler> <case> --flags=-Os`.

@@ -69,9 +69,9 @@ rmdir /s /q asm
 ```
 
 This writes `asm/`, `assets/` and `SCUS_973.99.ld`, all git-ignored.
-`asm/matchings/` holds the original's code of every decompiled function, for
-comparing in objdiff; the build never assembles it, and the match tools
-ignore it. splat leaves `include/include_asm.h`, `macro.inc` and
+`asm/matchings/` holds the original's code of every decompiled function.
+Only `make objdiff` assembles it. The link and match checks ignore it.
+splat leaves `include/include_asm.h`, `macro.inc` and
 `labels.inc` alone: they are tracked and ours.
 
 ## Build and byte match
@@ -96,6 +96,25 @@ Two build steps work around the mix of old and new tools:
 - **Section alignment.** GNU as gives every MIPS `.text` section 16-byte
   alignment; the game's functions are 8-aligned, so assembly objects are set
   back to 8.
+
+## Build the objdiff project
+
+After splitting, run `sh tools/limit.sh make objdiff` in the distro.
+Run it again after moving the worktree or changing the split. It writes
+the git-ignored `objdiff.json` with this worktree's Linux path and one
+unit per source under `src/`. See [Diffing](matching.md#diffing) for the
+Windows GUI and the command-line report.
+
+- The bases are the ordinary `build/src/*.cpp.o` objects after `objcopy`.
+- For each target, `tools/objdiff_config.py` checks the splat labels,
+  addresses and sizes against `config/symbol_addrs.txt` and includes the
+  files from `asm/matchings/<unit>/` in address order. Make uses the same
+  assembler flags and 8-byte alignment fix as for the link. The resulting
+  `build/objdiff/target/<unit>.o` retains symbolic relocations.
+- splat includes alignment padding in the function size. When an unlabelled
+  alignment nop follows a return and its delay slot, the target symbol
+  ends after the delay slot as it does in SN's object. The nop stays in
+  `.text`.
 
 ## Adding a decompiled function
 
