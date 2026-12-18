@@ -200,9 +200,12 @@ class Summary(unittest.TestCase):
         line, errors = self.summarise(
             {"type": "item.completed", "item": {"type": "command_execution", "exit_code": 0}},
             {"type": "item.completed", "item": {"type": "command_execution", "exit_code": 2}},
+            {"type": "item.completed", "item": {"type": "tool_call", "status": "completed"}},
+            {"type": "item.completed", "item": {"type": "tool_call", "status": "failed"}},
+            {"type": "item.started", "item": {"type": "tool_call"}},
             {"type": "turn.completed", "usage": {"input_tokens": 5, "output_tokens": 1}})
         self.assertEqual(errors, 0)
-        self.assertIn("2 commands (1 failed or nonzero)", line)
+        self.assertIn("4 tool calls (2 failed or nonzero)", line)
         self.assertIn("input_tokens 5", line)
 
     def test_codex_errors_counted(self):

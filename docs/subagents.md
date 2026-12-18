@@ -60,7 +60,7 @@ wsl -d gow-decomp --cd <worktree> -- env GOW_CPUS=0-3 sh tools/limit.sh python3 
 - Puts the fixed preamble (`tools/codex/preamble.md`) before the brief.
 - The run folder receives `prompt.md`, `events.jsonl`, `stderr.log`,
   `last.md` (the report) and `work/`. One summary line is printed, with the
-  commands run, Codex's own errors and the tokens used. A run with Codex
+  tool calls made, Codex's own errors and the tokens used. A run with Codex
   errors (error items, failed turns) exits 1 even when Codex exits 0.
 - Codex warns that it cannot resolve the worktree's `.git` file, which holds
   the Windows path Windows git wrote. That is harmless: the subagent's git

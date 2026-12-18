@@ -177,11 +177,12 @@ def summarise(events_path):
                 item = event.get("item", {})
                 if item.get("type") == "error":
                     errors += 1
-                elif item.get("type") == "command_execution":
+                # Codex's code mode reports tool calls; older builds, commands.
+                elif item.get("type") in ("tool_call", "command_execution"):
                     commands += 1
                     if item.get("status") == "failed" or item.get("exit_code") not in (0, None):
                         failed += 1
-    line = (f"{commands} commands ({failed} failed or nonzero), {errors} Codex errors, tokens: "
+    line = (f"{commands} tool calls ({failed} failed or nonzero), {errors} Codex errors, tokens: "
             + ", ".join(f"{k} {v}" for k, v in usage.items()))
     return line, errors
 
