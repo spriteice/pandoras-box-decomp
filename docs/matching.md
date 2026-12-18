@@ -96,10 +96,11 @@ For a report on every unit, run this in the distro after building.
 sh tools/limit.sh "$GOW_OBJDIFF_CLI" report generate -p . -o build/objdiff/report.json
 ```
 
-Read `units[].functions[].fuzzy_match_percent` for individual scores. The
-four current functions score 100% over 500 bytes. The [match checks](#match-records)
-also cover 12 bytes of alignment padding and verify the relocated bytes.
-Use those checks and the byte match to decide whether a function matches.
+Read `units[].functions[].fuzzy_match_percent` for individual scores.
+objdiff compares function symbols, which end before any alignment padding;
+the [match checks](#match-records) also cover the padding and verify the
+relocated bytes. Use those checks and the byte match to decide whether a
+function matches.
 
 Objdiff 3.8.3 takes one base path per unit and has no switch for a
 `NONMATCHING` compile. The project shows the normal build, including

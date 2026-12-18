@@ -15,9 +15,12 @@ Every tool is pinned, and nothing the tools are made of is ever committed.
 ## objdiff
 
 Use the Windows GUI and Linux x86-64 `objdiff-cli` from the same upstream
-release. In the distro, `$GOW_OBJDIFF_VERSION` is `3.8.3` and
-`$GOW_OBJDIFF_CLI` points to the installed Linux executable. Check the
-version with `sh tools/limit.sh "$GOW_OBJDIFF_CLI" -V`. Only viewing a
+release, checked against the SHA-256 GitHub publishes. In the distro the
+CLI goes in `/opt/objdiff/<version>/objdiff-cli` (`HANDOFF.md` on the PC
+records the installed version and hash). Set `GOW_OBJDIFF_CLI` to that file
+and `GOW_OBJDIFF_VERSION` to its version for the commands in these docs and
+for subagent runs that use objdiff. Check the version with
+`sh tools/limit.sh "$GOW_OBJDIFF_CLI" -V`. Only viewing a
 diff or generating a [report](matching.md#diffing) needs objdiff.
 `make objdiff` itself uses Python and the existing build tools.
 
