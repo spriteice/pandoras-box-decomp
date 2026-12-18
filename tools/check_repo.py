@@ -34,6 +34,7 @@ class Rules:
         self.dirs = guard["forbidden_dirs"]
         self.extensions = {e.lower() for e in guard["forbidden_extensions"]}
         self.names = {n.lower() for n in guard["forbidden_names"]}
+        self.name_globs = [g.lower() for g in guard["forbidden_name_globs"]]
         self.text = [re.compile(p) for p in guard["forbidden_text_patterns"]]
         self.listing = [re.compile(p) for p in guard["listing_patterns"]]
         self.directive = re.compile(guard["data_directive_pattern"], re.M)
@@ -83,6 +84,8 @@ class Rules:
             refuse("forbidden_extensions", f"{ext} file")
         if base in self.names:
             refuse("forbidden_names", "SDK, compiler or middleware file name")
+        if any(fnmatch.fnmatchcase(base, g) for g in self.name_globs):
+            refuse("forbidden_name_globs", "file name the project refuses (no README)")
         if len(data) > self.max_bytes:
             refuse("max_file_bytes", f"{len(data)} bytes, over {self.max_bytes}")
         sha1 = hashlib.sha1(data).hexdigest()

@@ -17,9 +17,9 @@ def tracked():
 
 
 class Rules(unittest.TestCase):
-    def test_readme_is_empty(self):
-        # Everything is recorded under docs/; the README stays empty.
-        self.assertEqual(os.path.getsize(os.path.join(ROOT, "README.md")), 0)
+    def test_no_readme(self):
+        # Everything is recorded under docs/; there is no README file anywhere.
+        self.assertEqual([p for p in tracked() if os.path.basename(p).lower().startswith("readme")], [])
 
     def test_agent_entry_points_lead_to_docs(self):
         for name in ("AGENTS.md", "CLAUDE.md"):
