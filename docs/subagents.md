@@ -50,13 +50,21 @@ wsl -d gow-decomp --cd <worktree> -- env GOW_CPUS=0-3 sh tools/limit.sh python3 
   backups, other projects and the Windows user folder. It names the person's
   paths, so it stays on the PC; a run is refused without it.
 - Never passes `--sandbox`, which would make Codex ignore the permissions
-  profile. `gow-subagent` writes only the worktree and the run's `work/`;
+  profile, nor `-c` overrides. `config.toml` names the profile the run
+  uses: `gow-subagent` writes only the worktree and the run's `work/`;
   `gow-reader` (`--read-only`) writes nothing. Neither has the network.
+- Refuses to run unless `codex-code-mode-host` sits beside the real Codex
+  executable. Codex runs every tool call through it; without it each call
+  fails while `codex exec` still exits 0.
 - Sets `TMPDIR` to the run's `work/tmp/`.
 - Puts the fixed preamble (`tools/codex/preamble.md`) before the brief.
 - The run folder receives `prompt.md`, `events.jsonl`, `stderr.log`,
   `last.md` (the report) and `work/`. One summary line is printed, with the
-  commands run and the tokens used.
+  commands run, Codex's own errors and the tokens used. A run with Codex
+  errors (error items, failed turns) exits 1 even when Codex exits 0.
+- Codex warns that it cannot resolve the worktree's `.git` file, which holds
+  the Windows path Windows git wrote. That is harmless: the subagent's git
+  commands find the repository through `GIT_DIR` and `GIT_WORK_TREE`.
 
 Run it in the background, and read only `last.md` and the summary. A run
 typically takes 40 to 120 minutes. Afterwards move the brief and `last.md`
@@ -67,9 +75,11 @@ to `logs\` and delete the run folder ([pc.md](pc.md)).
 `HANDOFF.md` on the PC lists the installed versions and paths.
 
 1. In the distro: `apt-get install bubblewrap`; Codex CLI's Linux release
-   (`codex-x86_64-unknown-linux-musl.tar.gz`, checked against the SHA-256
-   GitHub publishes) unpacked under `/opt/codex/<version>/`, with
-   `/opt/codex/current` pointing at it.
+   (`codex-x86_64-unknown-linux-musl.tar.gz`) and its code-mode host from
+   the same release (`codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz`),
+   each checked against the SHA-256 GitHub publishes, unpacked side by side
+   under `/opt/codex/<version>/` as `codex` and `codex-code-mode-host`, with
+   `/opt/codex/current` pointing at it. Upgrade both together.
 2. The patched wibo: `tools/wibo/build.sh` (run as root in the distro)
    fetches wibo's release archive, checks its SHA-256, applies
    `tools/wibo/no-dump.patch` and installs the 64-bit build. It needs

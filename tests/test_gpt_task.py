@@ -1,5 +1,6 @@
 """Tests for tools/codex/gpt_task.py: the parts that keep a run on the
 person's ChatGPT plan and inside its sandbox."""
+import json
 import os
 import subprocess
 import sys
@@ -66,7 +67,13 @@ class Profile(unittest.TestCase):
         cfg = tomllib.loads(profile())
         self.assertNotIn("sandbox_mode", cfg)
         self.assertNotIn("sandbox_workspace_write", cfg)
-        self.assertEqual(cfg["default_permissions"], gpt_task.WRITER)
+        # gpt_task.py chooses the permissions profile for each run.
+        self.assertNotIn("default_permissions", cfg)
+
+    def test_no_sub_agents(self):
+        cfg = tomllib.loads(profile())
+        self.assertIs(cfg["agents"]["enabled"], False)
+        self.assertEqual(cfg["agents"]["max_depth"], 0)
 
     def test_plan_and_model(self):
         cfg = tomllib.loads(profile())
@@ -83,8 +90,13 @@ class Profile(unittest.TestCase):
 
 
 class Config(unittest.TestCase):
-    def build(self, worktree="/mnt/x/gow/worktrees/a"):
-        return tomllib.loads(gpt_task.build_config(profile(), DENY, worktree, "/mnt/x/run/work"))
+    def build(self, worktree="/mnt/x/gow/worktrees/a", read_only=False):
+        return tomllib.loads(gpt_task.build_config(profile(), DENY, worktree, "/mnt/x/run/work",
+                                                   read_only))
+
+    def test_writer_by_default_reader_when_read_only(self):
+        self.assertEqual(self.build()["default_permissions"], gpt_task.WRITER)
+        self.assertEqual(self.build(read_only=True)["default_permissions"], gpt_task.READER)
 
     def test_deny_rules_in_both_profiles(self):
         cfg = self.build()
@@ -134,22 +146,74 @@ class DenyFile(unittest.TestCase):
 
 
 class Args(unittest.TestCase):
-    def test_never_passes_sandbox(self):
-        for read_only in (False, True):
-            a = gpt_task.codex_args("codex", "/wt", "/run", read_only)
-            self.assertNotIn("--sandbox", a)
-            self.assertNotIn("-s", a)
-            self.assertEqual(a[-1], "-")
-
-    def test_read_only_selects_reader(self):
-        a = gpt_task.codex_args("codex", "/wt", "/run", True)
-        self.assertEqual(a[a.index("-c") + 1], f'default_permissions="{gpt_task.READER}"')
-        self.assertNotIn("-c", gpt_task.codex_args("codex", "/wt", "/run", False))
+    def test_never_passes_sandbox_or_config_overrides(self):
+        a = gpt_task.codex_args("codex", "/wt", "/run")
+        for flag in ("--sandbox", "-s", "-c", "--config"):
+            self.assertNotIn(flag, a)
+        self.assertEqual(a[-1], "-")
 
     def test_prompt_starts_with_preamble(self):
         p = gpt_task.build_prompt("# Rules\n\n", "\nDo X.\n")
         self.assertTrue(p.startswith("# Rules"))
         self.assertTrue(p.endswith("Do X.\n"))
+
+
+class CodeModeHost(unittest.TestCase):
+    def make(self, d, host_mode):
+        real = os.path.join(d, "0.1", "codex")
+        os.makedirs(os.path.dirname(real))
+        open(real, "w").close()
+        if host_mode is not None:
+            host = os.path.join(d, "0.1", gpt_task.CODE_MODE_HOST)
+            open(host, "w").close()
+            os.chmod(host, host_mode)
+        link = os.path.join(d, "current")
+        os.symlink(os.path.join(d, "0.1"), link)
+        return os.path.join(link, "codex")
+
+    def test_found_beside_the_real_executable(self):
+        with tempfile.TemporaryDirectory() as d:
+            gpt_task.check_code_mode_host(self.make(d, 0o755))
+
+    def test_missing_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(gpt_task.Refused):
+                gpt_task.check_code_mode_host(self.make(d, None))
+
+    def test_not_executable_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(gpt_task.Refused):
+                gpt_task.check_code_mode_host(self.make(d, 0o644))
+
+
+class Summary(unittest.TestCase):
+    def summarise(self, *events):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "events.jsonl")
+            with open(path, "w") as f:
+                f.write("not json\n")
+                for e in events:
+                    f.write(json.dumps(e) + "\n")
+            return gpt_task.summarise(path)
+
+    def test_counts_commands_and_tokens(self):
+        line, errors = self.summarise(
+            {"type": "item.completed", "item": {"type": "command_execution", "exit_code": 0}},
+            {"type": "item.completed", "item": {"type": "command_execution", "exit_code": 2}},
+            {"type": "turn.completed", "usage": {"input_tokens": 5, "output_tokens": 1}})
+        self.assertEqual(errors, 0)
+        self.assertIn("2 commands (1 failed or nonzero)", line)
+        self.assertIn("input_tokens 5", line)
+
+    def test_codex_errors_counted(self):
+        # The run that found this: every tool call failed, yet the turn
+        # completed and `codex exec` exited 0.
+        _, errors = self.summarise(
+            {"type": "item.completed", "item": {"type": "error", "message": "host not found"}},
+            {"type": "turn.failed", "error": {"message": "x"}},
+            {"type": "error", "message": "y"},
+            {"type": "turn.completed", "usage": {}})
+        self.assertEqual(errors, 3)
 
 
 def git(*args, cwd):
@@ -184,7 +248,7 @@ class Prepare(unittest.TestCase):
             git("worktree", "add", "-q", "-b", "w", os.path.join(d, "wt"), cwd=main)
             args = gpt_task.argparse.Namespace(
                 cd=os.path.join(d, "wt"), out=os.path.join(d, "run"), task="x",
-                read_only=False, profile=gpt_task.DEFAULT_PROFILE, codex="codex")
+                read_only=False, profile=gpt_task.DEFAULT_PROFILE, codex="/nonexistent/codex")
             old = os.environ.pop("GOW_LOCK_HELD", None)
             try:
                 with self.assertRaises(gpt_task.Refused):

@@ -42,6 +42,10 @@ CODEX_HOME_VAR = "GOW_CODEX_HOME"
 DEFAULT_CODEX_HOME = os.path.join(os.path.expanduser("~"), ".codex-gow")
 CODEX_VAR = "GOW_CODEX"
 DEFAULT_CODEX = "/opt/codex/current/codex"
+# Codex runs every tool call through this helper, which it looks for beside
+# its own executable. Without it each call fails, yet `codex exec` still exits
+# 0 (openai/codex#64358), so a run is refused before it starts.
+CODE_MODE_HOST = "codex-code-mode-host"
 DENY_FILE = "deny.txt"
 WRITER, READER = "gow-subagent", "gow-reader"
 # The run itself may use four processors, but the byte match inside it only
@@ -103,13 +107,16 @@ def read_deny(path):
     return paths
 
 
-def build_config(profile, deny, worktree, work):
-    """config.toml for one run: the profile, then each profile's filesystem
-    rules for this machine and this run."""
+def build_config(profile, deny, worktree, work, read_only=False):
+    """config.toml for one run: which permissions profile the run uses, the
+    profile file, then each permissions profile's filesystem rules for this
+    machine and this run."""
     for path in deny:
         if path == worktree or worktree.startswith(path + os.sep):
             raise Refused(f"the worktree {worktree} lies in denied {path}")
-    lines = [profile.rstrip("\n"), ""]
+    chosen = READER if read_only else WRITER
+    # A top-level key, so it goes before the profile's first table.
+    lines = [f"default_permissions = {toml_string(chosen)}", "", profile.rstrip("\n"), ""]
     for name, writable in ((WRITER, [work]), (READER, [])):
         lines.append(f"[permissions.{name}.filesystem]")
         lines.append('":slash_tmp" = "deny"')
@@ -132,19 +139,28 @@ def check_worktree(worktree):
         raise Refused(f"{worktree} is the main checkout; give the thread's own worktree")
 
 
-def codex_args(codex, worktree, out, read_only):
-    args = [codex, "exec", "--strict-config", "--cd", worktree, "--skip-git-repo-check",
-            "--json", "--output-last-message", os.path.join(out, "last.md")]
-    if read_only:
-        args += ["-c", f"default_permissions={toml_string(READER)}"]
-    args.append("-")  # the prompt comes on stdin
-    return args
+def check_code_mode_host(codex):
+    """The helper Codex needs for tool calls sits beside the real executable."""
+    host = os.path.join(os.path.dirname(os.path.realpath(codex)), CODE_MODE_HOST)
+    if not (os.path.isfile(host) and os.access(host, os.X_OK)):
+        raise Refused(f"no {CODE_MODE_HOST} beside {os.path.realpath(codex)}: install the "
+                      "one from the same Codex release (docs/subagents.md)")
+
+
+def codex_args(codex, worktree, out):
+    # The permissions profile is chosen in config.toml (build_config).
+    return [codex, "exec", "--strict-config", "--cd", worktree, "--skip-git-repo-check",
+            "--json", "--output-last-message", os.path.join(out, "last.md"),
+            "-"]  # the prompt comes on stdin
 
 
 def summarise(events_path):
-    """Commands run, how many failed, and tokens used, from events.jsonl."""
+    """From events.jsonl: (summary line, errors). Errors are Codex's own
+    error items and failed turns, which `codex exec` can report while still
+    exiting 0; a command that exits nonzero is the subagent's business and
+    only counted."""
     usage = {"input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0}
-    commands = failed = 0
+    commands = failed = errors = 0
     with open(events_path, encoding="utf-8", errors="replace") as f:
         for line in f:
             try:
@@ -155,14 +171,19 @@ def summarise(events_path):
             if kind == "turn.completed":
                 for key in usage:
                     usage[key] += event.get("usage", {}).get(key, 0)
+            elif kind in ("turn.failed", "error"):
+                errors += 1
             elif kind == "item.completed":
                 item = event.get("item", {})
-                if item.get("type") == "command_execution":
+                if item.get("type") == "error":
+                    errors += 1
+                elif item.get("type") == "command_execution":
                     commands += 1
                     if item.get("status") == "failed" or item.get("exit_code") not in (0, None):
                         failed += 1
-    return (f"{commands} commands ({failed} failed or nonzero), tokens: "
+    line = (f"{commands} commands ({failed} failed or nonzero), {errors} Codex errors, tokens: "
             + ", ".join(f"{k} {v}" for k, v in usage.items()))
+    return line, errors
 
 
 def prepare(args):
@@ -178,13 +199,14 @@ def prepare(args):
         raise Refused("the run folder must be outside the worktree")
     if not os.environ.get("GOW_LOCK_HELD"):
         raise Refused("run this under tools/limit.sh, which holds the check lock for the run")
+    check_code_mode_host(args.codex)
     codex_home = os.path.realpath(os.environ.get(CODEX_HOME_VAR, DEFAULT_CODEX_HOME))
     # The Codex home holds the sign-in: a run never reads it.
     deny = read_deny(os.path.join(codex_home, DENY_FILE)) + [codex_home]
     with open(args.profile, encoding="utf-8") as f:
         profile = f.read()
     work = os.path.join(out, "work")
-    config = build_config(profile, deny, worktree, work)
+    config = build_config(profile, deny, worktree, work, args.read_only)
 
     os.makedirs(os.path.join(work, "tmp"))
     with open(os.path.join(codex_home, "config.toml"), "w", encoding="utf-8") as f:
@@ -201,7 +223,7 @@ def prepare(args):
         prompt = build_prompt(preamble, f.read())
     with open(os.path.join(out, "prompt.md"), "w", encoding="utf-8") as f:
         f.write(prompt)
-    return codex_args(args.codex, worktree, out, args.read_only), env, prompt, out
+    return codex_args(args.codex, worktree, out), env, prompt, out
 
 
 def main(argv=None):
@@ -223,7 +245,11 @@ def main(argv=None):
     with open(events, "wb") as ev, open(os.path.join(out, "stderr.log"), "wb") as err:
         r = subprocess.run(command, input=prompt.encode("utf-8"), stdout=ev, stderr=err, env=env)
     state = "report in last.md" if os.path.exists(os.path.join(out, "last.md")) else "no report"
-    print(f"gpt_task: exit {r.returncode}, {state}, {summarise(events)}, run folder {out}")
+    summary, errors = summarise(events)
+    print(f"gpt_task: exit {r.returncode}, {state}, {summary}, run folder {out}")
+    if r.returncode == 0 and errors:
+        print("gpt_task: failed: Codex reported errors (events.jsonl, stderr.log)", file=sys.stderr)
+        return 1
     return r.returncode
 
 

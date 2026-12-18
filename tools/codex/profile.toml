@@ -16,7 +16,8 @@ web_search = "disabled"
 
 # The sandbox is a permissions profile. Never set sandbox_mode here or pass
 # --sandbox: either makes Codex ignore the profile and its deny rules.
-default_permissions = "gow-subagent"
+# gpt_task.py sets default_permissions (gow-subagent, or gow-reader for
+# --read-only) at the top of config.toml.
 
 # Writes only inside the worktree (the workspace root) and the run's work
 # folder; reads everything except what the deny rules name. No network.
@@ -42,10 +43,10 @@ plugins = false
 apps = false
 image_generation = false
 sleep_tool = false
-multi_agent = false
 multi_agent_v2 = false
 goals = false
 memories = false
 
 [agents]
+enabled = false
 max_depth = 0
