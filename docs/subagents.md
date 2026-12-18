@@ -71,8 +71,13 @@ to `logs\` and delete the run folder ([pc.md](pc.md)).
    GitHub publishes) unpacked under `/opt/codex/<version>/`, with
    `/opt/codex/current` pointing at it.
 2. The patched wibo: `tools/wibo/build.sh` (run as root in the distro)
-   fetches the pinned wibo source, checks its SHA-256, applies
-   `tools/wibo/no-dump.patch` and installs the 64-bit build.
+   fetches wibo's release archive, checks its SHA-256, applies
+   `tools/wibo/no-dump.patch` and installs the 64-bit build. It needs
+   `apt-get install --no-install-recommends g++ cmake clang libclang-dev lld
+   llvm linux-libc-dev-i386-cross libc6-dev-i386 python3-venv
+   ca-certificates`. A rebuild need not give the same bytes (link-time
+   optimisation, build ids), so `HANDOFF.md` records the installed binary's
+   SHA-256; what counts is that its objects match Wine's byte for byte.
 3. `~/.codex-gow/deny.txt` in the distro, as above.
 4. Sign the project's Codex home in with ChatGPT once (the person does this):
    `wsl -d gow-decomp -- env CODEX_HOME=/root/.codex-gow /opt/codex/current/codex login --device-auth`.
