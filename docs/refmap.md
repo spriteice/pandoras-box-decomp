@@ -70,7 +70,7 @@ each name once. Table entries preserve order and duplicates.
 |---|---|
 | `address`, `size`, `region` | Recorded extent and region name, or null for an unclassified region |
 | `file`, `decompiled` | Path relative to `asm/` and a boolean indicating a matchings file |
-| `calls`, `tail_calls` | Targets of `jal` and of `j` to another function start |
+| `calls`, `tail_calls` | Targets of `jal`, and of `j` to anywhere outside the function (a `j` inside it is a branch) |
 | `called_by`, `tail_called_by` | Inverse name lists for known starts |
 | `indirect_calls`, `indirect_jumps` | Counts of `jalr` and non-return `jr` instructions |
 | `jump_sites` | Array of `{address, table}` for those jumps, with table name or null |
@@ -99,11 +99,16 @@ and `.space` must agree with that extent.
 
 | Kind | Content and additional fields |
 |---|---|
-| `jump_table` | All words name local code labels. `entries` holds `{symbol, address}` targets. `owner` is the single referencing function or null. |
+| `jump_table` | Words naming code labels, then only zero words that stop short of the next label's alignment (at most the section's alignment from the ELF header). `entries` holds `{symbol, address}` targets, `padding` the bytes of zeros after them, and `owner` the single referencing function or null. |
 | `vtable` | At least two complete eight-byte slots, each a constant followed by zero or a function start, with at least one function. `entries` holds `{slot, delta, index, function}`. The two signed shorts are low then high half, and a null pointer gives JSON null. |
-| `pointer_table` | Other labels containing symbolic words. `pointers` holds `{address, symbol, target}` with word location and resolved destination. Even a trailing zero after code labels prevents a strict jump-table match. |
+| `pointer_table` | Other labels containing symbolic words. `pointers` holds `{address, symbol, target}` with word location and resolved destination. |
 | `string`, `strings` | One or several `.asciz` directives. `entries` holds `{address, text}` for each, including empty strings. A mixed pointer table can also carry these entries. |
 | `data`, `bss` | Other initialized data or reserved storage |
+
+splat keeps the zero words that align the next label inside the label
+before them, so a jump table's `padding` may mark where one object's
+`.rodata` ends and the next one's starts: a clue for cutting units, not
+proof.
 
 Vtables are candidates based on layout. The booleans `interior_null` (null
 function between the first and last slots) and `adjusted` (nonzero delta or
@@ -120,10 +125,10 @@ for table findings.
 
 | Kind | What to investigate |
 |---|---|
-| `call_nonstart` | A direct call has no recorded start at the destination. Check for an interior entry label or a merged function. The call retains the operand name. |
+| `call_nonstart` | A `jal`, or a `j` out of the function, reaches an address with no recorded start. Check for an interior entry label or a merged function. The call retains the operand name. |
 | `inside_function` | A reference reaches an interior code address. Check the addend and the split boundary. |
 | `outside_sections` | Check for a constant interpreted as a pointer, a section end or a hardware address. |
 | `unpaired_hi` | No low half uses that symbol and addend in this function. Inspect spimdisasm's pairing and the boundary. |
-| `unmatched_jump` | Check for a table with padding or a transfer through a register unrelated to a switch. |
+| `unmatched_jump` | No jump-table reference precedes the `jr` in its function. Check for a table the rules above do not recognise, a transfer through a register unrelated to a switch, or handwritten code. |
 | `table_owners` | No function or several functions reference the table. Check for missing references or sharing before assigning it to a unit. |
 | `table_target` | A table target lies outside a referencing function. Inspect the target and both boundaries. |

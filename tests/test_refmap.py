@@ -49,7 +49,7 @@ def record(address, size):
     return hf.Record(address, size, "0"*64)
 
 
-def build(code, data="", rodata="", bss="", *, size=16, const_size=16,
+def build(code, data="", rodata="", bss="", *, size=16, const_size=16, alignment=16,
           definitions=None, records=None, file="main.s", reverse=False):
     sections = {".text": range(CODE, DATA), ".data": range(DATA, DATA+size),
                 ".rodata": range(CONST, CONST+const_size), ".bss": range(BSS, BSS+16)}
@@ -61,7 +61,8 @@ def build(code, data="", rodata="", bss="", *, size=16, const_size=16,
         blocks.extend(rm.parse(section + ".s", lines.splitlines()))
     if reverse:
         blocks.reverse()
-    return rm.Map(blocks, sections, records, REGIONS, definitions or {})
+    alignments = dict.fromkeys(sections, alignment)
+    return rm.Map(blocks, sections, alignments, records, REGIONS, definitions or {})
 
 
 class References(unittest.TestCase):
@@ -78,6 +79,13 @@ class References(unittest.TestCase):
         self.assertEqual(m.findings[0]["kind"], "unmatched_jump")
         self.assertEqual(a["region"], "sample")
         self.assertFalse(a["decompiled"])
+
+    def test_tail_call_into_another_function_body(self):
+        code = function("alpha", CODE, "j inner", "j alpha")
+        m = build(code + function("beta", CODE+8, "nop", "alabel inner", "jr $ra"))
+        self.assertEqual(m.functions["alpha"]["tail_calls"], ["inner"])
+        self.assertEqual(m.functions["beta"]["tail_called_by"], [])
+        self.assertEqual([(f["kind"], f["symbol"]) for f in m.findings], [("call_nonstart", "alpha")])
 
     def test_matchings_and_call_into_a_record(self):
         code = function("alpha", CODE, "jal middle", "alabel middle", "jalr $31, $2",
@@ -122,13 +130,32 @@ class References(unittest.TestCase):
         data = table("dispatch", CONST, "here", "there") + table("mixed", CONST+8, "here", 0)
         m = build(alpha + beta, rodata=data)
         d = m.data["dispatch"]
-        self.assertEqual((d["kind"], d["owner"]), ("jump_table", "alpha"))
+        self.assertEqual((d["kind"], d["owner"], d["padding"]), ("jump_table", "alpha", 0))
         self.assertEqual(d["entries"][1], dict(address=rm.hexaddr(CODE+8), symbol="there"))
-        self.assertEqual(m.data["mixed"]["kind"], "pointer_table")
+        # The zero word fills the gap up to the next 16-byte boundary.
+        self.assertEqual((m.data["mixed"]["kind"], m.data["mixed"]["padding"]), ("jump_table", 4))
         self.assertEqual(m.functions["alpha"]["jump_tables"], ["dispatch"])
         self.assertEqual(m.functions["alpha"]["jump_sites"],
                          [dict(address=rm.hexaddr(CODE+4), table="dispatch")])
-        self.assertEqual([f["kind"] for f in m.findings], ["table_target"])
+        self.assertEqual([f["kind"] for f in m.findings], ["table_owners", "table_target"])
+
+    def test_jump_table_padding_stops_short_of_alignment(self):
+        code = function("alpha", CODE, "jlabel here", "jr $ra")
+        # Ends at a 4-byte boundary, so two zero words cannot be padding.
+        short = table("short", CONST, "here", 0, 0) + table("after", CONST+12, 0)
+        # A zero between code labels is data, wherever the label ends.
+        middle = table("middle", CONST, "here", 0, "here", 0)
+        for rodata in (short, middle):
+            name = rodata.split()[1]
+            with self.subTest(name):
+                self.assertEqual(build(code, rodata=rodata).data[name]["kind"], "pointer_table")
+        # Sixteen zero bytes before a 256-byte boundary: padding only if the
+        # section's alignment exceeds 16.
+        wide = table("filler", CONST, 0) + table("wide", CONST+236, "here", 0, 0, 0, 0)
+        for alignment, kind in ((16, "pointer_table"), (32, "jump_table")):
+            with self.subTest(alignment=alignment):
+                m = build(code, rodata=wide, const_size=256, alignment=alignment)
+                self.assertEqual(m.data["wide"]["kind"], kind)
 
     def test_unowned_and_shared_tables(self):
         use = "lw $2, %lo(shared)($3)"
@@ -281,10 +308,10 @@ class Command(unittest.TestCase):
         symbols = {"a": hf.Definition(CODE, True, 8), "b": hf.Definition(CODE+8, True, 4),
                    "x": hf.Definition(DATA, False)}
         records = {CODE: record(CODE, 8), CODE+8: record(CODE+8, 4)}
-        sections = {".text": SimpleNamespace(address=CODE, size=12),
-                    ".data": SimpleNamespace(address=DATA, size=8),
-                    ".rodata": SimpleNamespace(address=CONST, size=0),
-                    ".bss": SimpleNamespace(address=BSS, size=0)}
+        sections = {".text": SimpleNamespace(address=CODE, size=12, align=8),
+                    ".data": SimpleNamespace(address=DATA, size=8, align=16),
+                    ".rodata": SimpleNamespace(address=CONST, size=0, align=16),
+                    ".bss": SimpleNamespace(address=BSS, size=0, align=16)}
         elf = SimpleNamespace(section=sections.__getitem__)
         self.enterContext(patch.object(rm, "ROOT", self.root))
         self.enterContext(patch.object(hf, "CONFIG", config))

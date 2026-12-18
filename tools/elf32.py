@@ -29,6 +29,7 @@ class Section:
     link: int
     info: int
     entsize: int
+    align: int
     data: bytes
 
     def entries(self, fmt):
@@ -83,10 +84,10 @@ class Elf:
         strings = read(*headers[names][4:6])
         self.sections = []
         for index, row in enumerate(headers):
-            name, kind, flags, addr, offset, size, link, info, _, entsize = row
+            name, kind, flags, addr, offset, size, link, info, align, entsize = row
             payload = b"" if kind == SHT_NOBITS else read(offset, size)
             self.sections.append(Section(index, string(strings, name), kind, flags,
-                                         addr, offset, size, link, info, entsize, payload))
+                                         addr, offset, size, link, info, entsize, align, payload))
 
         self.symbols = []
         symtab = None

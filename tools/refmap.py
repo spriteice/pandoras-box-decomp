@@ -195,13 +195,36 @@ def vtable(words, functions):
     return slots if any(s["function"] for s in slots) else []
 
 
+def jump_entries(words, size, end, alignment, symbols, locals_):
+    """Return the code-label words and the zero padding after them, or None.
+
+    The compiler aligns the next object's data, and splat leaves the zero
+    words that fill the gap inside the label before it. Trailing zeros count
+    as padding only when they stop short of the next label's alignment,
+    which the section's own alignment bounds."""
+    if not words or len(words) * hf.WORD != size:
+        return None
+    count = 0
+    while count < len(words):
+        value, sym = words[count]
+        if sym not in locals_ or value != symbols[sym]:
+            break
+        count += 1
+    padding = (len(words) - count) * hf.WORD
+    if not count or any(word != (0, None) for word in words[count:]):
+        return None
+    if padding and padding >= min(end & -end, alignment):
+        return None
+    return words[:count], padding
+
+
 def section_padding(sections, name):
     """Only the gap up to the next ELF section can hold splat's extra padding."""
     end = sections[name].stop
     return range(end, min((s.start for s in sections.values() if s.start >= end), default=end))
 
 
-def classify(block, end, symbols, locals_, functions, padding):
+def classify(block, end, symbols, locals_, functions, padding, alignment):
     size = end - block.address
     if size <= 0 or (block.section == ".bss" and block.declared_size != size):
         raise ValueError(f"{block.where}: invalid size for {block.name}, expected {size}")
@@ -229,10 +252,10 @@ def classify(block, end, symbols, locals_, functions, padding):
     record = dict(address=hexaddr(block.address), size=size, section=block.section,
                   kind="bss" if block.section == ".bss" else "data",
                   referenced_by=[], pointed_to_by=[])
-    if len(words) * hf.WORD == size and all(sym in locals_ and value == symbols[sym]
-                                             for value, sym in words):
-        record.update(kind="jump_table", entries=[dict(symbol=sym, address=hexaddr(value))
-                                                  for value, sym in words])
+    if table := jump_entries(words, size, end, alignment, symbols, locals_):
+        entries, zeros = table
+        record.update(kind="jump_table", padding=zeros,
+                      entries=[dict(symbol=sym, address=hexaddr(value)) for value, sym in entries])
     elif len(words) * hf.WORD == size and (slots := vtable(words, functions)):
         record.update(kind="vtable", entries=slots,
                       interior_null=any(s["function"] is None for s in slots[1:-1]),
@@ -269,7 +292,7 @@ def function_record(block, records, regions, padding):
 
 
 class Map:
-    def __init__(self, blocks, sections, records, regions, definitions):
+    def __init__(self, blocks, sections, alignments, records, regions, definitions):
         self.sections = sections
         self.symbols = {key: value.address for key, value in definitions.items()}
         self.functions = {}
@@ -305,7 +328,7 @@ class Map:
             limit = sections[block.section].stop
             end = min(limit, blocks[index+1].address) if index+1 < len(blocks) else limit
             self.data[block.name] = classify(block, end, self.symbols, locals_, self.starts,
-                                             padding[block.section])
+                                             padding[block.section], alignments[block.section])
         for name, d in self.data.items():
             for target in d["points_to"]:
                 item = self.functions.get(target) or self.data.get(target)
@@ -343,7 +366,8 @@ class Map:
             if op in ("jal", "j"):
                 target = lookup(self.symbols, arg, row.where)
                 callee = self.starts.get(target)
-                if op == "j" and (not callee or callee == name):
+                # A jump inside the function is a branch; any other is a tail call.
+                if op == "j" and block.address <= target < block.address + f["size"]:
                     continue
                 sites[offset, matches.R_MIPS_26] = target
                 calls = f["calls" if op == "jal" else "tail_calls"]
@@ -487,7 +511,7 @@ def block_text(name, item):
     for v in item.get("vtables", []):
         lines.append(f"  vtable {v['table']} slot {v['slot']}")
     if "owner" in item:
-        lines.append(f"  owner {item['owner'] or 'unknown'}")
+        lines.append(f"  owner {item['owner'] or 'unknown'}, padding {item['padding']:#x}")
     if item.get("kind") == "vtable":
         lines.append(f"  interior_null {item['interior_null']} adjusted {item['adjusted']}")
     for entry in item.get("entries", item.get("strings", [])):
@@ -541,10 +565,11 @@ def main(argv=None):
     start = time.monotonic()
     try:
         elf, sha1 = hf.original_elf()
-        sections = {}
+        sections, alignments = {}, {}
         for key in SECTIONS:
             s = elf.section(key)
             sections[key] = range(s.address, s.address + s.size)
+            alignments[key] = s.align
         try:
             records = hf.load_manifest()
             text = sections[".text"]
@@ -564,7 +589,7 @@ def main(argv=None):
         for path in sorted(asm.rglob("*.s")):
             with path.open(encoding="utf-8") as lines:
                 blocks.extend(parse(path.relative_to(asm).as_posix(), lines))
-        mapping = Map(blocks, sections, records, regions, definitions)
+        mapping = Map(blocks, sections, alignments, records, regions, definitions)
         if args.show is not None:
             print(show(mapping, args.show), end="")
             return 0
@@ -602,7 +627,7 @@ def main(argv=None):
               f"{len(mapping.findings)} findings ({counts(mapping.findings)}), "
               f"{extra}{time.monotonic() - start:.2f}s")
         return int(bool(problems))
-    except (OSError, ValueError, KeyError) as error:
+    except (OSError, ValueError) as error:
         print(f"refmap: {error}", file=sys.stderr)
         return 1
 
