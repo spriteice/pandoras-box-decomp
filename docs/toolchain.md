@@ -6,9 +6,23 @@ Every tool is pinned, and nothing the tools are made of is ever committed.
 |---|---|---|
 | PS2 compilers (10 ee-gcc builds, 5 Metrowerks 3.0 builds) | [decompme/compilers](https://github.com/decompme/compilers) releases | SHA-256 of each archive in `config/toolchain.toml` |
 | The game's compiler, ee-gcc 2.95.3-136 | the archive above | SHA-256 of `ee-gcc.exe`, `cc1plus.exe`, `cpp.exe` and `as.exe` in `config/toolchain.toml` |
+| wibo 1.2.0 for CI | [decompals/wibo](https://github.com/decompals/wibo/releases) | URL and SHA-256 in `config/toolchain.toml` |
 | GNU binutils for MIPS, make, Wine | Ubuntu 24.04 apt | package version prefix in `config/toolchain.toml` |
 | splat, spimdisasm, rabbitizer and their dependencies | PyPI | SHA-256 of every file in `config/requirements.txt` |
 | Python | 3.12 on Windows (venv), 3.12 in the distro | |
+| objdiff GUI and CLI | [encounter/objdiff releases](https://github.com/encounter/objdiff/releases) | 3.8.3 |
+
+## objdiff
+
+Use the Windows GUI and Linux x86-64 `objdiff-cli` from the same upstream
+release, checked against the SHA-256 GitHub publishes. In the distro the
+CLI goes in `/opt/objdiff/<version>/objdiff-cli` (`HANDOFF.md` on the PC
+records the installed version and hash). Set `GOW_OBJDIFF_CLI` to that file
+and `GOW_OBJDIFF_VERSION` to its version for the commands in these docs and
+for subagent runs that use objdiff. Check the version with
+`sh tools/limit.sh "$GOW_OBJDIFF_CLI" -V`. Only viewing a
+diff or generating a [report](matching.md#diffing) needs objdiff.
+`make objdiff` itself uses Python and the existing build tools.
 
 ## Compilers
 
@@ -31,6 +45,18 @@ compiler's files and the apt package versions; the build should run it first.
 The SDK (Sony's libraries and headers, RenderWare) is never downloaded or
 committed. Anything that needs it reads the person's own copy through an
 environment variable, set on the PC only.
+
+## Installing only what CI needs
+
+`setup_toolchain.py --game-only` installs the game compiler alone and checks
+its pinned files. `--compiler-dir DIR` sets the parent of the compiler
+directories and puts the download cache in `DIR/_dl`. Set `GOW_COMPILER_DIR`
+to that parent for `check_matches.py`.
+
+`setup_toolchain.py --runner DIR` installs `DIR/wibo-x86_64` after checking
+its SHA-256. Set `GOW_WIN32_RUNNER` to that file for the match check or the
+build. Both default to Wine. CI runs wibo on Ubuntu without Wine or i386
+packages.
 
 ## Updating a pin
 

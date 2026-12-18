@@ -14,10 +14,11 @@ next. The plan itself is private; this page says what is pending in words.
 | Pin every tool | Done for compilers and Python | `config/toolchain.toml` (SHA-256 per archive and per game-compiler file), `config/requirements.txt` (hashes). apt packages are checked by version prefix only |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md). Open: branch-target alignment, and the library region |
-| Match check and records | Partial | Whole-executable byte match and single-function scoring. No per-function records, objdiff or behaviour check yet ([matching.md](matching.md)) |
-| Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. Declarations, types, near-miss comments and the inline-assembly allow-list are not checked yet |
-| CI | Done for the guard and tools | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
-| GPT subagent wrapper | Written, not yet run | `tools/codex/gpt_task.py`; PC setup in [subagents.md](subagents.md) |
+| Match check and records | Partial | Whole-executable byte match on the PC. Per-function hashes, near misses and compiler warnings checked on the PC and in CI. Near-miss behaviour check pending ([matching.md](matching.md)) |
+| [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for every source. All four functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
+| Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, the inline-assembly allow-list, declarations, type placement, field names and measured offsets. Relocation checks for address literals are pending |
+| CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
+| GPT subagent wrapper | In use | `tools/codex/gpt_task.py`; PC setup and the run workflow in [subagents.md](subagents.md) |
 | `HANDOFF.md` | On the PC | Machine facts, outside the repository |
 
 ## Blockers, biggest first
@@ -38,21 +39,12 @@ next. The plan itself is private; this page says what is pending in words.
 6. **The library region** (989snd, libkernel and the rest of the SDK) was
    built with another compiler and is not surveyed.
 
-## Known rule debt
-
-The four files in `src/` predate the rules: each declares the types and
-functions it uses locally instead of including one header under
-`include/game/`, and padding fields are named `m_pad` rather than
-`pad<OFFSET>`. Moving them to shared headers must be followed by a byte match
-on the PC.
-
 ## Suggested next work
 
 - One-command setup: a script that creates the WSL distro, installs packages
   and pinned compilers, and builds the venv.
 - Branch-target alignment: find the rule or the tool.
 - Split `.rodata` and `.data` with the code, so a unit carries its own data.
-- Per-function match records, the CI `matches` job, and objdiff.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.

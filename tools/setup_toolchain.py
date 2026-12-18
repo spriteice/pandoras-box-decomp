@@ -8,8 +8,10 @@ Run inside the gow-decomp WSL distro, from the repository root:
 
 --install downloads each compiler archive into the cache (or reuses a cached
 copy), refuses any whose SHA-256 differs from the config, and unpacks it into
-compiler_dir. --check verifies the game compiler's files and the apt package
-versions. Only problems and totals are printed.
+compiler_dir. --game-only installs only the game archive. --compiler-dir DIR
+overrides the installation root and keeps the cache under it. --runner DIR
+installs the pinned Win32 runner alone. --check verifies the game compiler's
+files and the apt package versions. Only problems and totals are printed.
 """
 import argparse
 import hashlib
@@ -45,7 +47,7 @@ def fetch(cfg, entry):
     os.makedirs(cfg["cache_dir"], exist_ok=True)
     path = os.path.join(cfg["cache_dir"], entry["file"])
     if not os.path.exists(path):
-        url = f"{cfg['base_url']}/{entry['file']}"
+        url = entry.get("url") or f"{cfg['base_url']}/{entry['file']}"
         with urllib.request.urlopen(url) as r, open(path + ".part", "wb") as out:
             shutil.copyfileobj(r, out)
         os.replace(path + ".part", path)
@@ -69,22 +71,42 @@ def unpack(archive, dest, members_under=None):
             shutil.move(os.path.join(tmp, members_under), dest)
 
 
-def install(cfg):
+def install_runner(cfg, directory):
+    runner = cfg["runner"]
+    name = runner["url"].rsplit("/", 1)[1]
+    path = fetch({"cache_dir": directory}, dict(runner, file=name))
+    os.chmod(path, 0o755)
+    print(f"installed runner {path}")
+
+
+def install(cfg, game_only=False):
     names = []
     for entry in cfg["archive"]:
         name = entry["file"].split(".tar.")[0]
+        if game_only and name != cfg["game_compiler"]["name"]:
+            continue
+        archive = fetch(cfg, entry)
         dest = os.path.join(cfg["compiler_dir"], name)
-        shutil.rmtree(dest, ignore_errors=True)
+        if os.path.exists(dest):
+            shutil.rmtree(dest)
         os.makedirs(dest)
-        unpack(fetch(cfg, entry), dest)
+        unpack(archive, dest)
         names.append(name)
+    if game_only and len(names) != 1:
+        raise SystemExit("expected one game compiler archive")
+    if not game_only:
+        install_bundle(cfg)
+        names.extend(cfg["bundle"]["install"])
+    print(f"installed {len(names)} compilers into {cfg['compiler_dir']}")
+
+
+def install_bundle(cfg):
     bundle = fetch(cfg, cfg["bundle"])
     for name in cfg["bundle"]["install"]:
         dest = os.path.join(cfg["compiler_dir"], name)
-        shutil.rmtree(dest, ignore_errors=True)
+        if os.path.exists(dest):
+            shutil.rmtree(dest)
         unpack(bundle, dest, members_under=name)
-        names.append(name)
-    print(f"installed {len(names)} compilers into {cfg['compiler_dir']}")
 
 
 def check_compiler(cfg):
@@ -128,10 +150,19 @@ def main(argv=None):
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--install", action="store_true")
     mode.add_argument("--check", action="store_true")
+    mode.add_argument("--game-only", action="store_true")
+    mode.add_argument("--runner", metavar="DIR")
+    ap.add_argument("--compiler-dir", metavar="DIR")
     args = ap.parse_args(argv)
     cfg = load()
-    if args.install:
-        install(cfg)
+    if args.runner:
+        install_runner(cfg, args.runner)
+        return 0
+    if args.compiler_dir:
+        cfg["compiler_dir"] = args.compiler_dir
+        cfg["cache_dir"] = os.path.join(args.compiler_dir, "_dl")
+    if args.install or args.game_only:
+        install(cfg, args.game_only)
     problems = check_compiler(cfg) + (check_apt(cfg) if args.check else [])
     for p in problems:
         print(p)

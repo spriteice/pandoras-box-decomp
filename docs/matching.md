@@ -20,24 +20,45 @@ Actions, on at most two processors:
 wsl -d gow-decomp -- sh tools/limit.sh make
 ```
 
-Today it compares the whole linked executable (`cmp`). A per-function check is
-the next step: `tools/compiler_id/run.py` already scores single functions with
-relocations masked.
+This compares the whole linked executable with the original using `cmp`.
 
-## Match records (planned)
+## Match records
 
-GitHub Actions has no disc, so it cannot compare against the original. To let
-CI still refuse a record that no longer holds, the PC's match check will
-write one record per function:
+`config/functions/*.toml` records each original function's address, size
+and SHA-256. The size includes alignment padding up to the next start or
+the end of `.text`. The files are grouped by address. A rename leaves
+them unchanged. Never edit them by hand.
 
-- the function's symbol, address, size, unit, compiler and flags;
-- the SHA-1 of the original function's bytes with relocated fields masked
-  (a hash, never the bytes);
-- whether it matched.
+On the PC, after a clean split, run these in the distro, one at a time.
 
-CI installs the pinned compilers (they are public), compiles `src/`, masks
-the same fields in its own output, and checks each matched record's hash.
-A record is never edited by hand.
+```sh
+sh tools/limit.sh python3 tools/hash_functions.py --check
+sh tools/limit.sh python3 tools/check_matches.py
+sh tools/limit.sh python3 tools/check_matches.py --disc
+```
+
+- `hash_functions.py --check` verifies the extracted executable and rebuilds
+  the records in memory from its `.text`, the split labels and the functions
+  in `config/symbol_addrs.txt`. It checks coverage and every record file.
+  When a function boundary changes, use `--write` after splitting, review
+  the changed ranges and commit the regenerated files.
+- `check_matches.py` runs on the PC and in CI. It checks the pinned compiler
+  files and compiles every unit with `SKIP_ASM`, which omits assembly includes.
+  It places each function at its configured address, applies its relocations
+  and adds less than eight bytes of zero padding if needed. A normal function
+  must match the recorded size and hash. Unknown relocations and references
+  to unsplit data sections fail.
+- If a unit or one of its headers mentions `NONMATCHING`, a second compile
+  defines it. Functions added by that compile must differ. The check also
+  refuses unexpected compiler output and unused warning entries.
+- `--disc` compares the placed code directly with the original and reports
+  the first differing word offset and count. It also compiles each unit
+  with assembly enabled and checks the compiled functions' bytes and
+  relocations against the CI compile.
+
+CI proves agreement with the committed records. Only the PC can verify the
+records against the disc, check the effect of `SKIP_ASM` and compare the whole
+linked executable. A difference alone says nothing about near-miss behaviour.
 
 ## Near-miss behaviour check (planned)
 
@@ -48,5 +69,41 @@ ran. No such interpreter exists in the repository yet.
 
 ## Diffing
 
-Use `tools/compiler_id/run.py --diff <compiler> <case> --flags=-Os` for one
-function. A patched objdiff for humans is planned.
+After a [clean split](build.md#extract-and-split), run this from the worktree
+root on Windows.
+
+```bat
+wsl -d gow-decomp -- sh tools/limit.sh make objdiff
+```
+
+Open that folder as a project in [objdiff](toolchain.md#objdiff) on Windows.
+Select a unit and then a function. The target on the left is the original
+from splat. The base on the right is the compiled object the linker uses.
+Both carry the R5900 ELF flag. The project sets `function_reloc_diffs` to
+`all` so a different callee shows up even if the instruction words agree.
+
+The build button runs the following command. The generated project supplies
+the Linux path to this worktree and objdiff appends the selected base path.
+One make invocation updates both sides.
+
+```bat
+wsl -d gow-decomp --cd "<worktree in WSL>" -- sh tools/limit.sh make objdiff
+```
+
+For a report on every unit, run this in the distro after building.
+
+```sh
+sh tools/limit.sh "$GOW_OBJDIFF_CLI" report generate -p . -o build/objdiff/report.json
+```
+
+Read `units[].functions[].fuzzy_match_percent` for individual scores.
+objdiff compares function symbols, which end before any alignment padding;
+the [match checks](#match-records) also cover the padding and verify the
+relocated bytes. Use those checks and the byte match to decide whether a
+function matches.
+
+Objdiff 3.8.3 takes one base path per unit and has no switch for a
+`NONMATCHING` compile. The project shows the normal build, including
+`INCLUDE_ASM` where used. Run `check_matches.py` for the near-miss compile.
+For a single compiler survey case, use
+`tools/compiler_id/run.py --diff <compiler> <case> --flags=-Os`.

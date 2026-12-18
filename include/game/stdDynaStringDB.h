@@ -1,0 +1,15 @@
+#ifndef GAME_STDDYNASTRINGDB_H
+#define GAME_STDDYNASTRINGDB_H
+
+#include "game/stdTree.h"
+
+struct stdDynaStringDB {
+    int m_notFound;                 // 0x0
+    stdTree m_tree;                 // 0x4
+    unsigned int GetDynaStringNode(const char *name);
+};
+
+extern "C" void *func_00175AB0(stdDynaStringDB *db, const char *name);
+extern "C" stdDynaStringDB *func_00175948(void);
+
+#endif

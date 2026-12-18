@@ -7,10 +7,10 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMIT = os.path.join(ROOT, "tools", "limit.sh")
-HAVE_TOOLS = all(shutil.which(t) for t in ("sh", "flock", "taskset", "nproc"))
+HAVE_TOOLS = all(shutil.which(t) for t in ("sh", "flock", "taskset", "nproc", "timeout"))
 
 
-@unittest.skipUnless(HAVE_TOOLS, "needs sh, flock, taskset and nproc (Linux)")
+@unittest.skipUnless(HAVE_TOOLS, "needs sh, flock, taskset, nproc and timeout (Linux)")
 class Limit(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -41,6 +41,29 @@ class Limit(unittest.TestCase):
         self.assertEqual(self.run_limited("true").returncode, 0)
         r = subprocess.run(["flock", "-n", self.env["GOW_LOCK"], "true"])
         self.assertEqual(r.returncode, 0)
+
+    def test_nested_call_shares_the_lock(self):
+        # A subagent run holds the lock; the checks it runs through limit.sh
+        # must not wait for it (they would wait forever).
+        # The inner call runs in a child process, as a subagent's commands do,
+        # so the outer process still holds the lock while it runs.
+        r = subprocess.run(["timeout", "20", "sh", LIMIT, "sh", "-c", 'sh "$0" true; true', LIMIT],
+                           env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("waiting", r.stderr)
+
+    def test_nested_call_cannot_widen_processors(self):
+        r = self.run_limited("sh", LIMIT, "sh", "-c", "nproc")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertLessEqual(int(r.stdout), 2)
+
+    def test_other_lock_still_waits(self):
+        # Holding one lock says nothing about another: a call with a
+        # different GOW_LOCK takes its own.
+        other = os.path.join(self.tmp.name, "other")
+        r = self.run_limited("sh", "-c", 'GOW_LOCK="$0" sh "$1" flock -n "$0" true',
+                             other, LIMIT)
+        self.assertNotEqual(r.returncode, 0)
 
     def test_exit_status_passes_through(self):
         self.assertEqual(self.run_limited("sh", "-c", "exit 3").returncode, 3)
