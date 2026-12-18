@@ -74,7 +74,7 @@ No toolchain change is needed; a padded label is a fact about the source.
   This is why padded labels are not only loop heads: of the padded labels,
   1,478 are loop heads, 2,058 forward branch targets and 96 jump-table
   targets, in 1,704 functions.
-- **A loop head without padding** (149 of them) most likely means another
+- **A loop head without padding** (about 150 of them) most likely means another
   label came between the loop note and the head, or the loop was written
   with `goto`; none has been matched yet to show which.
 - **Proof.** With `default: do {} while (0); break;` added, `func_0016D148`
