@@ -87,8 +87,8 @@ No toolchain change is needed; a padded label is a fact about the source.
   before a misaligned label or were already aligned.
 
 `tools/branch_align.py` measures the padding over the game region of the
-split assembly (the range is in `config/regions.toml`), and lists the padded labels of one function, which is where
-its source has a loop statement:
+split assembly (the range is in `config/regions.toml`), and lists the padded
+labels of one function, which is where its source has a loop statement:
 
 ```bat
 wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py
