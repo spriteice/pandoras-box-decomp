@@ -74,6 +74,12 @@ Only `make objdiff` assembles it. The link and match checks ignore it.
 splat leaves `include/include_asm.h`, `macro.inc` and
 `labels.inc` alone: they are tracked and ours.
 
+## Map references
+
+After splitting, run `sh tools/limit.sh python3 tools/refmap.py` in the
+distro to write the [reference map](refmap.md) under `build/refmap/`.
+After building, add `--objects` to compare targets with the compiled units.
+
 ## Build and byte match
 
 From the repository root:

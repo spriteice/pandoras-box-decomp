@@ -55,14 +55,20 @@ def definitions(path=CONFIG / "symbol_addrs.txt"):
     return symbols
 
 
-def original():
+def original_elf():
+    """Return the verified executable and its SHA-1."""
     expected = extract_disc.load_expected()
     name, = expected
     data = (ROOT / "disc" / name).read_bytes()
     error = extract_disc.verify(name, data, expected)
     if error:
         raise ValueError(error)
-    return elf32.Elf(data).section(".text")
+    return elf32.Elf(data), expected[name]["sha1"]
+
+
+def original():
+    executable, _ = original_elf()
+    return executable.section(".text")
 
 
 def assembly(folder):

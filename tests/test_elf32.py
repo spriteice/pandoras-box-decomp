@@ -14,7 +14,8 @@ class Reader(unittest.TestCase):
                            [(0, 1, 4)], [(4, 1, 2, -8)])
         obj = elf32.Elf(data)
         text = obj.section(".text")
-        self.assertEqual((text.index, text.type, text.flags, text.size), (TEXT, 1, 6, 8))
+        self.assertEqual((text.index, text.type, text.flags, text.size, text.align, text.entsize),
+                         (TEXT, 1, 6, 8, 4, 0))
         self.assertEqual(text.data, data[text.offset:text.offset + 8])
         self.assertEqual(obj.symbols[1], elf32.Symbol("local", 4, 4, 2, 0, TEXT))
         self.assertEqual(obj.relocations, [elf32.Relocation(TEXT, 0, 4, 1, None),
