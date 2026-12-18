@@ -51,13 +51,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" = pull_request ]; then
             range="$PR_BASE..$PR_HEAD"
           elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
-            range="$AFTER"   # new branch: every commit it holds
+            # New branch: the commits it adds to the default branch. Commits
+            # already on the default branch were checked when they landed.
+            range="origin/$DEFAULT_BRANCH..$AFTER"
           else
             range="$BEFORE..$AFTER"
           fi
