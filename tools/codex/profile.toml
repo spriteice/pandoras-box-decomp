@@ -1,6 +1,7 @@
-# Codex CLI profile for GPT subagents. tools/codex/gpt_task.py copies it to
+# Codex CLI profile for GPT subagents. tools/codex/gpt_task.py writes it to
 # config.toml in the project's own Codex home (GOW_CODEX_HOME) before every
-# run, so a run never picks up the person's personal Codex settings.
+# run, followed by each permissions profile's filesystem rules: the run's work
+# folder (writable), the shared /tmp and the machine's deny list (denied).
 # See docs/subagents.md.
 
 model = "gpt-6.3-astra"
@@ -9,11 +10,42 @@ model_reasoning_effort = "high"
 # Never stop to ask: the subagent runs unattended in the background.
 approval_policy = "never"
 
-# Write only inside the worktree (and any --add-dir), with no network.
-sandbox_mode = "workspace-write"
+# The person's ChatGPT plan, never an API key.
+forced_login_method = "chatgpt"
+web_search = "disabled"
 
-[sandbox_workspace_write]
-network_access = false
+# The sandbox is a permissions profile. Never set sandbox_mode here or pass
+# --sandbox: either makes Codex ignore the profile and its deny rules.
+default_permissions = "gow-subagent"
 
-[tools]
-web_search = false
+# Writes only inside the worktree (the workspace root) and the run's work
+# folder; reads everything except what the deny rules name. No network.
+[permissions.gow-subagent]
+extends = ":workspace"
+[permissions.gow-subagent.network]
+enabled = false
+
+# --read-only runs (surveys, reviews): no writes at all, no network.
+[permissions.gow-reader]
+extends = ":read-only"
+[permissions.gow-reader.network]
+enabled = false
+
+# A headless run uses no browser, apps, plugins, memories or sub-agents:
+# Claude hands out the work and reviews it.
+[features]
+computer_use = false
+browser_use = false
+browser_use_external = false
+in_app_browser = false
+plugins = false
+apps = false
+image_generation = false
+sleep_tool = false
+multi_agent = false
+multi_agent_v2 = false
+goals = false
+memories = false
+
+[agents]
+max_depth = 0

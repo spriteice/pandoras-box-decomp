@@ -45,7 +45,9 @@ is not available.
    byte match passes.
 7. **Close the loop.** Comment on the issue with what merged and what is left,
    update the plan's facts, write a handoff note for the next batch, clean up
-   the worktree, and start a fresh session.
+   (delete everything the batch created that is no longer needed, keep logs
+   and still-relevant files, and report in one line what was removed and
+   kept; [pc.md](pc.md)), and start a fresh session.
 
 Brief work in pieces worth a run (a batch of functions, not one), because
 every run spends the person's ChatGPT plan.

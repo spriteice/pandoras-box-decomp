@@ -1,45 +1,82 @@
 # GPT subagents
 
 A GPT subagent is Codex CLI on the PC, run unattended on the person's ChatGPT
-plan (never an API key) by `tools/codex/gpt_task.py`. A subagent cannot
+plan (never an API key) by `tools/codex/gpt_task.py`, in the `gow-decomp`
+WSL distro. A subagent cannot
 commit, push, reach GitHub or use the network; the Claude thread does all of
 that.
 
+## Where it runs, and why
+
+Codex runs inside the `gow-decomp` WSL distro, the Linux build of Codex CLI
+with its own Linux sandbox (bubblewrap), so a subagent has the same tools as
+the build: the compilers, make, binutils and `tools/limit.sh`. Two other ways
+were tried and fail:
+
+- Codex on Windows: its sandbox cannot reach WSL at all, and cannot start
+  the SN compiler natively (its programs have a fixed image base, which the
+  Windows sandbox refuses to load).
+- Wine inside the Linux sandbox: the sandbox kills every 32-bit Linux
+  process, and the distro's Wine is one.
+
+So inside the sandbox the Win32 compiler runs under
+[wibo](https://github.com/decompals/wibo)'s 64-bit build instead of Wine
+(`GOW_WIN32_RUNNER`, read by the Makefile and the check tools). Its objects
+are byte-identical to Wine's. The wibo the subagent uses is built from
+source with one patch, `tools/wibo/no-dump.patch`: at start wibo forks a
+child to see which way of setting up 32-bit threads works, the sandbox kills
+that child as intended, and without the patch WSL writes a 1.1 GB crash dump
+of it to Windows for every compiler start.
+
 ## The wrapper
 
+From the worktree, in the distro, under `tools/limit.sh` on four processors:
+
 ```bat
-py -3.12 -I tools\codex\gpt_task.py --cd <worktree> --task <brief.md> --out <new run folder> [--add-dir <dir>]... [--read-only]
+wsl -d gow-decomp --cd <worktree> -- env GOW_CPUS=0-3 sh tools/limit.sh python3 -I tools/codex/gpt_task.py --cd <worktree> --task <brief.md> --out <new run folder> [--read-only]
 ```
 
-- Removes API-key variables from the environment.
-- Copies `tools/codex/profile.toml` (or `--profile`) to `config.toml` in the
-  project's own Codex home, `GOW_CODEX_HOME` (default `%USERPROFILE%\.codex-gow`),
-  so a run never uses the person's personal Codex settings.
-- Refuses to run unless `codex login status` says ChatGPT.
+- Holds the check lock for the whole run, so no other local check runs at
+  the same time; the checks the subagent runs through `limit.sh` share it.
+- Refuses the main checkout: a run works in the thread's own worktree.
+- Removes API-key variables from the environment, and refuses to run unless
+  `codex login status` says ChatGPT.
+- Writes `config.toml` in the project's own Codex home, `GOW_CODEX_HOME`
+  (default `~/.codex-gow` in the distro), from `tools/codex/profile.toml`
+  plus each permissions profile's filesystem rules: the run's work folder
+  (writable), the distro's shared `/tmp`, the Codex home itself and every
+  folder in `deny.txt` (denied). `deny.txt` sits in the Codex home, one
+  absolute path per line: the disc image, the SDK, the reference folder,
+  backups, other projects and the Windows user folder. It names the person's
+  paths, so it stays on the PC; a run is refused without it.
+- Never passes `--sandbox`, which would make Codex ignore the permissions
+  profile. `gow-subagent` writes only the worktree and the run's `work/`;
+  `gow-reader` (`--read-only`) writes nothing. Neither has the network.
+- Sets `TMPDIR` to the run's `work/tmp/`.
 - Puts the fixed preamble (`tools/codex/preamble.md`) before the brief.
-- Runs `codex exec` in a workspace-write sandbox (read-only with
-  `--read-only`), with no network.
 - The run folder receives `prompt.md`, `events.jsonl`, `stderr.log`,
-  `last.md` (the report) and `work/`. Only one summary line is printed.
+  `last.md` (the report) and `work/`. One summary line is printed, with the
+  commands run and the tokens used.
 
 Run it in the background, and read only `last.md` and the summary. A run
-typically takes 40 to 120 minutes.
+typically takes 40 to 120 minutes. Afterwards move the brief and `last.md`
+to `logs\` and delete the run folder ([pc.md](pc.md)).
 
 ## Setup on the PC
 
-1. Point `GOW_CODEX` at the Codex CLI bundled with the Codex app (or put
-   `codex` on `PATH`).
-2. Sign the project's Codex home in with ChatGPT once:
-   `set CODEX_HOME=%USERPROFILE%\.codex-gow` then `codex login`.
-3. `codex login status` with that `CODEX_HOME` must say ChatGPT.
-4. The subagent's sandbox user cannot reach the person's `py` or venv, so
-   subagents get their own venv, built from a system-wide Python 3.12 with
-   `config/requirements.txt`.
-5. The profile here sets the model, effort, approval policy, sandbox and no
-   network. Settings that turn off the browser, computer use, plugins,
-   memories and sub-agents depend on the Codex version: copy them from the
-   profile the earlier project uses.
-6. Add the auto-mode allow entry for subagent runs ([pc.md](pc.md)).
+`HANDOFF.md` on the PC lists the installed versions and paths.
+
+1. In the distro: `apt-get install bubblewrap`; Codex CLI's Linux release
+   (`codex-x86_64-unknown-linux-musl.tar.gz`, checked against the SHA-256
+   GitHub publishes) unpacked under `/opt/codex/<version>/`, with
+   `/opt/codex/current` pointing at it.
+2. The patched wibo: `tools/wibo/build.sh` (run as root in the distro)
+   fetches the pinned wibo source, checks its SHA-256, applies
+   `tools/wibo/no-dump.patch` and installs the 64-bit build.
+3. `~/.codex-gow/deny.txt` in the distro, as above.
+4. Sign the project's Codex home in with ChatGPT once (the person does this):
+   `wsl -d gow-decomp -- env CODEX_HOME=/root/.codex-gow /opt/codex/current/codex login --device-auth`.
+5. Add the auto-mode allow entry for subagent runs ([pc.md](pc.md)).
 
 ## Skeleton of a brief
 

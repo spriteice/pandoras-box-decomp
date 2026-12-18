@@ -20,6 +20,10 @@ OBJCOPY  := $(CROSS)objcopy
 # with its own assembler. docs/compiler-survey.md says how this was established.
 EEGCC    := /opt/compilers/ee-gcc2.95.3-136/bin/ee-gcc.exe
 CXXFLAGS := -Os -G0 -fno-exceptions
+# What runs the Win32 compiler: Wine, or wibo where Wine cannot run, such as
+# inside a GPT subagent's sandbox (docs/subagents.md). Both give the same
+# objects, byte for byte.
+GOW_WIN32_RUNNER ?= wine
 export WINEDEBUG  := -all
 export WINEPREFIX := /opt/wineprefix
 
@@ -50,7 +54,7 @@ $(BUILD)/%.s.o: %.s
 # table without touching code or relocations.
 $(BUILD)/%.cpp.o: %.cpp
 	@mkdir -p $(dir $@)
-	wine $(EEGCC) -c $(CXXFLAGS) -Iinclude -o $@.sn $<
+	$(GOW_WIN32_RUNNER) $(EEGCC) -c $(CXXFLAGS) -Iinclude -o $@.sn $<
 	$(OBJCOPY) $@.sn $@
 	@rm -f $@.sn
 
