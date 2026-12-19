@@ -94,7 +94,7 @@ def install(cfg, game_only=False):
         names.append(name)
     if game_only and len(names) != 1:
         raise SystemExit("expected one game compiler archive")
-    if not game_only:
+    if not game_only and cfg["bundle"]["install"]:
         install_bundle(cfg)
         names.extend(cfg["bundle"]["install"])
     print(f"installed {len(names)} compilers into {cfg['compiler_dir']}")
@@ -122,13 +122,40 @@ def check_compiler(cfg):
     return problems
 
 
-def check_apt(cfg):
+def refuse_upgrades(simulation):
+    """apt-get --simulate lists a previous version in brackets for replacements.
+
+    --no-upgrade on install protects only the packages explicitly requested.
+    Dependencies may still require upgrades.
+    """
+    for line in simulation.splitlines():
+        fields = line.split()
+        if len(fields) >= 3 and fields[0] == "Inst" and fields[2].startswith("["):
+            raise ValueError(f"apt would replace installed {fields[1]} {fields[2]}")
+
+
+def apt_versions(cfg):
+    """Packages left in the dpkg database with only config files have a version too."""
+    versions = {}
+    for p in cfg.get("apt", []):
+        name = p["package"]
+        r = subprocess.run(["dpkg-query", "-W", "-f=${db:Status-Status} ${Version}", name],
+                           capture_output=True, text=True)
+        status, _, version = r.stdout.strip().partition(" ")
+        if r.returncode not in (0, 1):
+            raise ValueError(f"dpkg-query {name}: {r.stderr.strip()}")
+        if not r.returncode and status == "installed" and version:
+            versions[name] = version
+    return versions
+
+
+def check_apt(cfg, versions=None):
+    if versions is None:
+        versions = apt_versions(cfg)
     problems = []
     for p in cfg.get("apt", []):
-        r = subprocess.run(["dpkg-query", "-W", "-f=${Version}", p["package"]],
-                           capture_output=True, text=True)
-        version = r.stdout.strip()
-        if r.returncode or not version:
+        version = versions.get(p["package"])
+        if not version:
             problems.append(f"{p['package']}: not installed")
         elif not version_matches(version, p.get("version_prefix")):
             problems.append(f"{p['package']}: {version}, config wants {p['version_prefix']}")

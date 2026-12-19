@@ -73,6 +73,7 @@ install = [
     "mwcps2-3.0b22-020926",
 ]
 
+# setup_distro.py installs missing packages without recommends unless marked.
 # Ubuntu 24.04 packages in the gow-decomp distro, checked by version prefix
 # (apt cannot pin a version that the archive no longer serves).
 [[apt]]
@@ -90,7 +91,81 @@ package = "xz-utils"
 package = "libc6:i386"
 [[apt]]
 package = "wine"
+recommends = true
 version_prefix = "9.0"
 [[apt]]
 package = "wine32:i386"
 version_prefix = "9.0"
+[[apt]]
+package = "bubblewrap"
+[[apt]]
+package = "g++"
+[[apt]]
+package = "cmake"
+[[apt]]
+package = "clang"
+[[apt]]
+package = "libclang-dev"
+[[apt]]
+package = "lld"
+[[apt]]
+package = "llvm"
+[[apt]]
+package = "linux-libc-dev-i386-cross"
+[[apt]]
+package = "libc6-dev-i386"
+[[apt]]
+package = "python3-venv"
+version_prefix = "3.12"
+[[apt]]
+package = "ca-certificates"
+[[apt]]
+package = "patch"
+[[apt]]
+package = "git"
+[[apt]]
+package = "python3"
+version_prefix = "3.12"
+
+# setup_pc.py imports Ubuntu 24.04.5 for WSL, the file Microsoft's WSL
+# distribution list points at for Ubuntu-24.04 (same SHA-256).
+[distro]
+name = "gow-decomp"
+image_url = "https://releases.ubuntu.com/24.04.5/ubuntu-24.04.5-wsl-amd64.wsl"
+image_sha256 = "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e"
+version_id = "24.04"
+
+# setup_distro.py installs the CLI and code-mode host from one release.
+[codex]
+version = "0.179.0"
+dir = "/opt/codex"            # installs to dir/<version>/, dir/current -> it
+base_url = "https://github.com/openai/codex/releases/download/rust-v0.179.0"
+[[codex.archive]]
+file = "codex-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "8b465d21c85547983e2b4c789f5c05075b746fcff7cd67455b65481c78c93e74"
+member = "codex-x86_64-unknown-linux-musl"
+install_as = "codex"
+[[codex.archive]]
+file = "codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "38d6eed0a9bd7c7aad9d038c9a9c3bad36edf669b9523aec4723abef11b3763a"
+member = "codex-code-mode-host-x86_64-unknown-linux-musl"
+install_as = "codex-code-mode-host"
+sha256_installed = "f7d8d2508f4c757b712ba736579b95d3249b602245136760cd95770cd21d9fec"
+
+# setup_distro.py checks the installed Linux CLI against the download pin.
+[objdiff]
+version = "3.8.3"
+url = "https://github.com/encounter/objdiff/releases/download/v3.8.3/objdiff-cli-linux-x86_64"
+sha256 = "e823ae932a56c68dcd86b68d12f2268c953e0c027402162c8a6dfa6a00d65008"
+path = "/opt/objdiff/3.8.3/objdiff-cli"
+
+# setup_distro.py checks both runners against the match records.
+[wibo]
+official_dir = "/opt/wibo/1.2.0"      # the [runner] pin, as CI uses it
+patched_dir = "/opt/wibo/1.2.0-gow"   # tools/wibo/build.sh's GOW_WIBO_PREFIX default
+
+# Both setup scripts check Python and the same splat requirements.
+[venv]
+path = "/opt/venv"                    # the distro's splat venv
+python = "3.12"
+requirements = "config/requirements.txt"

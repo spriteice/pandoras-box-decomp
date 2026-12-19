@@ -35,4 +35,5 @@ LIBCLANG_PATH=/usr/lib/llvm-18/lib cmake --build "$src/build/release64-clang" \
 strip -g "$src/build/release64-clang/wibo"
 mkdir -p "$PREFIX"
 install -m 755 "$src/build/release64-clang/wibo" "$PREFIX/wibo-x86_64"
+install -m 644 "$PATCH" "$PREFIX/no-dump.patch"
 sha256sum "$PREFIX/wibo-x86_64"

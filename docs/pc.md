@@ -11,6 +11,7 @@ One project folder holds everything. Paths are relative to it:
 |---|---|---|
 | `repo\` | the main checkout, always on `main` | yes |
 | `worktrees\` | one git worktree per thread that needs a branch | no |
+| `wsl\` | storage for distros imported by [PC setup](build.md#one-time-setup) | yes |
 | `scratch\` | temporary work | no |
 | `logs\` | run folders, `handoff-history.md` | yes |
 | `reference\` | screenshots and recordings (never committed) | yes |
