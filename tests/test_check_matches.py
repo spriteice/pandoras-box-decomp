@@ -119,6 +119,40 @@ class Checks(unittest.TestCase):
                 self.assertEqual(cm.main([]), 1)
             self.assertIn("src/lib/sample.cpp: first", log.getvalue())
 
+    def test_cli_status_written_checked_or_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src").mkdir()
+            (root / "src/sample.cpp").touch()
+            (root / "config").mkdir()
+            (root / "config/regions.toml").write_text(f"[game]\nstart = {BASE}\nend = {BASE + 8}\n")
+            (root / "docs").mkdir()
+            status = root / "docs/status.md"
+            status.write_text(f"head\n{cm.progress.BEGIN}\n{cm.progress.END}\ntail\n")
+            self.enterContext(patch.object(cm, "ROOT", root))
+            self.enterContext(patch.object(cm.hash_functions, "definitions", return_value=self.symbols))
+            self.enterContext(patch.object(cm.hash_functions, "load_manifest", return_value=self.records))
+            self.enterContext(patch.object(cm.hash_functions, "load_layout",
+                                           return_value=(Mock(units={}, data=[]), {})))
+            self.enterContext(patch.object(cm.setup_toolchain, "load", return_value={}))
+            compiler = self.enterContext(patch.object(cm, "Compiler")).return_value
+            with redirect_stdout(io.StringIO()) as log:
+                compiler.compile.return_value = unit(), False
+                self.assertEqual(cm.main(["--status", "check"]), 1)
+                self.assertIn("out of date", log.getvalue())
+                self.assertEqual(cm.main(["--status", "write"]), 0)
+                text = status.read_text()
+                self.assertTrue(text.startswith("head\n") and text.endswith("\ntail\n"))
+                self.assertIn(f"| `game` | `{BASE:#010x}`-`{BASE + 8:#010x}` | 1 / 1 | 0 | 8 / 8 | 100.00% |",
+                              text)
+                self.assertIn(f"| {cm.progress.REST} |  | 0 / 1 | 0 | 0 / 8 | 0.00% |", text)
+                self.assertEqual(cm.main(["--status", "check"]), 0)
+                # A failing check never writes the table.
+                compiler.compile.return_value = unit(words(0, 0)), False
+                self.assertEqual(cm.main(["--status", "write"]), 1)
+                self.assertIn("progress table skipped", log.getvalue())
+                self.assertEqual(status.read_text(), text)
+
 
 class Compile(unittest.TestCase):
     def setUp(self):

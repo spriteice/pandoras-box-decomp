@@ -64,6 +64,12 @@ sh tools/limit.sh python3 tools/check_matches.py --disc
 - If a unit or one of its headers mentions `NONMATCHING`, a second compile
   defines it. Functions added by that compile must differ. The check also
   refuses unexpected compiler output and unused warning entries.
+- `--status write` rewrites the [progress table](status.md#progress) in
+  `docs/status.md` after a check with no problems: matched functions, near
+  misses and bytes for each region of `config/regions.toml` and the rest of
+  `.text`, and matched ranges and bytes for each data section. Counts only.
+  `--status check` fails when the table differs; CI runs it. Both work with
+  or without `--disc`.
 - `--disc` compares the placed code and data directly with the original and reports
   the first differing word offset and count. It also compiles each unit
   with assembly enabled and checks the bytes, relocations and resolved
