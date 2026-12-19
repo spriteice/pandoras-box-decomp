@@ -359,6 +359,7 @@ class Map:
         self.data = {}
         self.findings = []
         self.sites = {}  # Function -> (instruction offset, relocation type) -> target
+        self.access_sites = {}  # Exact instruction sites, including GP-relative accesses.
         self.data_sites = {}
         self.starts = {}
         self.labels = {}
@@ -472,6 +473,7 @@ class Map:
             access = next((k for k, ops in ACCESS.items() if op in ops), None)
             if not access:
                 raise ValueError(f"{row.where}: unlisted mnemonic {op} with %{rel[1]}")
+            self.access_sites[addr] = (access, target)
             section = self.section(target)
             if section is None:
                 base, displacement = symbol, addend

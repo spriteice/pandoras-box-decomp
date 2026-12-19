@@ -72,7 +72,7 @@ class Elf:
                 raise ValueError(f"truncated ELF at file offset {offset:#x}")
             return data[offset:offset + size]
 
-        (ident, self.type, machine, version, _, _, start, _, hsize,
+        (ident, self.type, machine, version, self.entry, _, start, _, hsize,
          _, _, stride, count, names) = HEADER.unpack(read(0, HEADER.size))
         if (ident[:7] != b"\x7fELF\x01\x01\x01" or machine != EM_MIPS or version != 1
                 or self.type not in (ET_REL, ET_EXEC) or hsize != HEADER.size):

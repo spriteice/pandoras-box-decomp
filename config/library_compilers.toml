@@ -1,0 +1,88 @@
+# Which compiler built each part of the library region (docs/compiler-survey.md).
+# Written by hand from the survey cases in tools/compiler_id/cases/lib_*.c.
+# tools/libid.py --check requires the groups to cover the [library] region of
+# regions.toml in order, every unit of libraries.toml to lie inside one group
+# that lists all its candidate modules, and the status to fit the candidates:
+# settled = one compiler and one flag set; tied = several reproduce every case
+# equally; open = no candidate reproduces the cases (compilers are leads only).
+
+[[group]]
+name = "989snd"
+text = [0x26B6D0, 0x26F228]
+modules = []
+compilers = ["ee-gcc2.95.3-136"]
+flags = ["-Os -G0"]
+status = "settled"
+evidence = "Three cases reproduce exactly with the game compiler at -Os, two of them saving registers with sq; the other SN 2.95 builds reach 64 of 73 instructions, ee-gcc 2.9 58, 2.96 at most 12 and Metrowerks at most 11."
+
+[[group]]
+name = "sony-graphics"
+text = [0x26F228, 0x279E50]
+modules = ["libgraph", "libipu", "libmpeg"]
+compilers = ["ee-gcc2.9-990721", "ee-gcc2.9-991111", "ee-gcc2.9-991111-01", "ee-gcc2.9-991111a"]
+flags = ["-O2 -G0", "-O3 -G0", "-Os -G0"]
+status = "tied"
+evidence = "The libmpeg and libgraph cases, which save registers with sd, reproduce exactly on all four ee-gcc 2.9 builds at -O2, -O3 and -Os; no SN 2.95 or Metrowerks build does (at most 10 of 16), and 2.96 reaches 8 of 15. -G8 changes nothing in these cases."
+
+[[group]]
+name = "sony-io"
+text = [0x279E50, 0x283668]
+modules = ["libcdvd", "libcheck", "libdbc", "libdma", "libmc2", "libpad2", "libscf", "libvib"]
+compilers = ["ee-gcc2.9-991111"]
+flags = ["-O2 -G0"]
+status = "open"
+evidence = "Not sampled yet. Lead: the neighbouring Sony libraries were built with ee-gcc 2.9; these are Runtime Library 3.0.0 and 3.0.1 objects too."
+
+[[group]]
+name = "libgcc"
+text = [0x283668, 0x287378]
+modules = ["libgcc"]
+compilers = ["ee-gcc2.9-991111"]
+flags = ["-O2 -G0"]
+status = "open"
+evidence = "No build reproduces __muldi3, __do_global_ctors or __do_global_dtors: ee-gcc 2.9 reaches 24 of 89 instructions, the SN 2.95 builds 16, so the case sources are still wrong. The objects are byte-identical in the 2.9-ee-991111 era packages."
+
+[[group]]
+name = "libm"
+text = [0x287378, 0x2891F0]
+modules = ["libc", "libm"]
+compilers = ["ee-gcc2.9-991111-01", "ee-gcc2.9-991111a"]
+flags = ["-O2 -G0", "-O3 -G0"]
+status = "open"
+evidence = "logf reproduces exactly only on ee-gcc 2.9-991111-01 and 2.9-991111a at -O2 and -O3 (the other 2.9 builds reach 18 of 82, SN 2.95 48, 2.96 19); it is the only case that separates these two from the other 2.9 builds. sin reaches 49 of 61 at best and fabs nothing anywhere, so their case sources are still wrong."
+
+[[group]]
+name = "sn-libc"
+text = [0x2891F0, 0x293800]
+modules = ["libc"]
+compilers = ["ee-gcc2.95.3-136"]
+flags = ["-O2 -G0", "-O3 -G0"]
+status = "tied"
+evidence = "_Bfree, strrchr and the lock function at 0x28B648 reproduce exactly with SN 2.95.3-136 at -O2 and -O3; the lock function, which saves registers with sq, separates it from the other SN builds (19 of 24) and ee-gcc 2.9 (18 of 24), and -Os fails the other two."
+
+[[group]]
+name = "sony-kernel"
+text = [0x293800, 0x29ADE0]
+modules = ["libidt", "libkernl"]
+compilers = ["ee-gcc2.9-991111"]
+flags = ["-O2 -G0"]
+status = "open"
+evidence = "QueuePeekReadDone reproduces on every SN 2.95 and ee-gcc 2.9 build and separates none. Saves return to sd at 0x2941E8, which rules out SN 2.95.3-136 for the functions that save registers; lead: ee-gcc 2.9 like the other Sony libraries."
+
+[[group]]
+name = "libgcc-di"
+text = [0x29ADE0, 0x29BB78]
+modules = ["libgcc"]
+compilers = ["ee-gcc2.9-991111"]
+flags = ["-O2 -G0"]
+status = "open"
+evidence = "Not sampled. Lead: the libgcc objects before the C library."
+
+[[group]]
+name = "libsn"
+text = [0x29BB78, 0x29BBA4]
+modules = ["libsn"]
+compilers = ["ee-gcc2.9-990721", "ee-gcc2.9-991111", "ee-gcc2.9-991111-01", "ee-gcc2.9-991111a"]
+flags = ["-O2 -G0", "-O3 -G0", "-Os -G0"]
+status = "tied"
+evidence = "Both wrappers (8 instructions) reproduce as tail calls, padding included, on all four ee-gcc 2.9 builds at -O2, -O3 and -Os. Metrowerks 3.0b22-020716 and -020926 reproduce the code but not the padding; the SN builds emit ordinary calls. Weak: no case saves registers."

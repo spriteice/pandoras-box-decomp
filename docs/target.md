@@ -19,14 +19,14 @@ recompilation PC ports built on PS2Recomp and mogaika's asset tools.
 | File | `SCUS_973.99`, 1,911,580 bytes |
 | SHA-1 | `64b10db280304115da4bc2066238d29023df0a06` (also in `config/executables.toml`) |
 | Entry | `0x00100008` |
-| `.text` | `0x00100000`–`0x0029BBA4` (1.61 MB, 6,745 functions as split) |
+| `.text` | `0x00100000`–`0x0029BBA4` (1.61 MB, 6,811 functions as split) |
 | `.data` | `0x0029BC00`, size `0x15700` |
 | `.rodata` | `0x002B1300`, size `0x15D18`; holds the GCC 2.x vtables |
 | `.bss` | `0x002C7080`, size `0x95128` |
 | `$gp` | `0x002CF070` (from `.reginfo`; the code makes no `$gp`-relative accesses) |
 | Symbols | none: no `.symtab`, `.mdebug` or `.comment` |
-| Game code | `0x100000` to about `0x268000` (5,764 functions) |
-| Libraries | from about `0x26BCF0`: 989snd and the Sony SDK 3.0 libraries |
+| Game code | `0x100000` to `0x26B6D0` exclusive (5,913 functions) |
+| Libraries | from `0x26B6D0` through the end of `.text` (898 functions), starting with 989snd |
 | Language | C++ (GCC 2.x vtables, templates) |
 | Builds | one executable, one region |
 

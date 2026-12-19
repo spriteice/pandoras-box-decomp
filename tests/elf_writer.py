@@ -9,7 +9,8 @@ def words(*values):
 
 
 def object_file(code, symbols=(), rel=(), rela=(), address=0, executable=False,
-                data=b"", rodata=b"", data_rel=(), rodata_rel=(), extra=()):
+                data=b"", rodata=b"", data_rel=(), rodata_rel=(), extra=(),
+                addresses=None, text_align=4, entry=0):
     strings = bytearray(1)
 
     def intern(name):
@@ -41,11 +42,13 @@ def object_file(code, symbols=(), rel=(), rela=(), address=0, executable=False,
         sections.append((intern(name), kind, flags, 0, payload, 0, 0, 0))
     data = bytearray(52)
     headers = bytearray(40)
-    for name, kind, flags, addr, payload, link, info, stride in sections:
+    for index, (name, kind, flags, addr, payload, link, info, stride) in enumerate(sections, 1):
+        addr = (addresses or {}).get(index, addr)
+        align = text_align if index == TEXT else 4
         data.extend(bytes(-len(data) % 4))
         headers.extend(pack("<10I", name, kind, flags, addr, len(data), len(payload),
-                            link, info, 4, stride))
+                            link, info, align, stride))
         data.extend(payload)
     data[:52] = pack("<16sHHIIIIIHHHHHH", b"\x7fELF\1\1\1", 2 if executable else 1,
-                     8, 1, 0, 0, len(data), 0, 52, 0, 0, 40, len(sections) + 1, STRINGS)
+                     8, 1, entry, 0, len(data), 0, 52, 0, 0, 40, len(sections) + 1, STRINGS)
     return bytes(data + headers)

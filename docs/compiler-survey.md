@@ -1,15 +1,15 @@
 # Compiler survey
 
-**Game code (`0x100000` to about `0x268000`) was built with SN Systems ee-gcc
-2.95.3 build 136, `-Os -G0 -fno-exceptions`.** The library region is not
-surveyed yet.
+**Game code (`0x100000` to `0x26B6D0` exclusive) was built with SN Systems ee-gcc
+2.95.3 build 136, `-Os -G0 -fno-exceptions`.** The library region mixes
+compilers; [its rules](#the-library-region) are per module group.
 
 ## Evidence
 
 `tools/compiler_id/run.py` compiles every case in `tools/compiler_id/cases/`
 with every installed compiler and flag set and counts the instructions that
 line up with the original. Each case is one function whose first line names
-its address and size. SN builds are assembled with their own assembler, and
+its address and size. GCC builds are assembled with their own assembler, and
 fields covered by relocations are masked.
 
 | Test function | Exercises | 2.95.3-136 `-Os` | Best other build |
@@ -45,13 +45,71 @@ fields covered by relocations are masked.
 - **`-G0`.** The code makes no `$gp`-relative accesses.
 - **Not Metrowerks.** The five Metrowerks 3.0 builds that run without a
   license reach at most 51 of 177 instructions on the first five cases.
-- **The library region differs.** From about `0x26BCF0`, where 989snd and
-  libkernel start, most functions use another frame layout: the Sony
-  libraries were built with another compiler.
+- **The [library region](libraries.md) starts at `0x26B6D0`**, the first
+  EE function of 989snd. Its code saves `$s` registers with `sq` and ends
+  where libmpeg's `mpeg.o` starts at `0x26F228`. The change to `sd` saves
+  follows that library boundary. It gives no independent evidence of a
+  compiler change. Saves return to `sq` at `0x2894F4` and to `sd` again
+  at `0x2941E8`. The survey below explains both changes.
+
+## The library region
+
+`config/library_compilers.toml` gives a compiler and flags for each module
+group of the library region, with the evidence. `tools/libid.py --check`
+requires its groups to cover the region in order, each identified unit to
+lie in one group that lists the unit's modules, and the status to fit the
+candidates: `settled` is one compiler and one flag set; `tied` means several
+reproduce every case alike, and any of them may build the group; `open`
+means no case reproduces yet, and its compilers are only leads. A unit in an
+open group uses the game compiler until a case settles it; a unit in a tied
+group uses the first compiler and flag set listed. Choosing any other
+compiler still needs a survey result in the table.
+
+The cases are `tools/compiler_id/cases/lib_*.c`, 17 functions in C, run
+with every installed build at its default flag sets plus `-O2 -G0`,
+`-O3 -G0` and `-O2 -G8`.
+
+| Group | Range | Rule | Status |
+|---|---|---|---|
+| 989snd | `0x26B6D0`-`0x26F228` | SN 2.95.3-136 `-Os -G0` | settled |
+| Sony libmpeg, libipu, libgraph | `0x26F228`-`0x279E50` | ee-gcc 2.9 (990721 or 991111 builds), `-O2`, `-O3` or `-Os`, `-G0` | tied |
+| Sony I/O libraries (libdma to libcheck) | `0x279E50`-`0x283668` | not sampled; lead ee-gcc 2.9 | open |
+| libgcc | `0x283668`-`0x287378` | no case reproduces; lead ee-gcc 2.9 | open |
+| libm | `0x287378`-`0x2891F0` | lead ee-gcc 2.9-991111-01 or -a, `-O2` or `-O3`, `-G0` (one case of three) | open |
+| SN C library | `0x2891F0`-`0x293800` | SN 2.95.3-136 `-O2` or `-O3`, `-G0` | tied |
+| Sony kernel (libkernl) | `0x293800`-`0x29ADE0` | no case separates; lead ee-gcc 2.9 | open |
+| libgcc (64-bit helpers) | `0x29ADE0`-`0x29BB78` | not sampled | open |
+| libsn | `0x29BB78`-`0x29BBA4` | ee-gcc 2.9, `-O2`, `-O3` or `-Os`, `-G0` (8 instructions) | tied |
+
+- **989snd is game-style code.** All three cases match the game compiler at
+  `-Os`; the two that save registers with `sq` separate build 136 from the
+  other SN builds (64 of 73), ee-gcc 2.9 (58), 2.96 (12) and Metrowerks (11).
+- **The Sony libraries were built with ee-gcc 2.9.** The libmpeg and
+  libgraph cases save registers with `sd`, as the 2.9 builds do; all four
+  2.9 builds reproduce them exactly, no SN 2.95 or Metrowerks build does,
+  and 2.96 reaches at most 8 of 15. The four 2.9 builds and the three
+  optimisation levels give the same code for these cases.
+- **The C library is SN's, built with build 136 at `-O2` or `-O3`.** All
+  three cases match; the lock function, which saves with `sq`, separates
+  136 from the other SN builds and from 2.9, and `-Os` loses two cases.
+  This is the `sq` run from `0x2894F4`; libkernl brings back `sd`.
+- **libgcc stays open.** The best build, ee-gcc 2.9, reaches 24 of 89
+  instructions, so the case sources are still wrong; the objects are
+  byte-identical across the 2.9-era packages, which points to ee-gcc 2.9.
+- **libm points to ee-gcc 2.9-991111-01 or -a.** `logf` matches exactly on
+  those two builds at `-O2` and `-O3` and nowhere else (the other 2.9
+  builds reach 18 of 82, the SN builds 48); it is the only case that
+  separates them from the other 2.9 builds. `sin` reaches 49 of 61 and
+  `fabs` nothing, so the group stays open until their sources are right.
+- **libsn** is two tail-call wrappers. The 2.9 builds reproduce them with
+  their padding; Metrowerks 3.0b22-020716 and -020926 reproduce the code
+  but not the padding. Too few instructions to settle.
+- **`-G0` everywhere.** No library function makes a `$gp`-relative access,
+  and `-G8` adds such accesses to five cases on build 136.
 
 ## Branch-target alignment
 
-The original pads 3,632 branch targets in the compiled game code to 8 bytes
+The original pads 3,654 branch targets in the compiled game code to 8 bytes
 with one `nop`. **The game's own compiler does this**: build 136 at
 `-Os -G0 -fno-exceptions` emits `.p2align 3` before the first code label that
 follows each loop-begin note, and its assembler fills the gap with a `nop`.
@@ -72,8 +130,8 @@ No toolchain change is needed; a padded label is a fact about the source.
   it in the code: the loop's head for an ordinary loop, but for an empty
   loop whichever label comes next, often the end of an `if` or a `switch`.
   This is why padded labels are not only loop heads: of the padded labels,
-  1,478 are loop heads, 2,058 forward branch targets and 96 jump-table
-  targets, in 1,704 functions.
+  1,492 are loop heads, 2,066 forward branch targets and 96 jump-table
+  targets, in 1,715 functions.
 - **A loop head without padding** (about 150 of them) most likely means another
   label came between the loop note and the head, or the loop was written
   with `goto`; none has been matched yet to show which.
@@ -96,17 +154,17 @@ wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py --function 
 ```
 
 It also sorts every `nop` outside a delay slot, so that another source of
-padding would show. Over the game region (5,764 functions; 8 handwritten,
+padding would show. Over the game region (5,913 functions; 8 handwritten,
 skipped) the classes are:
 
 | Class | Nops | What they are |
 |---|---|---|
-| pad | 3,632 | label padding, the rule above |
-| loop | 1,310 | R5900 short-loop fix before a backward branch |
-| hazard | 1,687 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
-| tail | 2,689 | function-end alignment |
-| bare | 542 | shaped like padding, but no branch in the function reaches the next instruction |
-| other | 20 | none of these |
+| pad | 3,654 | label padding, the rule above |
+| loop | 1,314 | R5900 short-loop fix before a backward branch |
+| hazard | 1,736 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
+| tail | 2,808 | function-end alignment |
+| bare | 459 | shaped like padding, but no branch in the function reaches the next instruction |
+| other | 19 | none of these |
 
 The `bare` nops are almost all in runs of `instruction, nop` pairs at the
 start of functions that nothing calls, most of them between `0x238B30` and
@@ -145,6 +203,11 @@ itself is in [classes.md](classes.md#layout).
   steering: the padding shows the loop note was there.
 
 ## Running the survey
+
+Give each case a unique name across `.c` and `.cpp` files in `tools/compiler_id/cases/`.
+The extension selects C or C++, and the survey defaults to `-G0` unless a flag set supplies its own `-G` option.
+Each GCC build's driver assembles with the build's own assembler; GNU `as` for
+the R5900 refuses some of the 2.9 builds' output (`li.d`).
 
 From the repository root, on at most four processors:
 

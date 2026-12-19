@@ -20,9 +20,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
-| `game_code` | `0x00100000`-`0x00268000` | 7 / 5,850 | 0 | 752 / 1,475,240 | 0.05% |
-| Outside the regions |  | 0 / 961 | 0 | 0 / 211,196 | 0.00% |
-| All of `.text` |  | 7 / 6,811 | 0 | 752 / 1,686,436 | 0.04% |
+| `game_code` | `0x00100000`-`0x0026b6d0` | 7 / 5,913 | 0 | 752 / 1,488,592 | 0.05% |
+| `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
+| All of `.text` |  | 7 / 6,813 | 0 | 752 / 1,686,436 | 0.04% |
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
@@ -61,8 +61,10 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
    second-hand. Demo discs of God of War 1 are unchecked for symbol tables or
    map files.
 3. **`ringBuffer::GetBytes`** stops at 39 of 52 instructions.
-4. **The library region** (989snd, libkernel and the rest of the SDK) was
-   built with another compiler and is not surveyed.
+4. **The [library region](libraries.md)** starts with 989snd at
+   `0x26B6D0`. Its [compiler survey](compiler-survey.md#the-library-region)
+   settles 989snd and ties the Sony libraries, the C library and libsn;
+   libgcc, libm and the kernel library stay open.
 
 ## Suggested next work
 
