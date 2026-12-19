@@ -4,8 +4,9 @@ from http.client import HTTPException
 import os
 from pathlib import Path
 import re
-import subprocess
 import tarfile
+
+import proc
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,7 +42,7 @@ class Report:
 
 
 def run(command, *, env=None, check=True):
-    result = subprocess.run(command, capture_output=True, text=True, errors="replace", env=env)
+    result = proc.run(command, env=env)
     if check and result.returncode:
         output = (result.stderr or result.stdout).strip().splitlines()
         detail = output[-1] if output else f"exit {result.returncode}"

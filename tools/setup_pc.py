@@ -104,9 +104,7 @@ def ensure_distro(report, args, distro):
     if args.image:
         import_image(args.distro, location, args.image.absolute(), distro)
     else:
-        cache = Path(tempfile.gettempdir()) / "gow-setup"
-        cache.mkdir(exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        with tempfile.TemporaryDirectory(prefix="gow-setup-") as tmp:
             image = Path(tmp) / distro["image_url"].rsplit("/", 1)[-1]
             with urllib.request.urlopen(distro["image_url"]) as source, image.open("wb") as out:
                 shutil.copyfileobj(source, out)
@@ -155,7 +153,8 @@ def setup(report, args, cfg):
     report.step(args.distro, setup_linux, args, distro, project)
     report.step("Windows venv", pins.venv, cfg["venv"], windows=True)
     report.step("guard hook", guard)
-    print("Person: check both auto-mode entries in docs/pc.md (Auto mode).")
+    print("Person: sign Codex in if the distro asked for it above, and check both "
+          "auto-mode entries in docs/pc.md (Auto mode).")
 
 
 def guard(report):

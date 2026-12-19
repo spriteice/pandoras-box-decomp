@@ -195,6 +195,11 @@ Windows GUI and the command-line report.
   code with SN's own assembler (`ee-gcc.exe -c` does).
 - **Exception frames.** Without `-fno-exceptions`, every C++ object adds an
   unwind frame to `.data` and shifts it.
+- **Wine keeps pipes open.** The first Wine client starts wineserver and the
+  session's programs, which inherit its standard output and error and stay
+  for about 90 seconds after the last client. A tool that reads a compiler's
+  output through a pipe waits that long after every compile, so the tools
+  collect it through files (`tools/proc.py`). Do the same in a new tool.
 - **Wine paths.** Wine takes relative paths as given, so compile from the
   repository root.
 - **WSL from Git Bash.** Set `MSYS_NO_PATHCONV=1`, or `/opt/...` paths get

@@ -161,7 +161,8 @@ class Compile(unittest.TestCase):
         self.root = Path(tmp.name)
         self.enterContext(patch.object(cm, "ROOT", self.root))
         self.enterContext(patch.dict(os.environ, {}, clear=True))
-        self.run_driver = self.enterContext(patch.object(subprocess, "run", side_effect=self.fake_driver))
+        # The compiler runs through proc.run, which collects its output in files.
+        self.run_driver = self.enterContext(patch.object(cm.proc, "run", side_effect=self.fake_driver))
         self.source = Path("src/unit.cpp")
         (self.root / "src").mkdir()
         (self.root / self.source).touch()

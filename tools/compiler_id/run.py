@@ -33,6 +33,9 @@ CASES = os.path.join(ROOT, "tools", "compiler_id", "cases")
 COMPILERS = "/opt/compilers"
 TEXT_FILE_OFFSET = 0x100000 - 0x1000  # .text vram - file offset
 
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import proc  # noqa: E402
+
 GCC_FLAGS = ["-O1", "-O2", "-O3", "-Os", "-O2 -fno-schedule-insns", "-Os -fno-schedule-insns"]
 MW_FLAGS = ["-O2", "-O3", "-O4", "-O4,p", "-O4,s"]
 
@@ -87,8 +90,7 @@ def compile_case(cdir, flags, src, work):
     else:
         cmd = [os.path.join(cdir, "bin", "ee-gcc"), "-S", *fl, "-G0", "-o", "t.s", "t.cpp"]
     try:
-        r = subprocess.run(cmd, cwd=work, env=ENV, capture_output=True, text=True,
-                           errors="replace", timeout=120)
+        r = proc.run(cmd, cwd=work, env=ENV, timeout=120)
     except subprocess.TimeoutExpired:
         return None, "timed out"
     if k == "linux" and os.path.exists(os.path.join(work, "t.s")):

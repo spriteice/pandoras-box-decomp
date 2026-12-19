@@ -181,7 +181,7 @@ class Windows(Setup):
                 self.ensure()
             self.assertEqual(len(self.commands), 1)
             self.assertTrue(self.ensure())
-        self.assertEqual(list((self.root / "gow-setup").iterdir()), [])
+        self.assertEqual(list(self.root.glob("gow-setup*")), [])
         self.download.assert_called_with(self.distro["image_url"])
 
     def test_present_check_and_no_bootstrap(self):
