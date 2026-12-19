@@ -157,6 +157,13 @@ Windows GUI and the command-line report.
    sh tools/limit.sh make
    ```
 
+7. Rewrite the [progress table](status.md#progress) and commit it with the
+   function.
+
+   ```sh
+   sh tools/limit.sh python3 tools/check_matches.py --status write
+   ```
+
 ## Traps
 
 - **Lost function starts after a cut.** splat finds some function starts

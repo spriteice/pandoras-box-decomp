@@ -3,6 +3,34 @@
 Where the project setup stands, the open blockers, and the work suggested
 next. The plan itself is private; this page says what is pending in words.
 
+## Progress
+
+Functions and data that match the original byte for byte, from the
+[match records](matching.md#match-records). Bytes include alignment padding.
+A function counts toward the region that holds its start
+(`config/regions.toml`). Near misses do not count as matched. After any
+change to `src/`, the match records or the regions, rewrite the table in the
+distro and commit it; CI fails while it is out of date.
+
+```sh
+sh tools/limit.sh python3 tools/check_matches.py --status write
+```
+
+<!-- progress: written by tools/check_matches.py --status write, never by hand -->
+
+| `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
+|---|---|---:|---:|---:|---:|
+| `game_code` | `0x00100000`-`0x00268000` | 7 / 5,768 | 0 | 752 / 1,475,240 | 0.05% |
+| Outside the regions |  | 0 / 961 | 0 | 0 / 211,196 | 0.00% |
+| All of `.text` |  | 7 / 6,729 | 0 | 752 / 1,686,436 | 0.04% |
+
+| Data section | Ranges matched | Bytes matched | Share |
+|---|---:|---:|---:|
+| `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
+| `.rodata` | 3 / 7 | 320 / 89,368 | 0.36% |
+
+<!-- progress: end -->
+
 ## Setup steps
 
 | Step | Status | What exists / what is missing |

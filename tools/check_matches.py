@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import elf32
 import hash_functions
 import matches
+import progress
 import setup_toolchain
 
 BUILD = Path("build/check")
@@ -185,6 +186,10 @@ class Check:
         self.elf = elf
         self.owners = {}
         self.assembly_names = None
+        # Addresses of the records that matched, and of near misses.
+        self.matched = set()
+        self.near = set()
+        self.matched_data = set()
         self.totals = Totals(total=sum(r.size for r in records.values()))
         self.totals.data_total = sum(r.size for r in self.data.values())
         if self.disc is not None:
@@ -206,10 +211,12 @@ class Check:
             if not difference:
                 raise ValueError("matches: remove the NONMATCHING guard")
             self.totals.near += 1
+            self.near.add(record.address)
         else:
             if difference:
                 raise ValueError(difference)
             self.totals.matched += 1
+            self.matched.add(record.address)
             self.totals.size += len(code)
 
     def section(self, key, normal, build):
@@ -223,6 +230,7 @@ class Check:
         if difference:
             raise ValueError(difference)
         self.totals.data += len(code)
+        self.matched_data.add(record.address)
 
     def unit(self, source, compiler):
         self.totals.units += 1
@@ -272,6 +280,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--disc", action="store_true", help="compare to disc and check the build compile")
     parser.add_argument("--markdown", type=Path, metavar="FILE")
+    parser.add_argument("--status", choices=["write", "check"],
+                        help=f"write the progress table into {progress.STATUS}, or check it is current")
     args = parser.parse_args(argv)
     problems = []
     totals = Totals()
@@ -292,6 +302,16 @@ def main(argv=None):
         if not totals.units:
             problems.append("no sources under src/")
         problems.extend(warnings.unused())
+        if args.status and not problems:
+            regions = progress.load_regions(ROOT / progress.REGIONS)
+            counts, rest = progress.tally_functions(records, check.matched, check.near, regions)
+            sections = {s.address: s.section for s in layout.data}
+            data_counts = progress.tally_data(data, sections, check.matched_data)
+            block = progress.render(regions, counts, rest, data_counts)
+            problems.extend(progress.update(ROOT / progress.STATUS, block, args.status == "write"))
+        elif args.status:
+            problems.append(f"{progress.STATUS.as_posix()}: progress table skipped: "
+                            "the match check has problems")
     except (KeyError, TypeError, OSError, ValueError) as error:
         problems.extend(str(error).splitlines())
     for problem in problems:
