@@ -3,7 +3,6 @@ from contextlib import redirect_stdout
 import io
 import os
 from pathlib import Path
-import signal
 import subprocess
 import sys
 import tempfile
@@ -97,11 +96,7 @@ class Survey(unittest.TestCase):
                         self.assertEqual(cmd[cmd.index("-sdatathreshold") + 1], value)
                         self.assertNotIn("-G", " ".join(cmd))
                     else:
-                        self.assertEqual(cmd[cmd.index("-S" if compiler == self.linux else "-c") + 1:
-                                             cmd.index("-o")], flags.split())
-                        if compiler == self.linux:
-                            asm = self.assembler.call_args.args[0]
-                            self.assertEqual([arg for arg in asm if arg.startswith("-G")], ["-G" + value])
+                        self.assertEqual(cmd[cmd.index("-c") + 1:cmd.index("-o")], flags.split())
 
     def test_windows_runner(self):
         with patch.dict(os.environ, GOW_WIN32_RUNNER="runner"):
@@ -120,13 +115,13 @@ class Survey(unittest.TestCase):
         self.assertNotIn("t.c", [call.args[0][-1] for call in self.driver.call_args_list
                                  if "ee-gcc.exe" in " ".join(call.args[0])])
 
-    def test_blocked_driver(self):
-        self.driver.side_effect = None
-        self.driver.return_value = subprocess.CompletedProcess([], -signal.SIGSYS, "", "")
-        output = self.survey("--only", "linux", "--flags=-O2", "--flags=-Os")
-        self.assertIn("SIGSYS", output)
-        self.assertEqual(output.count("error"), 4)
-        self.driver.assert_called_once()
+    def test_linux_driver_runs_its_own_assembler(self):
+        obj, error = run.compile_case(self.linux, "-O2", self.c, self.work)
+        self.assertEqual((obj, error), (str(self.work / "t.o"), ""))
+        cmd = self.driver.call_args.args[0]
+        self.assertEqual(cmd[:2], [str(Path(self.linux) / "bin/ee-gcc"), "-c"])
+        self.assertEqual(cmd[cmd.index("-o") + 1], "t.o")
+        self.assembler.assert_not_called()
 
     def test_full_case_names(self):
         self.case("long_shared_prefix_a.cpp")

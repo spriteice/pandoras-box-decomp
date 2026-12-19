@@ -22,7 +22,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import signal
 import struct
 import subprocess
 import sys
@@ -40,7 +39,6 @@ import proc  # noqa: E402
 GCC_FLAGS = ["-O1", "-O2", "-O3", "-Os", "-O2 -fno-schedule-insns", "-Os -fno-schedule-insns"]
 MW_FLAGS = ["-O2", "-O3", "-O4", "-O4,p", "-O4,s"]
 
-BLOCKED = "driver terminated by SIGSYS"
 ENV = dict(os.environ, WINEDEBUG="-all", WINEPREFIX="/opt/wineprefix")
 
 
@@ -97,14 +95,13 @@ def compile_case(cdir, flags, src, work):
     """Return (path to .o, error text)."""
     k = kind(cdir)
     obj = os.path.join(work, "t.o")
-    for f in ("t.o", "t.s"):
-        if os.path.exists(os.path.join(work, f)):
-            os.remove(os.path.join(work, f))
+    if os.path.exists(obj):
+        os.remove(obj)
     filename = "t" + Path(src).suffix
     shutil.copy(src, os.path.join(work, filename))
     runner = os.environ.get("GOW_WIN32_RUNNER", "wine")
     fl = flags.split()
-    # Pass the same threshold to a separate assembler or the MW equivalent.
+    # Metrowerks takes the small-data threshold as its own option.
     threshold = "0"
     for i, arg in enumerate(fl):
         if arg.startswith("-G"):
@@ -125,16 +122,13 @@ def compile_case(cdir, flags, src, work):
         cmd = [runner, mw_exe(cdir), "-c", "-lang", lang, *fl,
                "-nostdinc", "-sdatathreshold", threshold, "-o", "t.o", filename]
     else:
-        cmd = [os.path.join(cdir, "bin", "ee-gcc"), "-S", *fl, "-o", "t.s", filename]
+        # The driver runs the build's own assembler (ee/bin/as). GNU as for
+        # -march=r5900 refuses the li.d these builds emit.
+        cmd = [os.path.join(cdir, "bin", "ee-gcc"), "-c", *fl, "-o", "t.o", filename]
     try:
         r = proc.run(cmd, cwd=work, env=ENV, timeout=120)
     except subprocess.TimeoutExpired:
         return None, "timed out"
-    if r.returncode == -signal.SIGSYS:
-        return None, BLOCKED
-    if k == "linux" and os.path.exists(os.path.join(work, "t.s")):
-        r = subprocess.run(["mips-linux-gnu-as", "-EL", "-march=r5900", "-mabi=eabi", "-G" + threshold,
-                            "-o", "t.o", "t.s"], cwd=work, capture_output=True, text=True)
     if not os.path.exists(obj):
         return None, (r.stdout + r.stderr).strip().replace("\n", " ")[:160]
     return obj, ""
@@ -247,18 +241,14 @@ def main():
               "  ".join(f"{c[0]:>{width}}" for c in cases) + "   total")
         for cname in compilers:
             cdir = os.path.join(COMPILERS, cname)
-            blocked = False
             flag_sets = args.flags or (MW_FLAGS if kind(cdir) == "mw" else GCC_FLAGS)
             for flags in flag_sets:
                 cells, tot_same, tot_n = [], 0, 0
                 for name, src, addr, size in cases:
                     orig = orig_elf[addr - TEXT_FILE_OFFSET:addr - TEXT_FILE_OFFSET + size]
                     obj = None
-                    if not blocked and (has_c[cname] or not src.endswith(".c")):
+                    if has_c[cname] or not src.endswith(".c"):
                         obj, err = compile_case(cdir, flags, src, work)
-                        if err == BLOCKED:
-                            print(f"{cname}: {err}, skipping remaining compiles")
-                            blocked = True
                     if not obj:
                         cells.append(f"{'error':>{width}}")
                         tot_n += size // 4
