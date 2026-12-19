@@ -202,8 +202,13 @@ sha256 = "3d887198978894356deeb3f57636765dd2ef7928e77b08264b8e7736ddf2db3f"
 
 [[function]]
 address = 0x00117da0
-size = 0xc0
-sha256 = "4c3fc03eb56d514b55bd7f73d9abc6e6132a277d0a734fbcd37a9f867dff7b7e"
+size = 0x8
+sha256 = "d42837c7d1511806e6746be204bd137433178c3c017b7941096ac9bb37222f88"
+
+[[function]]
+address = 0x00117da8
+size = 0xb8
+sha256 = "aeb5d7af15fc84265f80bc2a205f2d66244d131c076f8d6523c9528cf7da629f"
 
 [[function]]
 address = 0x00117e60

@@ -18,6 +18,7 @@ file anywhere, and `tools/check_repo.py` refuses one; `AGENTS.md` and
 | [compiler-survey.md](compiler-survey.md) | Which compiler and flags built the game, and the evidence |
 | [units.md](units.md) | Cutting the executable into translation units |
 | [refmap.md](refmap.md) | Map callers, data, strings and tables to plan units and briefs |
+| [classes.md](classes.md) | Trace vtable installs, inspect base chains and check class names |
 | [matching.md](matching.md) | What counts as matched, near misses, match records |
 | [ci.md](ci.md) | GitHub Actions, and what runs on the PC instead |
 | [subagents.md](subagents.md) | Running GPT subagents with `tools/codex/gpt_task.py` |

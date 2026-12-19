@@ -52,6 +52,16 @@ tables. Both match checks compare the zeros too.
 
 ## Vtables
 
+The [class map](classes.md) finds 543 labels containing 545 tables in
+`.rodata`, from `0x002B85E8` to `0x002C3D80` exclusive. There are small
+interruptions for strings, pointers and other constants. Every table
+has a null RTTI pointer and one zero terminator. Four use negative
+adjustments. Ten referencing functions start past the conservative end
+of the configured game region, all before the estimated library boundary.
+By lowest referencing function address, consecutive labels descend 358
+times, ascend 116 times and tie 68 times. This ordering alone cannot
+assign tables to units.
+
 Check the object that defines the class's first non-inline virtual method.
 With the game flags, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
 symbol there in `.gnu.linkonce.d._vt$...`. The separate constructor object
@@ -63,7 +73,17 @@ each emitted a weak copy. Inspect the objects before assigning ownership.
 These link-once sections and per-unit `.bss` are still unsupported by the
 match checks.
 
-Open question: the game's vtables sit in `.rodata`, but these test objects
-put them in a writable `.gnu.linkonce.d` section. Either the original link
-moved them, or the game was built with an option these tests did not use.
-Settle this from a real class before a unit with a vtable goes in.
+Where the game's tables came from is not settled. What is known:
+
+- With `-fno-weak`, the probe's tables are globals in the object's own
+  `.rodata`, in reverse definition order, beside its other constants.
+  The game's tables are not beside each unit's constants: they form one
+  block after the last game constant and before the library region's.
+- With the default weak tables, every table is a separate link-once
+  section, which a linker places by its own rule. The game's single block
+  is consistent with that, but no linker or script on the PC has been
+  shown to produce it.
+- The RTTI slot is null in every game table, so the game was built with
+  RTTI off ([compiler-survey.md](compiler-survey.md#vtables-and-rtti)).
+
+Settle the placement before a unit links a table from its own object.

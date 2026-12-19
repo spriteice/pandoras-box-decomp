@@ -179,6 +179,18 @@ class References(unittest.TestCase):
                          [dict(table="methods", slot=i) for i in (1, 3)])
         self.assertEqual(m.functions["ctor"]["pointed_to_by"], ["methods"])
 
+    def test_literal_method_needs_a_function_boundary(self):
+        data = table("methods", CONST, 0, 0, 0, "one", 0, CODE+8, 0, 0)
+        merged = build(function("one", CODE, "jr $ra", "nop", "jr $ra", "nop"),
+                       rodata=data, const_size=32)
+        self.assertEqual(merged.data["methods"]["kind"], "pointer_table")
+        self.assertEqual([f["kind"] for f in merged.findings], ["vtable_nonstart"])
+        self.assertIn("slot 2", merged.findings[0]["detail"])
+        split = build(function("one", CODE, "jr $ra", "nop") +
+                      function("two", CODE+8, "jr $ra", "nop"), rodata=data, const_size=32)
+        self.assertEqual(split.findings, [])
+        self.assertEqual(split.data["methods"]["entries"][2]["function"], "two")
+
     def test_pointer_table_and_inverse(self):
         m = build(function("a", CODE, "nop"), table("list", DATA, "a", "item + 1", "a", 0),
                   table("item", CONST, 0, 0, 0, 0))

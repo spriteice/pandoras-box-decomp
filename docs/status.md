@@ -20,9 +20,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
-| `game_code` | `0x00100000`-`0x00268000` | 7 / 5,768 | 0 | 752 / 1,475,240 | 0.05% |
+| `game_code` | `0x00100000`-`0x00268000` | 7 / 5,850 | 0 | 752 / 1,475,240 | 0.05% |
 | Outside the regions |  | 0 / 961 | 0 | 0 / 211,196 | 0.00% |
-| All of `.text` |  | 7 / 6,729 | 0 | 752 / 1,686,436 | 0.04% |
+| All of `.text` |  | 7 / 6,811 | 0 | 752 / 1,686,436 | 0.04% |
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
@@ -44,6 +44,7 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
 | [Unit data](units.md#splat-segments) | Done | Units can link their own `.rodata` and `.data`. Three switch tables link from compiled objects |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
+| [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
 | Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI. VU0 code is refused |
 | [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for every source. All seven functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
