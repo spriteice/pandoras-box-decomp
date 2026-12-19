@@ -4,7 +4,8 @@
 # regions.toml in order, every unit of libraries.toml to lie inside one group
 # that lists all its candidate modules, and the status to fit the candidates:
 # settled = one compiler and one flag set; tied = several reproduce every case
-# equally; open = no candidate reproduces the cases (compilers are leads only).
+# equally; open = no candidate reproduces all the cases (compilers are leads
+# only, and the group's units wait until a case settles it).
 
 [[group]]
 name = "989snd"
