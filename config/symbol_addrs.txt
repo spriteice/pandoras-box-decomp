@@ -12,6 +12,9 @@ GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 Flip__3vidv = 0x001837B8; // type:func size:0x20
 FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
+func_0016D148 = 0x0016D148; // type:func size:0x58
+func_00183150 = 0x00183150; // type:func size:0x40
+func_001D8730 = 0x001D8730; // type:func size:0x58
 
 // Interrupt handler that sys::Boot2 registers. splat merged its start into
 // the two words before it.
