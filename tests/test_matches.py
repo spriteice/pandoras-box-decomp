@@ -1,9 +1,10 @@
+from dataclasses import replace
 import hashlib
 from pathlib import Path
 import sys
 import unittest
 
-from tests.elf_writer import DATA, TEXT, object_file, words
+from tests.elf_writer import DATA, RODATA, TEXT, object_file, words
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import elf32
@@ -22,7 +23,7 @@ def unit(code, symbols, rel=(), rela=(), markers=()):
 
 def link(code, rel, symbols, target=EXTERNAL):
     obj = unit(code, [("sample", 0, len(code), 2, 1, TEXT), target], rel)
-    return matches.relocate(obj.functions["sample"], BASE, obj.starts, symbols)
+    return matches.relocate(obj.functions["sample"], BASE, obj, symbols)
 
 
 class Relocations(unittest.TestCase):
@@ -70,7 +71,7 @@ class Relocations(unittest.TestCase):
         obj = unit(words(2, 8, 0), [FUNCTION, SECTION, ("next", 8, 4, 2, 0, TEXT)],
                    [(0, 2, 4), (4, 2, 2)])
         destination = BASE * 3
-        result = matches.relocate(obj.functions["sample"], BASE, obj.starts,
+        result = matches.relocate(obj.functions["sample"], BASE, obj,
                                   {"next": Definition(destination, True, 4)})
         self.assertEqual(result, words(destination // 4, destination))
 
@@ -88,7 +89,7 @@ class Relocations(unittest.TestCase):
                 link(words(1), [(0, 2, kind)], config, target)
         obj = unit(words(1, 2), [FUNCTION, EXTERNAL], rela=[(0, 2, 2, -4)])
         with self.assertRaisesRegex(ValueError, "RELA"):
-            matches.relocate(obj.functions["sample"], BASE, obj.starts, {})
+            matches.relocate(obj.functions["sample"], BASE, obj, {})
 
 
 class Placement(unittest.TestCase):
@@ -126,3 +127,64 @@ class Placement(unittest.TestCase):
         disc = elf32.Elf(object_file(words(0, 1, 0, 0), address=BASE - 4)).section(".text")
         self.assertEqual(matches.difference(record, code, disc),
                          "first differing word at +0x4 bytes, 2 words differ")
+
+
+class UnitData(unittest.TestCase):
+    def setUp(self):
+        self.symbols = {"sample": Definition(BASE, True, 8),
+                        "next": Definition(BASE*2, True, 8)}
+        self.segments = {".rodata": matches.unit_layout.Segment(0, 256, 272, ".rodata", "test"),
+                         ".data": matches.unit_layout.Segment(0, 512, 520, ".data", "test")}
+        self.records = {s.address: Record(s.address, s.end-s.address, "0"*64)
+                        for s in self.segments.values()}
+
+    def compile(self, offset=20, **options):
+        symbols = [FUNCTION, ("next", 16, 8, 2, 1, TEXT), SECTION, ("", 0, 0, 3, 0, RODATA),
+                   ("value", 4, 4, 1, 1, DATA)]
+        binary = object_file(words(0, 4, 0, 0, 1, 2), symbols, [(0, 4, 5), (4, 4, 6)],
+                             rodata=words(offset), data=words(0, 3),
+                             data_rel=[(0, 5, 2), (4, 4, 2)], **options)
+        obj = matches.Unit(elf32.Elf(binary), ())
+        obj.bind("test", self.segments)
+        return obj
+
+    def test_code_and_data_addresses_and_interior_of_second_function(self):
+        obj = self.compile(rodata_rel=[(0, 3, 2)])
+        code = matches.relocate(obj.functions["sample"], BASE, obj, self.symbols)
+        self.assertEqual(code, words(0, 260))
+        self.assertEqual(matches.placed_data(obj, ".data", self.symbols, self.records)[1],
+                         words(516, 259))
+        self.assertEqual(matches.placed_data(obj, ".rodata", self.symbols, self.records)[1],
+                         words(BASE*2 + 4, 0, 0, 0))
+
+    def test_offsets_in_padding_or_outside_text_fail(self):
+        for offset in (8, 12, 24):
+            obj = self.compile(offset, rodata_rel=[(0, 3, 2)])
+            with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, "outside compiled"):
+                matches.placed_data(obj, ".rodata", self.symbols, self.records)
+
+    def test_relocation_and_section_refusals(self):
+        for rel, reason in [([(0, 3, 5)], "expected R_MIPS_32"),
+                            ([(0, 3, 2)]*2, "duplicate"), ([(4, 3, 2)], "invalid")]:
+            with self.subTest(rel=rel), self.assertRaisesRegex(ValueError, reason):
+                self.compile(rodata_rel=rel)
+        for section, kind in [(".bss", 8), (".other", 1)]:
+            with self.assertRaisesRegex(ValueError, "allocated section " + section):
+                self.compile(extra=[(section, kind, 2, bytes(4))])
+        with self.assertRaisesRegex(ValueError, "empty .rodata"):
+            matches.Unit(elf32.Elf(object_file(words(0, 0), [FUNCTION], rodata_rel=[(0, 1, 2)])), ())
+        obj = self.compile()
+        with self.assertRaisesRegex(ValueError, "differs from data manifest"):
+            matches.placed_data(obj, ".rodata", self.symbols, {})
+        with self.assertRaisesRegex(ValueError, "add a .rodata entry for test"):
+            obj.bind("test", {".data": self.segments[".data"]})
+        with self.assertRaisesRegex(ValueError, "alignment"):
+            obj.bind("test", {**self.segments, ".rodata": Definition(257, False)})
+
+    def test_padding_is_only_to_a_possible_alignment(self):
+        obj = self.compile()
+        for size in (0, 12, 20, 32):
+            obj.segments[".rodata"] = replace(obj.segments[".rodata"], end=256+size)
+            records = {256: Record(256, size, "0"*64)}
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, "padding"):
+                matches.placed_data(obj, ".rodata", self.symbols, records)

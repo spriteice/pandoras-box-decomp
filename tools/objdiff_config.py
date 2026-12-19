@@ -10,6 +10,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 from cxx_scan import SOURCES
 import hash_functions
 import matches
+import refmap
+import unit_layout
 
 TARGET = Path("build/objdiff/target")
 RETURN_TAIL = 3  # return, delay slot and possible padding
@@ -67,14 +69,21 @@ def write_config(root):
 def function(path, symbols):
     """Check splat's single-function file and identify return alignment padding."""
     lines = path.read_text(encoding="utf-8").splitlines()
-    labels = [m[1] for line in lines if (m := hash_functions.LABEL.match(line))]
+    blocks = list(refmap.parse(str(path), lines))
+    labels = [b.name for b in blocks if b.section == ".text"]
     if len(labels) != 1:
         raise ValueError(f"{path}: expected one glabel")
     name, = labels
     entry = matches.definition(name, symbols)
     address = entry.address
     tail = []
+    section = ".text"
     for line in lines:
+        if line.strip().startswith(".section"):
+            section = line.split()[1].rstrip(",")
+            continue
+        if section != ".text":
+            continue
         if m := hash_functions.INSTRUCTION.match(line):
             if int(m[1], 16) != address:
                 raise ValueError(f"{path}: instruction address disagrees with {name}")
@@ -90,18 +99,26 @@ def function(path, symbols):
     # after the return delay slot. Leave the padding itself in .text.
     padding = (address % matches.ALIGNMENT == 0 and len(tail) >= RETURN_TAIL
                and tail[-RETURN_TAIL] == ["jr", "$31"] and tail[-1] == ["nop"])
-    return entry.address, name, padding
+    return entry.address, name, padding, [b for b in blocks if b.section != ".text"]
 
 
-def assembly(root, unit):
+def assembly(root, unit, segments=None):
     folder = root / "asm" / hash_functions.MATCHINGS / unit
     symbols = hash_functions.definitions(root / "config/symbol_addrs.txt")
     functions = {}
     for path in folder.glob("*.s"):
-        address, name, padding = function(path, symbols)
+        address, name, padding, data = function(path, symbols)
         if address in functions:
             raise ValueError(f"{path}: duplicate function address for {name}")
-        lines = [f'.include "{path.relative_to(root).as_posix()}"\n']
+        lines = []
+        positioned = set()
+        for block in data:
+            key = block.section
+            seg = refmap.matching_segment(block, unit, segments or {})
+            if key not in positioned:
+                lines.append(f".section {key}\n.org {block.address - seg.address:#x}\n.text\n")
+                positioned.add(key)
+        lines.append(f'.include "{path.relative_to(root).as_posix()}"\n')
         if padding:
             lines.append(f".size {name}, . - {name} - {hash_functions.WORD}\n")
         functions[address] = "".join(lines)
@@ -116,7 +133,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.assembly:
-            sys.stdout.write(assembly(ROOT, args.assembly))
+            layout = unit_layout.read(ROOT, elf=hash_functions.original_elf()[0])
+            sys.stdout.write(assembly(ROOT, args.assembly, layout.units.get(args.assembly)))
         else:
             write_config(ROOT)
     except (OSError, ValueError) as error:

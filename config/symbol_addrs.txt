@@ -12,6 +12,16 @@ GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 Flip__3vidv = 0x001837B8; // type:func size:0x20
 FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
+func_0016D148 = 0x0016D148; // type:func size:0x58
+func_00183150 = 0x00183150; // type:func size:0x40
+func_001D8730 = 0x001D8730; // type:func size:0x58
+
+// Called only from later text segments. Once a cut moved their callers out
+// of their segment, splat merged each start into the two words before it
+// (docs/build.md#traps).
+func_001B54A0 = 0x001B54A0; // type:func
+func_001CA928 = 0x001CA928; // type:func
+func_001CA970 = 0x001CA970; // type:func
 
 // Interrupt handler that sys::Boot2 registers. splat merged its start into
 // the two words before it.

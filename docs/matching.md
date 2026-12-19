@@ -27,7 +27,13 @@ This compares the whole linked executable with the original using `cmp`.
 `config/functions/*.toml` records each original function's address, size
 and SHA-256. The size includes alignment padding up to the next start or
 the end of `.text`. The files are grouped by address. A rename leaves
-them unchanged. Never edit them by hand.
+them unchanged.
+
+`config/data/*.toml` records the address, size and SHA-256 of every
+`.data` and `.rodata` subsegment, including those still in assembly.
+Together they cover both ELF sections exactly. The last range in each
+stops at the section end, excluding any gap before the next section.
+Never edit either set of records by hand.
 
 On the PC, after a clean split, run these in the distro, one at a time.
 
@@ -39,22 +45,29 @@ sh tools/limit.sh python3 tools/check_matches.py --disc
 
 - `hash_functions.py --check` verifies the extracted executable and rebuilds
   the records in memory from its `.text`, the split labels and the functions
-  in `config/symbol_addrs.txt`. It checks coverage and every record file.
-  When a function boundary changes, use `--write` after splitting, review
+  in `config/symbol_addrs.txt`. It also hashes the data ranges given by
+  `config/SCUS_973.99.yaml`. It checks coverage and every record file.
+  When a function or data boundary changes, use `--write` after splitting, review
   the changed ranges and commit the regenerated files.
 - `check_matches.py` runs on the PC and in CI. It checks the pinned compiler
   files and compiles every unit with `SKIP_ASM`, which omits assembly includes.
   It places each function at its configured address, applies its relocations
   and adds less than eight bytes of zero padding if needed. A normal function
-  must match the recorded size and hash. Unknown relocations and references
-  to unsplit data sections fail.
+  must match the recorded size and hash.
+- The same check requires each data record to line up with its subsegment.
+  It places a unit's `.data` and `.rodata` at their configured starts,
+  applies `R_MIPS_32` relocations and checks each padded range against its
+  hash. A table word can refer to an offset inside a compiled function.
+  [Data padding](units.md#splat-segments) is zero and shorter than 16 bytes.
+  The totals include padding. Unknown relocations, missing data entries
+  and other nonempty allocated sections fail.
 - If a unit or one of its headers mentions `NONMATCHING`, a second compile
   defines it. Functions added by that compile must differ. The check also
   refuses unexpected compiler output and unused warning entries.
-- `--disc` compares the placed code directly with the original and reports
+- `--disc` compares the placed code and data directly with the original and reports
   the first differing word offset and count. It also compiles each unit
-  with assembly enabled and checks the compiled functions' bytes and
-  relocations against the CI compile.
+  with assembly enabled and checks the bytes, relocations and resolved
+  targets of both code and data against the CI compile.
 
 CI proves agreement with the committed records. Only the PC can verify the
 records against the disc, check the effect of `SKIP_ASM` and compare the whole

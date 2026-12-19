@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile each unit and check the placed functions against the manifest or disc.
+"""Compile each unit and check the placed functions and data against the manifest or disc.
 
 Each compiler output line must be "file:line[:column]: warning: text".
 Match the file (backslashes changed to slashes) and text after "warning: "
@@ -129,28 +129,37 @@ class Totals:
     near: int = 0
     size: int = 0
     total: int = 0
+    data: int = 0
+    data_total: int = 0
 
     def report(self, problems, markdown):
         print(f"{self.units} units, {self.matched} functions matched, {self.near} near misses, "
-              f"{self.size}/{self.total} .text bytes matched, {problems} problems")
+              f"{self.size}/{self.total} .text bytes matched, "
+              f"{self.data}/{self.data_total} data bytes matched, {problems} problems")
         if markdown:
             markdown.write_text(
-                "| Units | Functions matched | Near misses | Matched / total .text bytes | Problems |\n"
-                "|---:|---:|---:|---:|---:|\n"
-                f"| {self.units} | {self.matched} | {self.near} | {self.size} / {self.total} | {problems} |\n",
+                "| Units | Functions matched | Near misses | Matched / total .text bytes | "
+                "Matched / total data bytes | Problems |\n"
+                "|---:|---:|---:|---:|---:|---:|\n"
+                f"| {self.units} | {self.matched} | {self.near} | {self.size} / {self.total} | "
+                f"{self.data} / {self.data_total} | {problems} |\n",
                 encoding="utf-8")
 
 
 class Check:
-    def __init__(self, symbols, records, disc=None):
+    def __init__(self, symbols, records, elf=None, *, units=None, data=None):
         self.symbols = symbols
         self.records = records
-        self.disc = disc
+        self.disc = elf.section(".text") if elf else None
+        self.units = units or {}
+        self.data = data or {}
+        self.elf = elf
         self.owners = {}
         self.assembly_names = None
         self.totals = Totals(total=sum(r.size for r in records.values()))
-        if disc is not None:
-            hash_functions.validate(list(records.values()), disc.address, disc.address + disc.size)
+        self.totals.data_total = sum(r.size for r in self.data.values())
+        if self.disc is not None:
+            hash_functions.validate(list(records.values()), self.disc.address, self.disc.address + self.disc.size)
 
     def function(self, source, unit, name, near, build):
         record, code = matches.placed(unit, name, self.symbols, self.records)
@@ -174,12 +183,28 @@ class Check:
             self.totals.matched += 1
             self.totals.size += len(code)
 
+    def section(self, key, normal, build):
+        record, code = matches.placed_data(normal, key, self.symbols, self.data)
+        if build is not None:
+            if normal.data[key] != build.data[key]:
+                raise ValueError("bytes or relocations differ with SKIP_ASM")
+            if matches.placed_data(build, key, self.symbols, self.data)[1] != code:
+                raise ValueError("relocation targets differ with SKIP_ASM")
+        difference = matches.difference(record, code, self.elf.section(key) if self.elf else None)
+        if difference:
+            raise ValueError(difference)
+        self.totals.data += len(code)
+
     def unit(self, source, compiler):
         self.totals.units += 1
         normal, has_near = compiler.compile(source, "check")
         build = compiler.compile(source, "build")[0] if self.disc is not None else None
         problems = []
+        unit_name = Path(source).with_suffix("").as_posix().removeprefix("src/")
+        segments = self.units.get(unit_name, {})
+        normal.bind(unit_name, segments)
         if build is not None:
+            build.bind(unit_name, segments)
             # INCLUDE_ASM restores original functions omitted by SKIP_ASM.
             # Any other function disappearing from CI's compile is an error.
             omitted = build.functions.keys() - normal.functions.keys()
@@ -200,9 +225,15 @@ class Check:
                     problems.append(f"{source}: {name}: {error}")
 
         check_functions(normal, False)
+        for key in normal.data:
+            try:
+                self.section(key, normal, build)
+            except ValueError as error:
+                problems.append(f"{source}: {key}: {error}")
         if has_near:
             try:
                 extra, _ = compiler.compile(source, "near")
+                extra.bind(unit_name, segments)
             except (OSError, ValueError) as error:
                 problems.extend(f"{source}: {line}" for line in str(error).splitlines())
             else:
@@ -218,8 +249,10 @@ def main(argv=None):
     problems = []
     totals = Totals()
     try:
-        check = Check(hash_functions.definitions(), hash_functions.load_manifest(),
-                      hash_functions.original() if args.disc else None)
+        records = hash_functions.load_manifest()
+        elf = hash_functions.original_elf()[0] if args.disc else None
+        layout, data = hash_functions.load_layout(records, elf, ROOT)
+        check = Check(hash_functions.definitions(), records, elf, units=layout.units, data=data)
         totals = check.totals
         config = setup_toolchain.load(ROOT / "config/compiler_warnings.toml")
         warnings = Warnings(config.get("allow", []))

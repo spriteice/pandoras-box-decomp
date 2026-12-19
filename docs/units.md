@@ -8,11 +8,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `.text` is mostly a few large assembly segments (the biggest is about
-  18 MB of assembly); `.data` and `.rodata` are one segment each.
-- Four `cpp` segments hold one decompiled function each (`stdDynaStringDB`,
-  `sys`, `vid`, `wadContext`). They are single functions, not the real
-  source files, because translation-unit boundaries are not known yet.
+- Most of `.text` is assembly. Seven `cpp` segments each hold one decompiled
+  function. Three carry switch tables in `.rodata`. The real translation-unit
+  boundaries are still unknown.
+- Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
 
 ## Rules for cutting
 
@@ -36,8 +35,35 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 
 ## Splat segments
 
-- A `cpp` segment runs from the function's start to the next function's
-  start, so the alignment padding after it is covered.
-- Until `.rodata` and `.data` are split with the code, a unit whose functions
-  have jump tables, float constants in `.rodata`, or vtables cannot be built
-  from source.
+A `cpp` entry runs from the first function's start to the next unit's
+start, including any alignment padding. In the same list of subsegments,
+use `.rodata` or `.data` with the **same name** to link that section of the
+compiled object. Plain `rodata` and `data` entries link assembly. Give each
+assembly piece its own name. A unit can have at most one entry for each
+section. Offsets in the list are file offsets. Subtract the code segment's
+`start` and add its `vram` to get the address.
+
+Each range ends at the next entry or the end of its ELF section, whichever
+comes first. Include the zeros that align the following block. A shorter
+compiled data section may leave fewer than 16 bytes of padding, and the
+gap must be smaller than the alignment of the end address. The limit is
+the largest input alignment measured on SN objects, including the switch
+tables. Both match checks compare the zeros too.
+
+## Vtables
+
+Check the object that defines the class's first non-inline virtual method.
+With the game flags, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
+symbol there in `.gnu.linkonce.d._vt$...`. The separate constructor object
+had an undefined reference to it, even though it defined a later virtual.
+
+With only inline virtuals, the out-of-line constructor's object emitted the
+table. With an inline constructor too, two files constructing instances
+each emitted a weak copy. Inspect the objects before assigning ownership.
+These link-once sections and per-unit `.bss` are still unsupported by the
+match checks.
+
+Open question: the game's vtables sit in `.rodata`, but these test objects
+put them in a writable `.gnu.linkonce.d` section. Either the original link
+moved them, or the game was built with an option these tests did not use.
+Settle this from a real class before a unit with a vtable goes in.

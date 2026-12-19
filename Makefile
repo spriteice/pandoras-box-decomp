@@ -94,6 +94,7 @@ objdiff: $(SOURCES:%=$(BUILD)/%.o) $(DIFF_TARGETS)
 .SECONDEXPANSION:
 $(DIFF_TARGETS): $(BUILD)/objdiff/target/%.o: asm/matchings/% \
         $$(wildcard asm/matchings/$$*/*.s) tools/objdiff_config.py \
+        tools/unit_layout.py tools/refmap.py config/$(TARGET).yaml \
         config/symbol_addrs.txt include/macro.inc
 	@mkdir -p $(dir $@)
 	python3 tools/objdiff_config.py --assembly $* > $@.s

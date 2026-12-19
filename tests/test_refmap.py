@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from tests.elf_writer import TEXT, object_file, words
+from tests.elf_writer import RODATA, TEXT, object_file, words
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import hash_functions as hf
@@ -268,7 +268,7 @@ class Command(unittest.TestCase):
         self.root = Path(tmp.name)
 
     def test_verified_elf_exposes_sections_and_rejects_bad_hash(self):
-        binary = object_file(words(0), address=CODE, executable=True)
+        binary = object_file(words(0), address=CODE, executable=True, data=bytes(4))
         disc = self.root / "disc"
         disc.mkdir()
         (disc / "sample").write_bytes(binary)
@@ -317,6 +317,8 @@ class Command(unittest.TestCase):
         self.enterContext(patch.object(hf, "CONFIG", config))
         self.enterContext(patch.object(hf, "original_elf", return_value=(elf, "hash")))
         self.enterContext(patch.object(hf, "load_manifest", return_value=records))
+        layout = rm.unit_layout.Layout([])
+        self.enterContext(patch.object(hf, "load_layout", return_value=(layout, {})))
         self.enterContext(patch.object(hf, "definitions", side_effect=lambda *args: {} if args else symbols))
         with redirect_stdout(io.StringIO()) as log:
             self.assertEqual(rm.main([]), 0)
@@ -336,3 +338,47 @@ class Command(unittest.TestCase):
                 for message in problems:
                     self.assertIn(message, log.getvalue())
                 self.assertIn(f"{len(problems)} differences", log.getvalue())
+
+
+class UnitData(unittest.TestCase):
+    def setUp(self):
+        seg = rm.unit_layout.Segment
+        self.layout = rm.unit_layout.Layout([seg(0, CODE, CODE+8, "cpp", "unit"),
+                                              seg(8, CONST, CONST+4, ".rodata", "unit")])
+        self.table = ".section .rodata\n" + table("dispatch", CONST, "here")
+        code = function("sample", CODE, "lw $2, %lo(dispatch)($3)", "here:", "jr $2")
+        self.matching = list(rm.parse("matchings/unit/sample.s",
+                                      (self.table + ".section .text\n" + code).splitlines()))
+        self.copy = list(rm.parse("data/unit.rodata.s", self.table.splitlines()))
+
+    def test_prefer_matching_once_and_reject_conflicts(self):
+        for blocks in (self.copy + self.matching, self.matching + self.copy):
+            chosen = list(rm.select_data(blocks, self.layout))
+            self.assertEqual(len(chosen), 2)
+            self.assertTrue(all(b.file.startswith("matchings/") for b in chosen))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            list(rm.select_data(self.matching + self.copy*2, self.layout))
+        with self.assertRaisesRegex(ValueError, "no .rodata entry"):
+            list(rm.select_data(self.matching, rm.unit_layout.Layout([])))
+        wide = self.table.replace(".word here", ".double 1.0")
+        blocks = rm.parse("matchings/unit/sample.s", wide.splitlines())
+        with self.assertRaisesRegex(ValueError, "outside configured"):
+            list(rm.select_data(blocks, self.layout))
+        self.copy[0].rows[0].arg = "other"
+        with self.assertRaisesRegex(ValueError, "conflicting copy"):
+            list(rm.select_data(self.matching + self.copy, self.layout))
+
+    def test_object_low_half_and_table_interior_reference(self):
+        sections = {".text": range(CODE, CODE+8), ".rodata": range(CONST, CONST+4)}
+        symbols = {"sample": hf.Definition(CODE, True, 8)}
+        m = rm.Map(rm.select_data(self.copy + self.matching, self.layout), sections,
+                   dict.fromkeys(sections, 4), {CODE: record(CODE, 8)}, REGIONS, symbols)
+        self.assertEqual(m.data["dispatch"]["owner"], "sample")
+        for low, word, errors in ((0, 4, []), (4, 4, ["R_MIPS_LO16"]), (0, 0, ["R_MIPS_32"])):
+            binary = object_file(words(low, 1), [("sample", 0, 8, 2, 1, TEXT),
+                                                  ("", 0, 0, 3, 0, RODATA), ("", 0, 0, 3, 0, TEXT)],
+                                 [(0, 2, matches.R_MIPS_LO16)], rodata=words(word),
+                                 rodata_rel=[(0, 3, matches.R_MIPS_32)])
+            unit = matches.Unit(rm.elf32.Elf(binary), ())
+            unit.bind("unit", self.layout.units["unit"])
+            self.assertEqual([d.split()[1].rstrip(":") for d in m.compare(unit, symbols)], errors)
