@@ -4,13 +4,16 @@ Every tool is pinned, and nothing the tools are made of is ever committed.
 
 | What | Where it comes from | Pinned by |
 |---|---|---|
+| Ubuntu 24.04.5 WSL 2 image | Ubuntu releases, amd64 | Image URL, SHA-256 and installed VERSION_ID in `config/toolchain.toml` |
+| Codex CLI and code-mode host | OpenAI's Linux musl release | Both archive SHA-256 pins, CLI version and installed host SHA-256 in `config/toolchain.toml` |
 | PS2 compilers (10 ee-gcc builds, 5 Metrowerks 3.0 builds) | [decompme/compilers](https://github.com/decompme/compilers) releases | SHA-256 of each archive in `config/toolchain.toml` |
 | The game's compiler, ee-gcc 2.95.3-136 | the archive above | SHA-256 of `ee-gcc.exe`, `cc1plus.exe`, `cpp.exe` and `as.exe` in `config/toolchain.toml` |
 | wibo 1.2.0 for CI | [decompals/wibo](https://github.com/decompals/wibo/releases) | URL and SHA-256 in `config/toolchain.toml` |
 | GNU binutils for MIPS, make, Wine | Ubuntu 24.04 apt | package version prefix in `config/toolchain.toml` |
 | splat, spimdisasm, rabbitizer and their dependencies | PyPI | SHA-256 of every file in `config/requirements.txt` |
-| Python | 3.12 on Windows (venv), 3.12 in the distro | |
-| objdiff GUI and CLI | [encounter/objdiff releases](https://github.com/encounter/objdiff/releases) | 3.8.3 |
+| Distro `/opt/venv` and Windows `.venv` | Python 3.12 and PyPI | Python version in `config/toolchain.toml`, exact packages and hashes in `config/requirements.txt` |
+| objdiff-cli | [encounter/objdiff releases](https://github.com/encounter/objdiff/releases) | Version, Linux URL, SHA-256 and install path in `config/toolchain.toml` |
+| objdiff Windows GUI | Same release as objdiff-cli | 3.8.3, checked manually |
 
 ## objdiff
 

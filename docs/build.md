@@ -22,34 +22,45 @@ processors:
 
 ## One-time setup
 
-1. **WSL distro** (Ubuntu 24.04), used only by this project:
+With WSL 2, Git for Windows and Python 3.12 (`py -3.12`) available, run
+this from the checkout root in `cmd.exe`. Replace `<project folder>` with
+the full path to the [project folder](pc.md#the-project-folder).
 
-   ```bat
-   wsl --install -d Ubuntu-24.04 --name gow-decomp --no-launch
-   wsl -d gow-decomp -u root -- bash -c "dpkg --add-architecture i386 && apt-get update && apt-get install -y binutils-mips-linux-gnu make ninja-build curl xz-utils python3 libc6:i386 wine wine32:i386"
-   ```
+```bat
+py -3.12 -I tools\setup_pc.py --location "<project folder>\wsl\gow-decomp"
+```
 
-2. **Compilers**, pinned by SHA-256 in `config/toolchain.toml`
-   ([toolchain.md](toolchain.md)). From the repository root:
+1. If `gow-decomp` is missing, setup verifies the [pinned Ubuntu WSL
+   image](toolchain.md) and imports it as WSL 2. The location must be
+   absent or empty. Use `--image FILE` for a local copy of the same image
+   or `--distro NAME` to select a different dedicated project distro.
+2. Setup checks the Ubuntu release, bootstraps Python if needed and runs
+   `tools/setup_distro.py` as root under `tools/limit.sh`. It enables i386,
+   installs missing apt packages and compilers, initialises Wine and installs
+   the official and patched wibo, Codex and objdiff-cli.
+3. It builds the splat venv in `/opt/venv`, prepares the [Codex home and
+   deny list](subagents.md#setup-on-the-pc), then checks the compiler
+   against the match records with Wine and both wibo builds. No disc is
+   needed. Setup derives the project folder from `repo\` or
+   `worktrees\<name>`. Give `--project-dir DIR` for another layout.
+4. It creates the checkout's Windows `.venv` with the same hashed packages
+   and sets the Git guard hook (`core.hooksPath` to `.githooks`).
+5. The person signs Codex in with ChatGPT using the printed command and
+   checks the [auto-mode entries](pc.md#auto-mode).
 
-   ```bat
-   wsl -d gow-decomp -u root -- sh tools/limit.sh python3 tools/setup_toolchain.py --install
-   wsl -d gow-decomp -- python3 tools/setup_toolchain.py --check
-   ```
+Run the same command again to install missing tools. An existing distro
+needs no image or location. To check the pins and run all three match
+checks without installing or changing settings, use
 
-3. **Python venv** for splitting (Python 3.12; splat's `pygfxd` dependency
-   does not build on 3.15). Packages are pinned by hash:
+```bat
+py -3.12 -I tools\setup_pc.py --check
+```
 
-   ```bat
-   py -3.12 -m venv .venv
-   .venv\Scripts\python -m pip install --require-hashes -r config\requirements.txt
-   ```
-
-4. **The guard hook**, in every clone and worktree:
-
-   ```bat
-   git config core.hooksPath .githooks
-   ```
+Review reported version differences, extra venv packages and missing deny
+entries. Setup installs only the apt packages that are missing, so a rerun
+on a complete distro runs no apt command and upgrades nothing. It leaves a
+venv using another Python and existing deny lists alone. A pending Codex sign-in counts separately
+from setup failures.
 
 ## Extract and split
 
@@ -67,6 +78,16 @@ Then split. Delete `asm\` first: splat leaves stale files behind.
 rmdir /s /q asm
 .venv\Scripts\python -m splat split config\SCUS_973.99.yaml
 ```
+
+The distro venv can also split after clearing `asm/`. From the checkout
+root in the distro, run
+
+```sh
+sh tools/limit.sh /opt/venv/bin/python -m splat split config/SCUS_973.99.yaml
+```
+
+Both venvs give the same split, except that on Windows splat writes
+`asm/data/elf_header.s` and `asm/data/elf_trailer.s` with CRLF line endings.
 
 This writes `asm/`, `assets/` and `SCUS_973.99.ld`, all git-ignored.
 `asm/matchings/` holds the original's code of every decompiled function.
@@ -177,6 +198,11 @@ Windows GUI and the command-line report.
   code with SN's own assembler (`ee-gcc.exe -c` does).
 - **Exception frames.** Without `-fno-exceptions`, every C++ object adds an
   unwind frame to `.data` and shifts it.
+- **Wine keeps pipes open.** The first Wine client starts wineserver and the
+  session's programs, which inherit its standard output and error and stay
+  for about 90 seconds after the last client. A tool that reads a compiler's
+  output through a pipe waits that long after every compile, so the tools
+  collect it through files (`tools/proc.py`). Do the same in a new tool.
 - **Wine paths.** Wine takes relative paths as given, so compile from the
   repository root.
 - **WSL from Git Bash.** Set `MSYS_NO_PATHCONV=1`, or `/opt/...` paths get

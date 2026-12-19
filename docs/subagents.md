@@ -72,26 +72,35 @@ to `logs\` and delete the run folder ([pc.md](pc.md)).
 
 ## Setup on the PC
 
-`HANDOFF.md` on the PC lists the installed versions and paths.
+Run the [one-time setup command](build.md#one-time-setup) from Windows.
+`HANDOFF.md` on the PC lists installed versions and paths.
 
-1. In the distro: `apt-get install bubblewrap`; Codex CLI's Linux release
-   (`codex-x86_64-unknown-linux-musl.tar.gz`) and its code-mode host from
-   the same release (`codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz`),
-   each checked against the SHA-256 GitHub publishes, unpacked side by side
-   under `/opt/codex/<version>/` as `codex` and `codex-code-mode-host`, with
-   `/opt/codex/current` pointing at it. Upgrade both together.
-2. The patched wibo: `tools/wibo/build.sh` (run as root in the distro)
-   fetches wibo's release archive, checks its SHA-256, applies
-   `tools/wibo/no-dump.patch` and installs the 64-bit build. It needs
-   `apt-get install --no-install-recommends g++ cmake clang libclang-dev lld
-   llvm linux-libc-dev-i386-cross libc6-dev-i386 python3-venv
-   ca-certificates`. A rebuild need not give the same bytes (link-time
-   optimisation, build ids), so `HANDOFF.md` records the installed binary's
-   SHA-256; what counts is that its objects match Wine's byte for byte.
-3. `~/.codex-gow/deny.txt` in the distro, as above.
-4. Sign the project's Codex home in with ChatGPT once (the person does this):
-   `wsl -d gow-decomp -- env CODEX_HOME=/root/.codex-gow /opt/codex/current/codex login --device-auth`.
-5. Add the auto-mode allow entry for subagent runs ([pc.md](pc.md)).
+- Setup installs bubblewrap for the sandbox and verifies both Codex archives
+  against their release SHA-256 pins. The CLI and code-mode host go side
+  by side in `/opt/codex/<version>/`. Setup switches `/opt/codex/current`
+  once both are ready. Upgrade them together.
+- The patched wibo build (`tools/wibo/build.sh`) checks the release archive,
+  applies `tools/wibo/no-dump.patch` and installs the patch beside the
+  64-bit binary so setup can detect changes. The build needs g++, cmake,
+  clang, libclang-dev, lld, llvm, linux-libc-dev-i386-cross, libc6-dev-i386,
+  python3-venv and ca-certificates. Link-time optimisation and build IDs can
+  change the binary's hash. Record it in `HANDOFF.md` and verify the objects
+  against the same match records as Wine and the official wibo.
+- The sandbox can read `/opt`, so a subagent can [split](build.md#extract-and-split)
+  with `/opt/venv/bin/python` inside the distro.
+- Setup creates `~/.codex-gow/deny.txt` if absent, covering the Windows user
+  folder, root's SSH folder and the project's ROM, SDK, reference and backup
+  folders. Review it and add other projects and any extra private paths.
+  Setup reports missing entries in an existing file and preserves it.
+
+The person signs the project home in once using ChatGPT. Run the command
+printed by setup from the checkout root. With the defaults it is
+
+```bat
+wsl -d gow-decomp -u root -- sh tools/limit.sh env CODEX_HOME=/root/.codex-gow /opt/codex/current/codex login --device-auth
+```
+
+The person also adds the [auto-mode entry for subagent runs](pc.md#auto-mode).
 
 ## A run from a cloud thread
 

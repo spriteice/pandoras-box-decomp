@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +19,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import elf32
 import hash_functions
 import matches
+import proc
 import progress
 import setup_toolchain
 
@@ -115,9 +115,8 @@ class Compiler:
             deps = output.with_suffix(".d")
             (cwd / deps).unlink(missing_ok=True)
             args.append(f"-Wp,-MD,{deps.as_posix()}")
-        result = subprocess.run([*args, "-o", output.as_posix(), source.as_posix()],
-                                cwd=cwd, env=self.env, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True)
+        result = proc.run([*args, "-o", output.as_posix(), source.as_posix()],
+                          cwd=cwd, env=self.env, merge=True)
         log = result.stdout
         if dump:
             log = log.replace(ROOT.as_posix() + "/", "")

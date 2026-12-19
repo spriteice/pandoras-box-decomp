@@ -1,4 +1,5 @@
 """Tests for tools/limit.sh: the processor cap and one check at a time."""
+import fcntl
 import os
 import shutil
 import subprocess
@@ -41,6 +42,32 @@ class Limit(unittest.TestCase):
         self.assertEqual(self.run_limited("true").returncode, 0)
         r = subprocess.run(["flock", "-n", self.env["GOW_LOCK"], "true"])
         self.assertEqual(r.returncode, 0)
+
+    def test_background_child_does_not_keep_the_lock(self):
+        # A compile leaves the Wine session running after make ends; it must
+        # not hold the lock. The child here waits on a FIFO the test releases.
+        fifo = os.path.join(self.tmp.name, "release")
+        os.mkfifo(fifo)
+        try:
+            r = subprocess.run(["timeout", "20", "sh", LIMIT, "sh", "-c", 'cat "$0" >/dev/null 2>&1 &', fifo],
+                               env=self.env, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            r = subprocess.run(["flock", "-n", self.env["GOW_LOCK"], "true"])
+            self.assertEqual(r.returncode, 0, "the command's background child still holds the lock")
+        finally:
+            with open(fifo, "w"):
+                pass
+
+    def test_waiting_is_announced(self):
+        with open(self.env["GOW_LOCK"], "w") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            waiter = subprocess.Popen(["sh", LIMIT, "true"], env=self.env,
+                                      stderr=subprocess.PIPE, text=True)
+            first = waiter.stderr.readline()
+            fcntl.flock(held, fcntl.LOCK_UN)
+        self.assertEqual(waiter.wait(timeout=20), 0)
+        waiter.stderr.close()
+        self.assertIn("waiting for it to finish", first)
 
     def test_nested_call_shares_the_lock(self):
         # A subagent run holds the lock; the checks it runs through limit.sh
