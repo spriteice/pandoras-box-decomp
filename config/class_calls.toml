@@ -1,0 +1,21 @@
+# Size argument (zero based) of allocation calls used to recover new sites.
+# The wrapper selects the current heap and passes alignment 8. The heap
+# routine rounds to words, searches free blocks and splits off the request.
+[[allocation]]
+address = 0x0013D630
+argument = 0
+
+[[allocation]]
+address = 0x0013DC78
+argument = 1
+
+# A second wrapper has the same heap and alignment argument flow.
+[[allocation]]
+address = 0x0013D688
+argument = 0
+
+# The pool selector takes the requested size. Only its result passed
+# directly to the pool pop routine carries this size to an allocation.
+[pool]
+selector = 0x0017E9B8
+allocate = 0x0013DA10

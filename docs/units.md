@@ -52,6 +52,16 @@ tables. Both match checks compare the zeros too.
 
 ## Vtables
 
+The [class map](classes.md) finds 543 labels containing 545 tables in
+`.rodata`, from `0x002B85E8` to `0x002C3D80` exclusive. There are small
+interruptions for strings, pointers and other constants. Every table
+has a null RTTI pointer and one zero terminator. Four use negative
+adjustments. Ten referencing functions start past the conservative end
+of the configured game region, all before the estimated library boundary.
+By lowest referencing function address, consecutive labels descend 358
+times, ascend 116 times and tie 68 times. This ordering alone cannot
+assign tables to units.
+
 Check the object that defines the class's first non-inline virtual method.
 With the game flags, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
 symbol there in `.gnu.linkonce.d._vt$...`. The separate constructor object
@@ -63,7 +73,6 @@ each emitted a weak copy. Inspect the objects before assigning ownership.
 These link-once sections and per-unit `.bss` are still unsupported by the
 match checks.
 
-Open question: the game's vtables sit in `.rodata`, but these test objects
-put them in a writable `.gnu.linkonce.d` section. Either the original link
-moved them, or the game was built with an option these tests did not use.
-Settle this from a real class before a unit with a vtable goes in.
+A probe with `-fno-weak` emits global tables in `.rodata` in reverse
+definition order. The original compiler options and linker treatment
+of these tables remain open. Check a real class before assigning a unit.

@@ -122,6 +122,11 @@ index) suggest checking for adjacent tables or multiple inheritance. The
 map keeps every slot under the label, including trailing nulls. It cannot
 determine which nulls belong to the class or separate an unreferenced
 vtable immediately following another under the same label.
+The [class tool](classes.md) splits them at the terminating zero slot.
+A literal pointer counts only if it reaches a recorded function start.
+If splat merged a virtual method into preceding text, verify the entry,
+pin it in `config/symbol_addrs.txt`, split again and update the affected
+[records](build.md#adding-a-decompiled-function).
 
 ## Findings
 
@@ -132,6 +137,7 @@ for table findings.
 | Kind | What to investigate |
 |---|---|
 | `call_nonstart` | A `jal`, or a `j` out of the function, reaches an address with no recorded start. Check for an interior entry label or a merged function. The call retains the operand name. |
+| `vtable_nonstart` | An otherwise vtable-shaped run with zero headers and null ends has a method pointer inside text without a function start. The label keeps its data or pointer-table classification. |
 | `inside_function` | A reference reaches an interior code address. Check the addend and the split boundary. |
 | `outside_sections` | Check for a constant interpreted as a pointer, a section end or a hardware address. |
 | `unpaired_hi` | No low half uses that symbol and addend in this function. Inspect spimdisasm's pairing and the boundary. |

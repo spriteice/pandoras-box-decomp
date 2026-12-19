@@ -101,6 +101,9 @@ splat leaves `include/include_asm.h`, `macro.inc` and
 After splitting, run `sh tools/limit.sh python3 tools/refmap.py` in the
 distro to write the [reference map](refmap.md) under `build/refmap/`.
 After building, add `--objects` to compare targets with the compiled units.
+After splitting, run `sh tools/limit.sh python3 tools/classes.py --check`
+to verify the [class catalogue](classes.md) and write the class reports
+under `build/classes/`. Both tools build the reference map in memory.
 
 ## Build and byte match
 

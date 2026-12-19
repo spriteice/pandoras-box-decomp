@@ -13,7 +13,7 @@ import check_sources
 import cxx_scan
 import gitenv  # noqa: E402
 import setup_toolchain
-PLACEHOLDER = re.compile(r"\b(func|D|B|jtbl|handler)_[0-9A-Fa-f]{8}\b")
+PLACEHOLDER = re.compile(r"\b(func|D|B|jtbl|handler|Class)_[0-9A-Fa-f]{8}\b")
 TOOL_SUFFIXES = (".py", ".sh", ".cmd", ".toml")
 
 
@@ -46,6 +46,9 @@ class Rules(unittest.TestCase):
         for name in ("AGENTS.md", "CLAUDE.md"):
             with open(os.path.join(ROOT, name), encoding="utf-8") as f:
                 self.assertIn("docs/agents.md", f.read(), name)
+
+    def test_class_placeholder_pattern(self):
+        self.assertTrue(PLACEHOLDER.fullmatch(f"Class_{16:08X}"))
 
     def test_no_placeholder_symbols_in_tools(self):
         # Addresses and symbol names live in config/, never in tools.

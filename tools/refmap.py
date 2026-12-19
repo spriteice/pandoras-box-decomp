@@ -68,7 +68,7 @@ class Block:
     labels: dict[str, int] = field(default_factory=dict)
 
 
-def parse(file, lines):
+def parse(file, lines, *, instructions=None):
     """Parse one asm-relative file. Keep only relevant instructions and all data."""
     section = ".text"  # matchings files inherit the including unit's section
     block = meta = None
@@ -104,6 +104,8 @@ def parse(file, lines):
                 arg = arg.partition("#")[0].partition("/*")[0].strip()
                 if op.startswith(".") and (op != ".word" or not re.fullmatch(NUMBER, arg)):
                     raise ValueError(f"{where}: unknown text directive {line}")
+                if instructions is not None:
+                    instructions.setdefault(block.name, []).append(Row(addr, op, arg, where))
                 if op not in ("jal", "j", "jr", "jalr") and "%" not in arg:
                     continue
             block.rows.append(Row(addr, op, arg, where))
@@ -270,7 +272,7 @@ def section_padding(sections, name):
     return range(end, min((s.start for s in sections.values() if s.start >= end), default=end))
 
 
-def classify(block, end, symbols, locals_, functions, padding, alignment, sites):
+def classify(block, end, symbols, locals_, functions, padding, alignment, sites, text, findings):
     size = end - block.address
     if size <= 0 or (block.section == ".bss" and block.declared_size != size):
         raise ValueError(f"{block.where}: invalid size for {block.name}, expected {size}")
@@ -312,6 +314,17 @@ def classify(block, end, symbols, locals_, functions, padding, alignment, sites)
         record.update(kind="pointer_table", pointers=pointers)
     elif strings:
         record.update(kind="string" if len(strings) == 1 else "strings")
+    # splat may leave a virtual method inside another function and print
+    # its address as a literal. Flag the boundary without accepting the slot.
+    if (record["kind"] in ("pointer_table", "data") and len(words) * hf.WORD == size
+            and len(words) >= 6 and len(words) % 2 == 0
+            and words[0:2] == words[-2:] == [(0, None)] * 2
+            and all(w == (0, None) for w in words[::2])
+            and all(p in text or not p for p, _ in words[1::2])):
+        for slot, (pointer, _) in enumerate(words[1::2]):
+            if pointer and pointer not in functions:
+                findings.append(finding("vtable_nonstart", block.address, block.name,
+                                        f"slot {slot} points inside .text at {hexaddr(pointer)}"))
     if strings:
         record["entries"] = strings
     record["points_to"] = sorted(targets)
@@ -377,7 +390,7 @@ class Map:
             end = min(limit, blocks[index+1].address) if index+1 < len(blocks) else limit
             self.data[block.name] = classify(block, end, self.symbols, locals_, self.starts,
                                              padding[block.section], alignments[block.section],
-                                             self.data_sites)
+                                             self.data_sites, sections[".text"], self.findings)
         for name, d in self.data.items():
             for target in d["points_to"]:
                 item = self.functions.get(target) or self.data.get(target)
@@ -612,6 +625,38 @@ def counts(items):
     return ", ".join(f"{k} {v}" for k, v in sorted(by_kind.items())) or "none"
 
 
+def load(*, instructions=None):
+    """Build the map, optionally retaining the complete instruction streams."""
+    elf, sha1 = hf.original_elf()
+    sections, alignments = {}, {}
+    for key in SECTIONS:
+        s = elf.section(key)
+        sections[key] = range(s.address, s.address + s.size)
+        alignments[key] = s.align
+    try:
+        records = hf.load_manifest()
+        layout, _ = hf.load_layout(records, elf, ROOT)
+        text = sections[".text"]
+        hf.validate(list(records.values()), text.start, text.stop)
+    except ValueError as error:
+        raise ValueError(f"{error}, {RERUN}") from error
+    regions = tomllib.loads((hf.CONFIG / "regions.toml").read_text(encoding="utf-8"))
+    symbols = hf.definitions()
+    definitions = symbols.copy()
+    for file in ("undefined_funcs_auto.txt", "undefined_syms_auto.txt"):
+        for name, entry in hf.definitions(hf.CONFIG / file).items():
+            if name in definitions and definitions[name].address != entry.address:
+                raise ValueError(f"{file}: conflicting address for {name}")
+            definitions[name] = entry
+    asm = ROOT / "asm"
+    blocks = []
+    for path in sorted(asm.rglob("*.s")):
+        with path.open(encoding="utf-8") as lines:
+            blocks.extend(parse(path.relative_to(asm).as_posix(), lines, instructions=instructions))
+    mapping = Map(select_data(blocks, layout), sections, alignments, records, regions, definitions)
+    return mapping, sha1, layout, symbols
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -621,33 +666,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     start = time.monotonic()
     try:
-        elf, sha1 = hf.original_elf()
-        sections, alignments = {}, {}
-        for key in SECTIONS:
-            s = elf.section(key)
-            sections[key] = range(s.address, s.address + s.size)
-            alignments[key] = s.align
-        try:
-            records = hf.load_manifest()
-            layout, _ = hf.load_layout(records, elf, ROOT)
-            text = sections[".text"]
-            hf.validate(list(records.values()), text.start, text.stop)
-        except ValueError as error:
-            raise ValueError(f"{error}, {RERUN}") from error
-        regions = tomllib.loads((hf.CONFIG / "regions.toml").read_text(encoding="utf-8"))
-        symbols = hf.definitions()
-        definitions = symbols.copy()
-        for file in ("undefined_funcs_auto.txt", "undefined_syms_auto.txt"):
-            for name, entry in hf.definitions(hf.CONFIG / file).items():
-                if name in definitions and definitions[name].address != entry.address:
-                    raise ValueError(f"{file}: conflicting address for {name}")
-                definitions[name] = entry
-        asm = ROOT / "asm"
-        blocks = []
-        for path in sorted(asm.rglob("*.s")):
-            with path.open(encoding="utf-8") as lines:
-                blocks.extend(parse(path.relative_to(asm).as_posix(), lines))
-        mapping = Map(select_data(blocks, layout), sections, alignments, records, regions, definitions)
+        mapping, sha1, layout, symbols = load()
         if args.show is not None:
             print(show(mapping, args.show), end="")
             return 0

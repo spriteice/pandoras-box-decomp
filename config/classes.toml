@@ -1,0 +1,2685 @@
+[[class]]
+name = "Class_002B85E8"
+vtable = 0x002B85E8
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B8608"
+vtable = 0x002B8608
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B8638"
+vtable = 0x002B8638
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B8658"
+vtable = 0x002B8658
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B8688"
+vtable = 0x002B8688
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B86A8"
+vtable = 0x002B86A8
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B86D8"
+vtable = 0x002B86D8
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B86F8"
+vtable = 0x002B86F8
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B8728"
+vtable = 0x002B8728
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B8748"
+vtable = 0x002B8748
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B8778"
+vtable = 0x002B8778
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B8798"
+vtable = 0x002B8798
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B87C8"
+vtable = 0x002B87C8
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B87E8"
+vtable = 0x002B87E8
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B8818"
+vtable = 0x002B8818
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B8838"
+vtable = 0x002B8838
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B8868"
+vtable = 0x002B8868
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B8888"
+vtable = 0x002B8888
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B88B8"
+vtable = 0x002B88B8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "ForceFeedback"
+vtable = 0x002B8928
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B80A0 passed to 0x001825E0 at 0x00227AB0"
+
+[[class]]
+name = "Class_002B8968"
+vtable = 0x002B8968
+
+[[class]]
+name = "Class_002B8980"
+vtable = 0x002B8980
+
+[[class]]
+name = "Class_002B8998"
+vtable = 0x002B8998
+base = "Class_002BA8B0"
+
+[[class]]
+name = "Rope"
+vtable = 0x002B89C0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7E08 passed to 0x001825E0 at 0x00215D64"
+
+[[class]]
+name = "Class_002B8A00"
+vtable = 0x002B8A00
+
+[[class]]
+name = "Class_002B8A18"
+vtable = 0x002B8A18
+
+[[class]]
+name = "TimeWarpBlur"
+vtable = 0x002B8A30
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7360 passed to 0x001825E0 at 0x001F4474"
+
+[[class]]
+name = "Class_002B8A70"
+vtable = 0x002B8A70
+base = "Class_002BEAD8"
+
+[[class]]
+name = "CameraDOF"
+vtable = 0x002B8A90
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7350 passed to 0x001825E0 at 0x001F423C"
+
+[[class]]
+name = "Class_002B8AD0"
+vtable = 0x002B8AD0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "CameraFilter"
+vtable = 0x002B8AF0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7338 passed to 0x001825E0 at 0x001F4044"
+
+[[class]]
+name = "Class_002B8B30"
+vtable = 0x002B8B30
+base = "Class_002BEAD8"
+
+[[class]]
+name = "CameraShake"
+vtable = 0x002B8B50
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7328 passed to 0x001825E0 at 0x001F3E84"
+
+[[class]]
+name = "WadInfo"
+vtable = 0x002B8B90
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8250 passed to 0x001825E0 at 0x0022B990"
+
+[[class]]
+name = "Class_002B8BD0"
+vtable = 0x002B8BD0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002B8BF0"
+vtable = 0x002B8BF0
+
+[[class]]
+name = "WadInfoGroup"
+vtable = 0x002B8C08
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8230 passed to 0x001825E0 at 0x0022B5E0"
+
+[[class]]
+name = "Class_002B8C48"
+vtable = 0x002B8C48
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002B8C68"
+vtable = 0x002B8C68
+base = "Class_002BCB40"
+
+[[class]]
+name = "Class_002B8C90"
+vtable = 0x002B8C90
+base = "Class_002C2C78"
+
+[[class]]
+name = "Class_002B8CC0"
+vtable = 0x002B8CC0
+base = "Class_002C2C78"
+
+[[class]]
+name = "Class_002B8CF0"
+vtable = 0x002B8CF0
+base = "Class_002C2C78"
+
+[[class]]
+name = "Class_002B8D20"
+vtable = 0x002B8D20
+base = "Class_002C2C78"
+
+[[class]]
+name = "Class_002B8D50"
+vtable = 0x002B8D50
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8D90"
+vtable = 0x002B8D90
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8DD0"
+vtable = 0x002B8DD0
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8E10"
+vtable = 0x002B8E10
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8E50"
+vtable = 0x002B8E50
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8E90"
+vtable = 0x002B8E90
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8ED0"
+vtable = 0x002B8ED0
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8F10"
+vtable = 0x002B8F10
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8F50"
+vtable = 0x002B8F50
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8F90"
+vtable = 0x002B8F90
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B8FD0"
+vtable = 0x002B8FD0
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B9010"
+vtable = 0x002B9010
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B9050"
+vtable = 0x002B9050
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B9090"
+vtable = 0x002B9090
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B90D0"
+vtable = 0x002B90D0
+base = "Class_002BA8C8"
+
+[[class]]
+name = "Class_002B9110"
+vtable = 0x002B9110
+base = "Class_002BA8C8"
+
+[[class]]
+name = "PlayList"
+vtable = 0x002B9150
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8190 passed to 0x001825E0 at 0x002292E4"
+
+[[class]]
+name = "Class_002B9190"
+vtable = 0x002B9190
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Mix"
+vtable = 0x002B91B0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8178 passed to 0x001825E0 at 0x00228FB8"
+
+[[class]]
+name = "Class_002B91F0"
+vtable = 0x002B91F0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002B9210"
+vtable = 0x002B9210
+base = "Class_002BA7B0"
+
+[[class]]
+name = "TAndF"
+vtable = 0x002B9310
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7D98 passed to 0x001825E0 at 0x00212A74"
+
+[[class]]
+name = "Class_002B9350"
+vtable = 0x002B9350
+base = "Class_002BA7B0"
+
+[[class]]
+name = "CSM"
+vtable = 0x002B9450
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7DF8 passed to 0x001825E0 at 0x002144B4"
+
+[[class]]
+name = "Class_002B9490"
+vtable = 0x002B9490
+base = "Class_002BA670"
+
+[[class]]
+name = "Class_002B9590"
+vtable = 0x002B9590
+
+[[class]]
+name = "Push"
+vtable = 0x002B95A8
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7E00 passed to 0x001825E0 at 0x00215814"
+
+[[class]]
+name = "Class_002B95E8"
+vtable = 0x002B95E8
+
+[[class]]
+name = "Class_002B9600"
+vtable = 0x002B9600
+base = "Class_002C1F80"
+
+[[class]]
+name = "Class_002B9620"
+vtable = 0x002B9620
+
+[[class]]
+name = "Attachment"
+vtable = 0x002B9638
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B79E0 passed to 0x001825E0 at 0x00200114"
+
+[[class]]
+name = "Class_002B9678"
+vtable = 0x002B9678
+base = "Class_002B96E8"
+
+[[class]]
+name = "Class_002B96B0"
+vtable = 0x002B96B0
+base = "Class_002B96E8"
+
+[[class]]
+name = "Class_002B96E8"
+vtable = 0x002B96E8
+
+[[class]]
+name = "Brkb"
+vtable = 0x002B9720
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B6D18 passed to 0x001825E0 at 0x001DCBEC"
+
+[[class]]
+name = "Fog"
+vtable = 0x002B9760
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7C78 passed to 0x001825E0 at 0x0020CC94"
+
+[[class]]
+name = "Class_002B97A0"
+vtable = 0x002B97A0
+base = "Class_002B97E0"
+
+[[class]]
+name = "Class_002B97C0"
+vtable = 0x002B97C0
+base = "Class_002B97E0"
+
+[[class]]
+name = "Class_002B97E0"
+vtable = 0x002B97E0
+
+[[class]]
+name = "Class_002B9818"
+vtable = 0x002B9818
+base = "Class_002C2F68"
+secondary = [0x002B9800]
+
+[[class]]
+name = "MFX"
+vtable = 0x002B9838
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8038 passed to 0x001825E0 at 0x00220864"
+
+[[class]]
+name = "Class_002B9878"
+vtable = 0x002B9878
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002B98B8"
+vtable = 0x002B98B8
+base = "Class_002BA770"
+secondary = [0x002B9898]
+
+[[class]]
+name = "Class_002B98F8"
+vtable = 0x002B98F8
+
+[[class]]
+name = "Class_002B9910"
+vtable = 0x002B9910
+base = "Class_002BA380"
+
+[[class]]
+name = "Orb"
+vtable = 0x002B9940
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8078 passed to 0x001825E0 at 0x00225644"
+
+[[class]]
+name = "OrbEmitter"
+vtable = 0x002B9980
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8068 passed to 0x001825E0 at 0x002252B4"
+
+[[class]]
+name = "Translate"
+vtable = 0x002B99C0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8058 passed to 0x001825E0 at 0x00224AD8"
+
+[[class]]
+name = "Class_002B9A00"
+vtable = 0x002B9A00
+base = "Class_002BA380"
+
+[[class]]
+name = "Arrow"
+vtable = 0x002B9A30
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8050 passed to 0x001825E0 at 0x0022215C"
+
+[[class]]
+name = "ArrowEmitter"
+vtable = 0x002B9A70
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B8040 passed to 0x001825E0 at 0x00221A0C"
+
+[[class]]
+name = "Class_002B9AB0"
+vtable = 0x002B9AB0
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002B9AD0"
+vtable = 0x002B9AD0
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002B9B00"
+vtable = 0x002B9B00
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002B9B68"
+vtable = 0x002B9B68
+
+[[class]]
+name = "Class_002B9B80"
+vtable = 0x002B9B80
+base = "Class_002BA528"
+
+[[class]]
+name = "Class_002B9C88"
+vtable = 0x002B9C88
+base = "Class_002BA528"
+
+[[class]]
+name = "RegenBar"
+vtable = 0x002B9D90
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3208 passed to 0x001825E0 at 0x0018D568"
+
+[[class]]
+name = "PlayFX"
+vtable = 0x002B9DD0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3A40 passed to 0x001825E0 at 0x0019B520"
+
+[[class]]
+name = "Spawn"
+vtable = 0x002B9E10
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3D50 passed to 0x001825E0 at 0x0019EBA8"
+
+[[class]]
+name = "SonicScream"
+vtable = 0x002B9E50
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3D40 passed to 0x001825E0 at 0x0019E22C"
+
+[[class]]
+name = "Class_002B9E90"
+vtable = 0x002B9E90
+base = "Class_002BEAD8"
+
+[[class]]
+name = "FollowPlayer"
+vtable = 0x002B9EB0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3D30 passed to 0x001825E0 at 0x0019DA80"
+
+[[class]]
+name = "Class_002B9EF0"
+vtable = 0x002B9EF0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "EyeAttack"
+vtable = 0x002B9F10
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3948 passed to 0x001825E0 at 0x001987D0"
+
+[[class]]
+name = "SubTrack"
+vtable = 0x002B9F50
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3348 passed to 0x001825E0 at 0x00192C30"
+
+[[class]]
+name = "TimedPress"
+vtable = 0x002B9F90
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B32F0 passed to 0x001825E0 at 0x00192148"
+
+[[class]]
+name = "RepeatPress"
+vtable = 0x002B9FD0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B32E0 passed to 0x001825E0 at 0x00191808"
+
+[[class]]
+name = "Concussion"
+vtable = 0x002BA010
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B32B8 passed to 0x001825E0 at 0x0018FCC0"
+
+[[class]]
+name = "CombatFileSet"
+vtable = 0x002BA050
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7A28 passed to 0x001825E0 at 0x00201D0C"
+
+[[class]]
+name = "Class_002BA090"
+vtable = 0x002BA090
+base = "Class_002BEAD8"
+
+[[class]]
+name = "CombatFile"
+vtable = 0x002BA0B0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B7A18 passed to 0x001825E0 at 0x00201BAC"
+
+[[class]]
+name = "Class_002BA0F0"
+vtable = 0x002BA0F0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "GrowChar"
+vtable = 0x002BA110
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3298 passed to 0x001825E0 at 0x0018EC2C"
+
+[[class]]
+name = "Class_002BA150"
+vtable = 0x002BA150
+base = "Class_002BEAD8"
+
+[[class]]
+name = "AI1"
+vtable = 0x002BA170
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3058 passed to 0x001825E0 at 0x0018AFC4"
+
+[[class]]
+name = "Class_002BA1B0"
+vtable = 0x002BA1B0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "DTre"
+vtable = 0x002BA1D0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B2FF0 passed to 0x001825E0 at 0x0021C9F4"
+
+[[class]]
+name = "Class_002BA210"
+vtable = 0x002BA210
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002BA230"
+vtable = 0x002BA230
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BA2A8"
+vtable = 0x002BA2A8
+
+[[class]]
+name = "Class_002BA2C0"
+vtable = 0x002BA2C0
+
+[[class]]
+name = "Class_002BA2D8"
+vtable = 0x002BA2D8
+base = "Class_002BA320"
+secondary = [0x002BA308]
+
+[[class]]
+name = "Class_002BA320"
+vtable = 0x002BA320
+base = "Class_002BA350"
+
+[[class]]
+name = "Class_002BA350"
+vtable = 0x002BA350
+base = "Class_002BA380"
+
+[[class]]
+name = "Class_002BA380"
+vtable = 0x002BA380
+
+[[class]]
+name = "BalanceMeter"
+vtable = 0x002BA3B0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3258 passed to 0x001825E0 at 0x0018E3A4"
+
+[[class]]
+name = "BlockMod"
+vtable = 0x002BA3F0
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B3A48 passed to 0x001825E0 at 0x0019B840"
+
+[[class]]
+name = "Class_002BA430"
+vtable = 0x002BA430
+base = "Class_002BA770"
+
+[[class]]
+name = "Bonus"
+vtable = 0x002BA470
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B4830 passed to 0x001825E0 at 0x001D416C"
+
+[[class]]
+name = "Class_002BA4B0"
+vtable = 0x002BA4B0
+base = "Class_002C2E30"
+
+[[class]]
+name = "Class_002BA4F0"
+vtable = 0x002BA4F0
+
+[[class]]
+name = "Class_002BA508"
+vtable = 0x002BA508
+base = "Class_002BAFC0"
+
+[[class]]
+name = "Class_002BA528"
+vtable = 0x002BA528
+base = "Class_002BA670"
+
+[[class]]
+name = "Sold"
+vtable = 0x002BA630
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B6F78 passed to 0x001825E0 at 0x001ECF1C"
+
+[[class]]
+name = "Class_002BA670"
+vtable = 0x002BA670
+base = "Class_002BA7B0"
+
+[[class]]
+name = "Class_002BA770"
+vtable = 0x002BA770
+
+[[class]]
+name = "Class_002BA7B0"
+vtable = 0x002BA7B0
+base = "Class_002BA8B0"
+
+[[class]]
+name = "Class_002BA8B0"
+vtable = 0x002BA8B0
+
+[[class]]
+name = "Class_002BA8C8"
+vtable = 0x002BA8C8
+
+[[class]]
+name = "Class_002BA908"
+vtable = 0x002BA908
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BA958"
+vtable = 0x002BA958
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BA9A8"
+vtable = 0x002BA9A8
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BA9F8"
+vtable = 0x002BA9F8
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BAA48"
+vtable = 0x002BAA48
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BAA98"
+vtable = 0x002BAA98
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BAAE8"
+vtable = 0x002BAAE8
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BAB38"
+vtable = 0x002BAB38
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BAB88"
+vtable = 0x002BAB88
+base = "Class_002C2338"
+
+[[class]]
+name = "Class_002BABD8"
+vtable = 0x002BABD8
+base = "Class_002C03A8"
+
+[[class]]
+name = "Class_002BAC00"
+vtable = 0x002BAC00
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BAC78"
+vtable = 0x002BAC78
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BACF0"
+vtable = 0x002BACF0
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BAD68"
+vtable = 0x002BAD68
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BADE0"
+vtable = 0x002BADE0
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BAE58"
+vtable = 0x002BAE58
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BAED0"
+vtable = 0x002BAED0
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BAF48"
+vtable = 0x002BAF48
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002BAFC0"
+vtable = 0x002BAFC0
+
+[[class]]
+name = "Class_002BAFE8"
+vtable = 0x002BAFE8
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BB0A8"
+vtable = 0x002BB0A8
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BB188"
+vtable = 0x002BB188
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BB268"
+vtable = 0x002BB268
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BB348"
+vtable = 0x002BB348
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BB428"
+vtable = 0x002BB428
+base = "Class_002C2E68"
+
+[[class]]
+name = "Class_002BB4F8"
+vtable = 0x002BB4F8
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BB5D8"
+vtable = 0x002BB5D8
+base = "Class_002BF880"
+
+[[class]]
+name = "Class_002BB6C8"
+vtable = 0x002BB6C8
+base = "Class_002C2E68"
+
+[[class]]
+name = "Class_002BB798"
+vtable = 0x002BB798
+base = "Class_002BF880"
+
+[[class]]
+name = "Class_002BB888"
+vtable = 0x002BB888
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BB968"
+vtable = 0x002BB968
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BBA28"
+vtable = 0x002BBA28
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BBB08"
+vtable = 0x002BBB08
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BBBE8"
+vtable = 0x002BBBE8
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BBCA8"
+vtable = 0x002BBCA8
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BBD88"
+vtable = 0x002BBD88
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BBE68"
+vtable = 0x002BBE68
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BBF28"
+vtable = 0x002BBF28
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BC008"
+vtable = 0x002BC008
+base = "Class_002C2E68"
+
+[[class]]
+name = "Class_002BC0D8"
+vtable = 0x002BC0D8
+base = "Class_002BF880"
+
+[[class]]
+name = "Class_002BC1C8"
+vtable = 0x002BC1C8
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BC288"
+vtable = 0x002BC288
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BC368"
+vtable = 0x002BC368
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BC448"
+vtable = 0x002BC448
+base = "Class_002BC9B8"
+
+[[class]]
+name = "Class_002BC478"
+vtable = 0x002BC478
+base = "Class_002BC9B8"
+
+[[class]]
+name = "Class_002BC4A8"
+vtable = 0x002BC4A8
+
+[[class]]
+name = "Class_002BC4C0"
+vtable = 0x002BC4C0
+base = "Class_002BCB40"
+
+[[class]]
+name = "Class_002BC4E8"
+vtable = 0x002BC4E8
+base = "Class_002BCB40"
+
+[[class]]
+name = "Class_002BC518"
+vtable = 0x002BC518
+base = "Class_002BC9B8"
+
+[[class]]
+name = "Class_002BC548"
+vtable = 0x002BC548
+base = "Class_002BC9B8"
+
+[[class]]
+name = "Class_002BC578"
+vtable = 0x002BC578
+base = "Class_002C28D8"
+
+[[class]]
+name = "Class_002BC638"
+vtable = 0x002BC638
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BC718"
+vtable = 0x002BC718
+base = "Class_002BC7F8"
+
+[[class]]
+name = "Class_002BC7F8"
+vtable = 0x002BC7F8
+base = "Class_002BC8D8"
+
+[[class]]
+name = "Class_002BC8D8"
+vtable = 0x002BC8D8
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BC9B8"
+vtable = 0x002BC9B8
+
+[[class]]
+name = "Class_002BC9E8"
+vtable = 0x002BC9E8
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BCAC8"
+vtable = 0x002BCAC8
+base = "Class_002BCB40"
+
+[[class]]
+name = "Class_002BCAF0"
+vtable = 0x002BCAF0
+base = "Class_002BCB40"
+
+[[class]]
+name = "Class_002BCB18"
+vtable = 0x002BCB18
+base = "Class_002BCB40"
+
+[[class]]
+name = "Class_002BCB40"
+vtable = 0x002BCB40
+
+[[class]]
+name = "Class_002BCB68"
+vtable = 0x002BCB68
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BCC10"
+vtable = 0x002BCC10
+base = "Class_002C2E68"
+
+[[class]]
+name = "Class_002BCCE0"
+vtable = 0x002BCCE0
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BCDC0"
+vtable = 0x002BCDC0
+base = "Class_002BF880"
+
+[[class]]
+name = "Class_002BCEB0"
+vtable = 0x002BCEB0
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BCF58"
+vtable = 0x002BCF58
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BD018"
+vtable = 0x002BD018
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BD0F8"
+vtable = 0x002BD0F8
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BD1D8"
+vtable = 0x002BD1D8
+base = "Class_002C2E68"
+
+[[class]]
+name = "renEEPrimContext"
+vtable = 0x002BD2A8
+base = "Class_002BF880"
+evidence = "Second-hand renEEPrimContext__ProcessServer in config/symbol_addrs.txt"
+
+[[class]]
+name = "Class_002BD398"
+vtable = 0x002BD398
+base = "Class_002BD470"
+
+[[class]]
+name = "Class_002BD470"
+vtable = 0x002BD470
+base = "Class_002BD548"
+
+[[class]]
+name = "Class_002BD548"
+vtable = 0x002BD548
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BD608"
+vtable = 0x002BD608
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BD6E8"
+vtable = 0x002BD6E8
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BD7C8"
+vtable = 0x002BD7C8
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BD8A8"
+vtable = 0x002BD8A8
+
+[[class]]
+name = "Class_002BD8E0"
+vtable = 0x002BD8E0
+
+[[class]]
+name = "Class_002BD910"
+vtable = 0x002BD910
+base = "Class_002C2A78"
+
+[[class]]
+name = "Class_002BD9D0"
+vtable = 0x002BD9D0
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BDAB0"
+vtable = 0x002BDAB0
+base = "Class_002C2B38"
+
+[[class]]
+name = "Class_002BDB90"
+vtable = 0x002BDB90
+base = "Class_002BDD10"
+
+[[class]]
+name = "Class_002BDC50"
+vtable = 0x002BDC50
+base = "Class_002BDD10"
+
+[[class]]
+name = "Class_002BDD10"
+vtable = 0x002BDD10
+
+[[class]]
+name = "Class_002BDDD0"
+vtable = 0x002BDDD0
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BDE90"
+vtable = 0x002BDE90
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BDF70"
+vtable = 0x002BDF70
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BE050"
+vtable = 0x002BE050
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BE110"
+vtable = 0x002BE110
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BE1F0"
+vtable = 0x002BE1F0
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BE2D0"
+vtable = 0x002BE2D0
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BE390"
+vtable = 0x002BE390
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BE470"
+vtable = 0x002BE470
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BE550"
+vtable = 0x002BE550
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BE610"
+vtable = 0x002BE610
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BE6F0"
+vtable = 0x002BE6F0
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BE7D8"
+vtable = 0x002BE7D8
+
+[[class]]
+name = "Class_002BE7F0"
+vtable = 0x002BE7F0
+base = "Class_002C2C48"
+
+[[class]]
+name = "Class_002BE810"
+vtable = 0x002BE810
+
+[[class]]
+name = "Class_002BE840"
+vtable = 0x002BE840
+base = "Class_002C2CA8"
+
+[[class]]
+name = "Class_002BE860"
+vtable = 0x002BE860
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BE958"
+vtable = 0x002BE958
+base = "Class_002BE9A8"
+
+[[class]]
+name = "Class_002BE9A8"
+vtable = 0x002BE9A8
+
+[[class]]
+name = "Class_002BE9F8"
+vtable = 0x002BE9F8
+
+[[class]]
+name = "Class_002BEA18"
+vtable = 0x002BEA18
+base = "Class_002C2D70"
+
+[[class]]
+name = "Class_002BEA38"
+vtable = 0x002BEA38
+base = "Class_002C2DA0"
+
+[[class]]
+name = "Cloth"
+vtable = 0x002BEA58
+base = "Class_002BEA98"
+evidence = "Registered type, string 0x002B1348 passed to 0x001825E0 at 0x00105C84"
+
+[[class]]
+name = "Class_002BEA98"
+vtable = 0x002BEA98
+base = "Class_002BEBC0"
+
+[[class]]
+name = "Class_002BEAD8"
+vtable = 0x002BEAD8
+
+[[class]]
+name = "Class_002BEAF8"
+vtable = 0x002BEAF8
+base = "Class_002C03D0"
+
+[[class]]
+name = "Class_002BEB60"
+vtable = 0x002BEB60
+base = "Class_002C03D0"
+
+[[class]]
+name = "Class_002BEBC0"
+vtable = 0x002BEBC0
+
+[[class]]
+name = "Class_002BEBE8"
+vtable = 0x002BEBE8
+base = "Class_002BF2F0"
+
+[[class]]
+name = "Class_002BEC58"
+vtable = 0x002BEC58
+base = "Class_002BECD0"
+
+[[class]]
+name = "Class_002BECD0"
+vtable = 0x002BECD0
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BED40"
+vtable = 0x002BED40
+
+[[class]]
+name = "Class_002BED68"
+vtable = 0x002BED68
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002BEDB0"
+vtable = 0x002BEDB0
+base = "Class_002BEE20"
+
+[[class]]
+name = "Class_002BEE20"
+vtable = 0x002BEE20
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BEE90"
+vtable = 0x002BEE90
+base = "Class_002BF2F0"
+
+[[class]]
+name = "Class_002BEF00"
+vtable = 0x002BEF00
+base = "Class_002BEF70"
+
+[[class]]
+name = "Class_002BEF70"
+vtable = 0x002BEF70
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BEFE0"
+vtable = 0x002BEFE0
+base = "Class_002BF050"
+
+[[class]]
+name = "Class_002BF050"
+vtable = 0x002BF050
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BF0C0"
+vtable = 0x002BF0C0
+base = "Class_002BF130"
+
+[[class]]
+name = "Class_002BF130"
+vtable = 0x002BF130
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BF1A0"
+vtable = 0x002BF1A0
+base = "Class_002BF210"
+
+[[class]]
+name = "Class_002BF210"
+vtable = 0x002BF210
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BF280"
+vtable = 0x002BF280
+base = "Class_002BF2F0"
+
+[[class]]
+name = "Class_002BF2F0"
+vtable = 0x002BF2F0
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BF360"
+vtable = 0x002BF360
+base = "Class_002BF990"
+
+[[class]]
+name = "Class_002BF3D0"
+vtable = 0x002BF3D0
+base = "Class_002BFA00"
+
+[[class]]
+name = "Class_002BF400"
+vtable = 0x002BF400
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002BF448"
+vtable = 0x002BF448
+base = "Class_002C2E18"
+
+[[class]]
+name = "Class_002BF460"
+vtable = 0x002BF460
+base = "Class_002BF4E0"
+
+[[class]]
+name = "Class_002BF480"
+vtable = 0x002BF480
+base = "Class_002BF4E0"
+
+[[class]]
+name = "Class_002BF4A0"
+vtable = 0x002BF4A0
+base = "Class_002BF4E0"
+
+[[class]]
+name = "Class_002BF4C0"
+vtable = 0x002BF4C0
+base = "Class_002BF4E0"
+
+[[class]]
+name = "Class_002BF4E0"
+vtable = 0x002BF4E0
+
+[[class]]
+name = "Class_002BF500"
+vtable = 0x002BF500
+base = "Class_002C2E68"
+
+[[class]]
+name = "Class_002BF5D0"
+vtable = 0x002BF5D0
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BF6B0"
+vtable = 0x002BF6B0
+base = "Class_002BF880"
+
+[[class]]
+name = "Class_002BF7A0"
+vtable = 0x002BF7A0
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BF880"
+vtable = 0x002BF880
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BF970"
+vtable = 0x002BF970
+base = "Class_002C2F38"
+
+[[class]]
+name = "Class_002BF990"
+vtable = 0x002BF990
+
+[[class]]
+name = "Class_002BFA00"
+vtable = 0x002BFA00
+
+[[class]]
+name = "Class_002BFA28"
+vtable = 0x002BFA28
+
+[[class]]
+name = "Class_002BFA70"
+vtable = 0x002BFA70
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002BFB30"
+vtable = 0x002BFB30
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002BFC10"
+vtable = 0x002BFC10
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BFCF0"
+vtable = 0x002BFCF0
+base = "Class_002BFD30"
+
+[[class]]
+name = "Class_002BFD10"
+vtable = 0x002BFD10
+base = "Class_002BFD30"
+
+[[class]]
+name = "Class_002BFD30"
+vtable = 0x002BFD30
+
+[[class]]
+name = "Class_002BFD50"
+vtable = 0x002BFD50
+base = "Class_002C3B28"
+
+[[class]]
+name = "Class_002BFE10"
+vtable = 0x002BFE10
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002BFEF0"
+vtable = 0x002BFEF0
+base = "Class_002BFFD0"
+
+[[class]]
+name = "Class_002BFFD0"
+vtable = 0x002BFFD0
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C00B0"
+vtable = 0x002C00B0
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002C0128"
+vtable = 0x002C0128
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002C01A0"
+vtable = 0x002C01A0
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002C0218"
+vtable = 0x002C0218
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002C0290"
+vtable = 0x002C0290
+base = "Class_002C0308"
+
+[[class]]
+name = "Class_002C0308"
+vtable = 0x002C0308
+base = "Class_002C0458"
+
+[[class]]
+name = "Class_002C0380"
+vtable = 0x002C0380
+base = "Class_002C03A8"
+
+[[class]]
+name = "Class_002C03A8"
+vtable = 0x002C03A8
+
+[[class]]
+name = "Class_002C03D0"
+vtable = 0x002C03D0
+base = "Class_002C0458"
+
+[[class]]
+name = "Class_002C0430"
+vtable = 0x002C0430
+base = "Class_002C0458"
+
+[[class]]
+name = "Class_002C0458"
+vtable = 0x002C0458
+
+[[class]]
+name = "Class_002C0480"
+vtable = 0x002C0480
+base = "Class_002C3120"
+
+[[class]]
+name = "Class_002C0540"
+vtable = 0x002C0540
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C0620"
+vtable = 0x002C0620
+base = "Class_002C0700"
+
+[[class]]
+name = "Class_002C0700"
+vtable = 0x002C0700
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C07E0"
+vtable = 0x002C07E0
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C0898"
+vtable = 0x002C0898
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C0978"
+vtable = 0x002C0978
+
+[[class]]
+name = "Class_002C0B00"
+vtable = 0x002C0B00
+
+[[class]]
+name = "Class_002C0B28"
+vtable = 0x002C0B28
+
+[[class]]
+name = "Class_002C0B50"
+vtable = 0x002C0B50
+
+[[class]]
+name = "Class_002C0B78"
+vtable = 0x002C0B78
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0BE0"
+vtable = 0x002C0BE0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0C48"
+vtable = 0x002C0C48
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0CB0"
+vtable = 0x002C0CB0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0D18"
+vtable = 0x002C0D18
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0D80"
+vtable = 0x002C0D80
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0DE8"
+vtable = 0x002C0DE8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0E50"
+vtable = 0x002C0E50
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0EB8"
+vtable = 0x002C0EB8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0F20"
+vtable = 0x002C0F20
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0F88"
+vtable = 0x002C0F88
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C0FF0"
+vtable = 0x002C0FF0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1058"
+vtable = 0x002C1058
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C10C0"
+vtable = 0x002C10C0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1128"
+vtable = 0x002C1128
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1190"
+vtable = 0x002C1190
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C11F8"
+vtable = 0x002C11F8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1260"
+vtable = 0x002C1260
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C12C8"
+vtable = 0x002C12C8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1330"
+vtable = 0x002C1330
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1398"
+vtable = 0x002C1398
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1400"
+vtable = 0x002C1400
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1468"
+vtable = 0x002C1468
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C14D0"
+vtable = 0x002C14D0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1538"
+vtable = 0x002C1538
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C15A0"
+vtable = 0x002C15A0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1608"
+vtable = 0x002C1608
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1670"
+vtable = 0x002C1670
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C16D8"
+vtable = 0x002C16D8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1740"
+vtable = 0x002C1740
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C17A8"
+vtable = 0x002C17A8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1810"
+vtable = 0x002C1810
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1878"
+vtable = 0x002C1878
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C18E0"
+vtable = 0x002C18E0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1948"
+vtable = 0x002C1948
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C19B0"
+vtable = 0x002C19B0
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1A18"
+vtable = 0x002C1A18
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1A80"
+vtable = 0x002C1A80
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1AE8"
+vtable = 0x002C1AE8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1B50"
+vtable = 0x002C1B50
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1BB8"
+vtable = 0x002C1BB8
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1C20"
+vtable = 0x002C1C20
+base = "Class_002BEAF8"
+
+[[class]]
+name = "Class_002C1C88"
+vtable = 0x002C1C88
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1CA8"
+vtable = 0x002C1CA8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1CC8"
+vtable = 0x002C1CC8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1CE8"
+vtable = 0x002C1CE8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1D08"
+vtable = 0x002C1D08
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1D28"
+vtable = 0x002C1D28
+base = "Class_002BA770"
+
+[[class]]
+name = "Class_002C1D70"
+vtable = 0x002C1D70
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1D90"
+vtable = 0x002C1D90
+base = "Class_002BA770"
+
+[[class]]
+name = "Class_002C1DD8"
+vtable = 0x002C1DD8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1DF8"
+vtable = 0x002C1DF8
+base = "Class_002BA770"
+
+[[class]]
+name = "Class_002C1E40"
+vtable = 0x002C1E40
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1E60"
+vtable = 0x002C1E60
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C1E80"
+vtable = 0x002C1E80
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C1EA0"
+vtable = 0x002C1EA0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C1EC0"
+vtable = 0x002C1EC0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C1EE0"
+vtable = 0x002C1EE0
+base = "Class_002C3738"
+
+[[class]]
+name = "Class_002C1F08"
+vtable = 0x002C1F08
+base = "Class_002C2F68"
+
+[[class]]
+name = "Class_002C1F20"
+vtable = 0x002C1F20
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C1F40"
+vtable = 0x002C1F40
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C1F60"
+vtable = 0x002C1F60
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C1F80"
+vtable = 0x002C1F80
+base = "Class_002C1F98"
+
+[[class]]
+name = "Class_002C1F98"
+vtable = 0x002C1F98
+
+[[class]]
+name = "Class_002C1FB0"
+vtable = 0x002C1FB0
+base = "Class_002C1FD0"
+
+[[class]]
+name = "Class_002C1FD0"
+vtable = 0x002C1FD0
+base = "Class_002C1FE8"
+
+[[class]]
+name = "Class_002C1FE8"
+vtable = 0x002C1FE8
+
+[[class]]
+name = "Class_002C2000"
+vtable = 0x002C2000
+base = "Class_002C2020"
+
+[[class]]
+name = "Class_002C2020"
+vtable = 0x002C2020
+base = "Class_002C2038"
+
+[[class]]
+name = "Class_002C2038"
+vtable = 0x002C2038
+
+[[class]]
+name = "Class_002C2050"
+vtable = 0x002C2050
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2070"
+vtable = 0x002C2070
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2090"
+vtable = 0x002C2090
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C20B0"
+vtable = 0x002C20B0
+
+[[class]]
+name = "Class_002C20D0"
+vtable = 0x002C20D0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C20F0"
+vtable = 0x002C20F0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2110"
+vtable = 0x002C2110
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2130"
+vtable = 0x002C2130
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2150"
+vtable = 0x002C2150
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2170"
+vtable = 0x002C2170
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C2190"
+vtable = 0x002C2190
+base = "Class_002BEBC0"
+
+[[class]]
+name = "Class_002C21B8"
+vtable = 0x002C21B8
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C21D8"
+vtable = 0x002C21D8
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C21F8"
+vtable = 0x002C21F8
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2218"
+vtable = 0x002C2218
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2238"
+vtable = 0x002C2238
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2258"
+vtable = 0x002C2258
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2278"
+vtable = 0x002C2278
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2298"
+vtable = 0x002C2298
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C22B8"
+vtable = 0x002C22B8
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C22D8"
+vtable = 0x002C22D8
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C22F8"
+vtable = 0x002C22F8
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2318"
+vtable = 0x002C2318
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2338"
+vtable = 0x002C2338
+
+[[class]]
+name = "Class_002C2388"
+vtable = 0x002C2388
+base = "Class_002BFC10"
+
+[[class]]
+name = "Class_002C2468"
+vtable = 0x002C2468
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C2548"
+vtable = 0x002C2548
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2560"
+vtable = 0x002C2560
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2578"
+vtable = 0x002C2578
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C25A0"
+vtable = 0x002C25A0
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C25C8"
+vtable = 0x002C25C8
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C25F0"
+vtable = 0x002C25F0
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2618"
+vtable = 0x002C2618
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2640"
+vtable = 0x002C2640
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2668"
+vtable = 0x002C2668
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2690"
+vtable = 0x002C2690
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C26B8"
+vtable = 0x002C26B8
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C26E0"
+vtable = 0x002C26E0
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2708"
+vtable = 0x002C2708
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2730"
+vtable = 0x002C2730
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2758"
+vtable = 0x002C2758
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C2780"
+vtable = 0x002C2780
+base = "Class_002C28B0"
+
+[[class]]
+name = "Class_002C27A8"
+vtable = 0x002C27A8
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C27C0"
+vtable = 0x002C27C0
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C27D8"
+vtable = 0x002C27D8
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C27F0"
+vtable = 0x002C27F0
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2808"
+vtable = 0x002C2808
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2820"
+vtable = 0x002C2820
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2838"
+vtable = 0x002C2838
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2850"
+vtable = 0x002C2850
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2868"
+vtable = 0x002C2868
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2880"
+vtable = 0x002C2880
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C2898"
+vtable = 0x002C2898
+base = "Class_002C3960"
+
+[[class]]
+name = "Class_002C28B0"
+vtable = 0x002C28B0
+
+[[class]]
+name = "Class_002C28D8"
+vtable = 0x002C28D8
+base = "Class_002C07E0"
+
+[[class]]
+name = "Class_002C2998"
+vtable = 0x002C2998
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C2A78"
+vtable = 0x002C2A78
+base = "Class_002C07E0"
+
+[[class]]
+name = "Class_002C2B38"
+vtable = 0x002C2B38
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C2C18"
+vtable = 0x002C2C18
+base = "Class_002BE810"
+
+[[class]]
+name = "Class_002C2C48"
+vtable = 0x002C2C48
+base = "Class_002C2C60"
+
+[[class]]
+name = "Class_002C2C60"
+vtable = 0x002C2C60
+
+[[class]]
+name = "Class_002C2C78"
+vtable = 0x002C2C78
+
+[[class]]
+name = "Class_002C2CA8"
+vtable = 0x002C2CA8
+base = "Class_002C2CC0"
+
+[[class]]
+name = "Class_002C2CC0"
+vtable = 0x002C2CC0
+
+[[class]]
+name = "Class_002C2CD8"
+vtable = 0x002C2CD8
+
+[[class]]
+name = "Class_002C2CF8"
+vtable = 0x002C2CF8
+
+[[class]]
+name = "Class_002C2D20"
+vtable = 0x002C2D20
+
+[[class]]
+name = "Class_002C2D48"
+vtable = 0x002C2D48
+
+[[class]]
+name = "Class_002C2D70"
+vtable = 0x002C2D70
+base = "Class_002C2D88"
+
+[[class]]
+name = "Class_002C2D88"
+vtable = 0x002C2D88
+
+[[class]]
+name = "Class_002C2DA0"
+vtable = 0x002C2DA0
+base = "Class_002C2DB8"
+
+[[class]]
+name = "Class_002C2DB8"
+vtable = 0x002C2DB8
+
+[[class]]
+name = "Class_002C2DD0"
+vtable = 0x002C2DD0
+base = "Class_002BEAD8"
+
+[[class]]
+name = "Class_002C2DF0"
+vtable = 0x002C2DF0
+base = "Class_002BFA00"
+
+[[class]]
+name = "Class_002C2E18"
+vtable = 0x002C2E18
+
+[[class]]
+name = "Class_002C2E30"
+vtable = 0x002C2E30
+
+[[class]]
+name = "Class_002C2E68"
+vtable = 0x002C2E68
+base = "Class_002C2F80"
+
+[[class]]
+name = "Class_002C2F38"
+vtable = 0x002C2F38
+base = "Class_002C2F50"
+
+[[class]]
+name = "Class_002C2F50"
+vtable = 0x002C2F50
+
+[[class]]
+name = "Class_002C2F68"
+vtable = 0x002C2F68
+
+[[class]]
+name = "Class_002C2F80"
+vtable = 0x002C2F80
+base = "Class_002C07E0"
+
+[[class]]
+name = "Class_002C3040"
+vtable = 0x002C3040
+base = "Class_002C0978"
+
+[[class]]
+name = "Class_002C3120"
+vtable = 0x002C3120
+base = "Class_002C07E0"
+
+[[class]]
+name = "Class_002C31E0"
+vtable = 0x002C31E0
+
+[[class]]
+name = "Class_002C31F8"
+vtable = 0x002C31F8
+base = "Class_002C3240"
+
+[[class]]
+name = "Class_002C3240"
+vtable = 0x002C3240
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C3288"
+vtable = 0x002C3288
+base = "Class_002C3A08"
+
+[[class]]
+name = "Class_002C32D0"
+vtable = 0x002C32D0
+base = "Class_002C3318"
+
+[[class]]
+name = "Class_002C3318"
+vtable = 0x002C3318
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C3360"
+vtable = 0x002C3360
+base = "Class_002C33A8"
+
+[[class]]
+name = "Class_002C33A8"
+vtable = 0x002C33A8
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C33F0"
+vtable = 0x002C33F0
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C3438"
+vtable = 0x002C3438
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3458"
+vtable = 0x002C3458
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3478"
+vtable = 0x002C3478
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3498"
+vtable = 0x002C3498
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C34B8"
+vtable = 0x002C34B8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C34D8"
+vtable = 0x002C34D8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C34F8"
+vtable = 0x002C34F8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3518"
+vtable = 0x002C3518
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3538"
+vtable = 0x002C3538
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3558"
+vtable = 0x002C3558
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3578"
+vtable = 0x002C3578
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3598"
+vtable = 0x002C3598
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C35B8"
+vtable = 0x002C35B8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C35D8"
+vtable = 0x002C35D8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C35F8"
+vtable = 0x002C35F8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3618"
+vtable = 0x002C3618
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3638"
+vtable = 0x002C3638
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3658"
+vtable = 0x002C3658
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3678"
+vtable = 0x002C3678
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3698"
+vtable = 0x002C3698
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C36B8"
+vtable = 0x002C36B8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C36D8"
+vtable = 0x002C36D8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C36F8"
+vtable = 0x002C36F8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3718"
+vtable = 0x002C3718
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3738"
+vtable = 0x002C3738
+base = "Class_002BEBC0"
+
+[[class]]
+name = "Class_002C3760"
+vtable = 0x002C3760
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3780"
+vtable = 0x002C3780
+base = "Class_002BC518"
+
+[[class]]
+name = "Class_002C37B0"
+vtable = 0x002C37B0
+base = "Class_002BC518"
+
+[[class]]
+name = "Class_002C37E0"
+vtable = 0x002C37E0
+base = "Class_002BC518"
+
+[[class]]
+name = "Class_002C3810"
+vtable = 0x002C3810
+base = "Class_002C3C68"
+
+[[class]]
+name = "Class_002C3840"
+vtable = 0x002C3840
+base = "Class_002C3C68"
+
+[[class]]
+name = "Class_002C3870"
+vtable = 0x002C3870
+base = "Class_002C3C68"
+
+[[class]]
+name = "Class_002C38A0"
+vtable = 0x002C38A0
+base = "Class_002C3C68"
+
+[[class]]
+name = "Class_002C38D0"
+vtable = 0x002C38D0
+base = "Class_002C3C68"
+
+[[class]]
+name = "Class_002C3900"
+vtable = 0x002C3900
+base = "Class_002BC518"
+
+[[class]]
+name = "Class_002C3930"
+vtable = 0x002C3930
+base = "Class_002BC518"
+
+[[class]]
+name = "Class_002C3960"
+vtable = 0x002C3960
+
+[[class]]
+name = "Class_002C3978"
+vtable = 0x002C3978
+base = "Class_002C39C0"
+
+[[class]]
+name = "Class_002C39C0"
+vtable = 0x002C39C0
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C3A08"
+vtable = 0x002C3A08
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C3A50"
+vtable = 0x002C3A50
+base = "Class_002C3A98"
+
+[[class]]
+name = "Class_002C3A98"
+vtable = 0x002C3A98
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C3AE0"
+vtable = 0x002C3AE0
+base = "Class_002BFA28"
+
+[[class]]
+name = "Class_002C3B28"
+vtable = 0x002C3B28
+base = "Class_002C07E0"
+
+[[class]]
+name = "Class_002C3BE8"
+vtable = 0x002C3BE8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3C08"
+vtable = 0x002C3C08
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3C28"
+vtable = 0x002C3C28
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3C48"
+vtable = 0x002C3C48
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3C68"
+vtable = 0x002C3C68
+base = "Class_002BC518"
+
+[[class]]
+name = "Class_002C3C98"
+vtable = 0x002C3C98
+base = "Class_002C2CD8"
+
+[[class]]
+name = "Class_002C3CB8"
+vtable = 0x002C3CB8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3CD8"
+vtable = 0x002C3CD8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3CF8"
+vtable = 0x002C3CF8
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3D18"
+vtable = 0x002C3D18
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3D38"
+vtable = 0x002C3D38
+base = "Class_002BE9F8"
+
+[[class]]
+name = "Class_002C3D58"
+vtable = 0x002C3D58
+base = "Class_002BE9F8"

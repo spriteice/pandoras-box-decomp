@@ -472,8 +472,13 @@ sha256 = "477aa7da92c2cef61090113479941d98d1af78da4bea756f66872dad5b8c7396"
 
 [[function]]
 address = 0x0012b0e0
-size = 0x88
-sha256 = "7d9974fcf2fdda01f43a3b5cbad7a45eca10e833167bf8a08487e4be9456bf03"
+size = 0x10
+sha256 = "c83bbd4a2b663c4fdc2a57ee7ddcd9e396d6b7aee628053deca55f260c9bb677"
+
+[[function]]
+address = 0x0012b0f0
+size = 0x78
+sha256 = "a5d720234225ee6b4815435f72c9efd734649c29589b02cd8c9e19993f5d674c"
 
 [[function]]
 address = 0x0012b168
