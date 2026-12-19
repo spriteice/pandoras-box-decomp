@@ -46,10 +46,10 @@ evidence = "No build reproduces __muldi3, __do_global_ctors or __do_global_dtors
 name = "libm"
 text = [0x287378, 0x2891F0]
 modules = ["libc", "libm"]
-compilers = ["ee-gcc2.9-991111", "ee-gcc2.95.3-136"]
-flags = ["-Os -fno-schedule-insns -G0"]
+compilers = ["ee-gcc2.9-991111-01", "ee-gcc2.9-991111a"]
+flags = ["-O2 -G0", "-O3 -G0"]
 status = "open"
-evidence = "sin reaches 49 of 61 on both ee-gcc 2.9 and SN 2.95.3-136, logf 48 of 82 on the SN builds, fabs nothing anywhere; the case sources are still wrong. The objects are byte-identical in the 2.9-ee-991111 era packages."
+evidence = "logf reproduces exactly only on ee-gcc 2.9-991111-01 and 2.9-991111a at -O2 and -O3 (the other 2.9 builds reach 18 of 82, SN 2.95 48, 2.96 19); it is the only case that separates these two from the other 2.9 builds. sin reaches 49 of 61 at best and fabs nothing anywhere, so their case sources are still wrong."
 
 [[group]]
 name = "sn-libc"

@@ -75,7 +75,7 @@ with every installed build at its default flag sets plus `-O2 -G0`,
 | Sony libmpeg, libipu, libgraph | `0x26F228`-`0x279E50` | ee-gcc 2.9 (990721 or 991111 builds), `-O2`, `-O3` or `-Os`, `-G0` | tied |
 | Sony I/O libraries (libdma to libcheck) | `0x279E50`-`0x283668` | not sampled; lead ee-gcc 2.9 | open |
 | libgcc | `0x283668`-`0x287378` | no case reproduces; lead ee-gcc 2.9 | open |
-| libm | `0x287378`-`0x2891F0` | no case reproduces | open |
+| libm | `0x287378`-`0x2891F0` | lead ee-gcc 2.9-991111-01 or -a, `-O2` or `-O3`, `-G0` (one case of three) | open |
 | SN C library | `0x2891F0`-`0x293800` | SN 2.95.3-136 `-O2` or `-O3`, `-G0` | tied |
 | Sony kernel (libkernl) | `0x293800`-`0x29ADE0` | no case separates; lead ee-gcc 2.9 | open |
 | libgcc (64-bit helpers) | `0x29ADE0`-`0x29BB78` | not sampled | open |
@@ -93,10 +93,14 @@ with every installed build at its default flag sets plus `-O2 -G0`,
   three cases match; the lock function, which saves with `sq`, separates
   136 from the other SN builds and from 2.9, and `-Os` loses two cases.
   This is the `sq` run from `0x2894F4`; libkernl brings back `sd`.
-- **libgcc and libm stay open.** The best builds reach 24 of 89 and 90 of
-  156 instructions, and `fabs` nothing anywhere, so the case sources are
-  still wrong; their objects are byte-identical across the 2.9-era
-  packages, which points to ee-gcc 2.9.
+- **libgcc stays open.** The best build, ee-gcc 2.9, reaches 24 of 89
+  instructions, so the case sources are still wrong; the objects are
+  byte-identical across the 2.9-era packages, which points to ee-gcc 2.9.
+- **libm points to ee-gcc 2.9-991111-01 or -a.** `logf` matches exactly on
+  those two builds at `-O2` and `-O3` and nowhere else (the other 2.9
+  builds reach 18 of 82, the SN builds 48); it is the only case that
+  separates them from the other 2.9 builds. `sin` reaches 49 of 61 and
+  `fabs` nothing, so the group stays open until their sources are right.
 - **libsn** is two tail-call wrappers. The 2.9 builds reproduce them with
   their padding; Metrowerks 3.0b22-020716 and -020926 reproduce the code
   but not the padding. Too few instructions to settle.
