@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score candidate compilers against functions from SCUS_973.99.
 
-Each file in tools/compiler_id/cases/ holds one C++ function and a header line
+Each file in tools/compiler_id/cases/ holds one C or C++ function and a header line
 `// @addr 0x... @size 0x...` naming the function it should reproduce. Every
 compiler under /opt/compilers is run over every case at several flag sets,
 and the script prints how many instructions line up with the original.
@@ -18,10 +18,11 @@ fields covered by a relocation are masked, `or rd,rs,$zero` counts as
 """
 import argparse
 import fnmatch
-import glob
 import os
+from pathlib import Path
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -39,20 +40,28 @@ import proc  # noqa: E402
 GCC_FLAGS = ["-O1", "-O2", "-O3", "-Os", "-O2 -fno-schedule-insns", "-Os -fno-schedule-insns"]
 MW_FLAGS = ["-O2", "-O3", "-O4", "-O4,p", "-O4,s"]
 
+BLOCKED = "driver terminated by SIGSYS"
 ENV = dict(os.environ, WINEDEBUG="-all", WINEPREFIX="/opt/wineprefix")
 
 
 def load_cases(names):
     cases = []
-    for path in sorted(glob.glob(os.path.join(CASES, "*.cpp"))):
-        name = os.path.splitext(os.path.basename(path))[0]
+    seen = set()
+    for path in sorted(Path(CASES).iterdir()):
+        if path.suffix not in (".c", ".cpp"):
+            continue
+        name = path.stem
+        if name in seen:
+            sys.exit(f"duplicate case name: {name}")
+        seen.add(name)
         if names and name not in names:
             continue
-        head = open(path, encoding="utf-8").readline()
+        with path.open(encoding="utf-8") as f:
+            head = f.readline()
         m = re.search(r"@addr\s+(0x[0-9A-Fa-f]+)\s+@size\s+(0x[0-9A-Fa-f]+)", head)
         if not m:
             sys.exit(f"{path}: first line must be // @addr 0x... @size 0x...")
-        cases.append((name, path, int(m.group(1), 16), int(m.group(2), 16)))
+        cases.append((name, str(path), int(m.group(1), 16), int(m.group(2), 16)))
     return cases
 
 
@@ -73,6 +82,17 @@ def kind(cdir):
     return None
 
 
+def report_frontend(cdir):
+    if kind(cdir) == "mw":
+        available = True  # Both languages use the same executable.
+    else:
+        suffix = ".exe" if kind(cdir) == "sn" else ""
+        available = any(p.with_name("cc1" + suffix).is_file()
+                        for p in Path(cdir).rglob("cc1plus" + suffix))
+    print(f"{os.path.basename(cdir)} C front end: {'yes' if available else 'no'}", flush=True)
+    return available
+
+
 def compile_case(cdir, flags, src, work):
     """Return (path to .o, error text)."""
     k = kind(cdir)
@@ -80,21 +100,40 @@ def compile_case(cdir, flags, src, work):
     for f in ("t.o", "t.s"):
         if os.path.exists(os.path.join(work, f)):
             os.remove(os.path.join(work, f))
-    shutil.copy(src, os.path.join(work, "t.cpp"))
+    filename = "t" + Path(src).suffix
+    shutil.copy(src, os.path.join(work, filename))
+    runner = os.environ.get("GOW_WIN32_RUNNER", "wine")
     fl = flags.split()
-    if k == "sn":
-        cmd = ["wine", os.path.join(cdir, "bin", "ee-gcc.exe"), "-c", *fl, "-G0", "-o", "t.o", "t.cpp"]
-    elif k == "mw":
-        cmd = ["wine", mw_exe(cdir), "-c", "-lang", "c++", *fl,
-               "-nostdinc", "-sdatathreshold", "0", "-o", "t.o", "t.cpp"]
+    # Pass the same threshold to a separate assembler or the MW equivalent.
+    threshold = "0"
+    for i, arg in enumerate(fl):
+        if arg.startswith("-G"):
+            count = 1 if arg != "-G" else 2
+            if i + count > len(fl):
+                return None, "missing value for -G"
+            threshold = arg[2:] or fl[i + 1]
+            if k == "mw":
+                del fl[i:i + count]
+            break
     else:
-        cmd = [os.path.join(cdir, "bin", "ee-gcc"), "-S", *fl, "-G0", "-o", "t.s", "t.cpp"]
+        if k != "mw":
+            fl.append("-G0")
+    if k == "sn":
+        cmd = [runner, os.path.join(cdir, "bin", "ee-gcc.exe"), "-c", *fl, "-o", "t.o", filename]
+    elif k == "mw":
+        lang = "c" if filename == "t.c" else "c++"
+        cmd = [runner, mw_exe(cdir), "-c", "-lang", lang, *fl,
+               "-nostdinc", "-sdatathreshold", threshold, "-o", "t.o", filename]
+    else:
+        cmd = [os.path.join(cdir, "bin", "ee-gcc"), "-S", *fl, "-o", "t.s", filename]
     try:
         r = proc.run(cmd, cwd=work, env=ENV, timeout=120)
     except subprocess.TimeoutExpired:
         return None, "timed out"
+    if r.returncode == -signal.SIGSYS:
+        return None, BLOCKED
     if k == "linux" and os.path.exists(os.path.join(work, "t.s")):
-        r = subprocess.run(["mips-linux-gnu-as", "-EL", "-march=r5900", "-mabi=eabi", "-G0",
+        r = subprocess.run(["mips-linux-gnu-as", "-EL", "-march=r5900", "-mabi=eabi", "-G" + threshold,
                             "-o", "t.o", "t.s"], cwd=work, capture_output=True, text=True)
     if not os.path.exists(obj):
         return None, (r.stdout + r.stderr).strip().replace("\n", " ")[:160]
@@ -173,7 +212,7 @@ def main():
                          "(flags from the first --flags, default -Os)")
     args = ap.parse_args()
 
-    orig_elf = open(ORIG, "rb").read()
+    orig_elf = Path(ORIG).read_bytes()
     work = tempfile.mkdtemp()
     try:
         if args.diff:
@@ -181,7 +220,10 @@ def main():
             flags = args.flags[0] if args.flags else "-Os"
             (name, src, addr, size), = load_cases([case])
             orig = orig_elf[addr - TEXT_FILE_OFFSET:addr - TEXT_FILE_OFFSET + size]
-            obj, err = compile_case(os.path.join(COMPILERS, cname), flags, src, work)
+            cdir = os.path.join(COMPILERS, cname)
+            if not report_frontend(cdir) and src.endswith(".c"):
+                sys.exit("missing C front end")
+            obj, err = compile_case(cdir, flags, src, work)
             if not obj:
                 sys.exit(err)
             built, relocs = text_and_relocs(obj, work)
@@ -199,26 +241,33 @@ def main():
         compilers = sorted(d for d in os.listdir(COMPILERS)
                            if not d.startswith("_") and fnmatch.fnmatch(d, args.only)
                            and kind(os.path.join(COMPILERS, d)))
-        width = max(len(c[0]) for c in cases)
+        has_c = {name: report_frontend(os.path.join(COMPILERS, name)) for name in compilers}
+        width = max(14, max(len(c[0]) for c in cases))
         print("compiler                 flags                     " +
-              "  ".join(f"{c[0][:14]:>14}" for c in cases) + "   total")
+              "  ".join(f"{c[0]:>{width}}" for c in cases) + "   total")
         for cname in compilers:
             cdir = os.path.join(COMPILERS, cname)
+            blocked = False
             flag_sets = args.flags or (MW_FLAGS if kind(cdir) == "mw" else GCC_FLAGS)
             for flags in flag_sets:
                 cells, tot_same, tot_n = [], 0, 0
                 for name, src, addr, size in cases:
                     orig = orig_elf[addr - TEXT_FILE_OFFSET:addr - TEXT_FILE_OFFSET + size]
-                    obj, err = compile_case(cdir, flags, src, work)
+                    obj = None
+                    if not blocked and (has_c[cname] or not src.endswith(".c")):
+                        obj, err = compile_case(cdir, flags, src, work)
+                        if err == BLOCKED:
+                            print(f"{cname}: {err}, skipping remaining compiles")
+                            blocked = True
                     if not obj:
-                        cells.append(f"{'error':>14}")
+                        cells.append(f"{'error':>{width}}")
                         tot_n += size // 4
                         continue
                     built, relocs = text_and_relocs(obj, work)
                     same, n, nb, ok, _, _ = score(orig, built, relocs)
                     tot_same += same
                     tot_n += n
-                    cells.append(f"{('=' if ok else '') + f'{same}/{n}':>14}")
+                    cells.append(f"{('=' if ok else '') + f'{same}/{n}':>{width}}")
                 print(f"{cname:24} {flags:25} " + "  ".join(cells) + f"   {tot_same}/{tot_n}")
                 sys.stdout.flush()
     finally:

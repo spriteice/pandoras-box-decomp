@@ -149,6 +149,9 @@ itself is in [classes.md](classes.md#layout).
 
 ## Running the survey
 
+Give each case a unique name across `.c` and `.cpp` files in `tools/compiler_id/cases/`.
+The extension selects C or C++, and the survey defaults to `-G0` unless a flag set supplies its own `-G` option.
+
 From the repository root, on at most four processors:
 
 ```bat
