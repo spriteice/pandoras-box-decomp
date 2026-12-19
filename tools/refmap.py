@@ -18,9 +18,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import elf32
 import hash_functions as hf
 import matches
+import unit_layout
 
-DATA = (".data", ".rodata", ".bss")
-SECTIONS = (".text", *DATA)
+DATA = (*unit_layout.DATA, ".bss")
+SECTIONS = unit_layout.SECTIONS
 ACCESS = {
     "read": "lb lbu lh lhu lw lwu lwl lwr ld ldl ldr lq lwc1 ldc1 lqc2".split(),
     "write": "sb sh sw swl swr sd sdl sdr sq swc1 sdc1 sqc2".split(),
@@ -146,6 +147,51 @@ def parse(file, lines):
         raise ValueError(f"{meta[2]}: missing label for {meta[0]}")
 
 
+def matching_segment(block, unit, segments):
+    """Validate the complete extent of every directive, including the last."""
+    key = block.section
+    seg = segments.get(key)
+    if not seg:
+        raise ValueError(f"{block.where}: no {key} entry for {unit}")
+    cursor = seg.address
+    for row in block.rows:
+        if row.op == ".word" and EXPRESSION.fullmatch(row.arg):
+            width = hf.WORD  # local labels are resolved after parsing all files
+        else:
+            _, _, width = data_value(row, {})
+        if not cursor <= row.address < row.address + width <= seg.end:
+            raise ValueError(f"{row.where}: outside configured {key} for {unit}")
+        cursor = row.address + width
+    return seg
+
+
+def select_data(blocks, layout):
+    """Prefer the matching file for unit data. Verify any standalone copy."""
+    def rows(block):
+        return [(r.address, r.op, r.arg) for r in block.rows]
+
+    copies = {}
+    for b in blocks:
+        if b.section not in unit_layout.DATA:
+            yield b
+            continue
+        matching = b.file.startswith(hf.MATCHINGS + "/")
+        if matching:
+            unit = Path(b.file).parent.relative_to(hf.MATCHINGS).as_posix()
+            matching_segment(b, unit, layout.units.get(unit, {}))
+        pair = copies.setdefault(b.address, {})
+        if matching in pair:
+            raise ValueError(f"{b.where}: duplicate {b.section} at {hexaddr(b.address)}")
+        pair[matching] = b
+    for pair in copies.values():
+        if len(pair) == 2:
+            a, b = pair[True], pair[False]
+            if (not b.file.startswith("data/") or a.section != b.section
+                    or a.name != b.name or rows(a) != rows(b)):
+                raise ValueError(f"{b.where}: conflicting copy of {a.where}")
+        yield pair.get(True) or pair[False]
+
+
 def expression(arg, where):
     m = EXPRESSION.fullmatch(arg)
     if not m:
@@ -224,7 +270,7 @@ def section_padding(sections, name):
     return range(end, min((s.start for s in sections.values() if s.start >= end), default=end))
 
 
-def classify(block, end, symbols, locals_, functions, padding, alignment):
+def classify(block, end, symbols, locals_, functions, padding, alignment, sites):
     size = end - block.address
     if size <= 0 or (block.section == ".bss" and block.declared_size != size):
         raise ValueError(f"{block.where}: invalid size for {block.name}, expected {size}")
@@ -246,6 +292,7 @@ def classify(block, end, symbols, locals_, functions, padding, alignment):
         if row.op == ".word":
             words.append((value, symbol))
             if symbol:
+                sites[row.address] = value
                 targets.add(symbol)
                 pointers.append(dict(address=hexaddr(row.address), symbol=symbol, target=hexaddr(value)))
 
@@ -299,6 +346,7 @@ class Map:
         self.data = {}
         self.findings = []
         self.sites = {}  # Function -> (instruction offset, relocation type) -> target
+        self.data_sites = {}
         self.starts = {}
         self.labels = {}
         locals_ = {}
@@ -328,7 +376,8 @@ class Map:
             limit = sections[block.section].stop
             end = min(limit, blocks[index+1].address) if index+1 < len(blocks) else limit
             self.data[block.name] = classify(block, end, self.symbols, locals_, self.starts,
-                                             padding[block.section], alignments[block.section])
+                                             padding[block.section], alignments[block.section],
+                                             self.data_sites)
         for name, d in self.data.items():
             for target in d["points_to"]:
                 item = self.functions.get(target) or self.data.get(target)
@@ -466,21 +515,29 @@ class Map:
 
     def compare(self, unit, definitions):
         differences = []
+        kinds = {matches.R_MIPS_26: "R_MIPS_26", matches.R_MIPS_LO16: "R_MIPS_LO16",
+                 matches.R_MIPS_32: "R_MIPS_32"}
+
+        def compare_sites(name, block, base, expected, types):
+            actual = {(rel.offset, rel.type): target for rel, _, target in
+                      matches.resolved_targets(block, base, unit, definitions) if rel.type in types}
+            for site in sorted(expected.keys() | actual.keys()):
+                if expected.get(site) != actual.get(site):
+                    offset, kind = site
+                    left = hexaddr(expected[site]) if site in expected else "missing"
+                    right = hexaddr(actual[site]) if site in actual else "missing"
+                    differences.append(f"{name}+{offset:#x} {kinds[kind]}: map {left}, object {right}")
+
         for name, function in unit.functions.items():
             addr = matches.definition(name, definitions).address
             if self.starts.get(addr) != name:
                 raise ValueError(f"{name} at {hexaddr(addr)} absent from map")
-            expected = self.sites[name]
-            actual = {(rel.offset, rel.type): target for rel, _, target in
-                      matches.resolved_targets(function, addr, unit.starts, definitions)
-                      if rel.type in (matches.R_MIPS_26, matches.R_MIPS_LO16)}
-            for site in sorted(expected.keys() | actual.keys()):
-                if expected.get(site) != actual.get(site):
-                    offset, kind = site
-                    label = "R_MIPS_26" if kind == matches.R_MIPS_26 else "R_MIPS_LO16"
-                    left = hexaddr(expected[site]) if site in expected else "missing"
-                    right = hexaddr(actual[site]) if site in actual else "missing"
-                    differences.append(f"{name}+{offset:#x} {label}: map {left}, object {right}")
+            compare_sites(name, function, addr, self.sites[name], (matches.R_MIPS_26, matches.R_MIPS_LO16))
+        for key, data in unit.data.items():
+            seg = unit.segments[key]
+            expected = {(addr - seg.address, matches.R_MIPS_32): target
+                        for addr, target in self.data_sites.items() if seg.address <= addr < seg.end}
+            compare_sites(key, data, seg.address, expected, (matches.R_MIPS_32,))
         return differences
 
 
@@ -572,6 +629,7 @@ def main(argv=None):
             alignments[key] = s.align
         try:
             records = hf.load_manifest()
+            layout, _ = hf.load_layout(records, elf, ROOT)
             text = sections[".text"]
             hf.validate(list(records.values()), text.start, text.stop)
         except ValueError as error:
@@ -589,7 +647,7 @@ def main(argv=None):
         for path in sorted(asm.rglob("*.s")):
             with path.open(encoding="utf-8") as lines:
                 blocks.extend(parse(path.relative_to(asm).as_posix(), lines))
-        mapping = Map(blocks, sections, alignments, records, regions, definitions)
+        mapping = Map(select_data(blocks, layout), sections, alignments, records, regions, definitions)
         if args.show is not None:
             print(show(mapping, args.show), end="")
             return 0
@@ -602,7 +660,9 @@ def main(argv=None):
             for path in sorted((ROOT / "build/src").rglob("*.cpp.o")):
                 try:
                     unit = matches.Unit(elf32.Elf(path.read_bytes()), markers)
-                    problems.extend(mapping.compare(unit, symbols))
+                    name = path.relative_to(ROOT / "build/src").as_posix().removesuffix(".cpp.o")
+                    unit.bind(name, layout.units.get(name, {}))
+                    problems.extend(f"{path}: {problem}" for problem in mapping.compare(unit, symbols))
                     checked.update(unit.functions)
                 except ValueError as error:
                     raise ValueError(f"{path}: {error}") from error

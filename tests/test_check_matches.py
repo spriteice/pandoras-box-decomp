@@ -52,7 +52,7 @@ class Checks(unittest.TestCase):
     def setUp(self):
         self.records = {BASE: record(BASE), BASE + 8: record(BASE + 8)}
         self.symbols = {"first": Definition(BASE, True, 8), "second": Definition(BASE + 8, True, 8)}
-        self.disc = cm.elf32.Elf(object_file(CODE * 2, address=BASE, executable=True)).section(".text")
+        self.disc = cm.elf32.Elf(object_file(CODE * 2, address=BASE, executable=True))
 
     def test_only_extra_functions_are_near_and_must_differ(self):
         for data, expected in [(words(2, 1), 1), (CODE, 0)]:
@@ -108,12 +108,13 @@ class Checks(unittest.TestCase):
             self.enterContext(patch.object(cm, "ROOT", root))
             self.enterContext(patch.object(cm.hash_functions, "definitions", return_value=self.symbols))
             self.enterContext(patch.object(cm.hash_functions, "load_manifest", return_value=self.records))
+            self.enterContext(patch.object(cm.hash_functions, "load_layout", return_value=(Mock(units={}), {})))
             self.enterContext(patch.object(cm.setup_toolchain, "load", return_value={}))
             compiler = self.enterContext(patch.object(cm, "Compiler")).return_value
             with redirect_stdout(io.StringIO()) as log:
                 compiler.compile.return_value = unit(), False
                 self.assertEqual(cm.main(["--markdown", str(table)]), 0)
-                self.assertIn("| 1 | 1 | 0 | 8 / 16 | 0 |", table.read_text())
+                self.assertIn("| 1 | 1 | 0 | 8 / 16 | 0 / 0 | 0 |", table.read_text())
                 compiler.compile.return_value = unit(words(0, 0)), False
                 self.assertEqual(cm.main([]), 1)
             self.assertIn("src/lib/sample.cpp: first", log.getvalue())
@@ -203,3 +204,36 @@ class Compile(unittest.TestCase):
             self.run_driver.side_effect = [subprocess.CompletedProcess([], status, text)]
             with self.assertRaisesRegex(ValueError, "check:"):
                 compiler.compile(self.source, "check")
+
+
+class DataChecks(unittest.TestCase):
+    def check(self, normal, build=None):
+        seg = cm.matches.unit_layout.Segment(0, BASE, BASE+8, ".data", "sample")
+        data = {BASE: record(BASE)}
+        elf = cm.elf32.Elf(object_file(CODE, address=BASE, executable=True))
+        text = elf.section(".text")
+        disc = Mock()
+        disc.section.return_value = text
+        check = cm.Check({"first": Definition(BASE, True, 8)}, data, disc if build else None,
+                         units={"sample": {".data": seg}}, data=data)
+        compiler = Mock()
+        compiler.compile.side_effect = [(cm.matches.Unit(cm.elf32.Elf(object_file(CODE, [FIRST], **args)), ()),
+                                         False) for args in (normal, build) if args is not None]
+        problems = check.unit("src/sample.cpp", compiler)
+        return check.totals.data, problems
+
+    def test_hash_disc_raw_bytes_and_relocations(self):
+        good = dict(data=CODE)
+        bad = dict(data=words(1, 3))
+        self.assertEqual(self.check(good), (8, []))
+        self.assertEqual(self.check(good, good), (8, []))
+        for normal, build, message in [(bad, None, "SHA-256"), (bad, bad, "first differing word"),
+                                       (good, bad, "SKIP_ASM"),
+                                       (good, dict(good, data_rel=[(0, 1, 2)]), "SKIP_ASM")]:
+            count, problems = self.check(normal, build)
+            self.assertEqual(count, 0)
+            self.assertIn(message, problems[0])
+
+    def test_empty_configured_section_fails(self):
+        with self.assertRaisesRegex(ValueError, ".data configured for sample"):
+            self.check({})

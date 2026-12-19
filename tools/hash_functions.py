@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write or verify the original function hashes from the disc and a clean split."""
+"""Write or verify the function and data hashes from the disc and a clean split."""
 import argparse
 from dataclasses import dataclass
 import hashlib
@@ -12,9 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import elf32
 import extract_disc
+import unit_layout
 
 CONFIG = ROOT / "config"
 MANIFEST = CONFIG / "functions"
+DATA = CONFIG / "data"
 WORD = 4
 # splat's default matchings_path under asm/ (config/SCUS_973.99.yaml sets
 # disassemble_all, so the original's code of each decompiled function is
@@ -150,24 +152,83 @@ def generate(text, folder, symbols):
 
 
 def render(records):
+    return render_groups({"function": records})
+
+
+def render_groups(groups):
     files = {}
-    for r in records:
-        name = f"{r.address // SHARD * SHARD:08X}.toml"
-        files.setdefault(name, [HEADER]).append(
-            f'\n[[function]]\naddress = {r.address:#010x}\nsize = {r.size:#x}\nsha256 = "{r.sha256}"\n')
+    for kind, records in groups.items():
+        for r in records:
+            name = f"{r.address // SHARD * SHARD:08X}.toml"
+            files.setdefault(name, [HEADER]).append(
+                f'\n[[{kind}]]\naddress = {r.address:#010x}\nsize = {r.size:#x}\nsha256 = "{r.sha256}"\n')
     return {name: "".join(lines).encode() for name, lines in files.items()}
 
 
-def load_manifest(folder=MANIFEST):
-    records = []
+def read_records(folder, kinds):
+    groups = {kind: [] for kind in kinds}
     for path in sorted(folder.glob("*.toml")):
-        with path.open("rb") as f:
-            entries = tomllib.load(f)["function"]
-        records.extend(Record(**entry) for entry in entries)
-    if not records:
-        raise ValueError("empty function manifest")
-    validate(records, records[0].address, records[-1].address + records[-1].size)
+        try:
+            with path.open("rb") as f:
+                tables = tomllib.load(f)
+            if not tables or tables.keys() - groups.keys():
+                raise ValueError("unexpected manifest tables")
+            for kind, entries in tables.items():
+                if not isinstance(entries, list) or not entries:
+                    raise ValueError(f"expected {kind} records")
+                for entry in entries:
+                    record = Record(**entry)
+                    if (type(record.address) is not int or type(record.size) is not int
+                            or not isinstance(record.sha256, str)):
+                        raise ValueError(f"invalid {kind} record")
+                    groups[kind].append(record)
+        except (ValueError, TypeError) as error:
+            raise ValueError(f"{path}: {error}") from error
+    for kind, records in groups.items():
+        if not records:
+            raise ValueError(f"{folder}: empty {kind} manifest")
+        try:
+            validate(records, records[0].address, records[-1].address + records[-1].size)
+        except ValueError as error:
+            raise ValueError(f"{folder}: {kind}: {error}") from error
+    return groups
+
+
+def load_manifest(folder=MANIFEST):
+    records = read_records(folder, ["function"])["function"]
     return {r.address: r for r in records}
+
+
+def load_layout(functions, elf=None, root=ROOT):
+    groups = read_records(root / "config/data", [key[1:] for key in unit_layout.DATA])
+    bounds = {".text": range(min(functions), max(a + r.size for a, r in functions.items()))}
+    data = {}
+    for kind, records in groups.items():
+        bounds["." + kind] = range(records[0].address, records[-1].address + records[-1].size)
+        data.update((r.address, r) for r in records)
+    layout = unit_layout.read(root, elf=elf, bounds=bounds)
+    for seg in layout.data:
+        r = data.get(seg.address)
+        if not r or r.size != seg.end - seg.address:
+            raise ValueError(f"{seg.name}: {seg.kind} range {seg.address:#x}..{seg.end:#x} "
+                             "differs from data manifest")
+    return layout, data
+
+
+def data_files(elf, layout):
+    groups = {}
+    for key in unit_layout.DATA:
+        section = elf.section(key)
+        records = []
+        for seg in layout.data:
+            if seg.section == key:
+                start = seg.address - section.address
+                size = seg.end - seg.address
+                digest = hashlib.sha256(section.data[start:start+size]).hexdigest()
+                records.append(Record(seg.address, size, digest))
+        validate(records, section.address, section.address + section.size)
+        groups[key[1:]] = records
+    return render_groups(groups)
 
 
 def sync(folder, files, write):
@@ -194,15 +255,20 @@ def main(argv=None):
     mode.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
     try:
-        records = generate(original(), ROOT / "asm", definitions())
+        elf, _ = original_elf()
+        layout = unit_layout.read(ROOT, elf=elf)
+        data = data_files(elf, layout)
+        records = generate(elf.section(".text"), ROOT / "asm", definitions())
         files = render(records)
         problems = sync(MANIFEST, files, args.write)
+        problems += sync(DATA, data, args.write)
     except (OSError, ValueError) as error:
         print(error)
         return 1
     for problem in problems:
         print(problem)
-    print(f"{len(records)} functions, {len(files)} files, {len(problems)} problems")
+    print(f"{len(records)} functions, {len(layout.data)} data ranges, "
+          f"{len(files) + len(data)} files, {len(problems)} problems")
     return int(bool(problems))
 
 

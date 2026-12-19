@@ -65,7 +65,8 @@ class Objdiff(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("make") and sys.platform == "linux", "needs GNU make")
     def test_make_uses_link_objects_and_assembly_flags(self):
-        for name in ("tools/objdiff_config.py", "include/macro.inc", "include/test.h"):
+        for name in ("tools/objdiff_config.py", "tools/unit_layout.py", "tools/refmap.py",
+                     od.unit_layout.CONFIG, "include/macro.inc", "include/test.h"):
             path = self.root / name
             path.parent.mkdir(exist_ok=True)
             path.touch()
@@ -87,6 +88,10 @@ class Objdiff(unittest.TestCase):
         result = subprocess.run(command + changed, cwd=self.root, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f"objcopy {base}.sn {base}", result.stdout)
+        self.assertIn("--assembly game/unit", result.stdout)
+        result = subprocess.run(command + ["-W", od.unit_layout.CONFIG], cwd=self.root,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--assembly game/unit", result.stdout)
         # An existing target cannot stand in for a missing split.
         shutil.rmtree(self.folder)
@@ -146,3 +151,47 @@ class Objdiff(unittest.TestCase):
         self.split("later", 32, ["nop"] * 3, "duplicate")
         with self.assertRaisesRegex(ValueError, "size"):
             od.assembly(self.root, "game/unit")
+
+    def test_matching_data_offset_and_text_padding(self):
+        path = self.folder / "first.s"
+        seg = od.unit_layout.Segment(0, 64, 80, ".rodata", "game/unit")
+        for address in (64, 72, 80):
+            prefix = (".section .rodata\n.align 3\ndlabel dispatch\n"
+                      f"  /* {address:x} {address:08x} {0:08x} */ .word first\n"
+                      "enddlabel dispatch\n.section .text\n")
+            self.split("first", 16, ["nop", "jr $31", "nop", "nop"])
+            path.write_text(prefix + path.read_text())
+            if address == seg.end:
+                with self.assertRaisesRegex(ValueError, "outside"):
+                    od.assembly(self.root, "game/unit", {seg.kind: seg})
+            else:
+                source = od.assembly(self.root, "game/unit", {seg.kind: seg})
+                self.assertIn(f".section .rodata\n.org {address-64:#x}", source)
+                self.assertIn(".size first, . - first - 4", source)
+                self.assertIn('.include "asm/matchings/game/unit/first.s"', source)
+        with self.assertRaisesRegex(ValueError, "no .rodata entry"):
+            od.assembly(self.root, "game/unit")
+
+    @unittest.skipUnless(shutil.which("mips-linux-gnu-as"), "needs MIPS binutils")
+    def test_assembler_keeps_table_relocations(self):
+        import elf32
+
+        self.split("first", 16, ["lui $2, %hi(dispatch)", "addiu $2, $2, %lo(dispatch)",
+                                 "jr $31", "nop"])
+        path = self.folder / "first.s"
+        path.write_text(".section .rodata\n.align 3\ndlabel dispatch\n"
+                        f"  /* {8:x} {72:08x} {0:08x} */ .word first + 4\n"
+                        "enddlabel dispatch\n.section .text\n" + path.read_text())
+        seg = od.unit_layout.Segment(0, 64, 80, ".rodata", "game/unit")
+        source = od.assembly(self.root, "game/unit", {seg.kind: seg})
+        obj = self.root / "test.o"
+        subprocess.run(["mips-linux-gnu-as", "-EL", "-march=r5900", "-mabi=eabi", "-G0",
+                        "-no-pad-sections", "-I", od.ROOT / "include", "-o", obj],
+                       cwd=self.root, input=source, text=True, check=True)
+        elf = elf32.Elf(obj.read_bytes())
+        table = elf.section(".rodata")
+        self.assertEqual(table.size, 12)
+        self.assertEqual([(r.offset, r.type) for r in elf.relocations if r.section == table.index],
+                         [(8, od.matches.R_MIPS_32)])
+        self.assertEqual([r.type for r in elf.relocations if r.section == elf.section(".text").index],
+                         [od.matches.R_MIPS_HI16, od.matches.R_MIPS_LO16])

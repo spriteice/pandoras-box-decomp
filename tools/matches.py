@@ -1,15 +1,18 @@
-"""Extract, relocate and compare individual functions from SN objects."""
-from dataclasses import dataclass
+"""Extract, relocate and compare functions and data from SN objects."""
+from dataclasses import dataclass, replace
 import hashlib
 import re
 from struct import Struct
 
 import elf32
+import unit_layout
 from hash_functions import WORD
 
 R_MIPS_32, R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16 = 2, 4, 5, 6
 PLACEHOLDER = re.compile(r"(?:func|D|B|jtbl|handler)_([0-9a-fA-F]{8})")
 ALIGNMENT = 8
+# Maximum sh_addralign measured on SN 2.95.3-136 data inputs (switch tables).
+DATA_ALIGNMENT = 16
 U32 = Struct("<I")
 WORD_MASK = (1 << 32) - 1
 JUMP_SIGN = 1 << 25
@@ -25,6 +28,7 @@ class Fixup:
     name: str
     section: str | None
     addend: int | None
+    value: int = 0
 
 
 @dataclass(frozen=True)
@@ -38,10 +42,32 @@ class Unit:
         text = obj.section(".text")
         if obj.type != elf32.ET_REL or text.type != elf32.SHT_PROGBITS:
             raise ValueError("expected relocatable object with .text bytes")
+        self.segments = {}
+        self.data = {}
+        self.alignments = {}
+        for section in obj.sections:
+            if section == text or not section.flags & elf32.SHF_ALLOC:
+                continue
+            if not section.size:
+                if any(r.section == section.index for r in obj.relocations):
+                    raise ValueError(f"relocation in empty {section.name}")
+                continue
+            if section.name not in unit_layout.DATA or section.type != elf32.SHT_PROGBITS:
+                raise ValueError(f"unsupported allocated section {section.name}")
+            if section.name in self.data:
+                raise ValueError(f"duplicate section {section.name}")
+            relocs = relocation_table(obj, section)
+            for _, rel in relocs.values():
+                if rel.type != R_MIPS_32:
+                    raise ValueError(f"{section.name}+{rel.offset:#x}: expected R_MIPS_32, got {rel.type}")
+            self.data[section.name] = Function(section.data, tuple(r for _, r in relocs.values()))
+            self.alignments[section.name] = section.align
         self.starts = {}
         self.functions = {}
         symbols = []
         for s in obj.symbols:
+            if s.section == elf32.SHN_COMMON:
+                raise ValueError(f"{s.name}: unsupported common storage (.bss)")
             if s.section != text.index:
                 if s.type == elf32.STT_FUNC and s.section != elf32.SHN_UNDEF:
                     raise ValueError(f"{s.name}: function outside .text")
@@ -57,13 +83,7 @@ class Unit:
                 raise ValueError(f"{s.name}: expected named FUNC with nonzero size in .text")
             symbols.append(s)
 
-        relocations = {}
-        for index, r in enumerate(obj.relocations):
-            if r.section == text.index:
-                if r.offset % WORD or r.offset >= text.size or r.offset in relocations:
-                    raise ValueError(f"invalid or duplicate relocation at .text+{r.offset:#x}")
-                relocations[r.offset] = index, r
-
+        relocations = relocation_table(obj, text)
         cursor = 0
         for s in sorted(symbols, key=lambda s: s.value):
             end = s.value + s.size
@@ -72,23 +92,48 @@ class Unit:
                 raise ValueError(f"{s.name}: invalid, duplicate or overlapping function")
             if any(text.data[cursor:s.value]):
                 raise ValueError(f"{s.name}: unclaimed code before function")
-            fixups = []
             # Pair in relocation table order, which can differ from instruction order.
             owned = [relocations.pop(offset) for offset in range(s.value, end, WORD)
                      if offset in relocations]
-            for _, r in sorted(owned):
-                target = obj.symbols[r.symbol]
-                section = None
-                if target.type == elf32.STT_SECTION or target.section not in (elf32.SHN_UNDEF, text.index):
-                    if not 0 < target.section < len(obj.sections):
-                        raise ValueError(f"{s.name}: invalid section relocation")
-                    section = obj.sections[target.section].name
-                fixups.append(Fixup(r.offset - s.value, r.type, target.name, section, r.addend))
+            fixups = [replace(r, offset=r.offset - s.value) for _, r in sorted(owned)]
             self.starts[s.value] = s.name
             self.functions[s.name] = Function(text.data[s.value:end], tuple(fixups))
             cursor = end
         if relocations or any(text.data[cursor:]):
             raise ValueError("unclaimed code or relocation in .text")
+
+    def bind(self, name, segments):
+        for key in self.data:
+            if key not in segments:
+                raise ValueError(f"add a {key} entry for {name} to {unit_layout.CONFIG}")
+            align = self.alignments[key] or 1
+            if align & (align - 1) or align > DATA_ALIGNMENT or segments[key].address % align:
+                raise ValueError(f"{key}: invalid placement for alignment {align}")
+        for key in segments.keys() - self.data.keys():
+            raise ValueError(f"{key} configured for {name} but empty or missing")
+        self.segments = segments
+
+
+def relocation_table(obj, section):
+    table = {}
+    text = obj.section(".text").index
+    for index, r in enumerate(obj.relocations):
+        if r.section != section.index:
+            continue
+        if r.offset % WORD or r.offset + WORD > section.size or r.offset in table:
+            raise ValueError(f"invalid or duplicate relocation at {section.name}+{r.offset:#x}")
+        target = obj.symbols[r.symbol]
+        key = None
+        value = 0
+        if target.type == elf32.STT_SECTION or target.section not in (elf32.SHN_UNDEF, text):
+            if not 0 < target.section < len(obj.sections):
+                raise ValueError(f"{section.name}: invalid section relocation")
+            key = obj.sections[target.section].name
+            if target.type == elf32.STT_SECTION and (target.value or target.size):
+                raise ValueError(f"invalid {key} section symbol")
+            value = target.value
+        table[r.offset] = index, Fixup(r.offset, r.type, target.name, key, r.addend, value)
+    return table
 
 
 def definition(name, symbols):
@@ -98,13 +143,22 @@ def definition(name, symbols):
     return entry
 
 
-def resolve(rel, addend, starts, symbols):
+def resolve(rel, addend, unit, symbols):
     if rel.section is not None:
+        if rel.section in unit.segments:
+            return unit.segments[rel.section].address + rel.value + addend
         if rel.section != ".text":
             raise ValueError(f"unsupported relocation against {rel.section}")
-        if addend not in starts:
-            raise ValueError(f".text+{addend:#x} is not a function start")
-        return definition(starts[addend], symbols).address
+        if addend in unit.starts:
+            return definition(unit.starts[addend], symbols).address
+        if rel.type == R_MIPS_32:
+            # The object can omit assembly functions. Its offsets need not
+            # have the same spacing as the configured function addresses.
+            for start, name in unit.starts.items():
+                if start < addend < start + len(unit.functions[name].code):
+                    return definition(name, symbols).address + addend - start
+            raise ValueError(f".text+{addend:#x} outside compiled functions")
+        raise ValueError(f".text+{addend:#x} is not a function start")
     if rel.name in symbols:
         return symbols[rel.name].address + addend
     match = PLACEHOLDER.fullmatch(rel.name)
@@ -113,7 +167,7 @@ def resolve(rel, addend, starts, symbols):
     raise ValueError(f"unknown relocation symbol {rel.name}")
 
 
-def resolved_targets(function, address, starts, symbols):
+def resolved_targets(function, address, unit, symbols):
     """Yield (fixup, original word, target) in pairing order."""
     pending = {}
     high_parts = {}
@@ -121,19 +175,19 @@ def resolved_targets(function, address, starts, symbols):
         if rel.addend is not None:
             raise ValueError("expected REL, got RELA")
         word, = U32.unpack_from(function.code, rel.offset)
-        key = (rel.name, rel.section)
+        key = (rel.name, rel.section, rel.value)
         if rel.type == R_MIPS_26:
             # A named external has a signed word addend. A section symbol
             # instead gives an offset from the start of the input section.
             field = word & JUMP_MASK
             if rel.section is None and field & JUMP_SIGN:
                 field -= JUMP_MASK + 1
-            target = resolve(rel, field << 2, starts, symbols)
+            target = resolve(rel, field << 2, unit, symbols)
             pc = address + rel.offset + WORD
             if target % WORD or target >> 28 != pc >> 28:
                 raise ValueError("unaligned or out-of-range R_MIPS_26")
         elif rel.type == R_MIPS_32:
-            target = resolve(rel, word, starts, symbols) & WORD_MASK
+            target = resolve(rel, word, unit, symbols) & WORD_MASK
         elif rel.type == R_MIPS_HI16:
             pending.setdefault(key, []).append((rel, word))
             continue
@@ -141,11 +195,11 @@ def resolved_targets(function, address, starts, symbols):
             low = (word & HALF_MASK) - ((word & SIGN) << 1)
             for fixup, high in pending.pop(key, []):
                 high_parts[key] = (high & HALF_MASK) << 16
-                target = resolve(rel, high_parts[key] + low, starts, symbols)
+                target = resolve(rel, high_parts[key] + low, unit, symbols)
                 yield fixup, high, target
             # Several LO16s can use a single HI16. For a section symbol we
             # need the full object offset to find the referenced function.
-            target = resolve(rel, high_parts.get(key, 0) + low, starts, symbols)
+            target = resolve(rel, high_parts.get(key, 0) + low, unit, symbols)
         else:
             raise ValueError(f"unsupported relocation type {rel.type}")
         yield rel, word, target
@@ -153,9 +207,9 @@ def resolved_targets(function, address, starts, symbols):
         raise ValueError("R_MIPS_HI16 without following R_MIPS_LO16 for the same symbol")
 
 
-def relocate(function, address, starts, symbols):
+def relocate(function, address, unit, symbols):
     code = bytearray(function.code)
-    for rel, word, target in resolved_targets(function, address, starts, symbols):
+    for rel, word, target in resolved_targets(function, address, unit, symbols):
         if rel.type == R_MIPS_26:
             word = (word & ~JUMP_MASK) | ((target >> 2) & JUMP_MASK)
         elif rel.type == R_MIPS_32:
@@ -183,8 +237,21 @@ def placed(unit, name, symbols, records):
     record = records.get(entry.address)
     if not record or entry.size != record.size:
         raise ValueError(f"address or size differs from manifest at {entry.address:#x}")
-    code = relocate(unit.functions[name], entry.address, unit.starts, symbols)
+    code = relocate(unit.functions[name], entry.address, unit, symbols)
     return record, pad(code, entry.size, entry.address)
+
+
+def placed_data(unit, key, symbols, records):
+    address = unit.segments[key].address
+    record = records.get(address)
+    if not record or record.size != unit.segments[key].end - address:
+        raise ValueError(f"{key} at {address:#x} differs from data manifest")
+    code = relocate(unit.data[key], address, unit, symbols)
+    gap = record.size - len(code)
+    end = address + record.size
+    if gap < 0 or gap >= min(DATA_ALIGNMENT, end & -end):
+        raise ValueError(f"compiled size {len(code)}, record size {record.size}: invalid alignment padding")
+    return record, code + bytes(gap)
 
 
 def difference(record, code, disc):

@@ -70,7 +70,8 @@ rmdir /s /q asm
 
 This writes `asm/`, `assets/` and `SCUS_973.99.ld`, all git-ignored.
 `asm/matchings/` holds the original's code of every decompiled function.
-Only `make objdiff` assembles it. The link and match checks ignore it.
+Only `make objdiff` assembles it. The reference map also reads it.
+The link and match checks use the compiled object.
 splat leaves `include/include_asm.h`, `macro.inc` and
 `labels.inc` alone: they are tracked and ours.
 
@@ -114,7 +115,8 @@ Windows GUI and the command-line report.
 - The bases are the ordinary `build/src/*.cpp.o` objects after `objcopy`.
 - For each target, `tools/objdiff_config.py` checks the splat labels,
   addresses and sizes against `config/symbol_addrs.txt` and includes the
-  files from `asm/matchings/<unit>/` in address order. Make uses the same
+  files from `asm/matchings/<unit>/` in address order. It places their data
+  at offsets relative to the unit's configured section starts. Make uses the same
   assembler flags and 8-byte alignment fix as for the link. The resulting
   `build/objdiff/target/<unit>.o` retains symbolic relocations.
 - splat includes alignment padding in the function size. When an unlabelled
@@ -130,11 +132,23 @@ Windows GUI and the command-line report.
 2. Add a `cpp` segment for it in `config/SCUS_973.99.yaml`, from the
    function's start to the next function's start, with `asm` segments on
    either side ([units.md](units.md)).
-3. Add its GCC 2.95 mangled name and address to `config/symbol_addrs.txt`.
+3. Inspect the object's allocated sections. For each nonempty `.rodata` or
+   `.data`, split the assembly range around it and add a dotted entry
+   with the `cpp` name. Include the zeros up to the next block. See
+   [units.md](units.md#splat-segments).
+4. Add its GCC 2.95 mangled name and address to `config/symbol_addrs.txt`.
    Put `type:func size:0x...` in the comment. Count bytes up to the next
    function start, including alignment padding.
-4. Delete `asm/` and re-split. In the distro, run the [match checks](matching.md)
-   one at a time, then run the byte match.
+5. Delete `asm/` and re-split. Regenerate the function and data records in
+   the distro. Review every changed range under `config/functions/` and
+   `config/data/`. Investigate any unexpected function boundaries before
+   keeping the changes.
+
+   ```sh
+   sh tools/limit.sh python3 tools/hash_functions.py --write
+   ```
+
+6. Run the [match checks](matching.md) one at a time, then the byte match.
 
    ```sh
    sh tools/limit.sh python3 tools/hash_functions.py --check
@@ -142,10 +156,6 @@ Windows GUI and the command-line report.
    sh tools/limit.sh python3 tools/check_matches.py --disc
    sh tools/limit.sh make
    ```
-
-Functions with a jump table or other `.rodata` cannot go in yet: the object's
-`.rodata` would link at the wrong address until `.rodata` is split with the
-code ([status.md](status.md)).
 
 ## Traps
 

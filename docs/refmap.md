@@ -26,7 +26,8 @@ memory. `--show` prints one block by name or exact start address.
 `--objects` needs a [build](build.md#build-and-byte-match). It checks each
 function in `build/src/*.cpp.o` against the map by instruction offset,
 relocation type and resolved address. It compares direct calls and tail
-calls to `R_MIPS_26`, and low halves to `R_MIPS_LO16`. It uses the match
+calls to `R_MIPS_26`, low halves to `R_MIPS_LO16` and symbolic words in
+unit data to `R_MIPS_32`. It uses the match
 checker's relocation logic and the text markers in `config/toolchain.toml`.
 It lists differences, including missing sites and missing compiled functions.
 Use the [match checks](matching.md) for byte comparisons.
@@ -45,6 +46,11 @@ If starts or sizes disagree, check for stale files in the split and run
   directive of a `dlabel`. Opaque header and trailer segments also declare
   `.data` but contain only an unaddressed `.incbin`. They are excluded, as is
   padding beyond the ELF section ends.
+- `config/SCUS_973.99.yaml` gives the unit data ranges. When splat writes
+  the same data in `asm/matchings/<unit>/` and `asm/data/`, the map uses
+  the matching file once and checks the standalone copy against it.
+  Conflicting copies and data outside the unit's range fail.
+- `config/data/*.toml` gives the required data subsegment starts and sizes.
 - `config/functions/*.toml` supplies the required starts and sizes, including
   alignment. `config/regions.toml` assigns regions by function start.
 - `config/symbol_addrs.txt`, `config/undefined_funcs_auto.txt` and

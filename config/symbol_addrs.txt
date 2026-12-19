@@ -16,6 +16,12 @@ func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
 
+// Direct calls from the next text segment. After the split, splat folded
+// each entry into the preceding stack adjustment and alignment nop.
+func_001B54A0 = 0x001B54A0; // type:func
+func_001CA928 = 0x001CA928; // type:func
+func_001CA970 = 0x001CA970; // type:func
+
 // Interrupt handler that sys::Boot2 registers. splat merged its start into
 // the two words before it.
 handler_00157358 = 0x00157358; // type:func

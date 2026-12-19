@@ -1,14 +1,15 @@
 """Tiny in-memory MIPS ELF32 writer for the match tests."""
 from struct import pack
 
-TEXT, DATA, STRINGS, SYMBOLS = 1, 2, 3, 4
+TEXT, DATA, STRINGS, SYMBOLS, RODATA = 1, 2, 3, 4, 7
 
 
 def words(*values):
     return pack(f"<{len(values)}I", *values)
 
 
-def object_file(code, symbols=(), rel=(), rela=(), address=0, executable=False):
+def object_file(code, symbols=(), rel=(), rela=(), address=0, executable=False,
+                data=b"", rodata=b"", data_rel=(), rodata_rel=(), extra=()):
     strings = bytearray(1)
 
     def intern(name):
@@ -19,17 +20,25 @@ def object_file(code, symbols=(), rel=(), rela=(), address=0, executable=False):
     symtab = bytearray(16)
     for name, value, size, kind, binding, section in symbols:
         symtab.extend(pack("<IIIBBH", intern(name), value, size, binding << 4 | kind, 0, section))
-    rels = b"".join(pack("<II", off, sym << 8 | kind) for off, sym, kind in rel)
+
+    def rels(entries):
+        return b"".join(pack("<II", off, sym << 8 | kind) for off, sym, kind in entries)
+
     relas = b"".join(pack("<IIi", off, sym << 8 | kind, add) for off, sym, kind, add in rela)
     sections = [
         (intern(".text"), 1, 6, address, code, 0, 0, 0),
-        (intern(".data"), 1, 3, 0, bytes(4), 0, 0, 0),
+        (intern(".data"), 1, 3, 0, data, 0, 0, 0),
         (intern(".strtab"), 3, 0, 0, strings, 0, 0, 0),
         # Deliberately undercount local symbols as SN does.
         (intern(".symtab"), 2, 0, 0, symtab, STRINGS, 1, 16),
-        (intern(".rel.text"), 9, 0, 0, rels, SYMBOLS, TEXT, 8),
+        (intern(".rel.text"), 9, 0, 0, rels(rel), SYMBOLS, TEXT, 8),
         (intern(".rela.text"), 4, 0, 0, relas, SYMBOLS, TEXT, 12),
+        (intern(".rodata"), 1, 2, 0, rodata, 0, 0, 0),
+        (intern(".rel.rodata"), 9, 0, 0, rels(rodata_rel), SYMBOLS, RODATA, 8),
+        (intern(".rel.data"), 9, 0, 0, rels(data_rel), SYMBOLS, DATA, 8),
     ]
+    for name, kind, flags, payload in extra:
+        sections.append((intern(name), kind, flags, 0, payload, 0, 0, 0))
     data = bytearray(52)
     headers = bytearray(40)
     for name, kind, flags, addr, payload, link, info, stride in sections:
