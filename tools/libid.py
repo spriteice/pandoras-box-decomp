@@ -215,7 +215,7 @@ def verify(elf, obj, text, rels, start, func=None):
     globals_ = {}
     pending = defaultdict(list)
     lows = []
-    unchecked = 0
+    unchecked = Counter()
 
     def bind(table, key, value, name):
         if table.setdefault(key, value) != value:
@@ -244,7 +244,7 @@ def verify(elf, obj, text, rels, start, func=None):
             # A low outside the symbol can finish pending highs in relocation
             # order, but its linked value is outside the bytes we matched.
             if r.type == R_MIPS_LO16:
-                unchecked += len(pending.pop(r.symbol, ()))
+                unchecked["unverified HI16"] += len(pending.pop(r.symbol, ()))
             continue
         sym = obj.symbols[r.symbol]
         raw, = U32.unpack_from(text.data, r.offset)
@@ -306,6 +306,11 @@ def verify(elf, obj, text, rels, start, func=None):
             value = sym.value
         elif sym.name in globals_:
             value = globals_[sym.name]
+        elif func:
+            # Its high half is outside the function, so nothing inside it
+            # gives the address. The low stays masked, like such a high.
+            unchecked["unverified LO16"] += 1
+            continue
         else:
             raise ValueError(f"unresolved LO16 for {sym.name or 'section'}")
         if value & HALF_MASK != low:
@@ -626,7 +631,7 @@ def function_hits(elf, search, variants, whole, findings, counts):
                 try:
                     _, symbols, definitions, unchecked = verify(
                         elf, v.obj, v.text, v.rels, a - f.offset, f)
-                    counts["unverified HI16"] += unchecked
+                    counts.update(unchecked)
                     for name, value in symbols.items():
                         weight, address = known.get(name, (0, value))
                         if value != address and (settled or weight * WORD > f.size):
@@ -684,13 +689,46 @@ def agreed_hits(hits, findings):
     return list(supported(h for h in hits if len(addresses[h.variant.origin[:2], h.func.name]) == 1))
 
 
+def window(group, whole):
+    """The heaviest set of hits within the span limit that crosses no whole unit.
+
+    A set of equal weight elsewhere makes the object's span ambiguous."""
+    limit = max(h.variant.text.size for h in group)
+    limit += limit // QUARTER
+    starts = [w.start for w in whole]
+    best = {}
+    for first in sorted({h.address for h in group}):
+        i = bisect_right(starts, first)
+        cap = min(first + limit, starts[i] if i < len(starts) else first + limit)
+        chosen = frozenset(h for h in group if first <= h.address and h.end <= cap)
+        sizes = defaultdict(int)
+        for h in chosen:
+            sizes[h.address] = max(sizes[h.address], h.func.size)
+        weight = sum(sizes.values())
+        best.setdefault(weight, set()).add(chosen)
+    choices = best[max(best)]
+    return next(iter(choices)) if len(choices) == 1 else frozenset()
+
+
 def partial_units(hits, whole, findings, counts):
     groups = defaultdict(list)
     for h in hits:
         groups[h.variant.origin[:2]].append(h)
 
     merged = defaultdict(list)
-    for group in groups.values():
+    for (module, member), group in sorted(groups.items()):
+        # Releases are merged, so apply the span limit to the merged object.
+        # Drop the functions outside its heaviest span, not the object.
+        kept = window(group, whole)
+        if not kept:
+            findings.append(f"omitted {module} {member}: equal spans disagree")
+        for h in sorted(set(group) - kept, key=lambda h: (h.address, h.func.name)):
+            findings.append(f"dropped {h}: outside the span of {module} {member}")
+            counts["dropped functions"] += 1
+        # A dropped partner can leave a short function unsupported.
+        group = list(supported(kept))
+        if not group:
+            continue
         start = min(h.address for h in group)
         end = max(h.end for h in group)
         sizes = defaultdict(int)
@@ -703,17 +741,8 @@ def partial_units(hits, whole, findings, counts):
         total = len({f.name for v in definitions for f in v.funcs})
         for v, targets in definitions.items():
             merged[start, end, funcs, total].append(Evidence(v.origin, funcs, {}, {}, targets))
-    partial = []
-    for (start, end, funcs, total), evidence in sorted(merged.items()):
-        u = Unit(start, end, evidence, total)
-        # A gap between accepted functions must not subsume a settled unit.
-        overlaps = [w for w in whole if w.start < end and start < w.end]
-        if overlaps:
-            for w in overlaps:
-                findings.append(f"conflict: partial {u} overlaps {w}")
-            counts["conflicting placements"] += 1
-        else:
-            partial.append(u)
+    partial = [Unit(start, end, evidence, total)
+               for (start, end, funcs, total), evidence in sorted(merged.items())]
     partial.sort(key=lambda u: (u.start, -u.end))
     return discard_contained(partial, findings, counts)
 
@@ -1073,7 +1102,7 @@ def run(args, root, spec):
     elf, _ = hash_functions.original_elf()
     counts = Counter(dict.fromkeys((
         "objects", "data only", "unsupported", "skipped sections", "rejected",
-        "unreferenced", "unverified HI16", "contained", "conflicting placements",
+        "unreferenced", "unverified HI16", "unverified LO16", "contained", "dropped functions", "conflicting placements",
         "exact", "near", "unknown", "duplicate names", "names"), 0))
     findings = []
     refs = references(refmap.load()[0])

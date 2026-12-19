@@ -91,7 +91,9 @@ settled ranges with the same masks and text alignment capped at 8 bytes.
 Skip compiler markers and names starting with `$` or `.`. A zero size runs
 to the next function or section end. Verify only the function's relocations.
 A high half paired with a low outside the function stays masked and counts
-toward `unverified HI16`. Internal jumps must stay in the function. Calls to
+toward `unverified HI16`. A low half whose high half is outside the function,
+and whose address nothing inside the function gives, stays masked and counts
+toward `unverified LO16`. Internal jumps must stay in the function. Calls to
 siblings may move. Data bases remain unknown. Weigh a referenced function
 against whole objects and other functions by its own matched words.
 
@@ -99,11 +101,18 @@ Require a unique address and no competing name there. Functions shorter
 than eight instructions can dispute only other short functions. They need
 a partner from the same object in symbol order, spanning at most 125% of
 its text size together. Combine accepted functions by module and member
-across releases. Omit a name placed at different addresses. Count distinct
-names across contributing releases for the total. Discard contained partial
-spans, then reject interleaving spans and any crossing a whole unit. For remaining
+across releases. Omit a name placed at different addresses. For each merged
+object keep the heaviest set of functions, by matched words, that spans at
+most 125% of its largest text size and crosses no whole unit; drop the
+others (`dropped functions`). Two different sets of equal weight omit the
+object. Recheck the short partners of what is kept. Count distinct names
+across the releases that contribute kept functions for the total. Discard
+contained partial spans, then reject interleaving spans. For remaining
 splits, near leads require equal size and at most a quarter of words
-differing after masking. Identification never changes the
+differing after masking. Identical code under different names stays
+unknown: in the game, `atof` and `atoff` from the C library are one short
+function with two names, and a short unit needs every candidate to agree.
+Identification never changes the
 [byte-match counts](status.md#progress).
 
 ## Write and verify

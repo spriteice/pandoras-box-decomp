@@ -733,7 +733,35 @@ class Survey(unittest.TestCase):
         self.invoke("--write")
         whole, = self.tables()["unit"]
         self.assertEqual(whole["text"], [START+16, START+32])
-        self.assertIn("overlaps", self.report())
+        # Either side alone is an equally heavy span.
+        self.assertIn("pair.o: equal spans disagree", self.report())
+
+    def test_merged_releases_keep_heaviest_span_and_drop_the_rest(self):
+        first, middle, last = [four(i) + four(i+1) for i in (1, 3, 5)]
+        filler = [four(i) + four(i+1) for i in (7, 9, 11)]
+        self.image(first + middle + sum(filler, []) + last, [32]*6)
+        self.add(variant(("first", first), ("middle", middle)), "one", "pair.o")
+        self.add(variant(("middle", middle), ("last", last)), "two", "pair.o")
+        self.assertIn("1 dropped functions", self.invoke("--write"))
+        unit, = self.tables()["unit"]
+        self.assertEqual(unit, dict(text=[START, START+64], match="partial", functions=[2, 4],
+                                    candidates=[candidate("pair.o", "pair", ("one", "two"))]))
+        self.assertIn("dropped pair pair.o two last at 0x10a0", self.report())
+        self.assertNotIn("last =", self.symbols.read_text())
+        self.invoke("--check")
+
+    def test_partial_low_with_its_high_outside_stays_masked(self):
+        body = [pointer(0)[1]] + four(5) + four(6)[:3]
+        syms = [function("before", size=16), function("body", 16, 32),
+                ("", 0, 0, SECTION, LOCAL, DATA)]
+        self.add(object_file(words(pointer(0)[0], *four(1)[:3], *body, *four(9)), syms,
+                             [(0, 3, HI), (16, 3, LO)], data=bytes(8)), name="low.o")
+        self.image(four(8) + [pointer(WRITABLE+4)[1]] + body[1:], [16, 32])
+        self.assertIn("1 unverified LO16", self.invoke("--write"))
+        self.assertNotIn("unresolved LO16", self.report())
+        unit, = self.tables()["unit"]
+        self.assertEqual(unit["text"], [START+16, START+48])
+        self.assertIn("body =", self.symbols.read_text())
 
     def test_partial_relocates_only_function_and_does_not_bind_data(self):
         # The other function moved. Only the second call targets this function.
