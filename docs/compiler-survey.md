@@ -1,6 +1,6 @@
 # Compiler survey
 
-**Game code (`0x100000` to about `0x268000`) was built with SN Systems ee-gcc
+**Game code (`0x100000` to `0x26B6D0` exclusive) was built with SN Systems ee-gcc
 2.95.3 build 136, `-Os -G0 -fno-exceptions`.** The library region is not
 surveyed yet.
 
@@ -45,13 +45,14 @@ fields covered by relocations are masked.
 - **`-G0`.** The code makes no `$gp`-relative accesses.
 - **Not Metrowerks.** The five Metrowerks 3.0 builds that run without a
   license reach at most 51 of 177 instructions on the first five cases.
-- **The library region differs.** From about `0x26BCF0`, where 989snd and
-  libkernel start, most functions use another frame layout: the Sony
-  libraries were built with another compiler.
+- **The [library region](libraries.md) starts at `0x26B6D0`**, the first
+  EE function of 989snd. It still saves `$s` registers with `sq`. Saves
+  switch to `sd` at `0x26F2F8`, back to `sq` at `0x2894F4` and to `sd`
+  again at `0x2941E8`. The library compiler survey is pending.
 
 ## Branch-target alignment
 
-The original pads 3,632 branch targets in the compiled game code to 8 bytes
+The original pads 3,654 branch targets in the compiled game code to 8 bytes
 with one `nop`. **The game's own compiler does this**: build 136 at
 `-Os -G0 -fno-exceptions` emits `.p2align 3` before the first code label that
 follows each loop-begin note, and its assembler fills the gap with a `nop`.
@@ -72,8 +73,8 @@ No toolchain change is needed; a padded label is a fact about the source.
   it in the code: the loop's head for an ordinary loop, but for an empty
   loop whichever label comes next, often the end of an `if` or a `switch`.
   This is why padded labels are not only loop heads: of the padded labels,
-  1,478 are loop heads, 2,058 forward branch targets and 96 jump-table
-  targets, in 1,704 functions.
+  1,492 are loop heads, 2,066 forward branch targets and 96 jump-table
+  targets, in 1,715 functions.
 - **A loop head without padding** (about 150 of them) most likely means another
   label came between the loop note and the head, or the loop was written
   with `goto`; none has been matched yet to show which.
@@ -96,17 +97,17 @@ wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py --function 
 ```
 
 It also sorts every `nop` outside a delay slot, so that another source of
-padding would show. Over the game region (5,764 functions; 8 handwritten,
+padding would show. Over the game region (5,913 functions; 8 handwritten,
 skipped) the classes are:
 
 | Class | Nops | What they are |
 |---|---|---|
-| pad | 3,632 | label padding, the rule above |
-| loop | 1,310 | R5900 short-loop fix before a backward branch |
-| hazard | 1,687 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
-| tail | 2,689 | function-end alignment |
-| bare | 542 | shaped like padding, but no branch in the function reaches the next instruction |
-| other | 20 | none of these |
+| pad | 3,654 | label padding, the rule above |
+| loop | 1,314 | R5900 short-loop fix before a backward branch |
+| hazard | 1,736 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
+| tail | 2,808 | function-end alignment |
+| bare | 459 | shaped like padding, but no branch in the function reaches the next instruction |
+| other | 19 | none of these |
 
 The `bare` nops are almost all in runs of `instruction, nop` pairs at the
 start of functions that nothing calls, most of them between `0x238B30` and

@@ -27,9 +27,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   padded branch target is not a boundary. Data starts are aligned too.
 - Data that only other units' tables read still belongs to some unit: find
   what it is and give it to the right one before cutting.
-- Cut the library region at module boundaries, and name SDK library code from
-  the person's own SDK. The game links SDK 3.0 libraries; the person's SDK is
-  3.0.3, so expect differences when naming.
+- Cut the [library region](libraries.md) at module boundaries, starting
+  with the first EE function of 989snd at `0x26B6D0`. Name SDK library
+  code from the person's own archives. The game links versions 3.0.0
+  and 3.0.1, so even 3.0.3 may differ. The compiler survey is pending.
 - Record ties and the survey's counts in a comment above the unit in the
   splat config.
 
@@ -56,8 +57,8 @@ The [class map](classes.md) finds 543 labels containing 545 tables in
 `.rodata`, from `0x002B85E8` to `0x002C3D80` exclusive. There are small
 interruptions for strings, pointers and other constants. Every table
 has a null RTTI pointer and one zero terminator. Four use negative
-adjustments. Ten referencing functions start past the conservative end
-of the configured game region, all before the estimated library boundary.
+adjustments. All referencing functions start before the first EE
+function of 989snd.
 By lowest referencing function address, consecutive labels descend 358
 times, ascend 116 times and tie 68 times. This ordering alone cannot
 assign tables to units.

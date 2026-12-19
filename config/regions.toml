@@ -1,7 +1,11 @@
-# Address ranges of the executable's .text, by how the code was built.
-# Game code is SN ee-gcc 2.95.3 build 136 (docs/compiler-survey.md). The end
-# is approximate: the library region from about 0x26BCF0 was built with
-# another compiler and is not surveyed yet, so the range stops short of it.
+# Half-open ranges of the executable's .text (docs/compiler-survey.md).
+# The first EE function of 989snd marks the end of the game's own code.
 [game_code]
 start = 0x100000
-end = 0x268000
+end = 0x26B6D0
+
+# 989snd still saves callee-saved registers with sq. The switch to sd is
+# later, at 0x26F2F8. The library compiler survey is pending.
+[library]
+start = 0x26B6D0
+end = 0x29BBA4
