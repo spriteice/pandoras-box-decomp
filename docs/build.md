@@ -159,6 +159,12 @@ Windows GUI and the command-line report.
 
 ## Traps
 
+- **Lost function starts after a cut.** splat finds some function starts
+  only from calls in the same segment. When a cut moves every caller of a
+  function into another segment, splat merges that function into the bytes
+  before it, and `hash_functions.py --check` reports the changed records.
+  Pin the start in `config/symbol_addrs.txt` with a comment, re-split and
+  check again; never regenerate the records to fit.
 - **Assembler encodings.** Modern gas assembles `move` as `or`, where SN's
   assembler uses `daddu`, and encodes `break 7` differently. Assemble compiled
   code with SN's own assembler (`ee-gcc.exe -c` does).

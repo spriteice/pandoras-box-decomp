@@ -62,3 +62,8 @@ table. With an inline constructor too, two files constructing instances
 each emitted a weak copy. Inspect the objects before assigning ownership.
 These link-once sections and per-unit `.bss` are still unsupported by the
 match checks.
+
+Open question: the game's vtables sit in `.rodata`, but these test objects
+put them in a writable `.gnu.linkonce.d` section. Either the original link
+moved them, or the game was built with an option these tests did not use.
+Settle this from a real class before a unit with a vtable goes in.
