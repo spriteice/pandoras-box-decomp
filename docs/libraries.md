@@ -131,7 +131,10 @@ gives `functions = [accepted, total]` and has no data ranges. Each
 `[[unknown]]` covers a gap between or outside units.
 
 Existing manual names, duplicate names, aliases and placeholders used
-elsewhere in config are left alone. Inspect the findings for the reasons.
+elsewhere in config are left alone. Source that calls a newly named start
+by its placeholder (`func_` and the address) must be renamed in the same
+change: splat no longer defines the placeholder, so it would not link, and
+`--check` refuses it in `src/` and `include/`. Inspect the findings for the reasons.
 An old generated name used elsewhere in config cannot be removed while
 that dependency remains. Splat sizes include alignment up to the next
 recorded or newly named start. A split extending past a unit is a finding

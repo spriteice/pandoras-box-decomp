@@ -341,6 +341,20 @@ class Survey(unittest.TestCase):
         self.assertIn(LONG, self.invoke("--check", "--verbose"))
         self.invoke("--check", sdk=False)
 
+    def test_check_refuses_source_calling_a_named_start_by_placeholder(self):
+        self.add(ar(("toy.o/", sample())))
+        self.invoke("--write")
+        placeholder = f"func_{START+16:08X}"
+        unrelated = f"func_{START+32:08X}"
+        for folder, name in (("src", "a.cpp"), ("include/game", "a.h")):
+            source = self.root / folder / name
+            source.parent.mkdir(parents=True)
+            source.write_text(f"int {unrelated}();\nvoid f() {{ {placeholder}(); }}\n")
+            out = self.invoke("--check", sdk=False, result=1)
+            self.assertIn(f"{folder}/{name} uses {placeholder}, now named second", out)
+            source.write_text(f"int {unrelated}();\nvoid f() {{ second(); }}\n")
+            self.invoke("--check", sdk=False)
+
     def test_disagreeing_bases_wrong_local_call_and_out_of_range(self):
         self.add(ar(("toy.o/", sample())))
         for code, reason in [(linked(second=WRITABLE + 12), "inconsistent .data base"),

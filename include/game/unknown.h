@@ -8,7 +8,6 @@ void func_0017E530(void);
 void func_0017BFF0(void);
 void func_00131A58(void);
 void func_00118798(void);
-int func_00293930(int cause, void (*handler)(void), int next);
 void func_00182810(void);
 void func_0021C788(void);
 void func_0017D778(void);

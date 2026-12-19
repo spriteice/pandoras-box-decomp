@@ -8,7 +8,7 @@ void func_0017E530();
 void func_0017BFF0();
 void func_00131A58();
 void func_00118798();
-int func_00293930(int cause, void (*handler)(), int next);
+int AddDmacHandler(int channel, void (*handler)(), int next);
 void func_00182810();
 void func_0021C788();
 void func_0017D778();
@@ -26,7 +26,7 @@ void sys::Boot2() {
     func_0017BFF0();
     func_00131A58();
     func_00118798();
-    func_00293930(8, handler_00157358, 0);
+    AddDmacHandler(8, handler_00157358, 0);
     func_00182810();
     func_0021C788();
     func_0017D778();
