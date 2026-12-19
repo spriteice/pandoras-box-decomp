@@ -30,14 +30,14 @@ sizes, counts and diagnostics. Folder paths stay out of generated files.
 Read the reports in the ignored `build/libid/` directory before writing.
 Use `--verbose` to print the full reports as well as totals.
 
-- `units.txt` gives each placed text range, module, member, all matching
-  releases and proven data bases.
-- `functions.txt` gives each recorded start and size. A split function
-  wholly inside a placed object is `exact`. Other rows show the closest
-  qualifying `near` lead or `unknown`. A dash means no name is known.
-- `findings.txt` lists rejections, conflicts, skipped sections, omitted
-  names, disagreements between splat and object starts, every near lead
-  with its differing word count, and uncovered ranges with their starts.
+- `units.txt` gives ranges, candidates, releases, proven data bases and
+  accepted/total counts for partial units.
+- `functions.txt` marks splits in whole units and accepted functions of
+  partial units `exact`. Other starts, including gaps within partial units,
+  get the best qualifying `near` lead or `unknown`. A dash means no name.
+- `findings.txt` lists rejections, conflicts, skipped sections, omissions,
+  split disagreements and uncovered ranges. It summarises contained and
+  ambiguous placements per object and gives one best near lead per start.
 
 ## Identification rules
 
@@ -63,20 +63,31 @@ output section. Only `.data`, `.rodata` (including input `.rdata`), `.bss`,
 `.sdata` and `.sbss` can earn data ranges. These ranges are inferred from
 text references. Their contents have no byte-match claim.
 
-A member matching several locations remains ambiguous. Overlapping
-candidates conflict. For the remaining candidates, references and known
-definitions of a global name must agree across placements. Conflicts
-leave the affected candidates unplaced. Releases matching the same
-module, member and range all appear in the result. Only function symbols
-and data ranges shared by those releases are used.
+Settle verified objects in this order.
 
-For each unplaced variant, compare local and global `STT_FUNC` symbols
-against split functions of the same size with the same masks. Skip compiler
-markers and names beginning with `$` or `.`. A zero size runs to the next
-function start or section end. At most one quarter of words may differ.
-Even a zero-difference function in an unplaced object is only a lead.
-Only whole-object placements supply names. Identification never changes
-the [byte-match counts](status.md#progress).
+1. Merge equal ranges with identical masked code and masks. Keep only data
+   ranges and names at each offset shared by all candidates and releases.
+2. Discard placements strictly contained in a longer, uniquely placed
+   object. Repeat until no further placements become unique.
+3. Remove members still matching multiple starts.
+4. Reject both sides of any remaining overlap.
+5. Reject placements whose global references or definitions disagree.
+
+For unplaced objects, search local and global `STT_FUNC` symbols outside
+settled ranges with the same masks and text alignment capped at 8 bytes.
+Skip compiler markers and names starting with `$` or `.`. A zero size runs
+to the next function or section end. Verify only the function's relocations.
+Internal jumps must stay in the function. Calls to sibling functions may
+move, data bases remain unknown and globals must agree with settled units
+and other accepted functions.
+
+Require a unique address and no competing name there. Functions shorter
+than eight instructions need a partner from the same object in symbol
+order, spanning at most 125% of its text size together. Reject interleaving
+partial units and any partial span crossing a whole unit. For remaining
+splits, near leads require equal size and at most a quarter of words
+differing after masking. Identification never changes the
+[byte-match counts](status.md#progress).
 
 ## Write and verify
 
@@ -86,16 +97,19 @@ sh tools/limit.sh python3 tools/libid.py --write
 
 This regenerates `config/libraries.toml` and replaces only the block
 between `// begin tools/libid.py` and `// end tools/libid.py` in
-`config/symbol_addrs.txt`. Each `[[unit]]` gives a half-open text range
-and any proven data ranges. Each `[[unknown]]` covers a remaining gap,
-including near leads. Unit comments in the symbol block associate names
-with their owning ranges.
+`config/symbol_addrs.txt`. Each `[[unit]]` gives a half-open `text` range
+and a sorted `candidates` array of inline tables with `module`, `object`
+and sorted `releases`. Whole units can include proven data ranges. A unit
+with `match = "partial"` spans its first through last accepted functions,
+gives `functions = [accepted, total]` and has no data ranges. Each
+`[[unknown]]` covers a gap between or outside units.
 
 Existing manual names, duplicate names, aliases and placeholders used
 elsewhere in config are left alone. Inspect the findings for the reasons.
 An old generated name used elsewhere in config cannot be removed while
 that dependency remains. Splat sizes include alignment up to the next
-recorded or newly named start.
+recorded or newly named start. A split extending past a unit is a finding
+unless only zero words follow the unit up to the next split or region end.
 
 Review new starts before [splitting again](build.md#extract-and-split).
 If boundaries change, regenerate the function records from the disc

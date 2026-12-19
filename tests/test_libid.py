@@ -57,6 +57,21 @@ def function(name, offset=0, size=0, binding=GLOBAL):
     return name, offset, size, FUNC, binding, TEXT
 
 
+def candidate(member, module="libtoy", releases=("one",)):
+    return dict(module=module, object=member, releases=list(releases))
+
+
+def variant(*parts, align=4):
+    # Leave a changed tail outside the functions under test.
+    code = []
+    symbols = []
+    for name, body in parts:
+        symbols.append(function(name, len(code)*4, len(body)*4))
+        code.extend(body)
+    return object_file(words(*code, *four(999)), symbols + [function("tail", len(code)*4)],
+                       text_align=align)
+
+
 def sample():
     # Local call, two references to the same input section, one to a named constant.
     symbols = [function("first", size=16), function("second", 16, binding=LOCAL),
@@ -171,7 +186,7 @@ class Survey(unittest.TestCase):
         self.assertNotIn(LONG, out)
         self.assertIn("skipped section .erx.lib: 2", self.report())
         self.assertEqual(self.tables(), {
-            "unit": [dict(module="libtoy", object=LONG, releases=["one", "two"],
+            "unit": [dict(candidates=[candidate(LONG, releases=("one", "two"))],
                           text=[START, START + 32], data=[WRITABLE, WRITABLE + 12],
                           rodata=[CONSTANT, CONSTANT + 8])],
             "unknown": [dict(start=START + 32, end=START + 48)]})
@@ -208,7 +223,7 @@ class Survey(unittest.TestCase):
         self.add(object_file(code, syms, rel, data=bytes(8), rodata=bytes(8)), name="init.o")
         self.invoke("--write")
         unit, = self.tables()["unit"]
-        self.assertEqual(unit["module"], "init")
+        self.assertEqual(unit["candidates"], [candidate("init.o", "init")])
         self.assertEqual(unit["data"], [WRITABLE, WRITABLE + 8])
         self.assertEqual(unit["rodata"], [CONSTANT, CONSTANT + 8])
 
@@ -257,15 +272,40 @@ class Survey(unittest.TestCase):
             else:
                 self.assertEqual(self.tables()["unit"][0]["data"], [WRITABLE, WRITABLE+8])
 
-    def test_repeated_stub_does_not_hide_longer_unique_object(self):
+    def test_contained_stub_becomes_unique_and_can_discard_another_stub(self):
         self.image(four(5) + four(9) + four(5))
         self.add(object_file(words(*four(5)), [function("stub")]), name="stub.o")
+        self.add(object_file(words(*four(5)[2:]), [function("tiny")]), name="tiny.o")
         self.add(object_file(words(*four(5), *four(9)), [function("longer")]), name="long.o")
+        self.assertIn("3 contained", self.invoke("--write"))
+        self.assertEqual(self.report().count("contained"), 2)
+        self.assertEqual([u["text"] for u in self.tables()["unit"]],
+                         [[START, START+32], [START+32, START+48]])
+        self.assertIn("longer =", self.symbols.read_text())
+        self.assertIn(f"stub = 0x{START+32:08X}", self.symbols.read_text())
+        self.assertNotIn("tiny =", self.symbols.read_text())
+
+    def test_contained_global_does_not_reject_settled_definition(self):
+        self.image(four(1) + four(2) + four(3))
+        self.add(ar(("long.o/", object_file(words(*four(1), *four(2)), [function("longer")])),
+                    ("stub.o/", object_file(words(*four(2)), [function("real")])),
+                    ("real.o/", object_file(words(*four(3)), [function("real")]))))
         self.invoke("--write")
-        self.assertIn("multiple placements", self.report())
+        self.assertEqual(len(self.tables()["unit"]), 2)
+        self.assertIn("contained", self.report())
+        self.assertNotIn("conflicting global", self.report())
+        self.assertIn(f"real = 0x{START+32:08X}", self.symbols.read_text())
+
+    def test_ambiguous_object_has_one_finding_and_leaves_unique_peer(self):
+        self.image(four(5)*3)
+        self.add(ar(("a.o/", object_file(words(*four(5)), [function("stub")])),
+                    ("b.o/", object_file(words(*four(5)), [function("other")], text_align=64))))
+        self.invoke("--write")
+        self.assertEqual(self.report().count("multiple placements"), 1)
+        self.assertIn("3 placements", self.report())
         unit, = self.tables()["unit"]
-        self.assertEqual(unit["module"], "long")
-        self.assertNotIn("stub", self.symbols.read_text())
+        self.assertEqual(unit["candidates"], [candidate("b.o")])
+        self.assertIn("other =", self.symbols.read_text())
 
     def test_global_definition_and_rela_call_must_agree(self):
         self.add(object_file(words(*four(2)), [function("callee")]), name="callee.o")
@@ -286,11 +326,22 @@ class Survey(unittest.TestCase):
             obj = object_file(words(*four(4), *four(5)), [function("common"), function(release, 16)])
             self.add(obj, release, name="both.o")
         self.invoke("--write")
-        self.assertEqual(self.tables()["unit"][0]["releases"], ["early", "late"])
+        self.assertEqual(self.tables()["unit"][0]["candidates"],
+                         [candidate("both.o", "both", ("early", "late"))])
         self.assertIn("already named manual", self.report())
         self.assertIn("release metadata differs", self.report())
         self.assertNotIn("early", self.symbols.read_text())
         self.assertNotIn("late", self.symbols.read_text())
+
+    def test_unplaced_release_of_placed_member_still_gives_near_leads(self):
+        close = four(2)
+        close[-1] += 1
+        self.image(four(1) + close)
+        for n in (1, 2):
+            self.add(object_file(words(*four(n)), [function(f"version{n}")]), str(n), name="both.o")
+        self.invoke("--write")
+        self.assertIn("version1 =", self.symbols.read_text())
+        self.assertIn("version2 1 differing words", self.report("functions"))
 
     def test_prevent_dropping_a_previous_name_now_used_in_config(self):
         self.add(sample(), name="same.o")
@@ -324,12 +375,265 @@ class Survey(unittest.TestCase):
             else:
                 self.assertEqual(len(self.tables()["unit"]), 2)
 
-    def test_different_members_conflict(self):
-        self.add(ar(("a.o/", sample()), ("b.o/", sample())))
+    def test_equivalent_members_merge_and_keep_consensus_name(self):
+        self.add(ar(("b.o/", sample()), ("a.obj/", sample())))
+        self.add(ar(("b.o/", sample())), release="two")
+        self.invoke("--write")
+        unit, = self.tables()["unit"]
+        self.assertEqual(unit["candidates"], [candidate("a.obj"), candidate("b.o", releases=("one", "two"))])
+        self.assertIn("first =", self.symbols.read_text())
+        self.assertIn("a.obj", self.report("units"))
+        self.assertIn("b.o", self.report("functions"))
+        self.invoke("--check")
+        self.invoke("--check", sdk=False)
+
+    def test_equivalent_members_omit_disputed_names_and_keep_other_offsets(self):
+        self.image(four(1) + four(2))
+        for name in ("right", "left"):
+            self.add(object_file(words(*four(1), *four(2)), [function(name), function("same", 16)]),
+                     name=name+".o")
+        self.invoke("--write")
+        self.assertEqual(len(self.tables()["unit"][0]["candidates"]), 2)
+        self.assertRegex(self.report(), "omitted .*left.*right")
+        self.assertNotIn("has no function symbol", self.report())
+        self.assertIn("same =", self.symbols.read_text())
+        self.assertNotIn("left =", self.symbols.read_text())
+        self.assertNotIn("right =", self.symbols.read_text())
+
+    def test_consensus_requires_name_at_offset_in_every_candidate_but_not_same_size(self):
+        code = words(*four(1), *four(2))
+        self.image(four(1) + four(2))
+        self.add(ar(("short.o/", object_file(code, [function("both", size=12), function("extra", 16)])),
+                    ("long.o/", object_file(code, [function("both", size=16)]))))
+        self.invoke("--write")
+        self.assertIn("both =", self.symbols.read_text())
+        self.assertNotIn("extra =", self.symbols.read_text())
+        self.assertRegex(self.report(), "omitted .*extra")
+
+    def test_different_masks_on_same_range_conflict(self):
+        self.image([jal(START), *four(2)[:3]])
+        self.add(ar(("a.o/", object_file(words(jal(START), *four(2)[:3]))),
+                    ("b.o/", object_file(words(jal(0), *four(2)[:3]), [function("call")], [(0, 1, CALL)]))))
+        self.invoke("--write")
+        self.assertNotIn("unit", self.tables())
+        self.assertIn("overlaps", self.report())
+
+    def test_partial_overlap_conflicts(self):
+        self.image(four(1) + four(2) + four(3))
+        self.add(ar(("a.o/", object_file(words(*four(1), *four(2)))),
+                    ("b.o/", object_file(words(*four(2), *four(3))))))
         self.invoke("--write")
         self.assertNotIn("unit", self.tables())
         self.assertIn("conflict:", self.report())
         self.assertIn("b.o", self.report())
+
+    def test_partial_pair_in_order_with_gap_and_changed_tail(self):
+        # The two short functions occupy exactly 125% of the input text.
+        middle = four(6)
+        middle[1] += 1
+        self.image(four(1) + middle + four(8) + four(9) + four(2))
+        obj = variant(("first", four(1)), ("changed", four(6)), ("second", four(2)))
+        for release in ("two", "one"):
+            self.add(ar(("pair.o/", obj)), release)
+        self.invoke("--write")
+        unit, = self.tables()["unit"]
+        self.assertEqual(unit, dict(text=[START, START+80], candidates=[
+            candidate("pair.o", releases=("one", "two"))], match="partial", functions=[2, 4]))
+        self.assertIn("partial 2/4", self.report("units"))
+        rows = self.report("functions").splitlines()
+        self.assertEqual([r.split()[2] for r in rows], ["exact", "near", "unknown", "unknown", "exact"])
+        self.assertIn("partial", rows[0])
+        self.assertIn("partial", rows[-1])
+        self.assertNotIn("has no function symbol", self.report())
+        self.assertIn("first =", self.symbols.read_text())
+        self.assertIn("second =", self.symbols.read_text())
+        self.assertNotIn("changed =", self.symbols.read_text())
+        self.invoke("--check")
+        self.invoke("--check", sdk=False)
+        original = self.libraries.read_text()
+        for bad in ("[0, 4]", "[5, 4]", "[true, 4]", "[2]", "[2, 4]\ndata = [4, 8]"):
+            self.libraries.write_text(original.replace("[2, 4]", bad))
+            self.assertIn("invalid partial unit", self.invoke("--check", sdk=False, result=1))
+
+    def test_short_pair_requires_order_and_bounded_span(self):
+        self.add(variant(("first", four(1)), ("last", four(2))), name="pair.o")
+        for code in (four(2) + four(1), four(1) + four(8)*2 + four(2)):
+            self.image(code)
+            self.invoke("--write")
+            self.assertNotIn("unit", self.tables())
+
+    def test_single_function_length_and_alignment_cap(self):
+        for length, prefix, accepted in [(7, 2, False), (8, 1, False), (8, 2, True)]:
+            body = (four(1) + four(2))[:length]
+            self.image(four(0)[:prefix] + body, [prefix*4, length*4])
+            self.add(variant(("alone", body), align=16), name="large.o")
+            self.invoke("--write")
+            if accepted:
+                unit, = self.tables()["unit"]
+                self.assertEqual(unit["text"], [START+8, START+40])
+                self.assertEqual(unit["functions"], [1, 2])
+                self.assertIn("alone =", self.symbols.read_text())
+            else:
+                self.assertNotIn("unit", self.tables())
+                self.assertIn("alone 0 differing words", self.report("functions"))
+
+    def test_function_must_be_unique_outside_settled_ranges(self):
+        body = four(1) + four(2)
+        self.image(body + four(3) + body, [32, 16, 32])
+        self.add(variant(("alone", body)), name="large.o")
+        self.invoke("--write")
+        self.assertNotIn("unit", self.tables())
+        self.add(object_file(words(*body, *four(3)), [function("whole")]), name="whole.o")
+        self.invoke("--write")
+        self.assertEqual(len(self.tables()["unit"]), 2)
+        self.assertIn(f"alone = 0x{START+48:08X}", self.symbols.read_text())
+
+    def test_other_name_even_if_ambiguous_blocks_function_and_near_keeps_best(self):
+        body = four(1) + four(2)
+        self.image(body + four(1), [32, 16])
+        self.add(variant(("alone", body)), name="large.o")
+        self.add(variant(("other", four(1))), name="small.o")
+        close = body.copy()
+        close[-1] += 1
+        self.add(variant(("close", close)), name="early.o")
+        self.invoke("--write")
+        self.assertNotIn("unit", self.tables())
+        lines = [line for line in self.report().splitlines() if line.startswith("near ")]
+        self.assertEqual(len(lines), 2)
+        self.assertIn("alone one: 0 differing words", lines[0])
+        self.assertRegex(self.report(), "omitted .*alone.*other")
+
+    def test_partial_two_unique_names_same_address(self):
+        body = four(1) + four(2)
+        self.image(body, [32])
+        for name in ("left", "right"):
+            self.add(variant((name, body)), name=name+".o")
+        self.invoke("--write")
+        self.assertNotIn("unit", self.tables())
+        self.assertRegex(self.report(), "omitted .*left.*right")
+        self.assertEqual(self.report().count("near "), 1)
+
+    def test_local_function_of_placed_member_can_dispute_partial_name(self):
+        body = four(1) + four(2)
+        self.image(body + four(3) + body, [32, 16, 32])
+        self.add(variant(("guess", body)), name="large.o")
+        self.add(object_file(words(*body, *four(3)), [function("local", size=32, binding=LOCAL)]),
+                 name="placed.o")
+        self.invoke("--write")
+        whole, = self.tables()["unit"]
+        self.assertEqual(whole["text"], [START, START+48])
+        self.assertRegex(self.report(), "omitted .*guess.*local")
+        self.assertNotIn("guess =", self.symbols.read_text())
+
+    def test_interleaving_partial_units_conflict(self):
+        self.image(four(1) + four(2) + four(3) + four(4))
+        self.add(variant(("a", four(1)), ("c", four(3))), name="one.o")
+        self.add(variant(("b", four(2)), ("d", four(4))), name="two.o")
+        self.invoke("--write")
+        self.assertIn("overlaps", self.report())
+        self.assertNotIn("unit", self.tables())
+
+    def test_partial_span_cannot_cross_whole_unit(self):
+        self.image(four(1) + four(2) + four(3))
+        self.add(variant(("a", four(1)), ("c", four(3))), name="pair.o")
+        self.add(object_file(words(*four(2)), [function("b")]), name="middle.o")
+        self.invoke("--write")
+        whole, = self.tables()["unit"]
+        self.assertEqual(whole["text"], [START+16, START+32])
+        self.assertIn("overlaps", self.report())
+
+    def test_partial_relocates_only_function_and_does_not_bind_data(self):
+        # The other function moved. Only the second call targets this function.
+        syms = [function("elsewhere"), function("found", 16, 32),
+                ("", 0, 0, SECTION, LOCAL, TEXT), ("", 0, 0, SECTION, LOCAL, DATA)]
+        body = [jal(0), jal(24)] + pointer(0) + four(8)
+        rels = [(0, 4, HI), (16, 1, CALL), (20, 3, CALL), (24, 4, HI), (28, 4, LO)]
+        self.add(object_file(words(*four(9), *body), syms, rels, data=bytes(16)), name="rel.o")
+        for dest in (START+8, START+32):
+            self.image([jal(START+80), jal(dest)] + pointer(CONSTANT) + four(8), [32])
+            self.invoke("--write")
+            if dest == START+8:
+                unit, = self.tables()["unit"]
+                self.assertNotIn("data", unit)
+                self.assertIn("found =", self.symbols.read_text())
+            else:
+                self.assertIn("jump outside", self.report())
+                self.assertNotIn("unit", self.tables())
+
+    def test_partial_jump_into_unlabelled_text_is_not_a_sibling_call(self):
+        body = four(3) + four(4)[:3]
+        syms = [function("found", size=32), ("", 0, 0, SECTION, LOCAL, TEXT)]
+        self.add(object_file(words(jal(32), *body, *four(5)), syms, [(0, 2, CALL)]), name="jump.o")
+        self.image([jal(START+64), *body], [32])
+        self.invoke("--write")
+        self.assertNotIn("unit", self.tables())
+        self.assertIn("jump outside", self.report())
+
+    def test_partial_references_agree_with_settled_globals_and_each_other(self):
+        def caller(n):
+            return object_file(words(jal(0), *four(n), *four(n)[:3], *four(9)),
+                               [function(f"call{n}", size=32), ("target", 0, 0, 0, GLOBAL, 0)],
+                               [(0, 2, CALL)])
+
+        for n in (1, 2):
+            self.add(caller(n), name=f"use{n}.o")
+        self.image([jal(START), *four(1), *four(1)[:3], jal(START+64), *four(2), *four(2)[:3],
+                    *four(3)], [32, 32, 16])
+        self.invoke("--write")
+        self.assertNotIn("unit", self.tables())
+        self.assertIn("conflicting global target", self.report())
+        self.add(object_file(words(*four(3)), [function("target")]), name="def.o")
+        self.invoke("--write")
+        self.assertEqual(len(self.tables()["unit"]), 2)
+        self.assertIn("target =", self.symbols.read_text())
+        self.assertIn("call2 =", self.symbols.read_text())
+        self.assertNotIn("call1 =", self.symbols.read_text())
+        self.assertIn("conflicting global target", self.report())
+
+    def test_partial_data_pairs_do_not_assume_unchanged_section_layout(self):
+        code = pointer(0) + pointer(4) + four(8)
+        syms = [function("read", size=32), ("", 0, 0, SECTION, LOCAL, DATA)]
+        rels = [(0, 2, HI), (4, 2, LO), (8, 2, HI), (12, 2, LO)]
+        self.add(object_file(words(*code, *four(9)), syms, rels, data=bytes(8)), name="read.o")
+        self.image(pointer(WRITABLE) + pointer(WRITABLE+8) + four(8), [32])
+        self.invoke("--write")
+        unit, = self.tables()["unit"]
+        self.assertNotIn("data", unit)
+        self.assertIn("read =", self.symbols.read_text())
+
+    def test_partial_short_partner_lost_to_conflicting_global(self):
+        def use(n):
+            return [jal(0), *four(n)[:3]]
+
+        ref = ("shared", 0, 0, 0, GLOBAL, 0)
+        self.add(object_file(words(*use(1), *four(2), *four(9)),
+                             [ref, function("first"), function("second", 16, 16)],
+                             [(0, 1, CALL)]), name="pair.o")
+        self.add(object_file(words(*use(3), *four(4), *four(9)),
+                             [ref, function("third", size=32)], [(0, 1, CALL)]), name="single.o")
+        self.image([jal(START), *use(1)[1:], *four(2), jal(START+4), *use(3)[1:], *four(4)],
+                   [16, 16, 32])
+        self.invoke("--write")
+        self.assertIn("conflicting global shared", self.report())
+        self.assertNotIn("unit", self.tables())
+
+    def test_padding_through_next_start_and_region_end(self):
+        self.add(object_file(words(*four(1)[:3]), [function("shorter")]), name="pad.o")
+        for last in ([], four(2)):
+            for pad in (0, four(1)[3]):
+                self.image(four(1)[:3] + [pad] + last)
+                self.invoke("--write")
+                self.assertEqual("extends past" in self.report(), bool(pad))
+                self.assertEqual("exact" in self.report("functions"), not pad)
+
+    def test_check_rejects_duplicate_or_unsorted_candidates_and_bad_releases(self):
+        self.add(ar(("a.o/", sample()), ("b.o/", sample())))
+        self.invoke("--write")
+        original = self.libraries.read_text()
+        for old, new in (("b.o", "a.o"), ("a.o", "z.o"), ("candidates =", "members ="),
+                         ('["one"]', '["one", "one"]'), ('["one"]', '[]'), ("b.o", "bad/path")):
+            self.libraries.write_text(original.replace(old, new))
+            self.assertIn("candidate", self.invoke("--check", sdk=False, result=1))
 
     def test_unsupported_relocation_skips_object(self):
         self.add(object_file(words(*four(77)), [function("skip")], [(0, 1, 99)]), name="x.o")
