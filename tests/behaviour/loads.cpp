@@ -2,6 +2,8 @@
 extern void begin();
 extern int finish(int, int);
 
+// volatile makes each build keep its source order, so the code differs; the
+// check treats the order of loads between two calls as unobservable.
 int readPair(volatile int *pair) {
     begin();
 #ifdef NONMATCHING

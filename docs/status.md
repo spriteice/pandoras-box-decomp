@@ -41,3 +41,7 @@ next. The plan itself is private; this page says what is pending in words.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.
+- VU0 in the behaviour check: 668 game functions use VU0 macro
+  instructions (COP2), which the interpreter refuses, so a near miss among
+  them cannot pass the [near-miss behaviour check](matching.md#near-miss-behaviour-check)
+  yet. `tools/r5900.py --survey` counts them.
