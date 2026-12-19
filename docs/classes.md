@@ -121,28 +121,33 @@ remain unknown. Requested sizes exclude allocator rounding.
 in address order. `vtable` is its integer address. `name` is an identifier.
 A placeholder is `Class_` followed by the primary address in eight uppercase
 hex digits, giving a length of 14 in a GCC 2.95 vtable symbol. Optional
-`base` names another entry. Optional `secondary` lists addresses.
-`--write` regenerates these relationships and preserves names and evidence
-by primary address. Review the diff. Edit only names and evidence, keeping
-base references consistent.
+`base` names another entry. Optional `secondary` lists addresses. Optional
+`registered` records the type name the object registers itself under.
+`--write` regenerates the relationships and keeps names, evidence and
+registered names by primary address. Review the diff. Edit only names,
+evidence and registered names, keeping base references consistent.
 
-Every other name requires `evidence`. The disc-free tests check the format,
-unique names and addresses, evidence, defined bases and absence of cycles.
-On the PC, `--check` rebuilds the catalogue and checks the citations against
-the observed calls or symbols. The tool accepts two forms of citation.
+A name other than a placeholder needs `evidence`, and so does a
+registered name. The disc-free tests check the format, unique names and
+addresses, evidence, defined bases and absence of cycles. On the PC,
+`--check` rebuilds the catalogue and checks each citation against the
+observed calls or symbols.
 
-- `Registered type, string ADDRESS passed to ADDRESS at ADDRESS`, with
-  the string, callee and call site in that order. Read the callee before
-  naming a type. The named group uses the same base constructor during
-  inlined construction. It copies the string into the descriptor, makes
-  a registry entry keyed by the name's case-insensitive hash and links
-  the entry under the template directory. The caller installs the derived
-  table on that same descriptor. These names identify registered types.
-  Original C++ spellings remain unverified.
-- `Second-hand CLASS__METHOD in config/symbol_addrs.txt` for a method
-  of the class from the second-hand list. Verify ownership before using
-  it, since a slot can also be inherited.
+- **Class names.** `Second-hand CLASS__METHOD in config/symbol_addrs.txt`
+  names the class only when the method is one of its installers or a slot
+  it overrides or adds. An inherited slot names a base, so it does not
+  count. Second-hand names are unchecked (see the comment in
+  `config/symbol_addrs.txt`).
+- **Registered names.** `registered = { name = "...", evidence = "..." }`
+  with evidence `Registered type, string ADDRESS passed to ADDRESS at
+  ADDRESS` (string, callee, call site). The callee must be listed under
+  `[[registration]]` in [class_calls.toml](../config/class_calls.toml)
+  with the argument that carries the string and a `why`, and the call must
+  pass the object whose vtable the installer stores. A registered name is
+  what the game calls the type at run time. It is a lead for the C++ class
+  name, not the class name, so the class keeps its placeholder until
+  something shows the C++ spelling.
 
-The reports retain other string arguments and named methods as leads.
-A format string, asset name or name passed to an unrelated call in the
-same installer is insufficient evidence.
+The reports keep other string arguments and named methods as leads. A
+format string, asset name or name passed to an unrelated call in the same
+installer is not evidence.

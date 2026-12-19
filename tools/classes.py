@@ -516,7 +516,7 @@ def validate(config):
     names, addresses = {}, set()
     for row in config["class"]:
         if (not isinstance(row, dict) or not {"name", "vtable"} <= row.keys()
-                or row.keys() - {"name", "vtable", "base", "evidence", "secondary"}):
+                or row.keys() - {"name", "vtable", "base", "evidence", "secondary", "registered"}):
             raise ValueError(f"invalid class fields {row}")
         name, address = row["name"], row["vtable"]
         if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z_]\w*", name, re.ASCII):
@@ -540,6 +540,11 @@ def validate(config):
             proof = row.get("evidence")
             if not isinstance(proof, str) or not proof.strip():
                 raise ValueError(f"{name} missing evidence")
+        if "registered" in row:
+            entry = row["registered"]
+            if (not isinstance(entry, dict) or entry.keys() != {"name", "evidence"}
+                    or not all(isinstance(v, str) and v.strip() for v in entry.values())):
+                raise ValueError(f"{name} registered needs a name and evidence")
     for name in names:
         visited = set()
         while name is not None:
@@ -561,18 +566,30 @@ def catalogue(records, existing):
             row["base"] = names[item["base"]]
         if item["secondary"]:
             row["secondary"] = [int(s["vtable"], 16) for s in item["secondary"]]
-        if "evidence" in existing.get(a, {}):
-            row["evidence"] = existing[a]["evidence"]
+        for key in ("evidence", "registered"):
+            if key in existing.get(a, {}):
+                row[key] = existing[a][key]
         result.append(row)
     return validate({"class": result})
 
 
-def proofs(item, mapping):
-    """Possible citations. A reviewer still has to read the registration call."""
+def name_proofs(item):
+    """Second-hand method names that can name the class itself.
+
+    An inherited slot names a base, so only installers and slots this
+    class overrides or adds count."""
+    own = {i["function"] for i in item["installers"]}
+    own.update(s["function"] for s in item["slots"] if s.get("override", True))
     for method in item["symbols"]:
-        yield method.split("__")[0], f"Second-hand {method} in config/symbol_addrs.txt"
+        if method in own:
+            yield method.split("__")[0], f"Second-hand {method} in config/symbol_addrs.txt"
+
+
+def registered_proofs(item, mapping, registrations):
+    """Strings passed for the installed object to a configured registration call."""
     for entry in item["strings"]:
-        if entry["same_object"] and entry["call"] in mapping.functions:
+        argument = registrations.get(entry["call"])
+        if entry["same_object"] and argument is not None and entry["argument"] == ARGS[argument]:
             target = hexaddr(mapping.symbols[entry["call"]])
             yield entry["text"], (f"Registered type, string {entry['address']} passed to "
                                   f"{target} at {entry['site']}")
@@ -583,7 +600,7 @@ def render(rows):
     for address in sorted(rows):
         row = rows[address]
         lines.append("[[class]]")
-        for key in ("name", "vtable", "base", "secondary", "evidence"):
+        for key in ("name", "vtable", "base", "secondary", "evidence", "registered"):
             if key not in row:
                 continue
             value = row[key]
@@ -591,6 +608,9 @@ def render(rows):
                 text = hexaddr(value)
             elif key == "secondary":
                 text = "[" + ", ".join(map(hexaddr, value)) + "]"
+            elif key == "registered":
+                text = ("{ " + ", ".join(f"{k} = {json.dumps(value[k], ensure_ascii=False)}"
+                                         for k in ("name", "evidence")) + " }")
             else:
                 text = json.dumps(value, ensure_ascii=False)
             lines.append(f"{key} = {text}")
@@ -603,6 +623,7 @@ def describe(records, rows):
     for a, item in records.items():
         item["name"] = rows[a]["name"]
         item["evidence"] = rows[a].get("evidence")
+        item["registered"] = rows[a].get("registered")
         item["base"] = rows[a].get("base")
         item["chain"] = []
         base = records[a]
@@ -625,6 +646,8 @@ def block(item):
             lines.append("  allocation {function} {site} {size:#x}".format(**alloc))
         if item["evidence"]:
             lines.append("  " + item["evidence"])
+        if item["registered"]:
+            lines.append("  registered {name}: {evidence}".format(**item["registered"]))
     if item["delta"]:
         lines.append(f"  subobject +{item['subobject_offset']:#x}")
     lines.append(f"  {item['slot_count']} methods, RTTI delta {item['delta']}")
@@ -666,6 +689,21 @@ def allocation_calls(config, starts):
     return allocators, pool
 
 
+def registration_calls(config, starts):
+    """Calls whose string argument registers the type of the object passed first."""
+    result = {}
+    for entry in config.get("registration", []):
+        address, arg = entry.get("address"), entry.get("argument")
+        why = entry.get("why")
+        if type(address) is not int or address not in starts:
+            raise ValueError(f"unknown registration routine {address!r}")
+        if (starts[address] in result or type(arg) is not int or not 0 < arg < len(ARGS)
+                or not isinstance(why, str) or not why.strip()):
+            raise ValueError(f"invalid registration entry for {starts[address]}")
+        result[starts[address]] = arg
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -684,6 +722,7 @@ def main(argv=None):
         calls = tomllib.loads((ROOT / "config/class_calls.toml").read_text(encoding="utf-8"))
 
         allocators, pool = allocation_calls(calls, mapping.starts)
+        registrations = registration_calls(calls, mapping.starts)
         records, orphans, problems = analyze(mapping, instructions, symbols, allocators, pool)
         rows = catalogue(records, existing)
         describe(records, rows)
@@ -712,8 +751,12 @@ def main(argv=None):
         if args.check:
             for a, row in rows.items():
                 if (row["name"] != placeholder(a)
-                        and (row["name"], row["evidence"]) not in proofs(records[a], mapping)):
+                        and (row["name"], row["evidence"]) not in name_proofs(records[a])):
                     differences.append(f"{row['name']} evidence does not match the map")
+                registered = row.get("registered")
+                if registered and ((registered["name"], registered["evidence"]) not in
+                                   registered_proofs(records[a], mapping, registrations)):
+                    differences.append(f"{row['name']} registered name does not match the map")
             for a in sorted(rows.keys() | existing.keys()):
                 if rows.get(a) != existing.get(a):
                     differences.append(f"{hexaddr(a)} expected {rows.get(a)}, found {existing.get(a)}")
@@ -725,11 +768,12 @@ def main(argv=None):
         counts = Counter(i["role"] for t in all_tables for i in t["installers"])
         bases = sum("base" in row for row in rows.values())
         names = sum(r["name"] != placeholder(a) for a, r in rows.items())
+        registered = sum("registered" in r for r in rows.values())
         print(f"{len(records)} classes, {len(all_tables)-len(records)} secondary "
               f"({len(orphans)} unassigned), {bases} bases, {len(rows)-bases} roots, "
               f"depth {max(len(v['chain']) for v in records.values())}, "
               f"{sum(v['size'] is not None for v in records.values())} sizes, "
-              f"{names} named, {len(rows)-names} placeholders")
+              f"{names} named, {len(rows)-names} placeholders, {registered} registered")
         print(f"{sum(counts.values())} installs " + ", ".join(f"{n} {r}" for r, n in sorted(counts.items()))
               + f", {len(problems)} findings, {len(differences)} differences")
         return int(bool(differences))

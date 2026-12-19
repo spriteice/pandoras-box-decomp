@@ -73,6 +73,17 @@ each emitted a weak copy. Inspect the objects before assigning ownership.
 These link-once sections and per-unit `.bss` are still unsupported by the
 match checks.
 
-A probe with `-fno-weak` emits global tables in `.rodata` in reverse
-definition order. The original compiler options and linker treatment
-of these tables remain open. Check a real class before assigning a unit.
+Where the game's tables came from is not settled. What is known:
+
+- With `-fno-weak`, the probe's tables are globals in the object's own
+  `.rodata`, in reverse definition order, beside its other constants.
+  The game's tables are not beside each unit's constants: they form one
+  block after the last game constant and before the library region's.
+- With the default weak tables, every table is a separate link-once
+  section, which a linker places by its own rule. The game's single block
+  is consistent with that, but no linker or script on the PC has been
+  shown to produce it.
+- The RTTI slot is null in every game table, so the game was built with
+  RTTI off ([compiler-survey.md](compiler-survey.md#vtables-and-rtti)).
+
+Settle the placement before a unit links a table from its own object.

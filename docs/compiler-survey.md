@@ -115,6 +115,21 @@ at an 8-byte boundary, so none of them can be label padding; they are
 explicit nops in hardware wait loops, before `mtsab`, and inside the runs
 above.
 
+## Vtables and RTTI
+
+Classes with virtual functions need one more flag than the functions
+surveyed above. Build 136 with `-Os -G0 -fno-exceptions` puts each class's
+type-info function (`__tf<class>`) in slot 0 of its vtable and emits that
+function and the `__ti<class>` object. With `-fno-rtti` slot 0 is null,
+neither is emitted, and the probe's own functions keep their size. Every
+one of the game's 545 vtables has a null slot 0, so none points at a
+type-info function: the game was built with RTTI off. Functions without
+virtual calls on classes cannot tell the two apart, so none of the
+functions matched so far does. The game flags in
+the Makefile do not include it yet; a unit with a vtable needs it, and
+adding it to the game flags is the person's decision. The vtable layout
+itself is in [classes.md](classes.md#layout).
+
 ## Source shapes found so far
 
 - Six chained float stores keep `0.0` in `$f0`; separate assignments become

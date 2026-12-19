@@ -203,6 +203,7 @@ class Catalogue(unittest.TestCase):
             (path.parent / "class_calls.toml").write_text(
                 f"[[allocation]]\naddress={CODE+112}\nargument=0\n"
                 f"[pool]\nselector={CODE+8}\nallocate={CODE+24}\n")
+            calls = (path.parent / "class_calls.toml").read_text()
 
             def load(instructions):
                 instructions.update(code)
@@ -229,10 +230,48 @@ class Catalogue(unittest.TestCase):
                 rows = cl.validate(tomllib.loads(path.read_text()))
                 proof = (f"Registered type, string {cl.hexaddr(DATA)} passed to "
                          f"{cl.hexaddr(CODE+120)} at {cl.hexaddr(CODE+36)}")
+                # A registered string is a lead, never the class name itself.
                 rows[CHILD].update(name="Child", evidence=proof)
                 path.write_text(cl.render(rows))
+                self.assertEqual(cl.main(["--check"]), 1)
+                rows = cl.validate(tomllib.loads(path.read_text().replace('"Child"', '"Class_%08X"' % CHILD)
+                                                 .replace(f'evidence = "{proof}"\n', "")))
+                rows[CHILD]["registered"] = dict(name="Child", evidence=proof)
+                path.write_text(cl.render(rows))
+                # Only a call configured as registration can cite a string.
+                self.assertEqual(cl.main(["--check"]), 1)
+                (path.parent / "class_calls.toml").write_text(
+                    calls + f"[[registration]]\naddress={CODE+120}\nargument=1\nwhy='keys the type'\n")
                 self.assertEqual(cl.main(["--check"]), 0)
+                self.assertIn("registered Child:", (output / "classes.txt").read_text())
+                (path.parent / "class_calls.toml").write_text(
+                    calls + f"[[registration]]\naddress={CODE+120}\nargument=2\nwhy='keys the type'\n")
+                self.assertEqual(cl.main(["--check"]), 1)
+                (path.parent / "class_calls.toml").write_text(
+                    calls + f"[[registration]]\naddress={CODE+120}\nargument=1\nwhy='keys the type'\n")
                 path.write_text(cl.render(rows) + "\n")
                 self.assertEqual(cl.main(["--check"]), 1)
                 path.write_text(cl.render(rows).replace("Root__run", "Root__other"))
                 self.assertEqual(cl.main(["--check"]), 1)
+
+    def test_second_hand_name_needs_an_owned_method(self):
+        item = dict(installers=[], symbols=["Root__run"],
+                    slots=[dict(function="Root__run", override=False)])
+        self.assertEqual(list(cl.name_proofs(item)), [])
+        item["slots"][0]["override"] = True
+        self.assertEqual([n for n, _ in cl.name_proofs(item)], ["Root"])
+        item["slots"][0] = dict(function="Root__run")  # a slot past the base's
+        self.assertEqual([n for n, _ in cl.name_proofs(item)], ["Root"])
+
+    def test_registration_configuration(self):
+        starts = {CODE: "register"}
+        good = dict(address=CODE, argument=1, why="keys the type")
+        self.assertEqual(cl.registration_calls(dict(registration=[good]), starts), {"register": 1})
+        self.assertEqual(cl.registration_calls({}, starts), {})
+        for change in (dict(address=DATA), dict(argument=0), dict(argument=len(cl.ARGS)),
+                       dict(why=" ")):
+            with self.subTest(change), self.assertRaises(ValueError):
+                cl.registration_calls(dict(registration=[good | change]), starts)
+        with self.assertRaises(ValueError):
+            cl.registration_calls(dict(registration=[good, good]), starts)
+

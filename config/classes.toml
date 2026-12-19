@@ -94,10 +94,10 @@ vtable = 0x002B88B8
 base = "Class_002BEAF8"
 
 [[class]]
-name = "ForceFeedback"
+name = "Class_002B8928"
 vtable = 0x002B8928
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B80A0 passed to 0x001825E0 at 0x00227AB0"
+registered = { name = "ForceFeedback", evidence = "Registered type, string 0x002B80A0 passed to 0x001825E0 at 0x00227AB0" }
 
 [[class]]
 name = "Class_002B8968"
@@ -113,10 +113,10 @@ vtable = 0x002B8998
 base = "Class_002BA8B0"
 
 [[class]]
-name = "Rope"
+name = "Class_002B89C0"
 vtable = 0x002B89C0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7E08 passed to 0x001825E0 at 0x00215D64"
+registered = { name = "Rope", evidence = "Registered type, string 0x002B7E08 passed to 0x001825E0 at 0x00215D64" }
 
 [[class]]
 name = "Class_002B8A00"
@@ -127,10 +127,10 @@ name = "Class_002B8A18"
 vtable = 0x002B8A18
 
 [[class]]
-name = "TimeWarpBlur"
+name = "Class_002B8A30"
 vtable = 0x002B8A30
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7360 passed to 0x001825E0 at 0x001F4474"
+registered = { name = "TimeWarpBlur", evidence = "Registered type, string 0x002B7360 passed to 0x001825E0 at 0x001F4474" }
 
 [[class]]
 name = "Class_002B8A70"
@@ -138,10 +138,10 @@ vtable = 0x002B8A70
 base = "Class_002BEAD8"
 
 [[class]]
-name = "CameraDOF"
+name = "Class_002B8A90"
 vtable = 0x002B8A90
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7350 passed to 0x001825E0 at 0x001F423C"
+registered = { name = "CameraDOF", evidence = "Registered type, string 0x002B7350 passed to 0x001825E0 at 0x001F423C" }
 
 [[class]]
 name = "Class_002B8AD0"
@@ -149,10 +149,10 @@ vtable = 0x002B8AD0
 base = "Class_002BEAD8"
 
 [[class]]
-name = "CameraFilter"
+name = "Class_002B8AF0"
 vtable = 0x002B8AF0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7338 passed to 0x001825E0 at 0x001F4044"
+registered = { name = "CameraFilter", evidence = "Registered type, string 0x002B7338 passed to 0x001825E0 at 0x001F4044" }
 
 [[class]]
 name = "Class_002B8B30"
@@ -160,16 +160,16 @@ vtable = 0x002B8B30
 base = "Class_002BEAD8"
 
 [[class]]
-name = "CameraShake"
+name = "Class_002B8B50"
 vtable = 0x002B8B50
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7328 passed to 0x001825E0 at 0x001F3E84"
+registered = { name = "CameraShake", evidence = "Registered type, string 0x002B7328 passed to 0x001825E0 at 0x001F3E84" }
 
 [[class]]
-name = "WadInfo"
+name = "Class_002B8B90"
 vtable = 0x002B8B90
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8250 passed to 0x001825E0 at 0x0022B990"
+registered = { name = "WadInfo", evidence = "Registered type, string 0x002B8250 passed to 0x001825E0 at 0x0022B990" }
 
 [[class]]
 name = "Class_002B8BD0"
@@ -181,10 +181,10 @@ name = "Class_002B8BF0"
 vtable = 0x002B8BF0
 
 [[class]]
-name = "WadInfoGroup"
+name = "Class_002B8C08"
 vtable = 0x002B8C08
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8230 passed to 0x001825E0 at 0x0022B5E0"
+registered = { name = "WadInfoGroup", evidence = "Registered type, string 0x002B8230 passed to 0x001825E0 at 0x0022B5E0" }
 
 [[class]]
 name = "Class_002B8C48"
@@ -297,10 +297,10 @@ vtable = 0x002B9110
 base = "Class_002BA8C8"
 
 [[class]]
-name = "PlayList"
+name = "Class_002B9150"
 vtable = 0x002B9150
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8190 passed to 0x001825E0 at 0x002292E4"
+registered = { name = "PlayList", evidence = "Registered type, string 0x002B8190 passed to 0x001825E0 at 0x002292E4" }
 
 [[class]]
 name = "Class_002B9190"
@@ -308,10 +308,10 @@ vtable = 0x002B9190
 base = "Class_002BEAD8"
 
 [[class]]
-name = "Mix"
+name = "Class_002B91B0"
 vtable = 0x002B91B0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8178 passed to 0x001825E0 at 0x00228FB8"
+registered = { name = "Mix", evidence = "Registered type, string 0x002B8178 passed to 0x001825E0 at 0x00228FB8" }
 
 [[class]]
 name = "Class_002B91F0"
@@ -324,10 +324,10 @@ vtable = 0x002B9210
 base = "Class_002BA7B0"
 
 [[class]]
-name = "TAndF"
+name = "Class_002B9310"
 vtable = 0x002B9310
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7D98 passed to 0x001825E0 at 0x00212A74"
+registered = { name = "TAndF", evidence = "Registered type, string 0x002B7D98 passed to 0x001825E0 at 0x00212A74" }
 
 [[class]]
 name = "Class_002B9350"
@@ -335,10 +335,10 @@ vtable = 0x002B9350
 base = "Class_002BA7B0"
 
 [[class]]
-name = "CSM"
+name = "Class_002B9450"
 vtable = 0x002B9450
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7DF8 passed to 0x001825E0 at 0x002144B4"
+registered = { name = "CSM", evidence = "Registered type, string 0x002B7DF8 passed to 0x001825E0 at 0x002144B4" }
 
 [[class]]
 name = "Class_002B9490"
@@ -350,10 +350,10 @@ name = "Class_002B9590"
 vtable = 0x002B9590
 
 [[class]]
-name = "Push"
+name = "Class_002B95A8"
 vtable = 0x002B95A8
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7E00 passed to 0x001825E0 at 0x00215814"
+registered = { name = "Push", evidence = "Registered type, string 0x002B7E00 passed to 0x001825E0 at 0x00215814" }
 
 [[class]]
 name = "Class_002B95E8"
@@ -369,10 +369,10 @@ name = "Class_002B9620"
 vtable = 0x002B9620
 
 [[class]]
-name = "Attachment"
+name = "Class_002B9638"
 vtable = 0x002B9638
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B79E0 passed to 0x001825E0 at 0x00200114"
+registered = { name = "Attachment", evidence = "Registered type, string 0x002B79E0 passed to 0x001825E0 at 0x00200114" }
 
 [[class]]
 name = "Class_002B9678"
@@ -389,16 +389,16 @@ name = "Class_002B96E8"
 vtable = 0x002B96E8
 
 [[class]]
-name = "Brkb"
+name = "Class_002B9720"
 vtable = 0x002B9720
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B6D18 passed to 0x001825E0 at 0x001DCBEC"
+registered = { name = "Brkb", evidence = "Registered type, string 0x002B6D18 passed to 0x001825E0 at 0x001DCBEC" }
 
 [[class]]
-name = "Fog"
+name = "Class_002B9760"
 vtable = 0x002B9760
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7C78 passed to 0x001825E0 at 0x0020CC94"
+registered = { name = "Fog", evidence = "Registered type, string 0x002B7C78 passed to 0x001825E0 at 0x0020CC94" }
 
 [[class]]
 name = "Class_002B97A0"
@@ -421,10 +421,10 @@ base = "Class_002C2F68"
 secondary = [0x002B9800]
 
 [[class]]
-name = "MFX"
+name = "Class_002B9838"
 vtable = 0x002B9838
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8038 passed to 0x001825E0 at 0x00220864"
+registered = { name = "MFX", evidence = "Registered type, string 0x002B8038 passed to 0x001825E0 at 0x00220864" }
 
 [[class]]
 name = "Class_002B9878"
@@ -447,22 +447,22 @@ vtable = 0x002B9910
 base = "Class_002BA380"
 
 [[class]]
-name = "Orb"
+name = "Class_002B9940"
 vtable = 0x002B9940
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8078 passed to 0x001825E0 at 0x00225644"
+registered = { name = "Orb", evidence = "Registered type, string 0x002B8078 passed to 0x001825E0 at 0x00225644" }
 
 [[class]]
-name = "OrbEmitter"
+name = "Class_002B9980"
 vtable = 0x002B9980
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8068 passed to 0x001825E0 at 0x002252B4"
+registered = { name = "OrbEmitter", evidence = "Registered type, string 0x002B8068 passed to 0x001825E0 at 0x002252B4" }
 
 [[class]]
-name = "Translate"
+name = "Class_002B99C0"
 vtable = 0x002B99C0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8058 passed to 0x001825E0 at 0x00224AD8"
+registered = { name = "Translate", evidence = "Registered type, string 0x002B8058 passed to 0x001825E0 at 0x00224AD8" }
 
 [[class]]
 name = "Class_002B9A00"
@@ -470,16 +470,16 @@ vtable = 0x002B9A00
 base = "Class_002BA380"
 
 [[class]]
-name = "Arrow"
+name = "Class_002B9A30"
 vtable = 0x002B9A30
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8050 passed to 0x001825E0 at 0x0022215C"
+registered = { name = "Arrow", evidence = "Registered type, string 0x002B8050 passed to 0x001825E0 at 0x0022215C" }
 
 [[class]]
-name = "ArrowEmitter"
+name = "Class_002B9A70"
 vtable = 0x002B9A70
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B8040 passed to 0x001825E0 at 0x00221A0C"
+registered = { name = "ArrowEmitter", evidence = "Registered type, string 0x002B8040 passed to 0x001825E0 at 0x00221A0C" }
 
 [[class]]
 name = "Class_002B9AB0"
@@ -511,28 +511,28 @@ vtable = 0x002B9C88
 base = "Class_002BA528"
 
 [[class]]
-name = "RegenBar"
+name = "Class_002B9D90"
 vtable = 0x002B9D90
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3208 passed to 0x001825E0 at 0x0018D568"
+registered = { name = "RegenBar", evidence = "Registered type, string 0x002B3208 passed to 0x001825E0 at 0x0018D568" }
 
 [[class]]
-name = "PlayFX"
+name = "Class_002B9DD0"
 vtable = 0x002B9DD0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3A40 passed to 0x001825E0 at 0x0019B520"
+registered = { name = "PlayFX", evidence = "Registered type, string 0x002B3A40 passed to 0x001825E0 at 0x0019B520" }
 
 [[class]]
-name = "Spawn"
+name = "Class_002B9E10"
 vtable = 0x002B9E10
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3D50 passed to 0x001825E0 at 0x0019EBA8"
+registered = { name = "Spawn", evidence = "Registered type, string 0x002B3D50 passed to 0x001825E0 at 0x0019EBA8" }
 
 [[class]]
-name = "SonicScream"
+name = "Class_002B9E50"
 vtable = 0x002B9E50
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3D40 passed to 0x001825E0 at 0x0019E22C"
+registered = { name = "SonicScream", evidence = "Registered type, string 0x002B3D40 passed to 0x001825E0 at 0x0019E22C" }
 
 [[class]]
 name = "Class_002B9E90"
@@ -540,10 +540,10 @@ vtable = 0x002B9E90
 base = "Class_002BEAD8"
 
 [[class]]
-name = "FollowPlayer"
+name = "Class_002B9EB0"
 vtable = 0x002B9EB0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3D30 passed to 0x001825E0 at 0x0019DA80"
+registered = { name = "FollowPlayer", evidence = "Registered type, string 0x002B3D30 passed to 0x001825E0 at 0x0019DA80" }
 
 [[class]]
 name = "Class_002B9EF0"
@@ -551,40 +551,40 @@ vtable = 0x002B9EF0
 base = "Class_002BEAD8"
 
 [[class]]
-name = "EyeAttack"
+name = "Class_002B9F10"
 vtable = 0x002B9F10
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3948 passed to 0x001825E0 at 0x001987D0"
+registered = { name = "EyeAttack", evidence = "Registered type, string 0x002B3948 passed to 0x001825E0 at 0x001987D0" }
 
 [[class]]
-name = "SubTrack"
+name = "Class_002B9F50"
 vtable = 0x002B9F50
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3348 passed to 0x001825E0 at 0x00192C30"
+registered = { name = "SubTrack", evidence = "Registered type, string 0x002B3348 passed to 0x001825E0 at 0x00192C30" }
 
 [[class]]
-name = "TimedPress"
+name = "Class_002B9F90"
 vtable = 0x002B9F90
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B32F0 passed to 0x001825E0 at 0x00192148"
+registered = { name = "TimedPress", evidence = "Registered type, string 0x002B32F0 passed to 0x001825E0 at 0x00192148" }
 
 [[class]]
-name = "RepeatPress"
+name = "Class_002B9FD0"
 vtable = 0x002B9FD0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B32E0 passed to 0x001825E0 at 0x00191808"
+registered = { name = "RepeatPress", evidence = "Registered type, string 0x002B32E0 passed to 0x001825E0 at 0x00191808" }
 
 [[class]]
-name = "Concussion"
+name = "Class_002BA010"
 vtable = 0x002BA010
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B32B8 passed to 0x001825E0 at 0x0018FCC0"
+registered = { name = "Concussion", evidence = "Registered type, string 0x002B32B8 passed to 0x001825E0 at 0x0018FCC0" }
 
 [[class]]
-name = "CombatFileSet"
+name = "Class_002BA050"
 vtable = 0x002BA050
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7A28 passed to 0x001825E0 at 0x00201D0C"
+registered = { name = "CombatFileSet", evidence = "Registered type, string 0x002B7A28 passed to 0x001825E0 at 0x00201D0C" }
 
 [[class]]
 name = "Class_002BA090"
@@ -592,10 +592,10 @@ vtable = 0x002BA090
 base = "Class_002BEAD8"
 
 [[class]]
-name = "CombatFile"
+name = "Class_002BA0B0"
 vtable = 0x002BA0B0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B7A18 passed to 0x001825E0 at 0x00201BAC"
+registered = { name = "CombatFile", evidence = "Registered type, string 0x002B7A18 passed to 0x001825E0 at 0x00201BAC" }
 
 [[class]]
 name = "Class_002BA0F0"
@@ -603,10 +603,10 @@ vtable = 0x002BA0F0
 base = "Class_002BEAD8"
 
 [[class]]
-name = "GrowChar"
+name = "Class_002BA110"
 vtable = 0x002BA110
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3298 passed to 0x001825E0 at 0x0018EC2C"
+registered = { name = "GrowChar", evidence = "Registered type, string 0x002B3298 passed to 0x001825E0 at 0x0018EC2C" }
 
 [[class]]
 name = "Class_002BA150"
@@ -614,10 +614,10 @@ vtable = 0x002BA150
 base = "Class_002BEAD8"
 
 [[class]]
-name = "AI1"
+name = "Class_002BA170"
 vtable = 0x002BA170
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3058 passed to 0x001825E0 at 0x0018AFC4"
+registered = { name = "AI1", evidence = "Registered type, string 0x002B3058 passed to 0x001825E0 at 0x0018AFC4" }
 
 [[class]]
 name = "Class_002BA1B0"
@@ -625,10 +625,10 @@ vtable = 0x002BA1B0
 base = "Class_002BEAD8"
 
 [[class]]
-name = "DTre"
+name = "Class_002BA1D0"
 vtable = 0x002BA1D0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B2FF0 passed to 0x001825E0 at 0x0021C9F4"
+registered = { name = "DTre", evidence = "Registered type, string 0x002B2FF0 passed to 0x001825E0 at 0x0021C9F4" }
 
 [[class]]
 name = "Class_002BA210"
@@ -669,16 +669,16 @@ name = "Class_002BA380"
 vtable = 0x002BA380
 
 [[class]]
-name = "BalanceMeter"
+name = "Class_002BA3B0"
 vtable = 0x002BA3B0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3258 passed to 0x001825E0 at 0x0018E3A4"
+registered = { name = "BalanceMeter", evidence = "Registered type, string 0x002B3258 passed to 0x001825E0 at 0x0018E3A4" }
 
 [[class]]
-name = "BlockMod"
+name = "Class_002BA3F0"
 vtable = 0x002BA3F0
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B3A48 passed to 0x001825E0 at 0x0019B840"
+registered = { name = "BlockMod", evidence = "Registered type, string 0x002B3A48 passed to 0x001825E0 at 0x0019B840" }
 
 [[class]]
 name = "Class_002BA430"
@@ -686,10 +686,10 @@ vtable = 0x002BA430
 base = "Class_002BA770"
 
 [[class]]
-name = "Bonus"
+name = "Class_002BA470"
 vtable = 0x002BA470
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B4830 passed to 0x001825E0 at 0x001D416C"
+registered = { name = "Bonus", evidence = "Registered type, string 0x002B4830 passed to 0x001825E0 at 0x001D416C" }
 
 [[class]]
 name = "Class_002BA4B0"
@@ -711,10 +711,10 @@ vtable = 0x002BA528
 base = "Class_002BA670"
 
 [[class]]
-name = "Sold"
+name = "Class_002BA630"
 vtable = 0x002BA630
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B6F78 passed to 0x001825E0 at 0x001ECF1C"
+registered = { name = "Sold", evidence = "Registered type, string 0x002B6F78 passed to 0x001825E0 at 0x001ECF1C" }
 
 [[class]]
 name = "Class_002BA670"
@@ -1264,10 +1264,10 @@ vtable = 0x002BEA38
 base = "Class_002C2DA0"
 
 [[class]]
-name = "Cloth"
+name = "Class_002BEA58"
 vtable = 0x002BEA58
 base = "Class_002BEA98"
-evidence = "Registered type, string 0x002B1348 passed to 0x001825E0 at 0x00105C84"
+registered = { name = "Cloth", evidence = "Registered type, string 0x002B1348 passed to 0x001825E0 at 0x00105C84" }
 
 [[class]]
 name = "Class_002BEA98"
