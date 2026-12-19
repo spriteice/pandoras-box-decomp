@@ -24,6 +24,7 @@ import setup_toolchain as toolchain
 ARCH = "i386"
 WIBO = "wibo-x86_64"
 PATCH = ROOT / "tools/wibo/no-dump.patch"
+BUILD_WIBO = ROOT / "tools/wibo/build.sh"
 EXECUTABLE = 0o755
 PROJECT_FOLDERS = ("ROM", "sdk", "reference", "backup")
 DISTRO_VAR = "WSL_DISTRO_NAME"
@@ -53,10 +54,10 @@ def apt(report, cfg):
     commands = apt_commands(cfg["apt"], versions)
     if commands and not report.check:
         env = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+        # Only missing packages are named. apt may still upgrade installed
+        # libraries they need (libc6 for libc6:i386 on an older image); a rerun
+        # with nothing missing runs no apt command at all.
         for command in commands:
-            if command[1] == "install":
-                plan = pins.run(["apt-get", "--simulate", *command[1:]], env=env)
-                toolchain.refuse_upgrades(plan.stdout)
             pins.run(command, env=env)
         after = toolchain.apt_versions(cfg)
         for name in sorted(after.keys() - versions.keys()):
@@ -154,7 +155,7 @@ def patched(report, cfg):
     directory = Path(cfg["wibo"]["patched_dir"])
     problems = patch_problems(directory)
     if problems and not report.check:
-        pins.run(["sh", "tools/wibo/build.sh"], env=dict(os.environ, GOW_WIBO_PREFIX=str(directory)))
+        pins.run(["sh", str(BUILD_WIBO)], env=dict(os.environ, GOW_WIBO_PREFIX=str(directory)))
         problems = patch_problems(directory)
         if not problems:
             report.added(directory / WIBO)

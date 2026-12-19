@@ -122,18 +122,6 @@ def check_compiler(cfg):
     return problems
 
 
-def refuse_upgrades(simulation):
-    """apt-get --simulate lists a previous version in brackets for replacements.
-
-    --no-upgrade on install protects only the packages explicitly requested.
-    Dependencies may still require upgrades.
-    """
-    for line in simulation.splitlines():
-        fields = line.split()
-        if len(fields) >= 3 and fields[0] == "Inst" and fields[2].startswith("["):
-            raise ValueError(f"apt would replace installed {fields[1]} {fields[2]}")
-
-
 def apt_versions(cfg):
     """Packages left in the dpkg database with only config files have a version too."""
     versions = {}

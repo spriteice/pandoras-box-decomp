@@ -64,9 +64,14 @@ def wsl_command(name=None, *, location=None, image=None, command=None):
     return ["wsl", "-d", name, "-u", "root", "--cd", str(ROOT), "--", *LIMIT, *command]
 
 
-def wsl(*args, check=True, **kwargs):
-    result = subprocess.run(wsl_command(*args, **kwargs), capture_output=True,
+def wsl(*args, check=True, stream=False, **kwargs):
+    """stream=True passes the output through as it comes, for the long distro run."""
+    result = subprocess.run(wsl_command(*args, **kwargs), capture_output=not stream,
                             env=dict(os.environ, WSL_UTF8="1"))
+    if stream:
+        if check and result.returncode:
+            raise ValueError(f"wsl exited {result.returncode}")
+        return result
     result.stdout = decode(result.stdout)
     result.stderr = decode(result.stderr)
     if check and result.returncode:
@@ -111,8 +116,8 @@ def ensure_distro(report, args, distro):
 
 
 def setup_linux(report, args, distro, project):
-    def inside(*command, check=True):
-        return wsl(args.distro, command=command, check=check)
+    def inside(*command, check=True, stream=False):
+        return wsl(args.distro, command=command, check=check, stream=stream)
 
     release = inside("cat", "/etc/os-release").stdout
     version = next((line.split("=", 1)[1].strip().strip("\"'")
@@ -128,22 +133,17 @@ def setup_linux(report, args, distro, project):
         apt = ["env", "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C", "apt-get"]
         install = ["install", "-y", "--no-install-recommends", "python3"]
         inside(*apt, "update")
-        setup_toolchain.refuse_upgrades(inside(*apt, "--simulate", *install).stdout)
         inside(*apt, *install)
         report.added("distro python3")
-    command = ["python3", "-I", "tools/setup_distro.py"]
+    # Unbuffered and not captured: the distro run takes up to an hour, and its
+    # lines (ending in its own "setup: ..." summary) show as each step ends.
+    command = ["python3", "-I", "-u", "tools/setup_distro.py"]
     if report.check:
         command.append("--check")
-    result = inside(*command, "--project-dir", project, check=False)
-    lines = result.stdout.splitlines()
-    summary = lines.pop() if lines and lines[-1].startswith("setup: ") else None
-    for line in lines:
-        print(line)
-    if result.returncode or not summary:
-        report.problem(result.stderr.strip() or f"{args.distro}: setup failed")
-    elif result.stderr.strip():
-        print(result.stderr.strip(), file=sys.stderr)
-    return summary
+    sys.stdout.flush()
+    result = inside(*command, "--project-dir", project, check=False, stream=True)
+    if result.returncode:
+        report.problem(f"{args.distro}: setup_distro.py exited {result.returncode}")
 
 
 def setup(report, args, cfg):
@@ -152,12 +152,10 @@ def setup(report, args, cfg):
     distro = cfg["distro"]
     if not ensure_distro(report, args, distro):
         return
-    summary = report.step(args.distro, setup_linux, args, distro, project)
+    report.step(args.distro, setup_linux, args, distro, project)
     report.step("Windows venv", pins.venv, cfg["venv"], windows=True)
     report.step("guard hook", guard)
     print("Person: check both auto-mode entries in docs/pc.md (Auto mode).")
-    if summary:
-        print(summary)
 
 
 def guard(report):

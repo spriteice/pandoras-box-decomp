@@ -105,11 +105,13 @@ class Windows(Setup):
         self.names = "other\r\n"
         self.version = self.distro["version_id"]
         self.probe_code = 0
+        self.distro_code = 0
         self.enterContext(patch("subprocess.run", side_effect=self.fake_wsl))
 
     def fake_wsl(self, command, *, env, capture_output):
         self.assertEqual(env["WSL_UTF8"], "1")
-        self.assertTrue(capture_output)
+        # Only the long distro run streams its output instead of capturing it.
+        self.assertEqual(capture_output, "tools/setup_distro.py" not in command)
         self.assertFalse(self.forbidden.intersection(command))
         self.commands.append(command)
         if command == ["wsl", "--list", "--quiet"]:
@@ -124,7 +126,9 @@ class Windows(Setup):
             return result(f'VERSION_ID="{self.version}"\n'.encode(), stderr=b"")
         if command[-1] == "command -v python3":
             return result(b"", self.probe_code, b"")
-        return result(b"setup: 0 problems\n", stderr=b"")
+        if "tools/setup_distro.py" in command:
+            return result(None, self.distro_code, None)
+        return result(b"", stderr=b"")
 
     def ensure(self, report=None):
         return pc.ensure_distro(report or self.report, self.args, self.distro)
@@ -184,11 +188,17 @@ class Windows(Setup):
         self.names += "TEST\r\n"
         self.assertTrue(self.ensure(self.check))
         project = "/mnt/x/project folder"
-        self.assertEqual(pc.setup_linux(self.check, self.args, self.distro, project),
-                         "setup: 0 problems")
+        pc.setup_linux(self.check, self.args, self.distro, project)
+        self.assertEqual(self.check.problems, 0)
         self.assertEqual(len(self.commands), 4)
-        self.assertEqual(self.commands[-1][-6:], ["python3", "-I", "tools/setup_distro.py",
+        self.assertEqual(self.commands[-1][-7:], ["python3", "-I", "-u", "tools/setup_distro.py",
                                                   "--check", "--project-dir", project])
+
+    def test_failed_distro_run_is_a_problem(self):
+        self.distro_code = 1
+        pc.setup_linux(self.report, self.args, self.distro, "/project")
+        self.assertEqual(self.report.problems, 1)
+        self.assertIn("setup_distro.py exited 1", self.output.getvalue())
 
     def test_bootstrap_only_on_right_release_in_install_mode(self):
         self.version = "other"
@@ -201,8 +211,7 @@ class Windows(Setup):
             pc.setup_linux(self.check, self.args, self.distro, "/project")
         self.assertEqual(len(self.commands), 3)
         pc.setup_linux(self.report, self.args, self.distro, "/project")
-        self.assertEqual(self.commands[-4][-2:], ["apt-get", "update"])
-        self.assertIn("--simulate", self.commands[-3])
+        self.assertEqual(self.commands[-3][-2:], ["apt-get", "update"])
         self.assertEqual(self.commands[-2][-5:], ["apt-get", "install", "-y",
                                                    "--no-install-recommends", "python3"])
         self.assertNotIn("--check", self.commands[-1])
@@ -236,7 +245,7 @@ class Windows(Setup):
             self.assertEqual(pc.main(["--distro", "test", "--check"]), 0)
             self.assertTrue(venv.call_args.kwargs["windows"])
             guard.assert_called_once()
-        self.assertIn("setup: 0 problems", self.output.getvalue())
+        self.assertIn("setup_pc: 0 problems", self.output.getvalue())
         self.assertIn("auto-mode", self.output.getvalue())
 
     def test_guard(self):
@@ -345,23 +354,14 @@ class Packages(Setup):
                 patch.object(pins, "run", return_value=result()) as run:
             linux.apt(self.report, dict(apt=self.packages))
             self.assertEqual(run.call_args_list[1], call(["dpkg", "--add-architecture", "i386"]))
-            self.assertEqual(run.call_count, 7)
+            self.assertEqual([c.args[0][:2] for c in run.call_args_list[2:]],
+                             [["apt-get", "update"], ["apt-get", "install"], ["apt-get", "install"]])
             for item in run.call_args_list[2:]:
                 self.assertEqual(item.kwargs["env"]["DEBIAN_FRONTEND"], "noninteractive")
             self.assertEqual(self.report.problems, 0)
             run.return_value = result("i386\n")
             linux.apt(self.report, dict(apt=self.packages))
-            self.assertEqual(run.call_count, 8)
-
-    def test_refuse_indirect_apt_upgrade_before_install(self):
-        tools.refuse_upgrades("Inst new (1.2 Ubuntu [amd64])")
-        with patch.object(tools, "apt_versions", return_value={}), \
-                patch.object(pins, "run", side_effect=[result("i386"), result(),
-                             result("Inst dependency [1.2] (1.3 Ubuntu [amd64])")]) as run:
-            with self.assertRaisesRegex(ValueError, "dependency"):
-                linux.apt(self.report, dict(apt=self.packages))
-            self.assertEqual(run.call_count, 3)
-            self.assertIn("--simulate", run.call_args.args[0])
+            self.assertEqual(run.call_count, 6)
 
     def test_check_reports_missing_but_leaves_dpkg_alone(self):
         with patch.object(tools, "apt_versions", return_value={}), \
@@ -438,7 +438,7 @@ class Runners(Setup):
             run.side_effect = lambda *a, **kw: receipt.write_bytes(linux.PATCH.read_bytes())
             linux.patched(self.report, self.cfg)
             linux.patched(self.report, self.cfg)
-            run.assert_called_once_with(["sh", "tools/wibo/build.sh"],
+            run.assert_called_once_with(["sh", str(ROOT / "tools/wibo/build.sh")],
                                         env=dict(os.environ, GOW_WIBO_PREFIX=str(self.root)))
         self.assertFalse(linux.patch_problems(self.root))
         binary.unlink()

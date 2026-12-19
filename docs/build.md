@@ -57,9 +57,9 @@ py -3.12 -I tools\setup_pc.py --check
 ```
 
 Review reported version differences, extra venv packages and missing deny
-entries. Setup simulates apt installs and stops the install if a dependency
-would replace an installed package. It leaves a venv using another Python
-and existing deny lists alone. A pending Codex sign-in counts separately
+entries. Setup installs only the apt packages that are missing, so a rerun
+on a complete distro runs no apt command and upgrades nothing. It leaves a
+venv using another Python and existing deny lists alone. A pending Codex sign-in counts separately
 from setup failures.
 
 ## Extract and split
