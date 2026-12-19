@@ -111,4 +111,5 @@ jobs:
           export GOW_COMPILER_DIR="$RUNNER_TEMP/compilers"
           export GOW_WIN32_RUNNER="$RUNNER_TEMP/runner/wibo-x86_64"
           python -I tools/check_matches.py --markdown "$GITHUB_STEP_SUMMARY"
+          python -I tools/check_behaviour.py --fixtures
           python -I tools/check_layout.py

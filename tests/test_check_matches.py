@@ -183,6 +183,30 @@ class Compile(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "assembly: unexpected compiler output"):
             compiler.assembly(self.source)
 
+    def test_dump_isolated_with_absolute_paths_and_fresh_output(self):
+        compiler = cm.Compiler(self.config, cm.Warnings([]))
+        write_dump = True
+
+        def compile_dump(args, cwd, **kwargs):
+            self.assertTrue(cwd.is_relative_to(self.root / "build/behaviour"))
+            self.assertEqual(args[-1], (self.root / self.source).as_posix())
+            self.assertIn("-I" + (self.root / "include").as_posix(), args)
+            self.assertIn("-dd", args)
+            self.assertIn("-DSKIP_ASM", args)
+            self.assertIn("-DNONMATCHING", args)
+            (cwd / args[args.index("-o") + 1]).write_bytes(object_file(CODE, [FIRST]))
+            if write_dump:
+                (cwd / "unit.cc.dbr").write_text(";; Function first")
+            return subprocess.CompletedProcess(args, 0, "")
+
+        self.run_driver.side_effect = compile_dump
+        obj, dump = compiler.dump(self.source, True)
+        self.assertEqual(obj.functions["first"].code, CODE)
+        self.assertEqual(dump, ";; Function first")
+        write_dump = False
+        with self.assertRaises(FileNotFoundError):
+            compiler.dump(self.source, True)
+
     def test_environment_and_pin_before_compile(self):
         os.environ.update(GOW_WIN32_RUNNER="runner", GOW_COMPILER_DIR=str(self.root))
         self.config["compiler_dir"] = "unused"

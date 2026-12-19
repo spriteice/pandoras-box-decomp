@@ -80,6 +80,7 @@ $(BUILD)/$(TARGET): $(BUILD)/$(TARGET).elf
 
 check: $(BUILD)/$(TARGET)
 	@cmp $(BUILD)/$(TARGET) $(ORIG) && echo "$(TARGET): OK (matches original)"
+	python3 tools/check_behaviour.py
 
 clean:
 	rm -rf $(BUILD)

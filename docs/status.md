@@ -16,7 +16,7 @@ next. The plan itself is private; this page says what is pending in words.
 | [Unit data](units.md#splat-segments) | Done | Units can link their own `.rodata` and `.data`. Three switch tables link from compiled objects |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
-| Match check and records | Partial | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. Near-miss behaviour check pending ([matching.md](matching.md)) |
+| Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI. VU0 code is refused |
 | [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for every source. All seven functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
 | Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, the inline-assembly allow-list, declarations, type placement, field names and measured offsets. Relocation checks for address literals are pending |
 | CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |

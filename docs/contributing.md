@@ -66,8 +66,10 @@ git config core.hooksPath .githooks
   adjacent comment lines above a function in or containing a branch selected
   by `NONMATCHING`. Only the tools define that macro. Use `#ifdef`, `#ifndef`
   or a direct `defined` test, optionally negated with `!`. Review checks the
-  explanation. **(planned check)** Run each near miss beside the original in
-  an R5900 interpreter.
+  explanation. **(checked)** After the byte match, `make` runs
+  [each near miss beside the original](matching.md#near-miss-behaviour-check)
+  in the R5900 interpreter. Observable events must agree and the inputs must
+  cover both functions.
 - Code that matches but cannot be what the developers wrote carries a
   `FAKEMATCH` comment saying why.
 - Compiler warnings fail the build unless `config/compiler_warnings.toml`
