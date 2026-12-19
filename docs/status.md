@@ -62,7 +62,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
    map files.
 3. **`ringBuffer::GetBytes`** stops at 39 of 52 instructions.
 4. **The [library region](libraries.md)** starts with 989snd at
-   `0x26B6D0`. The compiler survey is pending.
+   `0x26B6D0`. Its [compiler survey](compiler-survey.md#the-library-region)
+   settles 989snd and ties the Sony libraries, the C library and libsn;
+   libgcc, libm and the kernel library stay open.
 
 ## Suggested next work
 

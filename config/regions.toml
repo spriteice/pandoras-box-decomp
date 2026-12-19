@@ -6,7 +6,7 @@ end = 0x26B6D0
 
 # 989snd EE code spans [0x26B6D0, 0x26F228) and saves registers with sq.
 # libmpeg's mpeg.o starts at 0x26F228. The sd saves follow that boundary.
-# The library compiler survey is pending.
+# config/library_compilers.toml gives the compiler of each part.
 [library]
 start = 0x26B6D0
 end = 0x29BBA4

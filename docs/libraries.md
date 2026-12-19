@@ -4,8 +4,8 @@ The library region runs from `0x26B6D0` to the end of `.text` at `0x29BBA4`
 exclusive. The EE code of 989snd occupies the first part, ending where
 libmpeg's `mpeg.o` starts at `0x26F228`. The game links Sony
 Runtime Library 3.0.0 and 3.0.1 components. Objects in other releases
-can still be identical. The [compiler survey](compiler-survey.md) for
-this region is pending.
+can still be identical. The [compiler survey](compiler-survey.md#the-library-region)
+gives the compiler of each module group, in `config/library_compilers.toml`.
 
 ## Run on the PC
 

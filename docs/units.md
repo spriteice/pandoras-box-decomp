@@ -30,7 +30,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - Cut the [library region](libraries.md) at module boundaries, starting
   with the first EE function of 989snd at `0x26B6D0`. Name SDK library
   code from the person's own archives. The game links versions 3.0.0
-  and 3.0.1, so even 3.0.3 may differ. The compiler survey is pending.
+  and 3.0.1, so even 3.0.3 may differ. Build each module group with the
+  compiler of its [survey rule](compiler-survey.md#the-library-region).
 - Record ties and the survey's counts in a comment above the unit in the
   splat config.
 

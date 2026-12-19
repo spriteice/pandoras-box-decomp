@@ -123,6 +123,8 @@ class Survey(unittest.TestCase):
         self.symbols = self.config / "symbol_addrs.txt"
         self.symbols.write_text(MANUAL)
         self.libraries = self.config / "libraries.toml"
+        self.compilers = self.config / "library_compilers.toml"
+        self.own_compilers = False
         self.reports = self.root / "build/libid"
         self.folders = []
         self.image(linked() + four(77))
@@ -155,8 +157,32 @@ class Survey(unittest.TestCase):
         if spec not in self.folders:
             self.folders.append(spec)
 
+    def compiler_table(self, groups):
+        rows = []
+        for name, start, end, modules, compilers, flags, status in groups:
+            rows.append(f"""[[group]]
+name = "{name}"
+text = [{start}, {end}]
+modules = {modules!r}
+compilers = {compilers!r}
+flags = {flags!r}
+status = "{status}"
+evidence = "Survey cases."
+""".replace("'", '"'))
+        self.compilers.write_text("\n".join(rows))
+
     def invoke(self, *args, sdk=True, result=0):
         env = {"GOW_SDK_LIBS": os.pathsep.join(self.folders)} if sdk else {}
+        if "--check" in args and not self.own_compilers and self.libraries.exists():
+            # One settled group over the whole region, for tests about other rules.
+            try:
+                modules = sorted({c["module"] for u in self.tables().get("unit", [])
+                                  for c in u.get("candidates", [])})
+            except (tomllib.TOMLDecodeError, TypeError, AttributeError):
+                modules = []
+            region = tomllib.loads((self.config / "regions.toml").read_text())["library"]
+            self.compiler_table([("all", region["start"], region["end"], modules,
+                                  ["ee-gcc2.95.3-136"], ["-Os -G0"], "settled")])
         out = io.StringIO()
         with (patch.dict(os.environ, env, clear=True), redirect_stdout(out),
               patch.object(refmap, "load", return_value=(self.mapping, "", None, {})) as load,
@@ -354,6 +380,43 @@ class Survey(unittest.TestCase):
             self.assertIn(f"{folder}/{name} uses {placeholder}, now named second", out)
             source.write_text(f"int {unrelated}();\nvoid f() {{ second(); }}\n")
             self.invoke("--check", sdk=False)
+
+    def test_compiler_table_covers_region_units_and_modules(self):
+        # The image's library region is [START, START+48); the unit is [START, START+32).
+        self.add(ar(("toy.o/", sample())))
+        self.invoke("--write")
+        self.own_compilers = True
+        self.assertIn("missing library_compilers.toml", self.invoke("--check", sdk=False, result=1))
+        sn, old = "ee-gcc2.95.3-136", "ee-gcc2.9-991111"
+        good = [("toy", START, START+32, ["libtoy"], [sn], ["-O2 -G0"], "settled"),
+                ("rest", START+32, START+48, [], [sn, old], ["-O2 -G0"], "tied")]
+        self.compiler_table(good)
+        self.assertIn("2 compiler groups", self.invoke("--check", sdk=False))
+        self.assertIn("2 compiler groups", self.invoke("--check"))
+        bad = {
+            "gap or overlap": [good[0], ("rest", START+40, START+48, *good[1][3:])],
+            "region end": [good[0], ("rest", START+32, START+40, *good[1][3:])],
+            "crosses group": [("toy", START, START+16, ["libtoy"], [sn], ["-O2"], "settled"),
+                              ("rest", START+16, START+48, ["libtoy"], [sn], ["-O2"], "settled")],
+            "not in group": [("toy", START, START+32, ["other"], [sn], ["-O2"], "settled"), good[1]],
+            "unknown compiler": [("toy", START, START+32, ["libtoy"], ["gcc-9"], ["-O2"], "settled"),
+                                 good[1]],
+            "status does not fit": [good[0], (*good[1][:6], "settled")],
+        }
+        for message, groups in bad.items():
+            with self.subTest(message=message):
+                self.compiler_table(groups)
+                self.assertIn(message, self.invoke("--check", sdk=False, result=1))
+        self.compiler_table([good[0], ("rest", START+32, START+48, [], [], [], "open")])
+        self.invoke("--check", sdk=False)
+        self.compiler_table([good[0], ("rest", START+32, START+48, [], [sn], ["-O2"], "tied")])
+        self.assertIn("status does not fit", self.invoke("--check", sdk=False, result=1))
+        # Prose in the table cites function names without protecting them.
+        self.compiler_table(good)
+        self.compilers.write_text(self.compilers.read_text().replace("Survey cases.", "second"))
+        self.symbols.write_text(MANUAL)
+        self.invoke("--write")
+        self.assertIn("second =", self.symbols.read_text())
 
     def test_disagreeing_bases_wrong_local_call_and_out_of_range(self):
         self.add(ar(("toy.o/", sample())))

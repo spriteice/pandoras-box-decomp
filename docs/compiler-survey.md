@@ -1,15 +1,15 @@
 # Compiler survey
 
 **Game code (`0x100000` to `0x26B6D0` exclusive) was built with SN Systems ee-gcc
-2.95.3 build 136, `-Os -G0 -fno-exceptions`.** The library region is not
-surveyed yet.
+2.95.3 build 136, `-Os -G0 -fno-exceptions`.** The library region mixes
+compilers; [its rules](#the-library-region) are per module group.
 
 ## Evidence
 
 `tools/compiler_id/run.py` compiles every case in `tools/compiler_id/cases/`
 with every installed compiler and flag set and counts the instructions that
 line up with the original. Each case is one function whose first line names
-its address and size. SN builds are assembled with their own assembler, and
+its address and size. GCC builds are assembled with their own assembler, and
 fields covered by relocations are masked.
 
 | Test function | Exercises | 2.95.3-136 `-Os` | Best other build |
@@ -50,7 +50,58 @@ fields covered by relocations are masked.
   where libmpeg's `mpeg.o` starts at `0x26F228`. The change to `sd` saves
   follows that library boundary. It gives no independent evidence of a
   compiler change. Saves return to `sq` at `0x2894F4` and to `sd` again
-  at `0x2941E8`. The library compiler survey is pending.
+  at `0x2941E8`. The survey below explains both changes.
+
+## The library region
+
+`config/library_compilers.toml` gives a compiler and flags for each module
+group of the library region, with the evidence. `tools/libid.py --check`
+requires its groups to cover the region in order, each identified unit to
+lie in one group that lists the unit's modules, and the status to fit the
+candidates: `settled` is one compiler and one flag set; `tied` means several
+reproduce every case alike, and any of them may build the group; `open`
+means no case reproduces yet, and its compilers are only leads. A unit in an
+open group uses the game compiler until a case settles it; a unit in a tied
+group uses the first compiler and flag set listed. Choosing any other
+compiler still needs a survey result in the table.
+
+The cases are `tools/compiler_id/cases/lib_*.c`, 17 functions in C, run
+with every installed build at its default flag sets plus `-O2 -G0`,
+`-O3 -G0` and `-O2 -G8`.
+
+| Group | Range | Rule | Status |
+|---|---|---|---|
+| 989snd | `0x26B6D0`-`0x26F228` | SN 2.95.3-136 `-Os -G0` | settled |
+| Sony libmpeg, libipu, libgraph | `0x26F228`-`0x279E50` | ee-gcc 2.9 (990721 or 991111 builds), `-O2`, `-O3` or `-Os`, `-G0` | tied |
+| Sony I/O libraries (libdma to libcheck) | `0x279E50`-`0x283668` | not sampled; lead ee-gcc 2.9 | open |
+| libgcc | `0x283668`-`0x287378` | no case reproduces; lead ee-gcc 2.9 | open |
+| libm | `0x287378`-`0x2891F0` | no case reproduces | open |
+| SN C library | `0x2891F0`-`0x293800` | SN 2.95.3-136 `-O2` or `-O3`, `-G0` | tied |
+| Sony kernel (libkernl) | `0x293800`-`0x29ADE0` | no case separates; lead ee-gcc 2.9 | open |
+| libgcc (64-bit helpers) | `0x29ADE0`-`0x29BB78` | not sampled | open |
+| libsn | `0x29BB78`-`0x29BBA4` | ee-gcc 2.9, `-O2`, `-O3` or `-Os`, `-G0` (8 instructions) | tied |
+
+- **989snd is game-style code.** All three cases match the game compiler at
+  `-Os`; the two that save registers with `sq` separate build 136 from the
+  other SN builds (64 of 73), ee-gcc 2.9 (58), 2.96 (12) and Metrowerks (11).
+- **The Sony libraries were built with ee-gcc 2.9.** The libmpeg and
+  libgraph cases save registers with `sd`, as the 2.9 builds do; all four
+  2.9 builds reproduce them exactly, no SN 2.95 or Metrowerks build does,
+  and 2.96 reaches at most 8 of 15. The four 2.9 builds and the three
+  optimisation levels give the same code for these cases.
+- **The C library is SN's, built with build 136 at `-O2` or `-O3`.** All
+  three cases match; the lock function, which saves with `sq`, separates
+  136 from the other SN builds and from 2.9, and `-Os` loses two cases.
+  This is the `sq` run from `0x2894F4`; libkernl brings back `sd`.
+- **libgcc and libm stay open.** The best builds reach 24 of 89 and 90 of
+  156 instructions, and `fabs` nothing anywhere, so the case sources are
+  still wrong; their objects are byte-identical across the 2.9-era
+  packages, which points to ee-gcc 2.9.
+- **libsn** is two tail-call wrappers. The 2.9 builds reproduce them with
+  their padding; Metrowerks 3.0b22-020716 and -020926 reproduce the code
+  but not the padding. Too few instructions to settle.
+- **`-G0` everywhere.** No library function makes a `$gp`-relative access,
+  and `-G8` adds such accesses to five cases on build 136.
 
 ## Branch-target alignment
 
@@ -151,6 +202,8 @@ itself is in [classes.md](classes.md#layout).
 
 Give each case a unique name across `.c` and `.cpp` files in `tools/compiler_id/cases/`.
 The extension selects C or C++, and the survey defaults to `-G0` unless a flag set supplies its own `-G` option.
+Each GCC build's driver assembles with the build's own assembler; GNU `as` for
+the R5900 refuses some of the 2.9 builds' output (`li.d`).
 
 From the repository root, on at most four processors:
 
