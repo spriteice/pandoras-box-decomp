@@ -60,10 +60,12 @@ requires its groups to cover the region in order, each identified unit to
 lie in one group that lists the unit's modules, and the status to fit the
 candidates: `settled` is one compiler and one flag set; `tied` means several
 reproduce every case alike, and any of them may build the group; `open`
-means no case reproduces yet, and its compilers are only leads. A unit in an
-open group uses the game compiler until a case settles it; a unit in a tied
-group uses the first compiler and flag set listed. Choosing any other
-compiler still needs a survey result in the table.
+means no candidate reproduces all of the group's cases yet, and its
+compilers are only leads. A unit in a tied group uses the first compiler and
+flag set listed. An open group is settled by more or better cases before its
+units are matched: matching one with a guessed compiler would steer its
+source. Choosing any compiler for a library unit needs a survey result in
+the table.
 
 The cases are `tools/compiler_id/cases/lib_*.c`, 17 functions in C, run
 with every installed build at its default flag sets plus `-O2 -G0`,
