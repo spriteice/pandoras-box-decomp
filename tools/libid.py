@@ -19,6 +19,7 @@ from hash_functions import WORD
 from matches import (HALF_MASK, JUMP_MASK, JUMP_SIGN, SIGN, U32, WORD_MASK,
                      R_MIPS_26, R_MIPS_32, R_MIPS_HI16, R_MIPS_LO16)
 import progress
+import refmap
 import setup_toolchain
 
 MAGIC = b"!<arch>\n"
@@ -214,6 +215,7 @@ def verify(elf, obj, text, rels, start, func=None):
     globals_ = {}
     pending = defaultdict(list)
     lows = []
+    unchecked = 0
 
     def bind(table, key, value, name):
         if table.setdefault(key, value) != value:
@@ -239,6 +241,10 @@ def verify(elf, obj, text, rels, start, func=None):
 
     for r in rels:
         if not first <= r.offset < stop:
+            # A low outside the symbol can finish pending highs in relocation
+            # order, but its linked value is outside the bytes we matched.
+            if r.type == R_MIPS_LO16:
+                unchecked += len(pending.pop(r.symbol, ()))
             continue
         sym = obj.symbols[r.symbol]
         raw, = U32.unpack_from(text.data, r.offset)
@@ -319,22 +325,32 @@ def verify(elf, obj, text, rels, start, func=None):
         if name[1:] in data:
             raise ValueError(f"multiple input sections for {name}")
         data[name[1:]] = (base, end)
+    definitions = set()
     for sym in obj.symbols:
         if sym.binding == elf32.STB_LOCAL or not sym.name:
             continue
         if func and sym.section == text.index and first <= sym.value < stop:
-            bind(globals_, sym.name, start + sym.value, sym.name)
+            address = start + sym.value
         elif sym.section in bases:
-            bind(globals_, sym.name, bases[sym.section] + sym.value, sym.name)
-    return data, globals_
+            address = bases[sym.section] + sym.value
+        elif func and sym in resolved and sym.section not in (
+                text.index, elf32.SHN_UNDEF, elf32.SHN_COMMON, elf32.SHN_ABS):
+            # One relocated data symbol can be known without a section base.
+            address = resolved[sym]
+        else:
+            continue
+        bind(globals_, sym.name, address, sym.name)
+        definitions.add(address)
+    return data, globals_, definitions, unchecked
 
 
-@dataclass
+@dataclass(eq=False)
 class Evidence:
     origin: tuple  # module, member, release
     functions: tuple
     data: dict
     globals: dict
+    definitions: set
 
 
 @dataclass(eq=False)
@@ -350,6 +366,19 @@ class Unit:
 
     def objects(self):
         return {e.origin[:2] for e in self.variants}
+
+    def ranges(self):
+        yield self.start, self.end
+        for e in self.variants:
+            yield from e.data.values()
+
+    def targets(self):
+        definitions = {a for e in self.variants for a in e.definitions}
+        return definitions or {self.start + f.offset for e in self.variants for f in e.functions}
+
+    def names_agree(self):
+        names = {frozenset((f.offset, f.name) for f in e.functions) for e in self.variants}
+        return len(names) == 1
 
 
 def merge_candidates(hits):
@@ -419,29 +448,104 @@ def discard_overlaps(units, findings, counts):
     return [u for u in units if u not in bad]
 
 
-def global_conflicts(bindings, findings, counts):
-    by_name = defaultdict(lambda: defaultdict(set))
-    for placement, symbols in bindings:
-        for name, address in symbols.items():
-            by_name[name][address].add(placement)
+def bindings(whole, hits):
+    for u in whole:
+        for e in u.variants:
+            yield e, (u.end - u.start) // WORD, f"{' '.join(e.origin)} at {u.start:#x}"
+    for h in hits:
+        yield h, h.func.size // WORD, h
+
+
+def global_conflicts(whole, hits, findings, counts):
+    """Score addresses by the largest single match, never by release count."""
+    by_name = defaultdict(lambda: defaultdict(list))
+    for placement, weight, label in bindings(whole, hits):
+        for name, address in placement.globals.items():
+            by_name[name][address].append((placement, weight, label))
     bad = set()
     for name, by_address in sorted(by_name.items()):
-        if len(by_address) > 1:
-            for address, placements in sorted(by_address.items()):
-                for placement in sorted(placements, key=str):
-                    findings.append(f"rejected {placement}: conflicting global {name} at {address:#x}")
-                    bad.add(placement)
+        if len(by_address) == 1:
+            continue
+        weights = {a: max(w for _, w, _ in group) for a, group in by_address.items()}
+        best = max(weights.values())
+        winners = [a for a, w in weights.items() if w == best]
+        for address, placements in sorted(by_address.items()):
+            if winners == [address]:
+                continue
+            for placement, weight, label in placements:
+                findings.append(f"rejected {label}: conflicting global {name} at {address:#x} "
+                                f"({weight} words, strongest {best})")
+                bad.add(placement)
     counts["rejected"] += len(bad)
-    return bad
+    for u in whole:
+        u.variants = [e for e in u.variants if e not in bad]
+    return [u for u in whole if u.variants], [h for h in hits if h not in bad]
 
 
-def reconcile(hits, findings, counts):
+def references(mapping):
+    """Index exact targets by their source addresses, including literal vtable slots."""
+    refs = defaultdict(set)
+    text = mapping.sections[".text"]
+    for name, sites in mapping.sites.items():
+        for (offset, kind), target in sites.items():
+            if kind == R_MIPS_26:
+                refs[target].add(mapping.symbols[name] + offset)
+    for site, (access, target) in mapping.access_sites.items():
+        if target not in text or access == "address":
+            refs[target].add(site)
+    for site, target in mapping.data_sites.items():
+        if target in text:
+            refs[target].add(site)
+    for name, table in mapping.data.items():
+        if table["kind"] == "vtable":
+            for slot in table["entries"]:
+                if method := slot["function"]:
+                    site = mapping.symbols[name] + slot["slot"] * (refmap.SLOT_HEADER.size + WORD)
+                    refs[mapping.symbols[method]].add(site + refmap.SLOT_HEADER.size)
+    return refs
+
+
+def outside(site, ranges):
+    return not any(a <= site < b for a, b in ranges)
+
+
+def linked(units, refs, entry, rejected, findings, counts):
+    """Prune to a fixed point. Rejected sources stay excluded across both passes."""
+    sources = {}
+    for u in units:
+        targets = u.targets()
+        if entry not in targets:
+            own = set(u.ranges())
+            sources[u] = {site for target in targets for site in refs.get(target, ())
+                          if outside(site, own)}
+    while True:
+        lost = [u for u, sites in sources.items()
+                if not any(outside(site, rejected) for site in sites)]
+        if not lost:
+            return units
+        for u in lost:
+            del sources[u]
+            rejected.update(u.ranges())
+            findings.append(f"rejected {u}: no external reference")
+            counts["unreferenced"] += 1
+        units = [u for u in units if u not in lost]
+
+
+def reconcile(hits, refs, entry, rejected, findings, counts):
     units = merge_candidates(hits)
     units = discard_contained(units, findings, counts)
     units = discard_ambiguous(units, findings, counts)
+    units = linked(units, refs, entry, rejected, findings, counts)
     units = discard_overlaps(units, findings, counts)
-    bad = global_conflicts(((u, e.globals) for u in units for e in u.variants), findings, counts)
-    return [u for u in units if u not in bad]
+    units, _ = global_conflicts(units, [], findings, counts)
+    kept = []
+    for u in units:
+        if u.end - u.start < MIN_INSTRUCTIONS * WORD and not u.names_agree():
+            findings.append(f"rejected {u}: short unit names disagree")
+            counts["rejected"] += 1
+            continue
+        kept.append(u)
+    return linked(kept, refs, entry, rejected, findings, counts)
 
 
 def describe(u, findings):
@@ -487,6 +591,7 @@ class Hit:
     func: Function
     address: int
     globals: dict
+    definitions: set
 
     @property
     def end(self):
@@ -498,9 +603,13 @@ class Hit:
 
 def function_hits(elf, search, variants, whole, findings, counts):
     starts = [u.start for u in whole]
-    known = {name: a for u in whole for e in u.variants for name, a in e.globals.items()}
+    known = {}
+    for e, weight, _ in bindings(whole, []):
+        for name, value in e.globals.items():
+            known[name] = max(known.get(name, (0, value)), (weight, value))
     placed = locations(whole)
     names = defaultdict(set)
+    long_names = defaultdict(set)
     unique = {}
     # Look at placed objects last. They can dispute a proposed name but
     # cannot supply another placement.
@@ -515,23 +624,37 @@ def function_hits(elf, search, variants, whole, findings, counts):
                 if i and whole[i-1].end > a:
                     continue
                 try:
-                    _, symbols = verify(elf, v.obj, v.text, v.rels, a - f.offset, f)
+                    _, symbols, definitions, unchecked = verify(
+                        elf, v.obj, v.text, v.rels, a - f.offset, f)
+                    counts["unverified HI16"] += unchecked
                     for name, value in symbols.items():
-                        if known.get(name, value) != value:
+                        weight, address = known.get(name, (0, value))
+                        if value != address and (settled or weight * WORD > f.size):
                             raise ValueError(f"conflicting global {name} at {value:#x}")
                 except ValueError as error:
                     if not settled:
                         findings.append(f"rejected {' '.join(v.origin)} {f.name} at {a:#x}: {error}")
                         counts["rejected"] += 1
                     continue
-                # Even a repeated or short function can dispute another's name.
                 names[a].add(f.name)
+                if f.size >= MIN_INSTRUCTIONS * WORD:
+                    long_names[a].add(f.name)
                 if not settled:
                     key = v, f
-                    unique[key] = None if key in unique else Hit(v, f, a, symbols)
-    for a in sorted({h.address for h in unique.values() if h and len(names[h.address]) > 1}):
-        findings.append(f"omitted {a:#010x} {', '.join(sorted(names[a]))}: partial names disagree")
-    return [h for h in unique.values() if h and len(names[h.address]) == 1]
+                    unique[key] = None if key in unique else Hit(v, f, a, symbols, definitions)
+
+    disputed = {}
+    hits = []
+    for h in unique.values():
+        if h:
+            choices = (long_names if h.func.size >= MIN_INSTRUCTIONS * WORD else names)[h.address]
+            if len(choices) == 1:
+                hits.append(h)
+            else:
+                disputed[h.address] = choices
+    for a, choices in sorted(disputed.items()):
+        findings.append(f"omitted {a:#010x} {', '.join(sorted(choices))}: partial names disagree")
+    return hits
 
 
 def supported(hits):
@@ -549,20 +672,37 @@ def supported(hits):
                 yield h
 
 
-def partial_units(elf, search, variants, whole, findings, counts):
-    hits = list(supported(function_hits(elf, search, variants, whole, findings, counts)))
-    bad = global_conflicts(((h, h.globals) for h in hits), findings, counts)
+def agreed_hits(hits, findings):
+    hits = list(supported(hits))
+    # A moved name is ambiguous even if one version is much longer, or local.
+    addresses = defaultdict(set)
+    for h in hits:
+        addresses[h.variant.origin[:2], h.func.name].add(h.address)
+    for ((module, member), name), starts in sorted(addresses.items()):
+        if len(starts) > 1:
+            findings.append(f"omitted {module} {member} {name}: partial addresses disagree")
+    return list(supported(h for h in hits if len(addresses[h.variant.origin[:2], h.func.name]) == 1))
+
+
+def partial_units(hits, whole, findings, counts):
     groups = defaultdict(list)
-    # A rejected partner can leave a short function without support.
-    for h in supported(h for h in hits if h not in bad):
-        groups[h.variant].append(h)
+    for h in hits:
+        groups[h.variant.origin[:2]].append(h)
 
     merged = defaultdict(list)
-    for v, group in groups.items():
+    for group in groups.values():
         start = min(h.address for h in group)
         end = max(h.end for h in group)
-        funcs = tuple(sorted(Function(h.address - start, h.func.name, h.func.size) for h in group))
-        merged[start, end, funcs, len(v.funcs)].append(Evidence(v.origin, funcs, {}, {}))
+        sizes = defaultdict(int)
+        definitions = defaultdict(set)
+        for h in group:
+            key = h.address - start, h.func.name
+            sizes[key] = max(sizes[key], h.func.size)
+            definitions[h.variant].update(h.definitions)
+        funcs = tuple(Function(offset, name, size) for (offset, name), size in sorted(sizes.items()))
+        total = len({f.name for v in definitions for f in v.funcs})
+        for v, targets in definitions.items():
+            merged[start, end, funcs, total].append(Evidence(v.origin, funcs, {}, {}, targets))
     partial = []
     for (start, end, funcs, total), evidence in sorted(merged.items()):
         u = Unit(start, end, evidence, total)
@@ -574,10 +714,11 @@ def partial_units(elf, search, variants, whole, findings, counts):
             counts["conflicting placements"] += 1
         else:
             partial.append(u)
-    return discard_overlaps(partial, findings, counts)
+    partial.sort(key=lambda u: (u.start, -u.end))
+    return discard_contained(partial, findings, counts)
 
 
-def identify(elf, region, records, objects, findings, counts):
+def identify(elf, region, records, objects, refs, findings, counts):
     search = Search(elf, region, records)
     markers = {m["name"] for m in setup_toolchain.load()["game_compiler"]["text_markers"]}
     hits = []
@@ -609,18 +750,33 @@ def identify(elf, region, records, objects, findings, counts):
             variants.append(Variant(origin, obj, text, rels, pat, funcs))
         for a in search.exact(pat, text.align):
             try:
-                data, globals_ = verify(elf, obj, text, rels, a)
+                data, globals_, definitions, _ = verify(elf, obj, text, rels, a)
             except ValueError as error:
                 findings.append(f"rejected {source} at {a:#x}: {error}")
                 counts["rejected"] += 1
                 continue
-            hits.append((a, a + text.size, pat, Evidence(origin, funcs, data, globals_)))
+            hits.append((a, a + text.size, pat, Evidence(origin, funcs, data, globals_, definitions)))
 
-    units = reconcile(hits, findings, counts)
-    placed = {e.origin for u in units for e in u.variants}
-    partial = partial_units(elf, search, variants, units, findings, counts)
-    counts["partial units"] = len(partial)
-    units = sorted(units + partial, key=lambda u: u.start)
+    rejected = set()
+    whole = reconcile(hits, refs, elf.entry, rejected, findings, counts)
+    candidates = function_hits(elf, search, variants, whole, findings, counts)
+    hits = agreed_hits(candidates, findings)
+    partial = partial_units(hits, whole, findings, counts)
+    units = linked(whole + partial, refs, elf.entry, rejected, findings, counts)
+
+    # Only referenced partials can challenge a whole binding. Losing a hit
+    # can change a span, orphan its short partner or remove the only export.
+    eligible = locations(u for u in units if u.total)
+    accepted = [h for h in hits if h.variant.origin[:2] in eligible]
+    whole, remaining = global_conflicts([u for u in units if not u.total], accepted, findings, counts)
+    if len(remaining) != len(accepted):
+        partial = partial_units(supported(remaining), whole, findings, counts)
+    else:
+        partial = [u for u in units if u.total]
+    units = linked(whole + partial, refs, elf.entry, rejected, findings, counts)
+    units = discard_overlaps(sorted(units, key=lambda u: u.start), findings, counts)
+    placed = {e.origin for u in units if not u.total for e in u.variants}
+    counts["partial units"] = sum(bool(u.total) for u in units)
     for v in variants:
         if v.origin in placed:
             continue
@@ -917,9 +1073,11 @@ def run(args, root, spec):
     elf, _ = hash_functions.original_elf()
     counts = Counter(dict.fromkeys((
         "objects", "data only", "unsupported", "skipped sections", "rejected",
-        "contained", "conflicting placements", "exact", "near", "unknown", "duplicate names", "names"), 0))
+        "unreferenced", "unverified HI16", "contained", "conflicting placements",
+        "exact", "near", "unknown", "duplicate names", "names"), 0))
     findings = []
-    units, near = identify(elf, region, records, inputs(spec), findings, counts)
+    refs = references(refmap.load()[0])
+    units, near = identify(elf, region, records, inputs(spec), refs, findings, counts)
     unknown = list(gaps(region, ((u.start, u.end) for u in units)))
     libraries = render(units, unknown)
     old = symbols.read_bytes().decode()

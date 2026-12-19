@@ -46,9 +46,11 @@ fields covered by relocations are masked.
 - **Not Metrowerks.** The five Metrowerks 3.0 builds that run without a
   license reach at most 51 of 177 instructions on the first five cases.
 - **The [library region](libraries.md) starts at `0x26B6D0`**, the first
-  EE function of 989snd. It still saves `$s` registers with `sq`. Saves
-  switch to `sd` at `0x26F2F8`, back to `sq` at `0x2894F4` and to `sd`
-  again at `0x2941E8`. The library compiler survey is pending.
+  EE function of 989snd. Its code saves `$s` registers with `sq` and ends
+  where libmpeg's `mpeg.o` starts at `0x26F228`. The change to `sd` saves
+  follows that library boundary. It gives no independent evidence of a
+  compiler change. Saves return to `sq` at `0x2894F4` and to `sd` again
+  at `0x2941E8`. The library compiler survey is pending.
 
 ## Branch-target alignment
 

@@ -10,7 +10,7 @@ def words(*values):
 
 def object_file(code, symbols=(), rel=(), rela=(), address=0, executable=False,
                 data=b"", rodata=b"", data_rel=(), rodata_rel=(), extra=(),
-                addresses=None, text_align=4):
+                addresses=None, text_align=4, entry=0):
     strings = bytearray(1)
 
     def intern(name):
@@ -50,5 +50,5 @@ def object_file(code, symbols=(), rel=(), rela=(), address=0, executable=False,
                             link, info, align, stride))
         data.extend(payload)
     data[:52] = pack("<16sHHIIIIIHHHHHH", b"\x7fELF\1\1\1", 2 if executable else 1,
-                     8, 1, 0, 0, len(data), 0, 52, 0, 0, 40, len(sections) + 1, STRINGS)
+                     8, 1, entry, 0, len(data), 0, 52, 0, 0, 40, len(sections) + 1, STRINGS)
     return bytes(data + headers)

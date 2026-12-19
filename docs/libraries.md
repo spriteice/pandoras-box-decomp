@@ -1,7 +1,8 @@
 # Identifying library objects
 
-The first EE function of 989snd at `0x26B6D0` starts the library region.
-It runs to the end of `.text` at `0x29BBA4` exclusive. The game links Sony
+The library region runs from `0x26B6D0` to the end of `.text` at `0x29BBA4`
+exclusive. The EE code of 989snd occupies the first part, ending where
+libmpeg's `mpeg.o` starts at `0x26F228`. The game links Sony
 Runtime Library 3.0.0 and 3.0.1 components. Objects in other releases
 can still be identical. The [compiler survey](compiler-survey.md) for
 this region is pending.
@@ -9,7 +10,8 @@ this region is pending.
 ## Run on the PC
 
 In the distro, from the worktree root, use the verified executable under
-`disc/` and current [split records](matching.md#match-records). Set
+`disc/`, a clean split and current [split records](matching.md#match-records).
+Identification builds the [reference map](refmap.md) in memory. Set
 `GOW_SDK_LIBS` to one or more `RELEASE=FOLDER` entries separated by the
 platform's path separator (`:` in the distro). Use short public release
 labels. Replace the example folders with the local directories.
@@ -69,22 +71,37 @@ Settle verified objects in this order.
    ranges and names at each offset shared by all candidates and releases.
 2. Discard placements strictly contained in a longer, uniquely placed
    object. Repeat until no further placements become unique.
-3. Remove members still matching multiple starts.
-4. Reject both sides of any remaining overlap.
-5. Reject placements whose global references or definitions disagree.
+3. Remove members still matching multiple starts and units without an
+   external reference. Reject both sides of any remaining overlap.
+4. For a disputed global binding, keep variants agreeing with the longest
+   placement in words. A tie between addresses rejects all bindings for
+   that name. Release counts add no weight.
+5. Below eight words, require all surviving candidates to give the same
+   names at every function offset.
+
+Every whole or partial unit needs an outside reference to the exact address
+of a global it defines. Calls, tail calls, function addresses, data pointers,
+vtable slots, data reads, writes and address loads count, as does the ELF
+entry point. Static-only units need a reference to a function. Exclude the
+unit's own text and known data, then repeatedly exclude sources in units
+rejected for lack of references.
 
 For unplaced objects, search local and global `STT_FUNC` symbols outside
 settled ranges with the same masks and text alignment capped at 8 bytes.
 Skip compiler markers and names starting with `$` or `.`. A zero size runs
 to the next function or section end. Verify only the function's relocations.
-Internal jumps must stay in the function. Calls to sibling functions may
-move, data bases remain unknown and globals must agree with settled units
-and other accepted functions.
+A high half paired with a low outside the function stays masked and counts
+toward `unverified HI16`. Internal jumps must stay in the function. Calls to
+siblings may move. Data bases remain unknown. Weigh a referenced function
+against whole objects and other functions by its own matched words.
 
 Require a unique address and no competing name there. Functions shorter
-than eight instructions need a partner from the same object in symbol
-order, spanning at most 125% of its text size together. Reject interleaving
-partial units and any partial span crossing a whole unit. For remaining
+than eight instructions can dispute only other short functions. They need
+a partner from the same object in symbol order, spanning at most 125% of
+its text size together. Combine accepted functions by module and member
+across releases. Omit a name placed at different addresses. Count distinct
+names across contributing releases for the total. Discard contained partial
+spans, then reject interleaving spans and any crossing a whole unit. For remaining
 splits, near leads require equal size and at most a quarter of words
 differing after masking. Identification never changes the
 [byte-match counts](status.md#progress).
