@@ -78,7 +78,28 @@ linked executable. A difference alone says nothing about near-miss behaviour.
 A near miss must do what the original does. The check will run each near miss
 beside the original in an R5900 (Emotion Engine) interpreter on the PC, with
 the same inputs, and fail on a different result or on code the inputs never
-ran. No such interpreter exists in the repository yet.
+ran.
+
+### The interpreter
+
+`tools/r5900.py` executes EE user code with branch delay slots, 128-bit
+registers, both integer pipelines, MMI and COP1. It refuses COP0, COP2
+(including VU0 transfers) and reserved encodings. The caller supplies
+instruction fetch, data memory and a comparison callback.
+
+The FPU uses integer arithmetic, treats exponent 255 as finite and flushes
+exponent zero to signed zero. The model keeps one guard bit when aligning
+an addition, truncates toward zero and rounds the product separately in
+multiply-adds. It does not model circuit-specific last-bit errors.
+
+After a clean split, compare the decoder with splat and count unsupported
+instructions and functions by region.
+
+```sh
+sh tools/limit.sh python3 tools/r5900.py --survey
+```
+
+Add `--verbose` to write per-function counts to `build/r5900/survey.txt`.
 
 ## Diffing
 
