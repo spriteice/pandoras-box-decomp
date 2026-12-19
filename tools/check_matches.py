@@ -64,6 +64,16 @@ def mentions_nonmatching(depfile):
     return any(b"NONMATCHING" in (ROOT / path).read_bytes() for path in paths)
 
 
+def sources():
+    for path in sorted((ROOT / "src").rglob("*")):
+        if path.suffix.lower() in SOURCES and path.is_file():
+            yield path.relative_to(ROOT)
+
+
+def added_functions(normal, extra):
+    return [name for name in extra.functions if name not in normal.functions]
+
+
 class Compiler:
     def __init__(self, config, warnings):
         if "GOW_COMPILER_DIR" in os.environ:
@@ -81,11 +91,18 @@ class Compiler:
             raise ValueError("duplicate compiler marker or missing why")
         self.warnings = warnings
 
-    def _run(self, source, mode, output, extra=()):
+    def _run(self, source, mode, output, extra=(), *, dump=False):
         obj = ROOT / output
         obj.parent.mkdir(parents=True, exist_ok=True)
         obj.unlink(missing_ok=True)
         args = self.command.copy()
+        cwd = ROOT
+        if dump:
+            cwd = obj.parent
+            source = ROOT / source
+            output = Path(obj.name)
+            args[args.index("-Iinclude")] = "-I" + (ROOT / "include").as_posix()
+            args.append("-dd")
         if mode == "assembly":
             args[args.index("-c")] = "-S"
         args.extend(extra)
@@ -95,12 +112,15 @@ class Compiler:
             args.append("-DNONMATCHING")
         if mode == "check":
             deps = output.with_suffix(".d")
-            (ROOT / deps).unlink(missing_ok=True)
+            (cwd / deps).unlink(missing_ok=True)
             args.append(f"-Wp,-MD,{deps.as_posix()}")
         result = subprocess.run([*args, "-o", output.as_posix(), source.as_posix()],
-                                cwd=ROOT, env=self.env, stdout=subprocess.PIPE,
+                                cwd=cwd, env=self.env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)
-        problems = self.warnings.check(result.stdout)
+        log = result.stdout
+        if dump:
+            log = log.replace(ROOT.as_posix() + "/", "")
+        problems = self.warnings.check(log)
         if result.returncode:
             problems.append(f"compiler exited {result.returncode}")
         if problems:
@@ -113,6 +133,15 @@ class Compiler:
             raise ValueError("assembly input must be generated under build/check")
         output = source.with_suffix(".s")
         return self._run(source, "assembly", output, extra).read_text(encoding="utf-8")
+
+    def dump(self, source, near):
+        mode = "near" if near else "normal"
+        folder = Path("build/behaviour") / source / mode
+        dump = ROOT / folder / source.with_suffix(".cc.dbr").name
+        dump.unlink(missing_ok=True)
+        obj = self._run(source, mode, folder / "unit.o", dump=True)
+        unit = matches.Unit(elf32.Elf(obj.read_bytes()), self.markers)
+        return unit, dump.read_text(encoding="utf-8")
 
     def compile(self, source, mode):
         output = BUILD / f"{source}.{mode}.o"
@@ -216,9 +245,7 @@ class Check:
                     problems.append(f"{source}: {name}: missing with SKIP_ASM and no assembly glabel")
 
         def check_functions(unit, near):
-            for name in unit.functions:
-                if near and name in normal.functions:
-                    continue
+            for name in added_functions(normal, unit) if near else unit.functions:
                 try:
                     self.function(source, unit, name, near, None if near else build)
                 except ValueError as error:
@@ -257,13 +284,11 @@ def main(argv=None):
         config = setup_toolchain.load(ROOT / "config/compiler_warnings.toml")
         warnings = Warnings(config.get("allow", []))
         compiler = Compiler(setup_toolchain.load(), warnings)
-        for path in sorted((ROOT / "src").rglob("*")):
-            if path.suffix.lower() in SOURCES and path.is_file():
-                source = path.relative_to(ROOT)
-                try:
-                    problems.extend(check.unit(source, compiler))
-                except (OSError, ValueError) as error:
-                    problems.extend(f"{source}: {line}" for line in str(error).splitlines())
+        for source in sources():
+            try:
+                problems.extend(check.unit(source, compiler))
+            except (OSError, ValueError) as error:
+                problems.extend(f"{source}: {line}" for line in str(error).splitlines())
         if not totals.units:
             problems.append("no sources under src/")
         problems.extend(warnings.unused())

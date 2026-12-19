@@ -73,12 +73,113 @@ CI proves agreement with the committed records. Only the PC can verify the
 records against the disc, check the effect of `SKIP_ASM` and compare the whole
 linked executable. A difference alone says nothing about near-miss behaviour.
 
-## Near-miss behaviour check (planned)
+## Near-miss behaviour check
 
-A near miss must do what the original does. The check will run each near miss
-beside the original in an R5900 (Emotion Engine) interpreter on the PC, with
-the same inputs, and fail on a different result or on code the inputs never
-ran. No such interpreter exists in the repository yet.
+After `cmp`, `make` runs `tools/check_behaviour.py` on every function added
+by the `NONMATCHING` compile. Each must agree with the original on generated
+inputs, and those inputs must run every instruction in both versions.
+Passing this check leaves the function a near miss. Only the byte match
+counts toward progress.
+
+Run these separately through the processor limit on the PC. Use the
+compiled symbol name for `NAME`. Input numbers start at zero.
+
+```sh
+sh tools/limit.sh python3 tools/check_behaviour.py
+sh tools/limit.sh python3 tools/check_behaviour.py --all --verbose
+sh tools/limit.sh python3 tools/check_behaviour.py --function NAME
+sh tools/limit.sh python3 tools/check_behaviour.py --function NAME --input 17
+sh tools/limit.sh python3 tools/check_behaviour.py --fixtures
+```
+
+`--all` includes matched functions. `--verbose` writes per-function results
+to `build/behaviour/report.txt`. Replay rebuilds the input sequence up to
+the requested number and writes both instruction and event traces to
+`build/behaviour/trace.txt`. A single replay checks that input alone.
+`--fixtures` needs the compiler but no disc. It checks both builds of each
+file in `tests/behaviour/` against its first-line verdict, refusing identical
+placed code.
+
+### What the caller and callees see
+
+The checker relocates each function and its unit's data, decodes both
+versions before execution and compares events in order.
+
+- Calls must agree on the target, argument registers and outgoing stack
+  bytes after the delay slot. The final `-dd` compiler dump lists those
+  arguments and the return modes. It pairs with the candidate's linking
+  instructions in code order. The original uses the candidate's conventions
+  in execution order. Unknown forms and inconsistent counts fail.
+  QI, HI, SI and DI compare the low 64 bits, TI all 128, and SF all 32
+  floating-point bits. A jump outside the function ends execution as a tail
+  call. Without a linking instruction the checker conservatively compares
+  all argument registers, the saved registers and the return address.
+- System calls compare `$v1` and `$a0` through `$a3`. Calls and system calls
+  use stubs that generate the same results and clobber the same volatile
+  registers by event number. They never write memory. Bugs that depend on
+  a callee updating an object can escape this check.
+- Each hardware access compares direction, address, width and value.
+  A hardware read gets a generated value. A break, taken trap or integer
+  overflow ends execution and compares the kind and code.
+- Returns compare the result and all bits of `$s0` through `$s7`, `$fp`,
+  `$gp`, `$sp` and `$f20` through `$f31`.
+- Every event compares the bytes written so far and the sets of read and
+  write addresses and widths since the last event. Repeated accesses of
+  the same width to the same address count once within a set. Order within
+  a set and overwritten intermediate values can therefore escape detection.
+  Reads of the unit's own `.rodata` are omitted from the sets so constants
+  and jump tables may move. The loaded values still affect execution.
+- Private stack storage starts at zero and stays private from the lowest
+  stack pointer reached up to the entry stack pointer. A register pointing
+  into that frame compares as a frame address, so passing the wrong local
+  can go unnoticed. Outgoing stack arguments compare byte for byte from
+  the current stack pointer.
+
+### Inputs and coverage
+
+`config/behaviour.toml` gives the initial stack pointer, heap and hardware
+ranges, return address outside code, minimum compared inputs, maximum
+attempts and per-run instruction budget. Each setting needs a reason.
+The executable supplies `$gp` and read-only memory. Input zero also uses
+the initial writable sections. The candidate overlays its compiled code,
+`.rodata` and `.data`. Other memory comes from a seed and aligned word
+address, so access order cannot affect it.
+
+Both runs start with the same generated registers. The generator mixes
+small integers, boundary values, float patterns, instruction immediates
+and aligned heap pointers. When a comparison uses a generated value, the
+checker can try that register, memory word, stub result or hardware read
+with the other operand and its neighbours. Inputs that reach new code
+supply these variations, interleaved with fresh seeds.
+
+An address error or an exhausted step budget on just one side fails. If
+both runs end abnormally the input contributes no coverage. The checker
+requires full instruction coverage apart from untargeted alignment padding,
+and the minimum number of compared inputs, within the attempt limit.
+Missing instructions are reported by offset from each start. Instruction
+coverage cannot prove that every path, alias or argument combination works.
+Review the source even when the check passes.
+
+### The interpreter
+
+`tools/r5900.py` executes EE user code with branch delay slots, 128-bit
+registers, both integer pipelines, MMI and COP1. It refuses COP0, COP2
+(including VU0 transfers) and reserved encodings. The caller supplies
+instruction fetch, data memory and a comparison callback.
+
+The FPU uses integer arithmetic, treats exponent 255 as finite and flushes
+exponent zero to signed zero. The model keeps one guard bit when aligning
+an addition, truncates toward zero and rounds the product separately in
+multiply-adds. It does not model circuit-specific last-bit errors.
+
+After a clean split, compare the decoder with splat and count unsupported
+instructions and functions by region.
+
+```sh
+sh tools/limit.sh python3 tools/r5900.py --survey
+```
+
+Add `--verbose` to write per-function counts to `build/r5900/survey.txt`.
 
 ## Diffing
 

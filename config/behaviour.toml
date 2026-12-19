@@ -1,0 +1,39 @@
+[stack]
+value = 0x01ff0000
+why = "Start quadword aligned near the top of EE RAM, with room above for incoming arguments."
+
+[heap]
+start = 0x00800000
+end = 0x01800000
+why = "Leave the executable, bss and the descending stack clear of generated objects."
+
+[return_address]
+value = 0x01fffffc
+why = "Use a word outside program code and the heap as the caller's continuation."
+
+[[io]]
+start = 0x10000000
+end = 0x10010000
+why = "EE peripherals, timers, DMA and FIFO registers have observable access order."
+
+[[io]]
+start = 0x12000000
+end = 0x12002000
+why = "GS privileged registers include status reads and display control writes."
+
+[[io]]
+start = 0x1f800000
+end = 0x1f810000
+why = "The IOP hardware register window includes shared device state."
+
+[minimum]
+value = 128
+why = "Exercise varied values and aliases even when straight-line code is covered immediately."
+
+[maximum]
+value = 2048
+why = "Allow repeated mutations and discarded misaligned inputs while bounding an unreachable branch."
+
+[steps]
+value = 4096
+why = "Allow loops with many iterations but stop runaway paths on generated lengths."
