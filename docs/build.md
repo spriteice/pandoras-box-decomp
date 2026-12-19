@@ -86,6 +86,9 @@ root in the distro, run
 sh tools/limit.sh /opt/venv/bin/python -m splat split config/SCUS_973.99.yaml
 ```
 
+Both venvs give the same split, except that on Windows splat writes
+`asm/data/elf_header.s` and `asm/data/elf_trailer.s` with CRLF line endings.
+
 This writes `asm/`, `assets/` and `SCUS_973.99.ld`, all git-ignored.
 `asm/matchings/` holds the original's code of every decompiled function.
 Only `make objdiff` assembles it. The reference map also reads it.
