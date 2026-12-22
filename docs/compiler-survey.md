@@ -1,6 +1,6 @@
 # Compiler survey
 
-**Game code (`0x100000` to `0x26B6D0` exclusive) was built with SN Systems ee-gcc
+**Game code (`0x100200` to `0x26B6D0` exclusive) was built with SN Systems ee-gcc
 2.95.3 build 136, `-Os -G0 -fno-exceptions`.** The library region mixes
 compilers; [its rules](#the-library-region) are per module group.
 

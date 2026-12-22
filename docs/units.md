@@ -2,6 +2,8 @@
 
 A unit is one translation unit of the original: a run of `.text` with the
 data, rodata and bss it owns, built by one compiler with one set of flags.
+**The whole game is one unit**; the startup object and the libraries around
+it are separate.
 The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 `config/symbol_addrs.txt`.
 
@@ -9,11 +11,70 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 
 - The executable splits and relinks byte-identical.
 - Most of `.text` is assembly. Seven `cpp` segments each hold one decompiled
-  function. Three carry switch tables in `.rodata`. The real translation-unit
-  boundaries are still unknown.
+  function. Three carry switch tables in `.rodata`. They are pieces of the
+  game's unit, compiled on their own for now, not units or source files.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
 
+| Unit | Range | What it is |
+|---|---|---|
+| Startup object | `0x100000`-`0x100200` | `_start`, `_exit`, the thread's root function, eight nops |
+| The game | `0x100200`-`0x26B6D0` | One C++ translation unit |
+| Libraries | `0x26B6D0`-`0x29BBA4` | [Many objects](libraries.md) |
+
+## The game is one translation unit
+
+The game was compiled from one source file that included the others. The
+compiler saw every string, class and global object of the game at once, and
+the layout shows it.
+
+- **One static-initialisation function.** GCC 2.95 gives each translation
+  unit with global objects to construct one such function, and one stub
+  `_GLOBAL_$I$...` that calls it. The game has one of each, `0x2345E0` and
+  `0x26B6B0`, and the constructor table holds only that stub and libsn's.
+  The function touches 162 labels in `.data` and `.bss`, used by code from
+  `0x111760` to the end of the ordinary code. 102 of them have all their
+  other users close together, and it reaches those in the order of that
+  code, with 14 steps back.
+- **One block of inline functions.** The compiler emits the inline functions
+  it could not inline, implicit destructors and template code at the end of
+  the unit, between the initialiser and its stub. The 1,953 functions there
+  include methods of 280 vtables whose other methods lie across the whole
+  range, from `0x1063D8` on. The stub is the last function of the game.
+- **One block of vtables** after all the game's constants. Several units
+  would each leave their vtables behind their own constants.
+- **One string pool.** None of the 1,217 non-empty string literals occurs
+  twice. 89 are used by several functions, up to 1.1 MB apart. By address,
+  they follow their first users in the ordinary code, with 13 steps back in
+  993.
+- **No object boundary in `.rodata`.** All 85 jump tables come in the order
+  of their functions. No gap before other data is wider than its own
+  alignment needs, which the 16-byte alignment of an object with a jump
+  table would cause about half the time.
+
+The start is less certain than the rest. The vtable block proves the unit
+from `0x1063D8` on. Before that, the first jump table in `.rodata`, owned by
+`func_00100EA8`, follows a constant that 21 later functions and the
+initialiser read, and nothing shows a second unit.
+
+To check these, use [`refmap.py --show`](refmap.md) on the two functions and
+the constructor table at `0x2A616C`.
+
+What follows from it:
+
+- The order of definitions inside the unit is the order of the source, but
+  the names and boundaries of the included files are not recorded. Classes
+  and data suggest where some files met. Such a guess is not a unit, and the
+  splat config does not record one.
+- A piece compiled on its own cannot give the final layout: it repeats
+  strings that an earlier piece owns, and it emits its own vtables and inline
+  functions. The finished game must build as one translation unit.
+- Two functions anywhere in the game can share a static object, a string or
+  an inline function.
+
 ## Rules for cutting
+
+These apply to the library region and to any other object boundary. In the
+game, a `cpp` segment only marks which functions build from `src/`.
 
 - Cut where something shows a boundary: the code's references move to
   another block of data, rodata or bss, or one compiler or setting builds a
@@ -75,17 +136,23 @@ each emitted a weak copy. Inspect the objects before assigning ownership.
 These link-once sections and per-unit `.bss` are still unsupported by the
 match checks.
 
-Where the game's tables came from is not settled. What is known:
+The game's tables form one block after its last constant and before the
+library region's. **`-g` explains it.** What probes with build 136 at the
+game flags and `-fno-rtti` show:
 
-- With `-fno-weak`, the probe's tables are globals in the object's own
-  `.rodata`, in reverse definition order, beside its other constants.
-  The game's tables are not beside each unit's constants: they form one
-  block after the last game constant and before the library region's.
-- With the default weak tables, every table is a separate link-once
-  section, which a linker places by its own rule. The game's single block
-  is consistent with that, but no linker or script on the PC has been
-  shown to produce it.
+- By default, inline functions and vtables go to link-once sections and the
+  constructor stub directly follows the initialiser. The game has neither.
+- With `-g`, build 136 uses no link-once sections. Vtables go to `.rodata`
+  after the unit's other constants, and the out-of-line copies of inline
+  functions to `.text` between the initialiser and the stub, as in the game.
+  `-g2` and `-gstabs` do the same; `-g1` keeps the link-once sections.
+- `-fno-weak` alone also moves the vtables, but leaves the inline virtuals of
+  a class with a non-inline virtual in link-once sections.
+- `-g` does not change the code or `.rodata` of the seven functions in
+  `src/`.
 - The RTTI slot is null in every game table, so the game was built with
   RTTI off ([compiler-survey.md](compiler-survey.md#vtables-and-rtti)).
 
-Settle the placement before a unit links a table from its own object.
+No game vtable has been linked from a compiled object yet, and the game flags
+in the Makefile include neither `-g` nor `-fno-rtti`. Adding them is the
+person's decision.

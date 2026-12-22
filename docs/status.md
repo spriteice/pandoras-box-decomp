@@ -55,8 +55,11 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 ## Blockers, biggest first
 
-1. **Unit boundaries are unknown.** The seven `cpp` segments are single
-   functions ([units.md](units.md)).
+1. **The game is one translation unit**
+   ([units.md](units.md#the-game-is-one-translation-unit)). Pieces of it
+   compile and match on their own, but shared strings, vtables and inline
+   functions reach their places only when it builds as one file. The build
+   cannot do that yet.
 2. **No trusted symbols.** Eight names in `config/symbol_addrs.txt` are
    second-hand. Demo discs of God of War 1 are unchecked for symbol tables or
    map files.
@@ -68,6 +71,8 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 ## Suggested next work
 
+- Build the game as one translation unit from the files under `src/`, with
+  the original assembly standing in for what is not decompiled yet.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.

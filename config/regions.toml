@@ -1,7 +1,14 @@
 # Half-open ranges of the executable's .text (docs/compiler-survey.md).
-# The first EE function of 989snd marks the end of the game's own code.
-[game_code]
+
+# The startup object: _start, _exit and the thread's root function.
+[startup]
 start = 0x100000
+end = 0x100200
+
+# The game's own code, one translation unit (docs/units.md). Its last function
+# is the unit's constructor stub; the first EE function of 989snd follows.
+[game_code]
+start = 0x100200
 end = 0x26B6D0
 
 # 989snd EE code spans [0x26B6D0, 0x26F228) and saves registers with sq.

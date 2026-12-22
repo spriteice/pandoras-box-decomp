@@ -124,6 +124,29 @@ func_00244440 = 0x00244440; // type:func
 func_00244B20 = 0x00244B20; // type:func
 func_00244D50 = 0x00244D50; // type:func
 func_00244DA8 = 0x00244DA8; // type:func
+
+// Called with jal, but splat merged each start into the words before it:
+// the startup object's trailing nops for the first, unreachable pairs of an
+// instruction and a nop for the rest. All are 8-aligned and no branch
+// crosses them.
+func_00100200 = 0x00100200; // type:func
+func_00100B20 = 0x00100B20; // type:func
+func_0011C5D8 = 0x0011C5D8; // type:func
+func_0011E3E8 = 0x0011E3E8; // type:func
+func_0011EE88 = 0x0011EE88; // type:func
+func_00131A58 = 0x00131A58; // type:func
+func_00131AC8 = 0x00131AC8; // type:func
+func_00135D18 = 0x00135D18; // type:func
+func_001389D8 = 0x001389D8; // type:func
+func_0013E3E0 = 0x0013E3E0; // type:func
+func_00140DA8 = 0x00140DA8; // type:func
+func_0014A8A0 = 0x0014A8A0; // type:func
+func_0014A8D0 = 0x0014A8D0; // type:func
+func_00170588 = 0x00170588; // type:func
+func_0017B200 = 0x0017B200; // type:func
+func_0017E0D8 = 0x0017E0D8; // type:func
+func_001811E0 = 0x001811E0; // type:func
+
 // begin tools/libid.py
 // unit 0x0026f228
 _clearOnce = 0x0026F228; // type:func size:0xd0
