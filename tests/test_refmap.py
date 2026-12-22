@@ -301,7 +301,8 @@ class Command(unittest.TestCase):
                        for i, kind in enumerate((matches.R_MIPS_HI16, matches.R_MIPS_LO16,
                                                 matches.R_MIPS_LO16)))
         fn = matches.Function(words(1, 0xfffc, 0), relocs)
-        targets = matches.resolved_targets(fn, CODE, {}, {"obj": hf.Definition(DATA, False)})
+        unit = SimpleNamespace(addresses={})
+        targets = matches.resolved_targets(fn, CODE, unit, {"obj": hf.Definition(DATA, False)})
         self.assertEqual([(r.offset, target) for r, _, target in targets],
                          [(0, DATA+65532), (4, DATA+65532), (8, DATA+65536)])
 

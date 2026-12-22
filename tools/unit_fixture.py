@@ -97,11 +97,16 @@ def compare(compiler, folder):
 
     plan = pieces.Plan(partial, cut, symbols)
     plan.derive(original)
-    shared, = [c for c in plan.constants if len({n for n, _ in c.users}) == 2]
+    strings = {pieces.string_bytes(c): c for c in plan.constants}
+    shared, near, far = (strings[text] for text in
+                         (b"shared string\0", b"near string\0", b"far string\0"))
+    if (near.offset + m.SIGN) >> 16 == (far.offset + m.SIGN) >> 16 or near.users[-1][0] != far.first:
+        raise ValueError("fixture must load strings with different high halves in one function")
     first, = [c for c in pieces.Plan(full, cut, symbols).constants
               if pieces.string_bytes(c) == pieces.string_bytes(shared)]
     expected = data.address + first.offset
-    if first.first not in omitted or shared.address != expected or first.offset == shared.offset:
+    if (first.first not in omitted or shared.address != expected or first.offset == shared.offset
+            or len({n for n, _ in shared.users}) != 2):
         raise ValueError("shared string lost its omitted first user's address")
     floats = [c for c in plan.constants if c.symbol.type == elf32.STT_OBJECT]
     if (len(floats) != 2 or floats[0].part.code != floats[1].part.code
@@ -129,4 +134,4 @@ def compare(compiler, folder):
     if (folder / "rebuilt.bin").read_bytes() != (folder / "original.bin").read_bytes():
         raise ValueError("fixture image differs after cutting and relinking")
     print(f"one unit: {len(partial.functions)} functions, {len(plan.constants)} constants, "
-          "shared string, inline placement, swapped order and linked image passed")
+          "shared string, 32 KB pool, inline placement, swapped order and linked image passed")

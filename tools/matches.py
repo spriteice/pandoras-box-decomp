@@ -1,4 +1,5 @@
 """Extract, relocate and compare functions and data from SN objects."""
+from bisect import bisect_right
 from dataclasses import dataclass, replace
 import hashlib
 import re
@@ -98,11 +99,13 @@ class Unit:
                 raise ValueError(f"{s.name}: expected named FUNC with nonzero size in .text")
             symbols.append(s)
 
-        # SN groups HI/LO by target, even across function boundaries.
+        symbols.sort(key=lambda s: s.value)
+        starts = [s.value for s in symbols]
         table = relocation_table(obj, text)
-        relocations = {r.offset: r for r in pair(text.data, table.values())}
+        relocations = {r.offset: r for r in pair(text.data, table.values(),
+                                                 lambda offset: bisect_right(starts, offset))}
         cursor = 0
-        for s in sorted(symbols, key=lambda s: s.value):
+        for s in symbols:
             end = s.value + s.size
             if (s.name in self.functions or s.value < cursor or end > text.size
                     or s.value % WORD or s.size % WORD):
@@ -175,7 +178,7 @@ def resolve(rel, addend, unit, symbols):
                     return definition(name, symbols).address + addend - start
             raise ValueError(f".text+{addend:#x} outside compiled functions")
         raise ValueError(f".text+{addend:#x} is not a function start")
-    if rel.name in getattr(unit, "addresses", {}):
+    if rel.name in unit.addresses:
         return unit.addresses[rel.name] + addend
     if rel.name in symbols:
         return symbols[rel.name].address + addend
@@ -185,13 +188,23 @@ def resolve(rel, addend, unit, symbols):
     raise ValueError(f"unknown relocation symbol {rel.name}")
 
 
-def pair(code, relocations):
-    """Decode REL fields in section table order before slicing the input."""
+def pair(code, relocations, owner=lambda offset: None):
+    """Decode REL fields in section table order before slicing the input.
+
+    SN's assembler moves each HI16 in front of some LO16 for the same target,
+    even one in another function, and leaves the LO16s in place. So the next
+    LO16 completes a HI16, but the HI16 before a LO16 may belong to another
+    constant. A LO16 takes the high half its own function loaded: the one for
+    the same low half, else the only one for the symbol.
+    owner(offset) names the function that holds a relocation.
+    """
+    result = []
     pending = {}
     highs = {}
+    lows = []
     for rel in relocations:
         if rel.delta is not None:
-            yield rel
+            result.append(rel)
             continue
         word, = U32.unpack_from(code, rel.offset)
         key = (rel.name, rel.section, rel.value)
@@ -199,22 +212,34 @@ def pair(code, relocations):
             field = word & JUMP_MASK
             if rel.section is None and field & JUMP_SIGN:
                 field -= JUMP_MASK + 1
-            yield replace(rel, delta=field << 2)
+            result.append(replace(rel, delta=field << 2))
         elif rel.type == R_MIPS_32:
-            yield replace(rel, delta=word)
+            result.append(replace(rel, delta=word))
         elif rel.type == R_MIPS_HI16:
             pending.setdefault(key, []).append((rel, (word & HALF_MASK) << 16))
         elif rel.type == R_MIPS_LO16:
             low = signed_low(word)
             for fixup, high in pending.pop(key, []):
-                highs[key] = high, fixup.offset
-                yield replace(fixup, delta=high + low, partner=rel.offset)
-            high, partner = highs.get(key, (0, None))
-            yield replace(rel, delta=high + low, partner=partner)
+                loaded = highs.setdefault((owner(fixup.offset), key), {})
+                loaded.setdefault((high, low), fixup.offset)
+                result.append(replace(fixup, delta=high + low, partner=rel.offset))
+            lows.append((len(result), (owner(rel.offset), key), low))
+            result.append(rel)
         else:
             raise ValueError(f"unsupported relocation type {rel.type}")
     if pending:
         raise ValueError("R_MIPS_HI16 without following R_MIPS_LO16 for the same symbol")
+    for index, key, low in lows:
+        rel = result[index]
+        loaded = highs.get(key, {})
+        same = {high: offset for (high, half), offset in loaded.items() if half == low}
+        found = same or {high: offset for (high, _), offset in loaded.items()}
+        if len(found) > 1:
+            raise ValueError(f"R_MIPS_LO16 at {rel.offset:#x}: more than one high half "
+                             f"for {rel.name or rel.section}")
+        (high, partner), = found.items() or [(0, None)]
+        result[index] = replace(rel, delta=high + low, partner=partner)
+    return result
 
 
 def signed_low(word):

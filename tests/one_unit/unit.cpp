@@ -11,6 +11,7 @@ static int adjust(int value) {
 #ifndef PARTIAL
 #include "first.cpp"
 #endif
+#include "pool.cpp"
 #ifdef SWAPPED
 #include "right.cpp"
 #include "left.cpp"
