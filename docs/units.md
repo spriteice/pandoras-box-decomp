@@ -134,7 +134,7 @@ times, ascend 116 times and tie 68 times. This ordering alone cannot
 assign tables to units.
 
 Check the object that defines the class's first non-inline virtual method.
-With the game flags, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
+Without `-g`, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
 symbol there in `.gnu.linkonce.d._vt$...`. The separate constructor object
 had an undefined reference to it, even though it defined a later virtual.
 
@@ -145,8 +145,8 @@ These link-once sections and per-unit `.bss` are still unsupported by the
 match checks.
 
 The game's tables form one block after its last constant and before the
-library region's. **`-g` explains it.** What probes with build 136 at the
-game flags and `-fno-rtti` show:
+library region's. **`-g` explains it.** What probes with build 136 at
+`-Os -G0 -fno-exceptions -fno-rtti` show:
 
 - By default, inline functions and vtables go to link-once sections and the
   constructor stub directly follows the initialiser. The game has neither.
