@@ -51,9 +51,20 @@ segments:
       # .text 0x100000-0x29BBA4. Mostly assembly. Each cpp segment holds
       # functions that compile to a match from src/; its range runs to the next
       # function start, so the alignment padding after it is covered too.
-      # Translation-unit boundaries are not known yet (see docs/units.md), so these
-      # ranges are single functions rather than real source files.
-      - [0x1000, asm, text_00100000]
+      #
+      # The startup object, 0x100000-0x100200: _start clears .bss, sets up the
+      # stack and heap and calls main; then _exit, the root function that exits
+      # the thread, and eight nops nothing reaches.
+      - [0x1000, asm, startup]
+      # The game, 0x100200-0x26B6D0: ONE translation unit. docs/units.md has the
+      # evidence in full. The segments from here to the libraries are pieces of
+      # it, not source files. Its end is the unit's own constructor stub,
+      # 0x26B6B0, whose only callee is the one static-initialisation function,
+      # 0x2345E0; the inline functions of the whole game lie between the two.
+      # Its vtables form one block after all its constants, including those of
+      # classes whose methods start at 0x1063D8. Before that, its first jump
+      # table (func_00100EA8's) follows a constant the initialiser reads.
+      - [0x1200, asm, text_00100200]
       - [0x6E148, cpp, func_0016D148]     # 0x16D148 func_0016D148
       - [0x6E1A0, asm, text_0016D1A0]
       - [0x76890, cpp, stdDynaStringDB]   # 0x175890 GetDynaStringNode
@@ -68,6 +79,9 @@ segments:
       - [0x87818, asm, text_00186818]
       - [0xD9730, cpp, func_001D8730]     # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
+      # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
+      # config/libraries.toml. 989snd's first EE function starts the region.
+      - [0x16C6D0, asm, text_0026B6D0]
       # .data 0x29BC00 (align 0x100)
       - [0x19CC00, data, data]
       # .rodata 0x2B1300 (align 0x10). Holds the GCC 2.x vtables. A .rodata

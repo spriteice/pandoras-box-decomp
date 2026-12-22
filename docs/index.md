@@ -16,7 +16,7 @@ file anywhere, and `tools/check_repo.py` refuses one; `AGENTS.md` and
 | [build.md](build.md) | Setting up the PC, splitting, building, adding a function |
 | [toolchain.md](toolchain.md) | Every tool and how it is pinned |
 | [compiler-survey.md](compiler-survey.md) | Which compiler and flags built the game, and the evidence |
-| [units.md](units.md) | Cutting the executable into translation units |
+| [units.md](units.md) | The executable's translation units: the game is one, the libraries many |
 | [libraries.md](libraries.md) | Identify library modules, objects and function names from local archives |
 | [refmap.md](refmap.md) | Map callers, data, strings and tables to plan units and briefs |
 | [classes.md](classes.md) | Trace vtable installs, inspect base chains and check class names |
