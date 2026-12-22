@@ -74,7 +74,7 @@ class Image:
     start: int
     code: bytes
     overlays: tuple = ()  # (address, bytes) pairs
-    rodata: range = range(0)
+    rodata: tuple = ()  # disjoint ranges of private constants
 
     def decode(self):
         if not self.code or len(self.code) % WORD.size or self.start % WORD.size:
@@ -323,7 +323,8 @@ class Run:
             value = self.values.io_load(len(self.events), size)
             self.event("io", {"load": addr, "size": size, "value": value})
             return value
-        if any(a not in self.frame and a not in self.image.rodata for a in range(addr, addr + size)):
+        if any(a not in self.frame and not any(a in span for span in self.image.rodata)
+               for a in range(addr, addr + size)):
             self.reads.add((addr, size))
         return sum(self.byte(addr + i) << (8 * i) for i in range(size))
 

@@ -43,12 +43,12 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | Units can link their own `.rodata` and `.data`. Three switch tables link from compiled objects |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Seven functions and three switch tables link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
 | Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI. VU0 code is refused |
-| [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for every source. All seven functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
+| [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for each text piece. All seven functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
 | Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, the inline-assembly allow-list, declarations, type placement, field names and measured offsets. Relocation checks for address literals are pending |
 | CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
 | GPT subagent wrapper | In use | `tools/codex/gpt_task.py`; PC setup and the run workflow in [subagents.md](subagents.md) |
@@ -56,11 +56,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 ## Blockers, biggest first
 
-1. **The game is one translation unit**
-   ([units.md](units.md#the-game-is-one-translation-unit)). Pieces of it
-   compile and match on their own, but shared strings, vtables and inline
-   functions reach their places only when it builds as one file. The build
-   cannot do that yet.
+1. **Global construction and storage.** The [game unit](units.md) has
+   one initialiser for all its global objects. A partial initialiser
+   cannot match. Compiled `.bss` remains unsupported.
 2. **No trusted symbols.** Eight names in `config/symbol_addrs.txt` are
    second-hand. Demo discs of God of War 1 are unchecked for symbol tables or
    map files.
@@ -72,8 +70,8 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 ## Suggested next work
 
-- Build the game as one translation unit from the files under `src/`, with
-  the original assembly standing in for what is not decompiled yet.
+- Add game functions that share strings or use out-of-line inline
+  functions. Check their placement against the disc.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.

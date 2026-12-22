@@ -171,8 +171,8 @@ class Events(unittest.TestCase):
                                                   calls=(b.Call(),)).detail)
 
     def test_private_rodata_values_still_flow(self):
-        left = replace(image(JR, load(2, 0)), overlays=((0, words(7)),), rodata=range(4))
-        right = replace(image(JR, load(2, 8)), overlays=((8, words(7)),), rodata=range(8, 12))
+        left = replace(image(JR, load(2, 0)), overlays=((0, words(7)),), rodata=(range(4),))
+        right = replace(image(JR, load(2, 8)), overlays=((8, words(7)),), rodata=(range(8, 12),))
         self.assertEqual(compare(left, right).status, "same")
         changed = replace(right, overlays=((8, words(8)),))
         self.assertIn("$v0", compare(left, changed).detail)
@@ -330,7 +330,7 @@ class FrontEnds(unittest.TestCase):
         self.assertEqual(case[0], "second")
         self.assertEqual(case[1].code, words(JR, 0))
         self.assertEqual(case[2].overlays, ((12, words(BASE)),))
-        self.assertEqual(case[2].rodata, range(12, 16))
+        self.assertEqual(case[2].rodata, (range(12, 16),))
 
     def test_fixture_identical_code_refused(self):
         unit = cm.matches.Unit(elf32.Elf(object_file(words(JR, 0), [("f", 0, 8, 2, 1, 1)])), ())

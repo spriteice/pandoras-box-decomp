@@ -17,6 +17,8 @@ options:
   undefined_syms_auto_path: config/undefined_syms_auto.txt
   create_undefined_funcs_auto: true
   create_undefined_syms_auto: true
+  # The sources are written by hand. splat must not create missing ones.
+  create_c_files: false
   # include/include_asm.h, macro.inc and labels.inc are ours and tracked
   # (include_asm.h honours SKIP_ASM); splat would rewrite them on every split.
   generate_asm_macros_files: false
@@ -65,19 +67,19 @@ segments:
       # classes whose methods start at 0x1063D8. Before that, its first jump
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
-      - [0x6E148, cpp, func_0016D148]     # 0x16D148 func_0016D148
+      - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
       - [0x6E1A0, asm, text_0016D1A0]
-      - [0x76890, cpp, stdDynaStringDB]   # 0x175890 GetDynaStringNode
+      - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]
-      - [0x7B940, cpp, sys]               # 0x17A940 Boot2
+      - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
       - [0x7B9B0, asm, text_0017A9B0]
-      - [0x84150, cpp, func_00183150]     # 0x183150 func_00183150
+      - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
       - [0x84190, asm, text_00183190]
-      - [0x847B8, cpp, vid]               # 0x1837B8 Flip
+      - [0x847B8, cpp, game/001837B8]  # 0x1837B8 Flip
       - [0x847D8, asm, text_001837D8]
-      - [0x87710, cpp, wadContext]        # 0x186710 FindData
+      - [0x87710, cpp, game/00186710]  # 0x186710 FindData
       - [0x87818, asm, text_00186818]
-      - [0xD9730, cpp, func_001D8730]     # 0x1D8730 func_001D8730
+      - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
       # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
       # config/libraries.toml. 989snd's first EE function starts the region.
@@ -85,15 +87,15 @@ segments:
       # .data 0x29BC00 (align 0x100)
       - [0x19CC00, data, data]
       # .rodata 0x2B1300 (align 0x10). Holds the GCC 2.x vtables. A .rodata
-      # entry links the cpp unit of the same name's own .rodata there; each
+      # entry links a piece of the compiled unit at its address. Each
       # runs to the next entry, so the zero padding that aligns the next
       # block is covered too.
       - [0x1B2300, rodata, rodata_002B1300]
-      - [0x1B33F0, .rodata, func_0016D148]   # 0x2B23F0 its jump table
+      - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
-      - [0x1B3DC0, .rodata, func_00183150]   # 0x2B2DC0 its jump table
+      - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
-      - [0x1B7AD0, .rodata, func_001D8730]   # 0x2B6AD0 its jump table
+      - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
       # .bss 0x2C7080 (align 0x40), size 0x95128
       - { type: bss, vram: 0x2C7080, name: bss }

@@ -10,9 +10,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- Most of `.text` is assembly. Seven `cpp` segments each hold one decompiled
-  function. Three carry switch tables in `.rodata`. They are pieces of the
-  game's unit, compiled on their own for now, not units or source files.
+- `src/game.cpp` includes seven parts. Its one object supplies seven
+  `cpp` ranges and three jump tables in separate `.rodata` ranges.
+  Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
 
 | Unit | Range | What it is |
@@ -98,13 +98,21 @@ game, a `cpp` segment only marks which functions build from `src/`.
 
 ## Splat segments
 
-A `cpp` entry runs from the first function's start to the next unit's
-start, including any alignment padding. In the same list of subsegments,
-use `.rodata` or `.data` with the **same name** to link that section of the
-compiled object. Plain `rodata` and `data` entries link assembly. Give each
-assembly piece its own name. A unit can have at most one entry for each
-section. Offsets in the list are file offsets. Subtract the code segment's
-`start` and add its `vram` to get the address.
+A source under `src/` is a unit unless it belongs to another unit's
+folder. For example, `src/game/` holds the parts of `src/game.cpp`.
+The parent includes each part once.
+
+`config/units.toml` names the units that need cutting. Each `cpp`, `.rodata`
+or `.data` entry for one of them names a range as `unit/XXXXXXXX`. The
+eight upper-case hex digits give that range's start address. The first
+field in the YAML is a file offset. Subtract the code segment's `start`
+and add its `vram` to get the address. A unit may have many ranges per
+section. Splat names the text inputs `.cpp.o` and separate data inputs
+`.c.o`. It creates no source files.
+
+For a whole object, give the `cpp` and dotted entries the unit name.
+There can be one entry per section. Plain `rodata` and `data` entries
+always link assembly.
 
 Each range ends at the next entry or the end of its ELF section, whichever
 comes first. Include the zeros that align the following block. A shorter
@@ -126,7 +134,7 @@ times, ascend 116 times and tie 68 times. This ordering alone cannot
 assign tables to units.
 
 Check the object that defines the class's first non-inline virtual method.
-With the game flags, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
+Without `-g`, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
 symbol there in `.gnu.linkonce.d._vt$...`. The separate constructor object
 had an undefined reference to it, even though it defined a later virtual.
 
@@ -137,8 +145,8 @@ These link-once sections and per-unit `.bss` are still unsupported by the
 match checks.
 
 The game's tables form one block after its last constant and before the
-library region's. **`-g` explains it.** What probes with build 136 at the
-game flags and `-fno-rtti` show:
+library region's. **`-g` explains it.** What probes with build 136 at
+`-Os -G0 -fno-exceptions -fno-rtti` show:
 
 - By default, inline functions and vtables go to link-once sections and the
   constructor stub directly follows the initialiser. The game has neither.
@@ -153,6 +161,7 @@ game flags and `-fno-rtti` show:
 - The RTTI slot is null in every game table, so the game was built with
   RTTI off ([compiler-survey.md](compiler-survey.md#vtables-and-rtti)).
 
-No game vtable has been linked from a compiled object yet, and the game flags
-in the Makefile include neither `-g` nor `-fno-rtti`. Adding them is the
-person's decision.
+spriteice approved `-g` and `-fno-rtti` on 2026-12-22. Both are in the game
+flags. `-Wa,-L` keeps local labels so the cutter can find constants, even
+unused ones. The linker inputs omit `.mdebug`. No game vtable has been
+linked from source yet.

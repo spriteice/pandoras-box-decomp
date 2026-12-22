@@ -19,6 +19,7 @@ import elf32
 import hash_functions as hf
 import matches
 import unit_layout
+import unit_pieces
 
 DATA = (*unit_layout.DATA, ".bss")
 SECTIONS = unit_layout.SECTIONS
@@ -678,11 +679,12 @@ def main(argv=None):
             config = tomllib.loads((hf.CONFIG / "toolchain.toml").read_text(encoding="utf-8"))
             markers = {m["name"] for m in config["game_compiler"]["text_markers"] if m["why"].strip()}
             checked = set()
-            for path in sorted((ROOT / "build/src").rglob("*.cpp.o")):
+            for source in unit_layout.sources(ROOT):
+                path = ROOT / f"build/{source}.o"
                 try:
                     unit = matches.Unit(elf32.Elf(path.read_bytes()), markers)
-                    name = path.relative_to(ROOT / "build/src").as_posix().removesuffix(".cpp.o")
-                    unit.bind(name, layout.units.get(name, {}))
+                    name = source.relative_to("src").with_suffix("").as_posix()
+                    unit = unit_pieces.bind(unit, name, layout.units.get(name, {}), symbols, ROOT)
                     problems.extend(f"{path}: {problem}" for problem in mapping.compare(unit, symbols))
                     checked.update(unit.functions)
                 except ValueError as error:

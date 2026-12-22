@@ -19,7 +19,9 @@ OBJCOPY  := $(CROSS)objcopy
 # The game's compiler: SN Systems ee-gcc 2.95.3 build 136, a Windows program,
 # with its own assembler. docs/compiler-survey.md says how this was established.
 EEGCC    := /opt/compilers/ee-gcc2.95.3-136/bin/ee-gcc.exe
-CXXFLAGS := -Os -G0 -fno-exceptions
+CXXFLAGS := -Os -G0 -fno-exceptions -g -fno-rtti
+# Keep local labels so the cutter can find constant boundaries.
+KEEP_LABELS := -Wa,-L
 # What runs the Win32 compiler: Wine, or wibo where Wine cannot run, such as
 # inside a GPT subagent's sandbox (docs/subagents.md). Both give the same
 # objects, byte for byte.
@@ -36,12 +38,36 @@ LDFLAGS  := -EL -nostdlib --no-check-sections \
 
 # Every object the splat linker script names.
 O_FILES  := $(shell grep -o '$(BUILD)/[^ ()]*\.o' $(TARGET).ld 2>/dev/null | sort -u)
-SOURCES  := $(shell find src -type f \( -iname '*.cpp' -o -iname '*.cc' -o -iname '*.cxx' -o -iname '*.c' \))
+SOURCE_FILES := $(shell find src -type f)
 HEADERS  := $(shell find include -type f)
-DIFF_TARGETS := $(patsubst src/%,$(BUILD)/objdiff/target/%.o,$(basename $(SOURCES)))
+# Each word is a source followed by its colon-separated piece paths.
+UNITS := $(shell python3 $(dir $(firstword $(MAKEFILE_LIST)))tools/unit_layout.py)
+ifneq ($(.SHELLSTATUS),0)
+$(error cannot list translation units)
+endif
 
 .PHONY: all check clean objdiff
 all: check
+
+define cut_unit
+$(BUILD)/$(1).o: $(1) $(HEADERS) Makefile config/toolchain.toml
+	@mkdir -p $$(dir $$@)
+	$$(GOW_WIN32_RUNNER) $$(EEGCC) -c $$(CXXFLAGS) $$(KEEP_LABELS) -Iinclude -o $$@ $$<
+
+$(2) &: $(BUILD)/$(1).o config/$(TARGET).yaml config/units.toml config/regions.toml \
+        config/constants.toml config/symbol_addrs.txt tools/unit_pieces.py tools/unit_layout.py \
+        tools/elf32.py tools/elf_writer.py tools/matches.py tools/hash_functions.py
+	python3 tools/unit_pieces.py --cut $(patsubst src/%.cpp,%,$(1))
+endef
+
+define unit
+$(if $(2),$(call cut_unit,$(1),$(2)))
+$(BUILD)/$(1).o: $(filter $(basename $(1))/%,$(SOURCE_FILES))
+DIFF_BASES += $(if $(2),$(filter %.cpp.o,$(2)),$(BUILD)/$(1).o)
+endef
+register_unit = $(eval $(call unit,$(firstword $(1)),$(wordlist 2,$(words $(1)),$(1))))
+$(foreach u,$(UNITS),$(call register_unit,$(subst :, ,$(u))))
+DIFF_TARGETS := $(patsubst $(BUILD)/src/%,$(BUILD)/objdiff/target/%.o,$(basename $(basename $(DIFF_BASES))))
 
 # GNU as gives every MIPS .text section 16-byte alignment. Functions here are
 # 8-aligned, so an assembly segment that starts on an 8-byte boundary would be
@@ -61,7 +87,7 @@ $(BUILD)/%.s.o: %.s
 # table without touching code or relocations.
 define compile
 	@mkdir -p $(dir $@)
-	$(GOW_WIN32_RUNNER) $(EEGCC) -c $(CXXFLAGS) -Iinclude -o $@.sn $<
+	$(GOW_WIN32_RUNNER) $(EEGCC) -c $(CXXFLAGS) $(KEEP_LABELS) -Iinclude -o $@.sn $<
 	$(OBJCOPY) $@.sn $@
 	@rm -f $@.sn
 endef
@@ -85,9 +111,8 @@ check: $(BUILD)/$(TARGET)
 clean:
 	rm -rf $(BUILD)
 
-# The GUI asks make for objdiff and the selected base object. Use the
-# regular C++ rule above, including its objcopy pass, for every base.
-objdiff: $(SOURCES:%=$(BUILD)/%.o) $(DIFF_TARGETS)
+# The GUI asks for objdiff and the selected linker input.
+objdiff: $(DIFF_BASES) $(DIFF_TARGETS)
 	python3 tools/objdiff_config.py
 
 # Track the directory too, so removing a function after a split rebuilds

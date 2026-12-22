@@ -104,6 +104,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install MIPS binutils for the unit fixture
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils-mips-linux-gnu
       - name: Install wibo and the game compiler
         run: |
           python -I tools/setup_toolchain.py --runner "$RUNNER_TEMP/runner"
@@ -114,4 +118,5 @@ jobs:
           export GOW_WIN32_RUNNER="$RUNNER_TEMP/runner/wibo-x86_64"
           python -I tools/check_matches.py --markdown "$GITHUB_STEP_SUMMARY" --status check
           python -I tools/check_behaviour.py --fixtures
+          python -I tools/unit_pieces.py --fixtures
           python -I tools/check_layout.py

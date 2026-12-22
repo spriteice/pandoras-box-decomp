@@ -113,17 +113,17 @@ From the repository root:
 wsl -d gow-decomp -- sh tools/limit.sh make
 ```
 
-This assembles `asm/`, compiles `src/` with ee-gcc 2.95.3-136 under Wine,
-links with the splat linker script and compares the result with
-`disc/SCUS_973.99`. It prints `SCUS_973.99: OK (matches original)` when the
-output is byte-identical.
+Make assembles the split and compiles `src/game.cpp` once for the link.
+SN ee-gcc 2.95.3 build 136 sees all the included parts in order. The raw
+object is `build/src/game.cpp.o`. `tools/unit_pieces.py --cut game` writes
+one ELF object for each [source range](units.md#splat-segments). GNU ld
+links them among the assembly ranges. Make compares the entire image with
+`disc/SCUS_973.99` and prints `SCUS_973.99: OK (matches original)` on success.
+It then runs the near-miss behaviour check.
 
-Two build steps work around the mix of old and new tools:
-
-- **SN objects and GNU ld.** SN's assembler writes a symbol table whose local
-  count (`sh_info`) is too low, and GNU ld rejects it. Each compiled object is
-  passed through `objcopy`, which rewrites the table and leaves code and
-  relocations alone.
+- **SN objects and GNU ld.** SN's symbol table undercounts local symbols.
+  The cutter writes fresh tables and leaves out debug and register metadata.
+  A unit linked whole still goes through `objcopy` to fix its table.
 - **Section alignment.** GNU as gives every MIPS `.text` section 16-byte
   alignment; the game's functions are 8-aligned, so assembly objects are set
   back to 8.
@@ -133,16 +133,17 @@ Two build steps work around the mix of old and new tools:
 After splitting, run `sh tools/limit.sh make objdiff` in the distro.
 Run it again after moving the worktree or changing the split. It writes
 the git-ignored `objdiff.json` with this worktree's Linux path and one
-unit per source under `src/`. See [Diffing](matching.md#diffing) for the
+unit per compiled text range. See [Diffing](matching.md#diffing) for the
 Windows GUI and the command-line report.
 
-- The bases are the ordinary `build/src/*.cpp.o` objects after `objcopy`.
+- The bases are the linker inputs. For game code these are
+  `build/src/game/<address>.cpp.o`.
 - For each target, `tools/objdiff_config.py` checks the splat labels,
   addresses and sizes against `config/symbol_addrs.txt` and includes the
-  files from `asm/matchings/<unit>/` in address order. It places their data
+  files from `asm/matchings/<piece>/` in address order. It places their data
   at offsets relative to the unit's configured section starts. Make uses the same
   assembler flags and 8-byte alignment fix as for the link. The resulting
-  `build/objdiff/target/<unit>.o` retains symbolic relocations.
+  `build/objdiff/target/<piece>.o` retains symbolic relocations.
 - splat includes alignment padding in the function size. When an unlabelled
   alignment nop follows a return and its delay slot, the target symbol
   ends after the delay slot as it does in SN's object. The nop stays in
@@ -150,43 +151,45 @@ Windows GUI and the command-line report.
 
 ## Adding a decompiled function
 
-1. Write it under `src/` and get it to match, using
-   `tools/compiler_id/run.py --diff` (copy it into `tools/compiler_id/cases/`
-   with an `// @addr 0x... @size 0x...` header).
-2. Add a `cpp` segment for it in `config/SCUS_973.99.yaml`, from the
-   function's start to the next function's start, with `asm` segments on
-   either side ([units.md](units.md)).
-3. Inspect the object's allocated sections. For each nonempty `.rodata` or
-   `.data`, split the assembly range around it and add a dotted entry
-   with the `cpp` name. Include the zeros up to the next block. See
-   [units.md](units.md#splat-segments).
-4. Add its GCC 2.95 mangled name and address to `config/symbol_addrs.txt`.
-   Put `type:func size:0x...` in the comment. Count bytes up to the next
-   function start, including alignment padding.
-5. Delete `asm/` and re-split. Regenerate the function and data records in
-   the distro. Review every changed range under `config/functions/` and
-   `config/data/`. Investigate any unexpected function boundaries before
-   keeping the changes.
+1. Find its range and references with [the map](refmap.md). Add the
+   compiler's mangled name and address to `config/symbol_addrs.txt`.
+   Give it `type:func size:0x...` through the next start, including padding.
+2. Write it in a part under `src/game/`. Add each new part to `src/game.cpp`
+   once. Keep ordinary definitions in original address order. To try a
+   function alone first, copy it to `tools/compiler_id/cases/` under an
+   `// @addr 0x... @size 0x...` header and run `tools/compiler_id/run.py --diff`.
+3. For a match, replace its assembly range with a `cpp` entry named
+   `game/<address>`. Keep assembly on either side. Give each new constant
+   range a dotted entry with its own address. Use eight upper-case hex
+   digits for each address. See [splat segments](units.md#splat-segments).
+4. Delete `asm/` and [split again](#extract-and-split). Derive constant
+   addresses from the disc. If the tool reports a missing range, add the
+   entry it prints, split again and rerun it.
 
    ```sh
-   sh tools/limit.sh python3 tools/hash_functions.py --write
+   sh tools/limit.sh python3 tools/unit_pieces.py --write
+   sh tools/limit.sh python3 tools/hash_functions.py --check
    ```
 
-6. Run the [match checks](matching.md) one at a time, then the byte match.
+   Investigate changed boundaries. Only for intended changes, regenerate
+   the hashes with `sh tools/limit.sh python3 tools/hash_functions.py --write`.
+   Review the records in `config/constants.toml`, `config/functions/` and
+   `config/data/`.
+5. Run the [match checks](matching.md) and update [progress](status.md#progress).
 
    ```sh
    sh tools/limit.sh python3 tools/hash_functions.py --check
+   sh tools/limit.sh python3 tools/unit_pieces.py --check
    sh tools/limit.sh python3 tools/check_matches.py
    sh tools/limit.sh python3 tools/check_matches.py --disc
    sh tools/limit.sh make
-   ```
-
-7. Rewrite the [progress table](status.md#progress) and commit it with the
-   function.
-
-   ```sh
    sh tools/limit.sh python3 tools/check_matches.py --status write
    ```
+
+For a near miss, guard the function with `#ifdef NONMATCHING` and explain
+the difference directly above the definition. Leave the range in `asm`.
+The split already supplies it. Do not add `INCLUDE_ASM` or record new
+constants for this compile. Check it with `--disc` and run `make`.
 
 ## Traps
 

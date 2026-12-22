@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile each unit and check the placed functions and data against the manifest or disc.
 
-Each compiler output line must be "file:line[:column]: warning: text".
+Warnings may have include and function context immediately before them.
 Match the file (backslashes changed to slashes) and text after "warning: "
 exactly, ignoring only the line and column numbers. Every entry needs a
 nonempty why. Duplicate and unused entries fail.
@@ -22,9 +22,14 @@ import matches
 import proc
 import progress
 import setup_toolchain
+import unit_layout
+import unit_pieces
 
 BUILD = Path("build/check")
-SOURCES = {".cpp", ".cc", ".cxx", ".c"}
+# The lines GCC 2.95 prints before a warning to say where it is.
+CONTEXT = re.compile(r"(?:In file included from | +from )(?:[A-Za-z]:)?[^:]+:\d+[:,]|"
+                     r"(?:[A-Za-z]:)?[^:]+: (?:In (?:function|method) `.+'|At top level):|"
+                     r"(?:[A-Za-z]:)?[^:]+:\d+:   instantiated from (?:here|`.+')")
 WARNING = re.compile(r"(.+?):\d+(?::\d+)?: warning: (.+)")
 
 
@@ -40,15 +45,21 @@ class Warnings:
 
     def check(self, output):
         problems = []
+        context = []
         for line in output.splitlines():
+            if CONTEXT.fullmatch(line):
+                context.append(line)
+                continue
             match = WARNING.fullmatch(line)
             if match:
                 key = match[1].replace("\\", "/"), match[2]
                 if key in self.allowed:
+                    context.clear()
                     self.used.add(key)
                     continue
-            problems.append(f"unexpected compiler output: {line}")
-        return problems
+            problems.extend(f"unexpected compiler output: {s}" for s in [*context, line])
+            context.clear()
+        return problems + [f"unexpected compiler output: {s}" for s in context]
 
     def unused(self):
         return [f"{path}: unused warning: {text}" for path, text in sorted(self.allowed - self.used)]
@@ -66,9 +77,7 @@ def mentions_nonmatching(depfile):
 
 
 def sources():
-    for path in sorted((ROOT / "src").rglob("*")):
-        if path.suffix.lower() in SOURCES and path.is_file():
-            yield path.relative_to(ROOT)
+    return unit_layout.sources(ROOT)
 
 
 def added_functions(normal, extra):
@@ -85,7 +94,8 @@ class Compiler:
         game = config["game_compiler"]
         driver = Path(config["compiler_dir"]) / game["name"] / game["files"][0]["path"]
         runner = os.environ.get("GOW_WIN32_RUNNER", "wine")
-        self.command = [runner, driver.as_posix(), "-c", *shlex.split(game["flags"]), "-Iinclude"]
+        self.command = [runner, driver.as_posix(), "-c", *shlex.split(game["flags"]),
+                        *shlex.split(game.get("keep_labels", "")), "-Iinclude"]
         self.env = dict(os.environ, WINEDEBUG="-all", WINEPREFIX="/opt/wineprefix")
         self.markers = {m["name"] for m in game["text_markers"] if m["why"].strip()}
         if len(self.markers) != len(game["text_markers"]):
@@ -207,8 +217,16 @@ class Check:
                 raise ValueError("relocation targets differ with SKIP_ASM")
         difference = matches.difference(record, code, self.disc)
         if near:
-            if not difference:
-                raise ValueError("matches: remove the NONMATCHING guard")
+            unknown = [r for r in unit.functions[name].relocations if r.name in unit.unknown]
+            if unknown and self.disc is None:
+                print(f"{source}: {name}: unrecorded constant targets, compare with --disc")
+            else:
+                if unknown:
+                    start = record.address - self.disc.address
+                    original = self.disc.data[start:start+record.size]
+                    difference = matches.masked(code, unknown) != matches.masked(original, unknown)
+                if not difference:
+                    raise ValueError("matches: remove the NONMATCHING guard")
             self.totals.near += 1
             self.near.add(record.address)
         else:
@@ -225,7 +243,8 @@ class Check:
                 raise ValueError("bytes or relocations differ with SKIP_ASM")
             if matches.placed_data(build, key, self.symbols, self.data)[1] != code:
                 raise ValueError("relocation targets differ with SKIP_ASM")
-        difference = matches.difference(record, code, self.elf.section(key) if self.elf else None)
+        disc = self.elf.section(normal.segments[key].section) if self.elf else None
+        difference = matches.difference(record, code, disc)
         if difference:
             raise ValueError(difference)
         self.totals.data += len(code)
@@ -238,9 +257,13 @@ class Check:
         problems = []
         unit_name = Path(source).with_suffix("").as_posix().removeprefix("src/")
         segments = self.units.get(unit_name, {})
-        normal.bind(unit_name, segments)
+        raw = normal
+        normal = unit_pieces.bind(raw, unit_name, segments, self.symbols, ROOT)
         if build is not None:
-            build.bind(unit_name, segments)
+            if isinstance(segments, unit_layout.Cut) and (
+                    raw.functions != build.functions or raw.data != build.data):
+                raise ValueError("bytes or relocations differ with SKIP_ASM")
+            build = unit_pieces.bind(build, unit_name, segments, self.symbols, ROOT)
             # INCLUDE_ASM restores original functions omitted by SKIP_ASM.
             # Any other function disappearing from CI's compile is an error.
             omitted = build.functions.keys() - normal.functions.keys()
@@ -267,7 +290,10 @@ class Check:
         if has_near:
             try:
                 extra, _ = compiler.compile(source, "near")
-                extra.bind(unit_name, segments)
+                if isinstance(segments, unit_layout.Cut):
+                    extra = unit_pieces.Plan(extra, segments, self.symbols).near(normal)
+                else:
+                    extra.bind(unit_name, segments)
             except (OSError, ValueError) as error:
                 problems.extend(f"{source}: {line}" for line in str(error).splitlines())
             else:

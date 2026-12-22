@@ -17,7 +17,12 @@ processors. Local checks run one after another, never at the same time
 | `guard` | every push and PR | `tools/check_repo.py` on the tree, and on every commit the push or PR adds (a new branch: every commit not yet on `main`): no file from the disc, no SDK or compiler file, no listing, no session link in a file or commit message |
 | `pull-request-text` | PR opened, edited, reopened, synchronised | the PR body has no session link |
 | `tools` | every push and PR | [Library config](libraries.md) checked without SDK or disc, `python -m unittest discover -s tests -t .` including `check_sources.py` and `check_decls.py` on the C++ tree |
-| `matches` | every push and PR | installs pinned wibo and the game compiler and checks [function hashes](matching.md), near misses and warnings. Match totals go in the job summary, and the [progress table](status.md#progress) must be current. `check_behaviour.py --fixtures` compiles both versions of each behaviour fixture and checks its verdict without the disc. `check_layout.py` compiles field offsets to assembly and checks names and offset comments |
+| `matches` | every push and PR | installs MIPS binutils, pinned wibo and the game compiler and checks [function hashes](matching.md), near misses and warnings. Match totals go in the job summary, and the [progress table](status.md#progress) must be current. `check_behaviour.py --fixtures` compiles both versions of each behaviour fixture and checks its verdict without the disc. `check_layout.py` compiles field offsets to assembly and checks names and offset comments |
+
+The `matches` job also runs `tools/unit_pieces.py --fixtures`. GNU ld links
+a complete test unit and then a partial compile beside the missing ranges.
+The images must agree. The fixture checks the shared string and inline
+function addresses and requires a swapped source order to fail.
 
 ## Merges are not tested twice
 

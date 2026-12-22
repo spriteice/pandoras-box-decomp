@@ -56,10 +56,40 @@ class Relocations(unittest.TestCase):
         self.assertEqual(result, words(opcode | 1, opcode | (BASE - 16), opcode | (BASE - 12)))
 
     def test_high_carry_and_multiple_highs_in_table_order(self):
-        code = words(8, 0, 1)
+        # Highs listed before one low are all for its target.
+        code = words(8, 1, 1)
         rel = [(4, 2, 5), (8, 2, 5), (0, 2, 6)]
         result = link(code, rel, {"other": Definition((1 << 15) - 4, False)})
-        self.assertEqual(result, words((1 << 15) + 4, 1, 2))
+        self.assertEqual(result, words((1 << 15) + 4, 2, 2))
+
+    def pool(self, code, rel):
+        section = ("", 0, 0, 3, 0, RODATA)
+        size = matches.SIGN
+        obj = matches.Unit(elf32.Elf(object_file(
+            code, [FUNCTION, ("next", 8, len(code) - 8, 2, 1, TEXT), section], rel,
+            rodata=bytes(size * 4))), ())
+        return {name: [(r.offset, r.delta, r.partner) for r in part.relocations]
+                for name, part in obj.functions.items()}
+
+    def test_low_uses_the_high_its_own_function_loaded(self):
+        # Table order as SN writes it: the high half of next's first string is
+        # listed before sample's low half, and next's last low half follows
+        # the high half of the far string.
+        far = matches.SIGN + 4
+        parts = self.pool(words(0, 0, 0, 1, far, 0),
+                          [(0, 3, 5), (8, 3, 5), (4, 3, 6), (12, 3, 5), (16, 3, 6), (20, 3, 6)])
+        self.assertEqual(parts["sample"], [(0, 0, 4), (4, 0, 0)])
+        self.assertEqual(parts["next"], [(0, 0, 4), (4, far, 16), (8, far, 12), (12, 0, 8)])
+
+    def test_low_without_its_own_target_needs_one_high(self):
+        rel = [(8, 3, 5), (12, 3, 6), (16, 3, 5), (20, 3, 6), (24, 3, 6)]
+        parts = self.pool(words(0, 0, 1, 4, 1, 8, 12), rel)
+        self.assertEqual(parts["next"][-1], (16, (1 << 16) + 12, 16))
+        with self.assertRaisesRegex(ValueError, "more than one high half"):
+            self.pool(words(0, 0, 0, 4, 1, 8, 12), rel)
+        # Two targets exactly 64 KB apart share a low half.
+        with self.assertRaisesRegex(ValueError, "more than one high half"):
+            self.pool(words(0, 0, 0, 4, 1, 4), rel[:4])
 
     def test_hi_requires_following_lo_for_same_symbol(self):
         symbols = {"other": Definition(BASE, True), "sample": Definition(BASE, True)}
