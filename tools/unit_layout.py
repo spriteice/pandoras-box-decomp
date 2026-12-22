@@ -1,7 +1,13 @@
 """Read the single code segment in the project's splat configuration."""
 from dataclasses import dataclass
+import os
 from pathlib import Path
 import re
+import sys
+import tomllib
+
+import cxx_scan
+import progress
 
 CONFIG = Path("config/SCUS_973.99.yaml")
 DATA = (".data", ".rodata")
@@ -25,17 +31,98 @@ class Segment:
         return ".text" if self.kind in ("asm", "cpp") else "." + self.kind.lstrip(".")
 
 
+def sources(root):
+    """Return paths relative to the checkout. Parts must be included directly."""
+    files = sorted(p.relative_to(root) for p in (root / "src").rglob("*")
+                   if p.suffix.lower() in cxx_scan.SOURCES and p.is_file())
+    units = {}
+    parts = {}
+    for path in sorted(files, key=lambda p: len(p.parts)):
+        owner = next((p for p in path.parents if p in units), None)
+        if owner:
+            parts.setdefault(units[owner], []).append(path)
+        elif path.with_suffix("") in units:
+            raise ValueError(f"duplicate unit name: {path.with_suffix('')}")
+        else:
+            units[path.with_suffix("")] = path
+    for path, children in parts.items():
+        file = cxx_scan.File(path.as_posix(), (root / path).read_text(encoding="utf-8"))
+        includes = []
+        depth = 0
+        for d in file.directives:
+            if d.keyword in ("if", "ifdef", "ifndef"):
+                depth += 1
+            elif d.keyword == "endif":
+                depth -= 1
+            elif d.keyword == "include" and (match := re.fullmatch(r'"([^"]+)"', d.args)):
+                target = Path(os.path.normpath(path.parent / match[1]))
+                if depth and target in children:
+                    raise ValueError(f"{path}: include {target} unconditionally")
+                includes.append(target)
+        for child in children:
+            if includes.count(child) != 1:
+                raise ValueError(f"{path}: include {child} exactly once")
+    return sorted(units.values())
+
+
+@dataclass
+class Cut:
+    name: str
+    region: range
+    initialiser: int
+    stub: int
+    segments: list
+    assembly: tuple = ()
+
+    def objects(self):
+        for seg in self.segments:
+            suffix = "cpp" if seg.kind == "cpp" else "c"
+            yield f"build/src/{seg.name}.{suffix}.o"
+
+
+def cuts(root):
+    path = root / "config/units.toml"
+    if not path.exists():
+        return {}
+    regions = {r.name: range(r.start, r.end) for r in progress.load_regions(root / progress.REGIONS)}
+    units = {}
+    for name, row in tomllib.loads(path.read_text(encoding="utf-8")).items():
+        if (not re.fullmatch(NAME, name) or not isinstance(row, dict)
+                or set(row) != {"region", "initialiser", "stub"}
+                or not isinstance(row["region"], str) or row["region"] not in regions):
+            raise ValueError(f"{path}: invalid cut unit {name}")
+        region = regions[row["region"]]
+        init, stub = row["initialiser"], row["stub"]
+        if (type(init) != int or type(stub) != int or init not in region
+                or stub not in region or init >= stub):
+            raise ValueError(f"{path}: invalid initialiser or stub for {name}")
+        if not (root / f"src/{name}.cpp").is_file():
+            raise ValueError(f"{path}: missing src/{name}.cpp")
+        units[name] = Cut(name, region, init, stub, [])
+    return units
+
+
 class Layout:
-    def __init__(self, segments):
+    def __init__(self, segments, cut=None):
         self.segments = segments
         self.data = [s for s in segments if s.section in DATA]
-        self.units = {s.name: {} for s in segments if s.kind == "cpp"}
-        for s in self.data:
-            if s.kind in DATA:
-                self.units[s.name][s.kind] = s
+        cut = cut or {}
+        self.units = dict(cut)
+        for spec in cut.values():
+            spec.assembly = tuple(s for s in segments if s.kind == "asm")
+        for seg in segments:
+            if seg.kind not in ("cpp", *DATA):
+                continue
+            owner = seg.name.rpartition("/")[0]
+            if owner in cut:
+                cut[owner].segments.append(seg)
+            else:
+                sections = self.units.setdefault(seg.name, {})
+                if seg.kind in DATA:
+                    sections[seg.kind] = seg
 
 
-def parse(root, path):
+def parse(root, path, cut):
     header = {}
     rows = []
     seen = set()
@@ -70,21 +157,34 @@ def parse(root, path):
         if (kind.lstrip("."), name) in seen:
             raise ValueError(f"{where}: duplicate {kind} for {name}")
         seen.add((kind.lstrip("."), name))
-        if kind == "cpp" and not (root / "src" / f"{name}.cpp").is_file():
+        owner = name.rpartition("/")[0]
+        if kind in ("cpp", *DATA) and owner in cut:
+            expected = f"{owner}/{offset + delta:08X}"
+            if kind == "cpp" and offset + delta not in cut[owner].region:
+                raise ValueError(f"{where}: {name} outside {owner} region")
+            if name != expected:
+                raise ValueError(f"{where}: expected {expected}, got {name}")
+        elif kind in ("cpp", *DATA) and name in cut:
+            raise ValueError(f"{where}: {name} needs an address per piece")
+        elif kind == "cpp" and not (root / "src" / f"{name}.cpp").is_file():
             raise ValueError(f"{where}: missing src/{name}.cpp")
-        if kind in DATA and ("cpp", name) not in seen:
+        elif kind in DATA and ("cpp", name) not in seen:
             raise ValueError(f"{where}: no cpp unit for {kind} {name}")
         rows.append((where, offset, offset + delta, kind, name))
     if not rows or rows[-1][3] != "bss":
         raise ValueError(f"{path}: expected subsegments ending in bss")
 
+    for unit in cut:
+        if not any(kind == "cpp" and name.rpartition("/")[0] == unit for kind, name in seen):
+            raise ValueError(f"{path}: missing cpp pieces for {unit}")
     return rows, header
 
 
 def read(root, *, elf=None, bounds=None):
     """Take section bounds from the ELF, or from the manifests in CI."""
     path = root / CONFIG
-    rows, header = parse(root, path)
+    cut = cuts(root)
+    rows, header = parse(root, path, cut)
     delta = header["vram"] - header["start"]
     spans = dict(bounds or {})
     spans[".bss"] = range(rows[-1][2], rows[-1][2] + header["bss_size"])
@@ -120,4 +220,26 @@ def read(root, *, elf=None, bounds=None):
         previous_end = cursor
     if len(segments) != len(rows):
         raise ValueError(f"{rows[len(segments)][0]}: unexpected subsegment")
-    return Layout(segments)
+    return Layout(segments, cut)
+
+
+def make_units(root):
+    """List sources with their linker inputs for Make and objdiff."""
+    cut = cuts(root)
+    if cut:
+        rows, _ = parse(root, root / CONFIG, cut)
+        for _, offset, address, kind, name in rows:
+            owner = name.rpartition("/")[0]
+            if kind in ("cpp", *DATA) and owner in cut:
+                cut[owner].segments.append(Segment(offset, address, 0, kind, name))
+    for source in sources(root):
+        unit = cut.get(source.relative_to("src").with_suffix("").as_posix())
+        yield source.as_posix(), list(unit.objects()) if unit else []
+
+
+if __name__ == "__main__":
+    try:
+        for source, pieces in make_units(Path(".")):
+            print(":".join([source, *pieces]))
+    except (ValueError, OSError) as error:
+        sys.exit(str(error))

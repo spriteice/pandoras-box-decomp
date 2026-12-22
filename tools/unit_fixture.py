@@ -1,0 +1,132 @@
+"""Link a complete compiler fixture, then replace part of it with cut objects."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import elf32
+import elf_writer
+import hash_functions as hf
+import matches as m
+import proc
+import unit_layout
+import unit_pieces as pieces
+
+SOURCE = Path("tests/one_unit/unit.cpp")
+
+
+def run(*command):
+    result = proc.run(command, merge=True)
+    if result.returncode or result.stdout:
+        raise ValueError(f"{command[0]} exited {result.returncode}: {result.stdout}")
+
+
+def exercise(compiler):
+    build = hf.ROOT / "build"
+    build.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=build) as tmp:
+        compare(compiler, Path(tmp).relative_to(hf.ROOT))
+
+
+def compare(compiler, folder):
+    def compile_unit(name, *flags):
+        obj = compiler._run(SOURCE, "build", folder / name, flags)
+        return m.Unit(elf32.Elf(obj.read_bytes()), compiler.markers)
+
+    full = compile_unit("full.o")
+    partial = compile_unit("partial.o", "-DPARTIAL")
+    swapped = compile_unit("swapped.o", "-DPARTIAL", "-DSWAPPED")
+    run("mips-linux-gnu-objcopy", "-R", ".mdebug", "-R", ".reginfo",
+        folder / "full.o", folder / "fixed.o")
+    # Exercise the signed LO16 carry. The full link decides all section and
+    # symbol addresses, including the compiler's out-of-line emission order.
+    script = folder / "link.ld"
+    script.write_text(f"""SECTIONS {{
+  .text {m.SIGN} : {{ *(.text) }}
+  .rodata : ALIGN({m.DATA_ALIGNMENT}) {{ *(.rodata) }}
+}}
+""", encoding="utf-8")
+
+    def link(name, inputs):
+        path = folder / name
+        run("mips-linux-gnu-ld", "-EL", "-T", script, "-o", path, *inputs)
+        run("mips-linux-gnu-objcopy", "-O", "binary", path, path.with_suffix(".bin"))
+        return elf32.Elf(path.read_bytes())
+
+    original = link("original", [folder / "fixed.o"])
+    text, data = original.section(".text"), original.section(".rodata")
+    functions = sorted((s for s in original.symbols if s.type == elf32.STT_FUNC),
+                       key=lambda s: s.value)
+    inline, = [s for s in functions if s.binding == elf32.STB_WEAK]
+    omitted = full.functions.keys() - partial.functions.keys()
+    if len(omitted) != 3 or inline.name not in partial.functions or functions[-2].name not in omitted:
+        raise ValueError("fixture must omit two users and the last ordinary function")
+    callers = {name for name, part in full.functions.items()
+               if any(r.name == inline.name for r in part.relocations)}
+    if len(callers & omitted) != 1 or len(callers - omitted) != 1:
+        raise ValueError("expected one omitted and one surviving inline user")
+    symbols = {}
+    segments = []
+    inputs = []
+    for i, func in enumerate(functions):
+        start = func.value
+        end = functions[i+1].value if i+1 < len(functions) else text.address + text.size
+        symbols[func.name] = hf.Definition(start, True, end-start)
+        path = folder / f"{start:x}.o"
+        inputs.append(path)
+        if func.name in partial.functions:
+            segments.append(unit_layout.Segment(0, start, end, "cpp", path.stem))
+        else:
+            code = text.data[start-text.address:end-text.address]
+            path.write_bytes(elf_writer.object_file(code, flags=full.obj.flags))
+    # Take data ranges from the full input's labels, independently of the
+    # partial compile and of any address inferred from an instruction.
+    labels = sorted(s.value for s in full.obj.symbols if s.section == full.obj.section(".rodata").index
+                    and s.type != elf32.STT_SECTION)
+    for offset, end in zip(labels, labels[1:] + [data.size]):
+        addr = data.address + offset
+        segments.append(unit_layout.Segment(0, addr, data.address+end, ".rodata", f"{addr:x}"))
+        inputs.append(folder / f"{addr:x}.o")
+    stop = text.address + text.size
+    cut = unit_layout.Cut("fixture", range(text.address, stop+1), inline.value-1, stop, segments)
+    try:
+        pieces.Plan(swapped, cut, symbols)
+    except ValueError as error:
+        if "out of order" not in str(error):
+            raise
+    else:
+        raise ValueError("swapped parts were accepted")
+
+    plan = pieces.Plan(partial, cut, symbols)
+    plan.derive(original)
+    shared, = [c for c in plan.constants if len({n for n, _ in c.users}) == 2]
+    first, = [c for c in pieces.Plan(full, cut, symbols).constants
+              if pieces.string_bytes(c) == pieces.string_bytes(shared)]
+    expected = data.address + first.offset
+    if first.first not in omitted or shared.address != expected or first.offset == shared.offset:
+        raise ValueError("shared string lost its omitted first user's address")
+    floats = [c for c in plan.constants if c.symbol.type == elf32.STT_OBJECT]
+    if (len(floats) != 2 or floats[0].part.code != floats[1].part.code
+            or floats[0].address == floats[1].address or not all(c.users for c in floats)
+            or not any(not c.users for c in plan.constants)
+            or not any(c.part.relocations for c in plan.constants)):
+        raise ValueError("fixture lost duplicate floats, unused literal or switch table")
+    placed = plan.place()
+    for seg in segments:
+        path = folder / f"{seg.name}.o"
+        path.write_bytes(pieces.object_file(placed, seg, symbols))
+    rebuilt = link("rebuilt", inputs)
+    location, = [s.value for s in rebuilt.symbols if s.name == inline.name]
+
+    def at(section, addr, size):
+        start = addr - section.address
+        return section.data[start:start+size]
+
+    value = pieces.string_bytes(shared)
+    if not value or at(rebuilt.section(".rodata"), expected, len(value)) != value:
+        raise ValueError("shared string missing at its original address after linking")
+    if (location != inline.value or at(text, inline.value, inline.size)
+            != at(rebuilt.section(".text"), inline.value, inline.size)):
+        raise ValueError("inline function moved from its original address")
+    if (folder / "rebuilt.bin").read_bytes() != (folder / "original.bin").read_bytes():
+        raise ValueError("fixture image differs after cutting and relinking")
+    print(f"one unit: {len(partial.functions)} functions, {len(plan.constants)} constants, "
+          "shared string, inline placement, swapped order and linked image passed")

@@ -16,6 +16,7 @@ import matches
 import r5900
 import setup_toolchain
 import unit_layout
+import unit_pieces as pieces
 
 BUILD = ROOT / "build/behaviour"
 SHF_WRITE, SHF_EXECINSTR = 1, 4
@@ -42,8 +43,44 @@ def memory(elf, cfg):
 
 
 def rodata(unit):
-    segment = unit.segments.get(".rodata")
-    return range(segment.address, segment.end) if segment else range(0)
+    return tuple(range(s.address, s.end) for s in unit.segments.values() if s.section == ".rodata")
+
+
+class Storage:
+    """Place unrecorded near-miss constants outside the program and input ranges."""
+    def __init__(self, elf, cfg):
+        self.rodata = elf.section(".rodata")
+        self.reserved = [cfg.heap, *cfg.io, range(cfg.stack, cfg.stack + matches.DATA_ALIGNMENT),
+                         range(cfg.return_address, cfg.return_address + hf.WORD)]
+        self.reserved.extend(range(s.address, s.address+s.size) for s in elf.sections if s.size)
+        self.cursor = max(s.address+s.size for s in elf.sections if s.size and s.flags & elf32.SHF_ALLOC)
+
+    def __call__(self, item):
+        value = pieces.string_bytes(item)
+        if value:
+            # SN emits .align 3 for string literals, even in sections with
+            # 16-byte-aligned jump tables.
+            align = pieces.alignment(item.offset, matches.ALIGNMENT)
+            data = self.rodata.data
+            pos = data.find(value)
+            found = []
+            while pos != -1:
+                addr = self.rodata.address + pos
+                if addr % align == 0:
+                    found.append(addr)
+                pos = data.find(value, pos + 1)
+            if len(found) == 1:
+                return found[0]
+        size = len(item.part.code)
+        for span in sorted(self.reserved, key=lambda s: s.start):
+            self.cursor += -self.cursor % matches.DATA_ALIGNMENT
+            if self.cursor < span.stop and self.cursor + size > span.start:
+                self.cursor = span.stop
+        addr = self.cursor + (-self.cursor % matches.DATA_ALIGNMENT)
+        self.cursor = addr + size
+        if self.cursor > matches.WORD_MASK + 1:
+            raise ValueError(f"{item.name}: no scratch space")
+        return addr
 
 
 def placed(unit, name, symbols):
@@ -76,7 +113,12 @@ def real_cases(compiler, cfg, args):
             unit, dump = compiler.dump(source, near)
             names = cm.added_functions(normal, unit) if near else unit.functions
             unit_name = source.relative_to("src").with_suffix("").as_posix()
-            unit.bind(unit_name, layout.units.get(unit_name, {}))
+            spec = layout.units.get(unit_name, {})
+            if near and isinstance(spec, unit_layout.Cut):
+                base = pieces.bind(normal, unit_name, spec, symbols)
+                unit = pieces.Plan(unit, spec, symbols).near(base, Storage(elf, cfg))
+            else:
+                unit = pieces.bind(unit, unit_name, spec, symbols)
             try:
                 conventions = behaviour_rtl.read(dump, unit.functions)
             except ValueError as error:

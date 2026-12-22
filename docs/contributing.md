@@ -57,8 +57,8 @@ git config core.hooksPath .githooks
 - A function is done only when it matches byte for byte. Equivalent code that
   does not match is never marked matched.
 - Every function the normal build compiles must match. A near miss stays
-  behind `#ifdef NONMATCHING` and the build keeps the original assembly for it
-  (`INCLUDE_ASM`).
+  behind `#ifdef NONMATCHING` and keeps its `asm` range in the split. The game
+  unit needs no `INCLUDE_ASM`.
 - A near miss does what the original does, bugs included, with a comment
   directly above saying how its code differs (registers, stack slots, order,
   size, branch-target padding). **(checked)** `tools/check_sources.py` looks
@@ -89,7 +89,8 @@ git config core.hooksPath .githooks
   function boundary changes. Never edit a record by hand. **(checked** by CI
   against the recorded hashes and by the PC against the disc**)**
 - Game code is built with SN ee-gcc 2.95.3 build 136,
-  `-Os -G0 -fno-exceptions` ([compiler-survey.md](compiler-survey.md)). Any
+  `-Os -G0 -fno-exceptions -g -fno-rtti` ([compiler survey](compiler-survey.md),
+  [approved flags](units.md#vtables)). `-Wa,-L` keeps local labels. Any
   other compiler or flag for a unit is chosen by the written rule from a
   survey of that unit, and an exception names the person's approval.
 

@@ -29,6 +29,8 @@ class Fixup:
     section: str | None
     addend: int | None
     value: int = 0
+    delta: int | None = None  # decoded REL addend
+    partner: int | None = None  # HI/LO partner offset in the input section
 
 
 @dataclass(frozen=True)
@@ -42,9 +44,17 @@ class Unit:
         text = obj.section(".text")
         if obj.type != elf32.ET_REL or text.type != elf32.SHT_PROGBITS:
             raise ValueError("expected relocatable object with .text bytes")
+        self.obj = obj
+        self.addresses = {}
+        self.unknown = set()
         self.segments = {}
         self.data = {}
         self.alignments = {}
+        for s in obj.symbols:
+            if (s.section == text.index and s.type == elf32.STT_FUNC
+                    and s.name.startswith(("_GLOBAL_$I$", "__static_initialization_and_destruction_"))):
+                raise ValueError(f"{s.name}: the shared initialiser can only match when all "
+                                 "global objects are in source")
         for section in obj.sections:
             if section == text or not section.flags & elf32.SHF_ALLOC:
                 continue
@@ -53,21 +63,24 @@ class Unit:
                     raise ValueError(f"relocation in empty {section.name}")
                 continue
             if section.name not in unit_layout.DATA or section.type != elf32.SHT_PROGBITS:
-                raise ValueError(f"unsupported allocated section {section.name}")
+                reason = (": .bss and global construction need the whole unit's objects in source"
+                          if section.name == ".bss" else "")
+                raise ValueError(f"unsupported allocated section {section.name}{reason}")
             if section.name in self.data:
                 raise ValueError(f"duplicate section {section.name}")
             relocs = relocation_table(obj, section)
-            for _, rel in relocs.values():
+            for rel in relocs.values():
                 if rel.type != R_MIPS_32:
                     raise ValueError(f"{section.name}+{rel.offset:#x}: expected R_MIPS_32, got {rel.type}")
-            self.data[section.name] = Function(section.data, tuple(r for _, r in relocs.values()))
+            self.data[section.name] = Function(section.data, tuple(pair(section.data, relocs.values())))
             self.alignments[section.name] = section.align
         self.starts = {}
         self.functions = {}
         symbols = []
         for s in obj.symbols:
             if s.section == elf32.SHN_COMMON:
-                raise ValueError(f"{s.name}: unsupported common storage (.bss)")
+                raise ValueError(f"{s.name}: unsupported common storage (.bss), "
+                                 "the shared initialiser needs all global objects in source")
             if s.section != text.index:
                 if s.type == elf32.STT_FUNC and s.section != elf32.SHN_UNDEF:
                     raise ValueError(f"{s.name}: function outside .text")
@@ -77,13 +90,17 @@ class Unit:
                     raise ValueError("invalid .text section symbol")
                 continue
             if (s.type == elf32.STT_NOTYPE and s.binding == elf32.STB_LOCAL
-                    and not s.value and not s.size and s.name in markers):
+                    and not s.size and s.value <= text.size
+                    and ((not s.value and s.name in markers)
+                         or re.fullmatch(r"\$L(?:M|BB|BE|text|scope)?\d+", s.name))):
                 continue
             if s.type != elf32.STT_FUNC or not s.size or not s.name:
                 raise ValueError(f"{s.name}: expected named FUNC with nonzero size in .text")
             symbols.append(s)
 
-        relocations = relocation_table(obj, text)
+        # SN groups HI/LO by target, even across function boundaries.
+        table = relocation_table(obj, text)
+        relocations = {r.offset: r for r in pair(text.data, table.values())}
         cursor = 0
         for s in sorted(symbols, key=lambda s: s.value):
             end = s.value + s.size
@@ -92,10 +109,9 @@ class Unit:
                 raise ValueError(f"{s.name}: invalid, duplicate or overlapping function")
             if any(text.data[cursor:s.value]):
                 raise ValueError(f"{s.name}: unclaimed code before function")
-            # Pair in relocation table order, which can differ from instruction order.
             owned = [relocations.pop(offset) for offset in range(s.value, end, WORD)
                      if offset in relocations]
-            fixups = [replace(r, offset=r.offset - s.value) for _, r in sorted(owned)]
+            fixups = [replace(r, offset=r.offset - s.value) for r in owned]
             self.starts[s.value] = s.name
             self.functions[s.name] = Function(text.data[s.value:end], tuple(fixups))
             cursor = end
@@ -117,7 +133,7 @@ class Unit:
 def relocation_table(obj, section):
     table = {}
     text = obj.section(".text").index
-    for index, r in enumerate(obj.relocations):
+    for r in obj.relocations:
         if r.section != section.index:
             continue
         if r.offset % WORD or r.offset + WORD > section.size or r.offset in table:
@@ -132,7 +148,7 @@ def relocation_table(obj, section):
             if target.type == elf32.STT_SECTION and (target.value or target.size):
                 raise ValueError(f"invalid {key} section symbol")
             value = target.value
-        table[r.offset] = index, Fixup(r.offset, r.type, target.name, key, r.addend, value)
+        table[r.offset] = Fixup(r.offset, r.type, target.name, key, r.addend, value)
     return table
 
 
@@ -159,6 +175,8 @@ def resolve(rel, addend, unit, symbols):
                     return definition(name, symbols).address + addend - start
             raise ValueError(f".text+{addend:#x} outside compiled functions")
         raise ValueError(f".text+{addend:#x} is not a function start")
+    if rel.name in getattr(unit, "addresses", {}):
+        return unit.addresses[rel.name] + addend
     if rel.name in symbols:
         return symbols[rel.name].address + addend
     match = PLACEHOLDER.fullmatch(rel.name)
@@ -167,61 +185,83 @@ def resolve(rel, addend, unit, symbols):
     raise ValueError(f"unknown relocation symbol {rel.name}")
 
 
-def resolved_targets(function, address, unit, symbols):
-    """Yield (fixup, original word, target) in pairing order."""
+def pair(code, relocations):
+    """Decode REL fields in section table order before slicing the input."""
     pending = {}
-    high_parts = {}
-    for rel in function.relocations:
-        if rel.addend is not None:
-            raise ValueError("expected REL, got RELA")
-        word, = U32.unpack_from(function.code, rel.offset)
+    highs = {}
+    for rel in relocations:
+        if rel.delta is not None:
+            yield rel
+            continue
+        word, = U32.unpack_from(code, rel.offset)
         key = (rel.name, rel.section, rel.value)
         if rel.type == R_MIPS_26:
-            # A named external has a signed word addend. A section symbol
-            # instead gives an offset from the start of the input section.
             field = word & JUMP_MASK
             if rel.section is None and field & JUMP_SIGN:
                 field -= JUMP_MASK + 1
-            target = resolve(rel, field << 2, unit, symbols)
-            pc = address + rel.offset + WORD
-            if target % WORD or target >> 28 != pc >> 28:
-                raise ValueError("unaligned or out-of-range R_MIPS_26")
+            yield replace(rel, delta=field << 2)
         elif rel.type == R_MIPS_32:
-            target = resolve(rel, word, unit, symbols) & WORD_MASK
+            yield replace(rel, delta=word)
         elif rel.type == R_MIPS_HI16:
-            pending.setdefault(key, []).append((rel, word))
-            continue
+            pending.setdefault(key, []).append((rel, (word & HALF_MASK) << 16))
         elif rel.type == R_MIPS_LO16:
-            low = (word & HALF_MASK) - ((word & SIGN) << 1)
+            low = signed_low(word)
             for fixup, high in pending.pop(key, []):
-                high_parts[key] = (high & HALF_MASK) << 16
-                target = resolve(rel, high_parts[key] + low, unit, symbols)
-                yield fixup, high, target
-            # Several LO16s can use a single HI16. For a section symbol we
-            # need the full object offset to find the referenced function.
-            target = resolve(rel, high_parts.get(key, 0) + low, unit, symbols)
+                highs[key] = high, fixup.offset
+                yield replace(fixup, delta=high + low, partner=rel.offset)
+            high, partner = highs.get(key, (0, None))
+            yield replace(rel, delta=high + low, partner=partner)
         else:
             raise ValueError(f"unsupported relocation type {rel.type}")
-        yield rel, word, target
     if pending:
         raise ValueError("R_MIPS_HI16 without following R_MIPS_LO16 for the same symbol")
 
 
+def signed_low(word):
+    return (word & HALF_MASK) - ((word & SIGN) << 1)
+
+
+def resolved_targets(function, address, unit, symbols):
+    for rel in pair(function.code, function.relocations):
+        if rel.addend is not None:
+            raise ValueError("expected REL, got RELA")
+        word, = U32.unpack_from(function.code, rel.offset)
+        target = resolve(rel, rel.delta, unit, symbols)
+        if rel.type == R_MIPS_26:
+            pc = address + rel.offset + WORD
+            if target % WORD or target >> 28 != pc >> 28:
+                raise ValueError("unaligned or out-of-range R_MIPS_26")
+        yield rel, word, target & WORD_MASK
+
+
+def patch(code, rel, target):
+    word, = U32.unpack_from(code, rel.offset)
+    if rel.type == R_MIPS_26:
+        word = (word & ~JUMP_MASK) | ((target >> 2) & JUMP_MASK)
+    elif rel.type == R_MIPS_32:
+        word = target & WORD_MASK
+    elif rel.type == R_MIPS_HI16:
+        # The consumer sign-extends the low half.
+        word = (word & ~HALF_MASK) | (((target + SIGN) >> 16) & HALF_MASK)
+    elif rel.type == R_MIPS_LO16:
+        word = (word & ~HALF_MASK) | (target & HALF_MASK)
+    else:
+        raise ValueError(f"unsupported relocation type {rel.type}")
+    U32.pack_into(code, rel.offset, word)
+
+
 def relocate(function, address, unit, symbols):
     code = bytearray(function.code)
-    for rel, word, target in resolved_targets(function, address, unit, symbols):
-        if rel.type == R_MIPS_26:
-            word = (word & ~JUMP_MASK) | ((target >> 2) & JUMP_MASK)
-        elif rel.type == R_MIPS_32:
-            word = target
-        elif rel.type == R_MIPS_HI16:
-            # The consumer sign-extends the low half, so round the high half up.
-            upper = ((target + SIGN) >> 16) & HALF_MASK
-            word = (word & ~HALF_MASK) | upper
-        elif rel.type == R_MIPS_LO16:
-            word = (word & ~HALF_MASK) | (target & HALF_MASK)
-        U32.pack_into(code, rel.offset, word)
+    for rel, _, target in resolved_targets(function, address, unit, symbols):
+        patch(code, rel, target)
     return bytes(code)
+
+
+def masked(code, relocations):
+    result = bytearray(code)
+    for rel in relocations:
+        patch(result, rel, 0)
+    return bytes(result)
 
 
 def pad(code, size, address=0):

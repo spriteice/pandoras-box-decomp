@@ -7,7 +7,7 @@
   executable to its SHA-1.
 - A **near miss** is behind `#ifdef NONMATCHING`, with a comment directly
   above saying how its code differs. The normal build uses the original
-  assembly for it through `INCLUDE_ASM`.
+  assembly from its `asm` range in the split.
 - `FAKEMATCH` marks code that matches but cannot be what the developers wrote,
   with a comment saying why.
 
@@ -35,10 +35,17 @@ Together they cover both ELF sections exactly. The last range in each
 stops at the section end, excluding any gap before the next section.
 Never edit either set of records by hand.
 
+`config/constants.toml` lists each cut unit's unnamed constants and local
+objects in input order. Each row gives the address and first compiled
+function that refers to it, or an empty string. Named global objects use
+`config/symbol_addrs.txt`. Run `tools/unit_pieces.py --write` through
+`tools/limit.sh` to regenerate the rows from the disc.
+
 On the PC, after a clean split, run these in the distro, one at a time.
 
 ```sh
 sh tools/limit.sh python3 tools/hash_functions.py --check
+sh tools/limit.sh python3 tools/unit_pieces.py --check
 sh tools/limit.sh python3 tools/check_matches.py
 sh tools/limit.sh python3 tools/check_matches.py --disc
 ```
@@ -49,21 +56,32 @@ sh tools/limit.sh python3 tools/check_matches.py --disc
   `config/SCUS_973.99.yaml`. It checks coverage and every record file.
   When a function or data boundary changes, use `--write` after splitting, review
   the changed ranges and commit the regenerated files.
+- `unit_pieces.py --check` pairs HI16 and LO16 relocations across the
+  entire input section. It checks instructions outside relocated fields,
+  reads the original targets from the disc and requires all users to agree.
+  An unused constant must follow its predecessor at the input alignment
+  and match the bytes there. Every function and constant needs a range.
+  Ordinary functions must appear in address order before the inline block.
+  The order within that block is still unknown.
 - `check_matches.py` runs on the PC and in CI. It checks the pinned compiler
   files and compiles every unit with `SKIP_ASM`, which omits assembly includes.
   It places each function at its configured address, applies its relocations
   and adds less than eight bytes of zero padding if needed. A normal function
   must match the recorded size and hash.
 - The same check requires each data record to line up with its subsegment.
-  It places a unit's `.data` and `.rodata` at their configured starts,
+  It checks constant counts and first users, places each data range,
   applies `R_MIPS_32` relocations and checks each padded range against its
   hash. A table word can refer to an offset inside a compiled function.
   [Data padding](units.md#splat-segments) is zero and shorter than 16 bytes.
   The totals include padding. Unknown relocations, missing data entries
   and other nonempty allocated sections fail.
 - If a unit or one of its headers mentions `NONMATCHING`, a second compile
-  defines it. Functions added by that compile must differ. The check also
-  refuses unexpected compiler output and unused warning entries.
+  defines it. Functions added by that compile must differ. When a new
+  constant's address is unknown, CI reports that the disc is needed.
+  `--disc` masks only those relocation fields. Agreement elsewhere means
+  the guard should come off. The normal build must then match in full.
+  Include and function context must lead to an allowed warning.
+  Unexpected compiler output and unused warning entries fail.
 - `--status write` rewrites the [progress table](status.md#progress) in
   `docs/status.md` after a check with no problems: matched functions, near
   misses and bytes for each region of `config/regions.toml` and the rest of
@@ -109,7 +127,10 @@ placed code.
 ### What the caller and callees see
 
 The checker relocates each function and its unit's data, decodes both
-versions before execution and compares events in order.
+versions before execution and compares events in order. A new non-empty
+string gets its original address if its bytes including the terminator
+occur at just one aligned place in the original `.rodata`. Other unrecorded
+constants use scratch space outside program sections and configured ranges.
 
 - Calls must agree on the target, argument registers and outgoing stack
   bytes after the delay slot. The final `-dd` compiler dump lists those
@@ -133,7 +154,7 @@ versions before execution and compares events in order.
   write addresses and widths since the last event. Repeated accesses of
   the same width to the same address count once within a set. Order within
   a set and overwritten intermediate values can therefore escape detection.
-  Reads of the unit's own `.rodata` are omitted from the sets so constants
+  Reads in the unit's `.rodata` ranges are omitted from the sets so constants
   and jump tables may move. The loaded values still affect execution.
 - Private stack storage starts at zero and stays private from the lowest
   stack pointer reached up to the entry stack pointer. A register pointing
@@ -223,7 +244,7 @@ relocated bytes. Use those checks and the byte match to decide whether a
 function matches.
 
 Objdiff 3.8.3 takes one base path per unit and has no switch for a
-`NONMATCHING` compile. The project shows the normal build, including
-`INCLUDE_ASM` where used. Run `check_matches.py` for the near-miss compile.
+`NONMATCHING` compile. The project shows each text piece of the normal build.
+Run `check_matches.py` for the near-miss compile.
 For a single compiler survey case, use
 `tools/compiler_id/run.py --diff <compiler> <case> --flags=-Os`.

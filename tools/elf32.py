@@ -12,8 +12,8 @@ ET_REL, ET_EXEC = 1, 2
 SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA = 1, 2, 3, 4
 SHT_NOBITS, SHT_REL = 8, 9
 SHF_ALLOC = 2
-STT_NOTYPE, STT_FUNC, STT_SECTION = 0, 2, 3
-STB_LOCAL = 0
+STT_NOTYPE, STT_OBJECT, STT_FUNC, STT_SECTION = 0, 1, 2, 3
+STB_LOCAL, STB_GLOBAL, STB_WEAK = 0, 1, 2
 SHN_UNDEF = 0
 SHN_ABS, SHN_COMMON = 0xfff1, 0xfff2
 
@@ -72,7 +72,7 @@ class Elf:
                 raise ValueError(f"truncated ELF at file offset {offset:#x}")
             return data[offset:offset + size]
 
-        (ident, self.type, machine, version, self.entry, _, start, _, hsize,
+        (ident, self.type, machine, version, self.entry, _, start, self.flags, hsize,
          _, _, stride, count, names) = HEADER.unpack(read(0, HEADER.size))
         if (ident[:7] != b"\x7fELF\x01\x01\x01" or machine != EM_MIPS or version != 1
                 or self.type not in (ET_REL, ET_EXEC) or hsize != HEADER.size):

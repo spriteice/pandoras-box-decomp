@@ -1,0 +1,6 @@
+# docs/units.md, "The game is one translation unit", identifies the single
+# static initialiser and its stub. Out-of-line inline functions lie between.
+[game]
+region = "game_code"
+initialiser = 0x2345E0
+stub = 0x26B6B0

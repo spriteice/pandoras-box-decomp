@@ -7,7 +7,6 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from cxx_scan import SOURCES
 import hash_functions
 import matches
 import refmap
@@ -34,19 +33,16 @@ def wsl_path(path):
 
 def write_config(root):
     units = {}
-    for path in sorted((root / "src").rglob("*")):
-        if path.suffix.lower() not in SOURCES or not path.is_file():
-            continue
-        source = path.relative_to(root)
-        name = path.relative_to(root / "src").with_suffix("").as_posix()
-        if name in units:
-            raise ValueError(f"duplicate unit name: {name}")
-        units[name] = {
-            "name": name,
-            "target_path": f"{TARGET.as_posix()}/{name}.o",
-            "base_path": f"build/{source.as_posix()}.o",
-            "metadata": {"source_path": source.as_posix()},
-        }
+    for source, pieces in unit_layout.make_units(root):
+        inputs = [p for p in pieces if p.endswith(".cpp.o")] if pieces else [f"build/{source}.o"]
+        for path in inputs:
+            name = Path(path).relative_to("build/src").with_suffix("").with_suffix("").as_posix()
+            units[name] = {
+                "name": name,
+                "target_path": f"{TARGET.as_posix()}/{name}.o",
+                "base_path": path,
+                "metadata": {"source_path": source},
+            }
     if not units:
         raise ValueError("no sources under src/")
     project = {

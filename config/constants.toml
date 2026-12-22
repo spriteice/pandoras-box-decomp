@@ -1,0 +1,7 @@
+# Written by tools/unit_pieces.py from the disc. Never edit by hand.
+
+"game" = [
+    { address = 0x002b23f0, first = "func_0016D148" },
+    { address = 0x002b2dc0, first = "func_00183150" },
+    { address = 0x002b6ad0, first = "func_001D8730" },
+]

@@ -308,9 +308,14 @@ class Command(unittest.TestCase):
     def test_objects_and_cli(self):
         config = self.root / "config"
         asm = self.root / "asm"
+        (self.root / "src").mkdir()
+        (self.root / "src/unit.cpp").touch()
         src = self.root / "build/src"
         for folder in (config, asm / "matchings/unit", src):
             folder.mkdir(parents=True)
+        # Pieces and stale objects in build/src are not additional units.
+        (src / "unit").mkdir(parents=True)
+        (src / "unit/piece.cpp.o").write_bytes(b"not a raw compiler unit")
         (config / "regions.toml").write_text("")
         (config / "toolchain.toml").write_text("[game_compiler]\ntext_markers=[]\n")
         (asm / "matchings/unit/a.s").write_text(function("a", CODE, "jal b",
