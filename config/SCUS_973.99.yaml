@@ -17,9 +17,10 @@ options:
   undefined_syms_auto_path: config/undefined_syms_auto.txt
   create_undefined_funcs_auto: true
   create_undefined_syms_auto: true
+  # The sources are written by hand. splat must not create missing ones.
+  create_c_files: false
   # include/include_asm.h, macro.inc and labels.inc are ours and tracked
   # (include_asm.h honours SKIP_ASM); splat would rewrite them on every split.
-  create_c_files: false
   generate_asm_macros_files: false
   # Also write the original's code of decompiled functions, to
   # asm/matchings/ (splat's default matchings_path), as objdiff's targets.

@@ -155,7 +155,9 @@ Windows GUI and the command-line report.
    compiler's mangled name and address to `config/symbol_addrs.txt`.
    Give it `type:func size:0x...` through the next start, including padding.
 2. Write it in a part under `src/game/`. Add each new part to `src/game.cpp`
-   once. Keep ordinary definitions in original address order.
+   once. Keep ordinary definitions in original address order. To try a
+   function alone first, copy it to `tools/compiler_id/cases/` under an
+   `// @addr 0x... @size 0x...` header and run `tools/compiler_id/run.py --diff`.
 3. For a match, replace its assembly range with a `cpp` entry named
    `game/<address>`. Keep assembly on either side. Give each new constant
    range a dotted entry with its own address. Use eight upper-case hex
