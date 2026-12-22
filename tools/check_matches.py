@@ -26,8 +26,10 @@ import unit_layout
 import unit_pieces
 
 BUILD = Path("build/check")
+# The lines GCC 2.95 prints before a warning to say where it is.
 CONTEXT = re.compile(r"(?:In file included from | +from )(?:[A-Za-z]:)?[^:]+:\d+[:,]|"
-                     r"(?:[A-Za-z]:)?[^:]+: In (?:member )?function .+:")
+                     r"(?:[A-Za-z]:)?[^:]+: (?:In (?:function|method) `.+'|At top level):|"
+                     r"(?:[A-Za-z]:)?[^:]+:\d+:   instantiated from (?:here|`.+')")
 WARNING = re.compile(r"(.+?):\d+(?::\d+)?: warning: (.+)")
 
 

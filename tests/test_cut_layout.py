@@ -110,8 +110,12 @@ class Settings(unittest.TestCase):
         warnings = cm.Warnings([dict(file="src/part.cpp", warning="issue", why="test")])
         context = ("In file included from src/part.cpp:4,\n"
                    "                 from /tmp\\ccexaaaa.ii:1:\n"
-                   "src/part.cpp: In function 'void f()':\n")
+                   "src/part.cpp: In function `void f()':\n")
         allowed = "src/part.cpp:4: warning: issue"
+        for line in ("src/part.cpp: In method `S::S()':", "src/part.cpp: At top level:",
+                     "src/part.cpp:4:   instantiated from here",
+                     "src/part.cpp:4:   instantiated from `Q<int>::t()'"):
+            self.assertEqual(warnings.check(f"{line}\n{allowed}"), [])
         self.assertEqual(warnings.check(context+allowed), [])
         for output in (context, context+allowed+"!", context+"note\n"+allowed, allowed+"\n"+context,
                        "error: bad: In function f:\n"+allowed):
