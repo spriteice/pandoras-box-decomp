@@ -37,7 +37,9 @@ py -3.12 -I tools\setup_pc.py --location "<project folder>\wsl\gow-decomp"
 2. Setup checks the Ubuntu release, bootstraps Python if needed and runs
    `tools/setup_distro.py` as root under `tools/limit.sh`. It enables i386,
    installs missing apt packages and compilers, initialises Wine and installs
-   the official and patched wibo, Codex and objdiff-cli.
+   the official and patched wibo, Codex and objdiff-cli. It fetches the
+   pinned m2c commit into `/opt/m2c/<commit>/` for [batch drafts](batch.md).
+   `--check` verifies HEAD and checks for changed, extra or ignored files.
 3. It builds the splat venv in `/opt/venv`, prepares the [Codex home and
    deny list](subagents.md#setup-on-the-pc), then checks the compiler
    against the match records with Wine and both wibo builds. No disc is

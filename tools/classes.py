@@ -704,6 +704,28 @@ def registration_calls(config, starts):
     return result
 
 
+@dataclass
+class Catalogue:
+    records: dict
+    unassigned: list
+    problems: list
+    rows: dict
+    registrations: dict
+
+
+def load(mapping, instructions, symbols, existing=None):
+    """Recover named classes from an already loaded reference map."""
+    if existing is None:
+        existing = validate(tomllib.loads(CONFIG.read_text(encoding="utf-8")))
+    calls = tomllib.loads((ROOT / "config/class_calls.toml").read_text(encoding="utf-8"))
+    allocators, pool = allocation_calls(calls, mapping.starts)
+    registrations = registration_calls(calls, mapping.starts)
+    records, orphans, problems = analyze(mapping, instructions, symbols, allocators, pool)
+    rows = catalogue(records, existing)
+    describe(records, rows)
+    return Catalogue(records, orphans, problems, rows, registrations)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
@@ -719,13 +741,9 @@ def main(argv=None):
             existing = validate(tomllib.loads(original))
         instructions = {}
         mapping, sha1, _, symbols = refmap.load(instructions=instructions)
-        calls = tomllib.loads((ROOT / "config/class_calls.toml").read_text(encoding="utf-8"))
-
-        allocators, pool = allocation_calls(calls, mapping.starts)
-        registrations = registration_calls(calls, mapping.starts)
-        records, orphans, problems = analyze(mapping, instructions, symbols, allocators, pool)
-        rows = catalogue(records, existing)
-        describe(records, rows)
+        result = load(mapping, instructions, symbols, existing)
+        records, orphans, problems = result.records, result.unassigned, result.problems
+        rows, registrations = result.rows, result.registrations
         items = list(records.values()) + orphans
         if args.show is not None:
             for item in items:

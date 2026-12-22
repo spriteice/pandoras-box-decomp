@@ -18,6 +18,7 @@ if __name__ == "__main__":
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from codex import gpt_task
+import gitenv
 import pins
 import setup_toolchain as toolchain
 
@@ -229,6 +230,59 @@ def codex(report, cfg):
         report.added(current)
 
 
+def m2c_path(cfg):
+    if not re.fullmatch("[0-9a-f]{40}", cfg["commit"]):
+        raise ValueError("expected a full m2c commit")
+    return Path(cfg["dir"]) / cfg["commit"]
+
+
+def m2c_problem(path, commit):
+    """Check only this checkout, even from a worktree or a git hook."""
+    if (path.is_symlink() or not (path / ".git").is_dir()
+            or not (path / "m2c.py").is_file()):
+        return f"{path}: missing m2c checkout"
+    env = gitenv.env_for(path)
+    git = ["git", "--no-optional-locks", "-C", str(path)]
+    head = pins.run([*git, "rev-parse", "--verify", "HEAD"], env=env, check=False)
+    if head.returncode or head.stdout.strip() != commit:
+        return f"{path}: expected HEAD {commit}, got {(head.stderr or head.stdout).strip()}"
+    status = pins.run([*git, "status", "--porcelain", "--ignored", "--untracked-files=all",
+                       "--ignore-submodules=none"], env=env)
+    if status.stdout:
+        return f"{path}: changed m2c checkout ({status.stdout.splitlines()[0]})"
+
+
+def m2c(report, cfg):
+    path = m2c_path(cfg)
+    problem = m2c_problem(path, cfg["commit"])
+    if not problem:
+        return
+    if report.check:
+        report.problem(problem)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        candidate = Path(tmp) / "new"
+        candidate.mkdir()
+        git = ["git", "-C", str(candidate)]
+        env = gitenv.env_for(candidate)
+        pins.run([*git, "init", "-q"], env=env)
+        pins.run([*git, "fetch", "--depth=1", "--no-tags", cfg["url"], cfg["commit"]], env=env)
+        pins.run([*git, "checkout", "--detach", "FETCH_HEAD"], env=env)
+        if error := m2c_problem(candidate, cfg["commit"]):
+            raise ValueError(error)
+        old = Path(tmp) / "old"
+        if path.exists() or path.is_symlink():
+            path.rename(old)
+        try:
+            candidate.rename(path)
+        except OSError:
+            if old.exists() or old.is_symlink():
+                old.rename(path)
+            raise
+    report.added(path)
+
+
 def objdiff(report, cfg):
     path = Path(cfg["path"])
     problems = binary_problems(path, cfg["sha256"])
@@ -351,6 +405,7 @@ def main(argv=None):
     report.step("patched wibo", patched, cfg)
     report.step("Codex", codex, cfg["codex"])
     report.step("objdiff", objdiff, cfg["objdiff"])
+    report.step("m2c", m2c, cfg["m2c"])
     report.step("venv", pins.venv, cfg["venv"])
     report.step("deny list", deny_file, home, args.project_dir.resolve() if args.project_dir else None)
     report.step("Codex sign-in", login, home, cfg["codex"])

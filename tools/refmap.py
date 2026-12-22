@@ -62,6 +62,8 @@ class Block:
     file: str
     where: str
     declared_size: int | None
+    first: int
+    last: int | None = None
     address: int | None = None
     end: int | None = None
     code_end: int | None = None
@@ -91,6 +93,7 @@ def parse(file, lines, *, instructions=None):
             addr, op, arg = int(m[1], 16), m[2], m[3] or ""
             if not block or binary or (ended and (section != ".text" or op != "nop")):
                 raise ValueError(f"{where}: unexpected {op} outside label")
+            block.last = number
             if block.address is None:
                 block.address = addr
             if section == ".text":
@@ -125,7 +128,7 @@ def parse(file, lines, *, instructions=None):
             yield from finish()
             if (m[1] == "glabel") != (section == ".text") or (meta and meta[0] != m[2]):
                 raise ValueError(f"{where}: inconsistent {line} in {section}")
-            block = Block(m[2], section, file, where, meta[1] if meta else None)
+            block = Block(m[2], section, file, where, meta[1] if meta else None, number)
             meta = None
             ended = binary = False
         elif m := LOCAL.fullmatch(line):
@@ -138,6 +141,7 @@ def parse(file, lines, *, instructions=None):
             if (not block or ended or block.name != m[2]
                     or (m[1] == "endlabel") != (section == ".text")):
                 raise ValueError(f"{where}: unexpected {line}")
+            block.last = number
             ended = True
         elif (re.fullmatch(r'\.incbin\s+"[^"]+"', line) and block and section in DATA
               and not binary and not ended and block.address is None):
@@ -362,6 +366,7 @@ class Map:
         self.sites = {}  # Function -> (instruction offset, relocation type) -> target
         self.access_sites = {}  # Exact instruction sites, including GP-relative accesses.
         self.data_sites = {}
+        self.locations = {}  # Original glabel or dlabel, including the selected data copy.
         self.starts = {}
         self.labels = {}
         locals_ = {}
@@ -378,6 +383,7 @@ class Map:
             if self.section(block.address) != block.section or block.address in self.labels:
                 raise ValueError(f"{block.where}: invalid {block.section} start for {block.name}")
             self.labels[block.address] = block.name
+            self.locations[block.name] = (block.file, block.first, block.last)
             if block.section == ".text":
                 self.starts[block.address] = block.name
                 self.functions[block.name] = function_record(block, records, regions, padding[".text"])
@@ -657,6 +663,7 @@ def load(*, instructions=None):
         with path.open(encoding="utf-8") as lines:
             blocks.extend(parse(path.relative_to(asm).as_posix(), lines, instructions=instructions))
     mapping = Map(select_data(blocks, layout), sections, alignments, records, regions, definitions)
+    mapping.text = elf.section(".text")
     return mapping, sha1, layout, symbols
 
 

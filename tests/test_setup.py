@@ -632,6 +632,7 @@ class Home(Setup):
         cfg = self.cfg
         for entry in ("codex", "objdiff", "venv"):
             cfg[entry]["dir" if entry == "codex" else "path"] = str(self.root / entry)
+        cfg["m2c"]["dir"] = str(self.root / "m2c")
         cfg["wibo"] = dict(official_dir=str(self.root / "one"), patched_dir=str(self.root / "two"))
         cfg["compiler_dir"] = str(self.root)
         with patch.object(tools, "load", return_value=cfg), \
@@ -644,7 +645,8 @@ class Home(Setup):
             verify.assert_called_once()
             run.assert_called_once()
             self.assertFalse(list(self.root.iterdir()))
-            for detail in ("no dpkg", "Wine prefix", "deny.txt", "missing venv", "missing compiler"):
+            for detail in ("no dpkg", "Wine prefix", "deny.txt", "missing venv",
+                           "missing compiler", "missing m2c checkout"):
                 self.assertIn(detail, self.output.getvalue())
 
 
