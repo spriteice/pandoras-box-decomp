@@ -287,11 +287,15 @@ class Picker:
             self.callers[n] = set(f["called_by"] + f["tail_called_by"])
             self.labels[n] = {r["symbol"] for r in f["references"] if r["section"] in refmap.DATA}
             self.count[n] = f["size"] // refmap.hf.WORD
-        # Calls, addresses and table slots each need a copy of an inline function.
+        # Calls, addresses, pointer tables and vtable slots each need a copy of an inline function.
         needs = {n: self.calls[n] | self.classes.emits.get(n, set()) for n in self.calls}
         for n in self.inline:
             for user in mapping.functions[n]["address_taken_by"]:
                 needs[user].add(n)
+        for d in mapping.data.values():
+            if d["kind"] == "pointer_table":
+                for use in d["referenced_by"]:
+                    needs[use["function"]].update(d["points_to"])
         self.needs = {n: names & self.inline & self.free for n, names in needs.items()}
         # Calls through an inline body also constrain its caller's writing order.
         self.dependencies = {}

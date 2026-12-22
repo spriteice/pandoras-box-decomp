@@ -248,6 +248,11 @@ class Selection(unittest.TestCase):
                         + function("swap", INIT+24, *RETURN))
         self.assertEqual(picker(mapping).around("sort").names, ["swap", "compare", "sort"])
 
+    def test_inline_function_comes_with_the_function_that_uses_its_pointer_table(self):
+        mapping = build(function("run", CODE, "lw $t0, %lo(steps)($t1)", *RETURN) + END
+                        + function("step", INIT+8, *RETURN), rodata=table("steps", CONST, "step", 0))
+        self.assertEqual(picker(mapping).around("run").names, ["step", "run"])
+
     def test_first_group_goes_in_above_either_limit(self):
         mapping = build(function("driver", CODE, "jal step", *RETURN)
                         + function("next", CODE+16, *RETURN)
