@@ -19,7 +19,7 @@ function the command lists its callers and stops. Pick a caller instead.
 `--functions N` and `--instructions N` override the limits for one run.
 `--no-draft` skips m2c.
 
-## What can wait
+## What is not picked
 
 The [reference map](refmap.md) identifies functions built from source.
 The match checker's `NONMATCHING` compile finds near misses that still
@@ -56,8 +56,8 @@ Start at each piece with work left. Visit functions in address order,
 taking callees in the piece before their callers. Use address order
 inside a cycle. Bring in inline callees recursively just before their
 first caller. They count against both limits and never go alone.
-Stop before the first group that would exceed either limit. A single
-oversized function goes alone. Its callees stay outside the batch.
+The first function always goes in with its inline callees, even above a
+limit. Stop before the next group that would exceed either limit.
 
 When a piece fits, try the nearest available piece on each side within
 the span. Prefer more shared classes, data labels and calls in either
@@ -65,7 +65,7 @@ direction. Prefer the following piece on a tie.
 
 Rank by fewest distinct unresolved game callees, then most distinct
 outside callers, then lowest address. A game callee outside the batch
-counts as unresolved until it builds from source, even for a near miss.
+is unresolved until the source has it, matched or as a near miss.
 Library and startup calls do not count.
 
 ## Read the folder

@@ -174,7 +174,7 @@ class Blocks(unittest.TestCase):
         mapping.functions["first"]["decompiled"] = True
         p = picker(mapping, near=near)
         self.assertEqual(p.free, {"third"})
-        self.assertEqual(p.ranked()[0].unresolved, {"second"})
+        self.assertFalse(p.ranked()[0].unresolved)
         self.assertEqual(p.state("second"), "near miss")
         self.assertEqual(p.state("first"), "decompiled")
 
@@ -228,14 +228,15 @@ class Selection(unittest.TestCase):
         self.assertEqual(group.instructions, 8)
         for limit in (b.Limits(3, 20, 2), b.Limits(4, 6, 2)):
             self.assertEqual(picker(mapping, limits=limit).around("one").names, group.names[:3])
-        self.assertIsNone(picker(mapping, limits=b.Limits(2, 20, 2)).around("one"))
 
-    def test_oversized_caller_goes_alone(self):
+    def test_first_group_goes_in_above_either_limit(self):
         mapping = build(function("driver", CODE, "jal step", *RETURN)
+                        + function("next", CODE+16, *RETURN)
                         + function("step", INIT+8, *RETURN) + END)
-        group = picker(mapping, limits=b.Limits(5, 2, 3)).around("driver")
-        self.assertEqual(group.names, ["driver"])
-        self.assertEqual(group.unresolved, {"step"})
+        for limit in (b.Limits(5, 2, 3), b.Limits(5, 4, 3), b.Limits(1, 20, 3)):
+            group = picker(mapping, limits=limit).around("driver")
+            self.assertEqual(group.names, ["step", "driver"])
+            self.assertFalse(group.unresolved)
 
     def test_depth_first_in_address_order_then_stop_at_first_overflow(self):
         mapping = build(function("run", CODE, "jal step", *RETURN)
@@ -265,11 +266,14 @@ class Selection(unittest.TestCase):
                 + function("missing", CODE+32, *RETURN)
                 + function("outside", INIT+8, "jal popular", "j popular", "nop")
                 + function("user", INIT+24, "jal early", "nop") + END)
-        p = picker(build(code), near={"missing"}, limits=b.Limits(1, 10, 1))
+        mapping = build(code)
+        p = picker(mapping, blocked={"missing": {"cop2"}}, limits=b.Limits(1, 10, 1))
         ranked = p.ranked()
         self.assertEqual([g.names[0] for g in ranked], ["popular", "middle", "late", "early"])
         self.assertEqual(ranked[0].outside, {"outside"})
         self.assertEqual(ranked[-1].unresolved, {"missing"})
+        p = picker(mapping, near={"missing"}, limits=b.Limits(1, 10, 1))
+        self.assertEqual(p.ranked()[0].names, ["early"])
 
     def test_cross_piece_and_inline_dependencies(self):
         code = (function("caller", CODE, "jal inner", "nop")
@@ -389,7 +393,7 @@ class Command(unittest.TestCase):
         text = files["map.txt"]
         for expected in ("--no-draft", "1. pop", "2. push", "asm/main.s:1", "m2c skipped",
                          "locked - blocked vtable", "#33", "old - decompiled", "almost - near miss",
-                         "runtime - library", "2 unresolved callees", "pool used by pop, push. Outside: locked",
+                         "runtime - library", "1 unresolved callee,", "pool used by pop, push. Outside: locked",
                          "Wheel slot 2", classes.block(self.item), "Skipped inside",
                          "padded " + refmap.hexaddr(CODE+8) + " table",
                          refmap.block_text("pool", self.mapping.data["pool"]),

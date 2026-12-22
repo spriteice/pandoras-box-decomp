@@ -376,15 +376,11 @@ class Picker:
         while i is not None:
             left, right = min(i, left), max(i, right)
             for n in callee_order(self.available[i], self.dependencies, self.address):
-                if not names and self.count[n] > self.limits.instructions:
-                    names.append(n)
-                    chosen.add(n)
-                    instructions = self.count[n]
-                    break
                 group = self.additions(n, chosen)
                 cost = sum(self.count[k] for k in group)
-                if (len(names) + len(group) > self.limits.functions
-                        or instructions + cost > self.limits.instructions):
+                # The first group always goes in, or no batch could ever hold it.
+                if names and (len(names) + len(group) > self.limits.functions
+                              or instructions + cost > self.limits.instructions):
                     break
                 names.extend(group)
                 chosen.update(group)
@@ -403,14 +399,15 @@ class Picker:
             names = []
             for n in callee_order(roots, self.dependencies, self.address):
                 names.extend(self.additions(n, set(names)))
-        unresolved = set().union(*(self.calls[n] for n in names)) & (self.game - chosen - self.done)
+        # A near miss already has its declaration in the source.
+        unresolved = (set().union(*(self.calls[n] for n in names))
+                      & (self.game - chosen - self.done - self.near))
         outside = set().union(*(self.callers[n] for n in names)) - chosen
         return Batch(self.pieces[start][0], names, instructions, unresolved, outside,
                      min(map(self.address, names)))
 
     def ranked(self):
-        batches = [self.grow(i) for i, group in enumerate(self.available) if group]
-        return sorted((b for b in batches if b), key=Batch.rank)
+        return sorted((self.grow(i) for i, group in enumerate(self.available) if group), key=Batch.rank)
 
 
 def load(limits, reasons):

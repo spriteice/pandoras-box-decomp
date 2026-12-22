@@ -29,8 +29,8 @@ is not available.
    already has that label, or plan work that has no issue.
 2. **Plan and map.** Start with [`tools/batch.py`](batch.md). It uses
    `tools/refmap.py` to build the [reference map](refmap.md).
-   Choose the next stretch of addresses and inspect starts and sizes, callers,
-   data, rodata, bss, jump tables and vtables. The subagent's map goes in
+   Take the batch it picks and inspect starts and sizes, callers, data,
+   rodata, bss, jump tables and vtables. The subagent's map goes in
    `build/batch/XXXXXXXX/map.txt` in the worktree.
 3. **Brief.** Write it for a colleague who knows only the repository: which
    files and addresses, your reading of each part, the traps, what done looks
