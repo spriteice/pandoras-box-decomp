@@ -40,8 +40,9 @@ fields covered by relocations are masked.
   is what separates 136 on `FindData` and `GetDynaStringNode`.
 - **`-Os`, not `-O2`.** At `-O2` the loop in `FindData` is strength-reduced
   into a walking pointer; the game keeps the indexed form.
-- **`-fno-exceptions`.** The game's `.data` holds exactly one unwind frame;
-  every C++ file built with exceptions would add one.
+- **`-fno-exceptions`.** The only unwind frame in the executable, at
+  `0x2A39B8`, describes 24 library functions (`0x285480`-`0x2863EC`). The
+  game's one translation unit has none, and exceptions would give it one.
 - **`-G0`.** The code makes no `$gp`-relative accesses.
 - **Not Metrowerks.** The five Metrowerks 3.0 builds that run without a
   license reach at most 51 of 177 instructions on the first five cases.
@@ -111,7 +112,7 @@ with every installed build at its default flag sets plus `-O2 -G0`,
 
 ## Branch-target alignment
 
-The original pads 3,654 branch targets in the compiled game code to 8 bytes
+The original pads 3,655 branch targets in the compiled game code to 8 bytes
 with one `nop`. **The game's own compiler does this**: build 136 at
 `-Os -G0 -fno-exceptions` emits `.p2align 3` before the first code label that
 follows each loop-begin note, and its assembler fills the gap with a `nop`.
@@ -132,8 +133,8 @@ No toolchain change is needed; a padded label is a fact about the source.
   it in the code: the loop's head for an ordinary loop, but for an empty
   loop whichever label comes next, often the end of an `if` or a `switch`.
   This is why padded labels are not only loop heads: of the padded labels,
-  1,492 are loop heads, 2,066 forward branch targets and 96 jump-table
-  targets, in 1,715 functions.
+  1,493 are loop heads, 2,066 forward branch targets and 96 jump-table
+  targets, in 1,716 functions.
 - **A loop head without padding** (about 150 of them) most likely means another
   label came between the loop note and the head, or the loop was written
   with `goto`; none has been matched yet to show which.
@@ -156,16 +157,16 @@ wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py --function 
 ```
 
 It also sorts every `nop` outside a delay slot, so that another source of
-padding would show. Over the game region (5,913 functions; 8 handwritten,
+padding would show. Over the game region (5,926 functions; 6 handwritten,
 skipped) the classes are:
 
 | Class | Nops | What they are |
 |---|---|---|
-| pad | 3,654 | label padding, the rule above |
+| pad | 3,655 | label padding, the rule above |
 | loop | 1,314 | R5900 short-loop fix before a backward branch |
 | hazard | 1,736 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
-| tail | 2,808 | function-end alignment |
-| bare | 459 | shaped like padding, but no branch in the function reaches the next instruction |
+| tail | 2,822 | function-end alignment |
+| bare | 443 | shaped like padding, but no branch in the function reaches the next instruction |
 | other | 19 | none of these |
 
 The `bare` nops are almost all in runs of `instruction, nop` pairs at the

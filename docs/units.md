@@ -42,10 +42,10 @@ the layout shows it.
   range, from `0x1063D8` on. The stub is the last function of the game.
 - **One block of vtables** after all the game's constants. Several units
   would each leave their vtables behind their own constants.
-- **One string pool.** None of the 1,217 non-empty string literals occurs
-  twice. 89 are used by several functions, up to 1.1 MB apart. By address,
-  they follow their first users in the ordinary code, with 13 steps back in
-  993.
+- **One string pool.** None of the 1,217 non-empty string literals the
+  split finds occurs twice. 89 are used by several functions, up to 1.1 MB
+  apart. By address, they follow their first users in the ordinary code,
+  with 13 steps back in 993.
 - **No object boundary in `.rodata`.** All 85 jump tables come in the order
   of their functions. No gap before other data is wider than its own
   alignment needs, which the 16-byte alignment of an object with a jump
