@@ -54,13 +54,13 @@ between its ends. Merge overlapping ties. A single position can be a piece.
 
 Start at each piece with work left. Visit functions in address order,
 taking callees in the piece before their callers. Use address order
-inside a cycle. Bring in inline callees recursively just before their
-first caller. A function that emits a vtable also brings the inline
-functions in its slots. Most open inline functions are reached only that
-way, so they wait for the vtable block. Inline functions count against
-both limits and never go alone.
-The first function always goes in with its inline callees, even above a
-limit. Stop before the next group that would exceed either limit.
+inside a cycle. Bring in inline functions recursively just before the
+first function that needs them: one that calls them, takes their address
+or emits a vtable with them in its slots. Most are reached only through
+a vtable, so they wait for that block. Inline functions count against
+both limits and never go alone. The first function always goes in with
+its inline functions, even above a limit. Stop before the next group that
+would exceed either limit.
 
 When a piece fits, try the nearest available piece on each side within
 the span. Prefer more shared classes, data labels and calls in either

@@ -242,6 +242,12 @@ class Selection(unittest.TestCase):
         for limit in (b.Limits(3, 20, 2), b.Limits(4, 6, 2)):
             self.assertEqual(picker(mapping, limits=limit).around("one").names, group.names[:3])
 
+    def test_inline_function_comes_with_the_function_that_takes_its_address(self):
+        mapping = build(function("sort", CODE, "addiu $a0, $a0, %lo(compare)", *RETURN) + END
+                        + function("compare", INIT+8, "jal swap", *RETURN)
+                        + function("swap", INIT+24, *RETURN))
+        self.assertEqual(picker(mapping).around("sort").names, ["swap", "compare", "sort"])
+
     def test_first_group_goes_in_above_either_limit(self):
         mapping = build(function("driver", CODE, "jal step", *RETURN)
                         + function("next", CODE+16, *RETURN)

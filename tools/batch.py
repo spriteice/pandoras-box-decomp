@@ -287,6 +287,12 @@ class Picker:
             self.callers[n] = set(f["called_by"] + f["tail_called_by"])
             self.labels[n] = {r["symbol"] for r in f["references"] if r["section"] in refmap.DATA}
             self.count[n] = f["size"] // refmap.hf.WORD
+        # Calls, addresses and table slots each need a copy of an inline function.
+        needs = {n: self.calls[n] | self.classes.emits.get(n, set()) for n in self.calls}
+        for n in self.inline:
+            for user in mapping.functions[n]["address_taken_by"]:
+                needs[user].add(n)
+        self.needs = {n: names & self.inline & self.free for n, names in needs.items()}
         # Calls through an inline body also constrain its caller's writing order.
         self.dependencies = {}
         for n in self.game - self.inline:
@@ -359,18 +365,14 @@ class Picker:
         return max(choices, key=lambda i: (self.links(i, chosen), i), default=None)
 
     def additions(self, name, chosen):
-        """Keep each inline chain with the first function that needs it.
-
-        A table needs a copy of every inline function in its slots.
-        """
+        """Keep each inline chain with the first function that needs it."""
         pending = [name]
         group = set()
         while pending:
             n = pending.pop()
             if n not in group and n not in chosen:
                 group.add(n)
-                needs = self.calls[n] | self.classes.emits.get(n, set())
-                pending.extend(needs & self.inline & self.free)
+                pending.extend(self.needs[n])
         inline = sorted(group - {name}, key=self.address)
         return [*callee_order(inline, self.calls, self.address), name]
 
