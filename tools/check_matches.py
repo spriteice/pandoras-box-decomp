@@ -84,8 +84,24 @@ def added_functions(normal, extra):
     return [name for name in extra.functions if name not in normal.functions]
 
 
+def near_functions(compiler, source, normal, unit_name, segments, symbols):
+    """Bind the NONMATCHING compile and identify only its additions."""
+    extra, _ = compiler.compile(source, "near")
+    if isinstance(segments, unit_layout.Cut):
+        extra = unit_pieces.Plan(extra, segments, symbols).near(normal)
+    else:
+        extra.bind(unit_name, segments)
+    return extra, added_functions(normal, extra)
+
+
+def game_compiler(output=None):
+    config = setup_toolchain.load(ROOT / "config/compiler_warnings.toml")
+    return Compiler(setup_toolchain.load(), Warnings(config.get("allow", [])), output=output)
+
+
 class Compiler:
-    def __init__(self, config, warnings):
+    def __init__(self, config, warnings, *, output=None):
+        self.output = output or BUILD
         if "GOW_COMPILER_DIR" in os.environ:
             config["compiler_dir"] = os.environ["GOW_COMPILER_DIR"]
         problems = setup_toolchain.check_compiler(config)
@@ -154,7 +170,7 @@ class Compiler:
         return unit, dump.read_text(encoding="utf-8")
 
     def compile(self, source, mode):
-        output = BUILD / f"{source}.{mode}.o"
+        output = self.output / f"{source}.{mode}.o"
         obj = self._run(source, mode, output)
         unit = matches.Unit(elf32.Elf(obj.read_bytes()), self.markers)
         near = mode == "check" and mentions_nonmatching(obj.with_suffix(".d"))
@@ -274,14 +290,14 @@ class Check:
                 if name not in self.assembly_names:
                     problems.append(f"{source}: {name}: missing with SKIP_ASM and no assembly glabel")
 
-        def check_functions(unit, near):
-            for name in added_functions(normal, unit) if near else unit.functions:
+        def check_functions(unit, names, near):
+            for name in names:
                 try:
                     self.function(source, unit, name, near, None if near else build)
                 except ValueError as error:
                     problems.append(f"{source}: {name}: {error}")
 
-        check_functions(normal, False)
+        check_functions(normal, normal.functions, False)
         for key in normal.data:
             try:
                 self.section(key, normal, build)
@@ -289,15 +305,12 @@ class Check:
                 problems.append(f"{source}: {key}: {error}")
         if has_near:
             try:
-                extra, _ = compiler.compile(source, "near")
-                if isinstance(segments, unit_layout.Cut):
-                    extra = unit_pieces.Plan(extra, segments, self.symbols).near(normal)
-                else:
-                    extra.bind(unit_name, segments)
+                extra, names = near_functions(compiler, source, normal, unit_name, segments,
+                                              self.symbols)
             except (OSError, ValueError) as error:
                 problems.extend(f"{source}: {line}" for line in str(error).splitlines())
             else:
-                check_functions(extra, True)
+                check_functions(extra, names, True)
         return problems
 
 
@@ -316,9 +329,8 @@ def main(argv=None):
         layout, data = hash_functions.load_layout(records, elf, ROOT)
         check = Check(hash_functions.definitions(), records, elf, units=layout.units, data=data)
         totals = check.totals
-        config = setup_toolchain.load(ROOT / "config/compiler_warnings.toml")
-        warnings = Warnings(config.get("allow", []))
-        compiler = Compiler(setup_toolchain.load(), warnings)
+        compiler = game_compiler()
+        warnings = compiler.warnings
         for source in sources():
             try:
                 problems.extend(check.unit(source, compiler))

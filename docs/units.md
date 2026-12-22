@@ -133,6 +133,14 @@ By lowest referencing function address, consecutive labels descend 358
 times, ascend 116 times and tie 68 times. This ordering alone cannot
 assign tables to units.
 
+With build 136 and the game flags including `-g -fno-rtti`, the object
+defining the first non-inline virtual emits the table. A
+constructor or destructor that only installs it leaves `_vt$<class>`
+undefined. If all the class's own virtuals are inline, every object
+referencing the table emits it. We declare methods in slot order, so
+the [picker](batch.md) takes the first added or overridden slot in the
+ordinary code. Secondary tables belong to the primary's class.
+
 Check the object that defines the class's first non-inline virtual method.
 Without `-g`, SN ee-gcc 2.95.3 build 136 emitted the weak `_vt$...`
 symbol there in `.gnu.linkonce.d._vt$...`. The separate constructor object

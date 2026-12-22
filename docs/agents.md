@@ -27,11 +27,11 @@ is not available.
 1. **Claim.** Label the item's issue `agent:claude` and comment
    `Claimed by Claude, branch <branch>`. Never start an item whose issue
    already has that label, or plan work that has no issue.
-2. **Plan and map.** Use `tools/refmap.py` to build the [reference map](refmap.md).
-   Choose the next stretch of addresses and inspect starts and sizes, callers,
-   data, rodata, bss, jump tables and vtables. Write the relevant part to a
-   file the subagent can read outside the repository, in the run's folder or
-   `scratch\`.
+2. **Plan and map.** Start with [`tools/batch.py`](batch.md). It uses
+   `tools/refmap.py` to build the [reference map](refmap.md).
+   Take the batch it picks and inspect starts and sizes, callers, data,
+   rodata, bss, jump tables and vtables. The subagent's map goes in
+   `build/batch/XXXXXXXX/map.txt` in the worktree.
 3. **Brief.** Write it for a colleague who knows only the repository: which
    files and addresses, your reading of each part, the traps, what done looks
    like, which checks to run. Each run starts fresh, so a follow-up is a new

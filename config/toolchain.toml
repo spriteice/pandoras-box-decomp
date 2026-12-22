@@ -7,6 +7,12 @@ compiler_dir = "/opt/compilers"
 cache_dir = "/opt/compilers/_dl"
 base_url = "https://github.com/decompme/compilers/releases/download/compilers"
 
+# m2c has no releases. Setup fetches this commit into dir/<commit>.
+[m2c]
+url = "https://github.com/matt-kempster/m2c.git"
+commit = "c632946b8cfbe8fce442b522dba92dfa72f1f317"
+dir = "/opt/m2c"
+
 [runner]
 url = "https://github.com/decompals/wibo/releases/download/1.2.0/wibo-x86_64"
 sha256 = "13f86a2d618f0dbe67179d349625345eabf9b46450295cb4c904e49f6aff85af"

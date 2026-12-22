@@ -12,6 +12,7 @@ Every tool is pinned, and nothing the tools are made of is ever committed.
 | GNU binutils for MIPS, make, Wine | Ubuntu 24.04 apt | package version prefix in `config/toolchain.toml` |
 | splat, spimdisasm, rabbitizer and their dependencies | PyPI | SHA-256 of every file in `config/requirements.txt` |
 | Distro `/opt/venv` and Windows `.venv` | Python 3.12 and PyPI | Python version in `config/toolchain.toml`, exact packages and hashes in `config/requirements.txt` |
+| m2c (GPL-3.0) | [matt-kempster/m2c](https://github.com/matt-kempster/m2c) | No releases. Git URL, commit and installation directory in `config/toolchain.toml` |
 | objdiff-cli | [encounter/objdiff releases](https://github.com/encounter/objdiff/releases) | Version, Linux URL, SHA-256 and install path in `config/toolchain.toml` |
 | objdiff Windows GUI | Same release as objdiff-cli | 3.8.3, checked manually |
 

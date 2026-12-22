@@ -142,8 +142,10 @@ Remote Control session on the PC:
    what each appears to be, who calls them, which data they read, with an
    instruction to disagree in the report wherever the code says otherwise.
    The survey and the cutting rules win over this reading.
-7. **Where to look:** the map folder and its reports, and the previous runs'
-   notes (read them, copy nothing from them into the repository).
+7. **Where to look.** Give the [batch folder](batch.md) under
+   `build/batch/` with its map and assembly. The draft is a lead. Write
+   fresh source without copying its casts or `goto`s. Read the previous
+   runs' notes and copy nothing from them into the repository.
 8. **Conventions to follow:** neighbouring units that show the style,
    headers to reuse, the placeholder-name rules.
 9. **Done means:** each unit cut, each function matched or a commented near
