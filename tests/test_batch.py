@@ -128,10 +128,23 @@ class Blocks(unittest.TestCase):
         item["slots"][2]["override"] = True
         item["installers"] = [dict(function="make", role="constructor")]
         p = picker(mapping, catalogue=catalogue(item))
-        self.assertEqual(p.classes.emitters, {"override"})
+        self.assertEqual(p.classes.emits.keys(), {"override"})
         self.assertEqual(p.classes.members[item["vtable"]], {"override", "later", "small", "make"})
         self.assertIn("later", p.free)
         self.assertIn("make", p.free)
+
+    def test_inline_virtuals_come_with_the_function_that_emits_their_table(self):
+        mapping = build(function("base", CODE, *RETURN) + function("draw", CODE+8, *RETURN) + END
+                        + "".join(function(n, INIT+8*i, *RETURN)
+                                  for i, n in enumerate(("small", "inherited", "side"), 1)))
+        item = methods("small", "inherited", "draw")
+        item["slots"][1]["override"] = False
+        item["secondary"] = [methods("side", address=CONST+64, delta=-8)]
+        reasons = b.validate(config())[1]
+        self.assertEqual(picker(mapping, catalogue=catalogue(item)).around("base").names, ["base"])
+        del reasons["vtable"]
+        p = picker(mapping, catalogue=catalogue(item), reasons=reasons)
+        self.assertEqual(p.around("base").names, ["base", "small", "inherited", "side", "draw"])
 
     def test_two_tables_in_one_label_and_inline_only_emission(self):
         code = (function("make", CODE, "addiu $t0, $t0, %lo(pair)", "move $v0, $a0",
@@ -146,7 +159,7 @@ class Blocks(unittest.TestCase):
                 patch.object(classes, "registration_calls", return_value={}):
             cat = classes.load(mapping, instructions, {}, {})
         p = picker(mapping, catalogue=cat)
-        self.assertEqual(p.classes.emitters, {"make", "draw"})
+        self.assertEqual(p.classes.emits.keys(), {"make", "draw"})
         self.assertIn("other", p.free)
         self.assertIn("constructor", str(p.classes.roles["make"]))
 
@@ -157,10 +170,10 @@ class Blocks(unittest.TestCase):
         primary = methods("draw", address=CONST+32)
         side = methods("draw", delta=-8)
         primary["secondary"] = [side]
-        self.assertEqual(picker(mapping, catalogue=catalogue(primary)).classes.emitters, {"draw"})
+        self.assertEqual(picker(mapping, catalogue=catalogue(primary)).classes.emits.keys(), {"draw"})
         primary["secondary"] = []
         p = picker(mapping, catalogue=catalogue(primary, side))
-        self.assertEqual(p.classes.emitters, {"draw", "install"})
+        self.assertEqual(p.classes.emits.keys(), {"draw", "install"})
 
     def test_match_and_actual_nonmatching_additions_are_done(self):
         compiler = Mock()

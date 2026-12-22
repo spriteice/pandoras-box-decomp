@@ -131,14 +131,16 @@ class Membership:
         self.roles = defaultdict(lambda: defaultdict(list))
         self.members = defaultdict(set)
         self.items = {}
-        self.emitters = set()
+        self.emits = defaultdict(set)  # emitter -> functions in the tables' slots
         tables = {}
         for item in [*catalogue.records.values(), *catalogue.unassigned]:
             key = item["vtable"]
             self.items[key] = item
             emitter = None
+            slots = set()
             for table in [item, *item.get("secondary", [])]:
                 for slot in table["slots"]:
+                    slots.add(slot["function"])
                     if not slot.get("override", True):
                         continue
                     name = slot["function"]
@@ -155,19 +157,19 @@ class Membership:
                     if role in (classes.CONSTRUCTOR, classes.DESTRUCTOR):
                         self.members[key].add(name)
             if emitter:
-                self.emitters.add(emitter)
+                self.emits[emitter] |= slots
             # Include references into a table, even when a label contains several.
             for table in [item, *item.get("secondary", [])]:
                 start = int(table["vtable"], 16)
                 for i in range(table["slot_count"] + 2):  # RTTI and terminator
-                    tables[start + i * classes.SLOT] = key, emitter
+                    tables[start + i * classes.SLOT] = key, emitter, slots
         for name, f in mapping.functions.items():
             for ref in f["references"]:
                 addr = int(ref["address"], 16)
                 if match := tables.get(addr - addr % classes.SLOT):
-                    key, emitter = match
+                    key, emitter, slots = match
                     if not emitter:
-                        self.emitters.add(name)
+                        self.emits[name] |= slots
                     if key not in self.roles[name]:
                         self.roles[name][key].append("references table")
 
@@ -271,7 +273,7 @@ class Picker:
             kinds = set(blocked.get(n, ()))
             if n in special:
                 kinds.add("initialiser")
-            if n in self.classes.emitters:
+            if n in self.classes.emits:
                 kinds.add("vtable")
             if active := kinds & reasons.keys():
                 self.blocked[n] = {k: reasons[k] for k in sorted(active)}
@@ -357,14 +359,18 @@ class Picker:
         return max(choices, key=lambda i: (self.links(i, chosen), i), default=None)
 
     def additions(self, name, chosen):
-        """Keep each inline chain with the first caller that needs it."""
+        """Keep each inline chain with the first function that needs it.
+
+        A table needs a copy of every inline function in its slots.
+        """
         pending = [name]
         group = set()
         while pending:
             n = pending.pop()
             if n not in group and n not in chosen:
                 group.add(n)
-                pending.extend(self.calls[n] & self.inline & self.free)
+                needs = self.calls[n] | self.classes.emits.get(n, set())
+                pending.extend(needs & self.inline & self.free)
         inline = sorted(group - {name}, key=self.address)
         return [*callee_order(inline, self.calls, self.address), name]
 
