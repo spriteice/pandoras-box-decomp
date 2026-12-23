@@ -17,6 +17,14 @@ func_0013DB18 = 0x0013DB18; // type:func size:0x10
 func_0013E090 = 0x0013E090; // type:func size:0x30
 func_0013E0C0 = 0x0013E0C0; // type:func size:0x98
 func_0013E1C0 = 0x0013E1C0; // type:func size:0x38
+func_0013F8C8 = 0x0013F8C8; // type:func size:0x20
+func_0013F970 = 0x0013F970; // type:func size:0x58
+func_0013F9C8 = 0x0013F9C8; // type:func size:0x58
+func_0013FA20 = 0x0013FA20; // type:func size:0x28
+func_0013FA48 = 0x0013FA48; // type:func size:0x28
+func_0013FA78 = 0x0013FA78; // type:func size:0x40
+func_0013FAB8 = 0x0013FAB8; // type:func size:0x90
+func_001401A0 = 0x001401A0; // type:func size:0x228
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 Flip__3vidv = 0x001837B8; // type:func size:0x20
@@ -29,6 +37,7 @@ func_001D8730 = 0x001D8730; // type:func size:0x58
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DB98 = 0x0013DB98; // type:func size:0xE0
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
+func_0013F8E8 = 0x0013F8E8; // type:func size:0x88
 
 // Called only from later text segments. Once a cut moved their callers out
 // of their segment, splat merged each start into the two words before it

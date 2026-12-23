@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes eight parts. Its one object supplies eleven
+- `src/game.cpp` includes nine parts. Its one object supplies fifteen
   `cpp` ranges and three jump tables in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.

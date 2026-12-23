@@ -8,3 +8,9 @@ file = "include/include_asm.h"
 scope = "file"
 uses = ["asm"]
 why = "Defines INCLUDE_ASM to include the original assembly of functions not yet decompiled."
+
+[[allow]]
+file = "include/game/packet.h"
+function = "PackTag"
+uses = ["asm"]
+why = "Join the VIF and DMA halves with the EE pcpyld instruction. Build 136 rejects a TI shift and OR as an unsupported wide integer operation. A union and an aligned struct use sd and lq through the stack, and an ordinary struct copy uses two sd stores."

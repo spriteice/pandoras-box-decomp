@@ -75,6 +75,14 @@ segments:
       - [0x3F158, asm, text_0013E158]
       - [0x3F1C0, cpp, game/0013E1C0]
       - [0x3F1F8, asm, text_0013E1F8]
+      - [0x408C8, cpp, game/0013F8C8]
+      - [0x408E8, asm, text_0013F8E8]
+      - [0x40970, cpp, game/0013F970]
+      - [0x40A70, asm, text_0013FA70]
+      - [0x40A78, cpp, game/0013FA78]
+      - [0x40B48, asm, text_0013FB48]
+      - [0x411A0, cpp, game/001401A0]
+      - [0x413C8, asm, text_001403C8]
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
       - [0x6E1A0, asm, text_0016D1A0]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode

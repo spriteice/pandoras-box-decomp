@@ -206,6 +206,9 @@ itself is in [classes.md](classes.md#layout).
 - In a pointer test, the null case must come first.
 - `ringBuffer::GetBytes` differs in instruction order at the start, most
   likely from the source.
+- Swapped registers can mean a missing result. `func_0013FA78` returns the
+  count it stores. As a `void` function it has `$v0` and `$v1` swapped.
+  Check whether a caller reads `$v0`.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

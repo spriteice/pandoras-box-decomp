@@ -1,10 +1,7 @@
 #ifndef GAME_HEAP_H
 #define GAME_HEAP_H
 
-// What is left of an assert in a release build. The compiler still aligns the
-// next label and moves no instruction across it
-// (docs/compiler-survey.md#branch-target-alignment).
-#define HEAP_ASSERT() do {} while (0)
+#include "game/assert.h"
 
 const unsigned int HEAP_MAGIC = 0xC0DE1111;
 const unsigned int HEAP_DESTROYED = 0x1E73CFBC;
@@ -88,7 +85,7 @@ struct Pool {
 
     // Only the instruction order shows this assert and the next one.
     void ChainInitialItems(int count, unsigned int itemSize) {
-        HEAP_ASSERT();
+        GAME_ASSERT();
         PoolItem *item = freeList;
         for (int i = 0; i < count - 1; i++) {
             item->next = (PoolItem *)((unsigned int *)item + itemSize / sizeof(unsigned int));
@@ -98,7 +95,7 @@ struct Pool {
     }
 
     void AddChunkItems(PoolChunk *chunk, unsigned int grow, unsigned int itemSize) {
-        HEAP_ASSERT();
+        GAME_ASSERT();
         unsigned int pad = ((alignment - (unsigned int)(chunk + 1) % alignment) % alignment)
                          / sizeof(unsigned int);
         PoolItem *item = (PoolItem *)((unsigned int *)(chunk + 1) + pad);
@@ -122,7 +119,7 @@ struct HeapStack {
     // Only the instruction order shows the assert.
     void Init(Heap **storage, unsigned int count) {
         top = count;
-        HEAP_ASSERT();
+        GAME_ASSERT();
         entries = storage;
         capacity = count;
     }
@@ -136,12 +133,12 @@ struct HeapStack {
     }
 
     Heap *Pop() {
-        HEAP_ASSERT();
+        GAME_ASSERT();
         return entries[top++];
     }
 
     void Push(Heap *heap) {
-        HEAP_ASSERT();
+        GAME_ASSERT();
         entries[--top] = heap;
     }
 
