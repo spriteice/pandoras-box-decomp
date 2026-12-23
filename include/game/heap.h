@@ -119,7 +119,7 @@ struct HeapStack {
     unsigned int top;              // 0x4
     unsigned int capacity;         // 0x8
 
-    // Only the order of the stores shows the assert.
+    // Only the instruction order shows the assert.
     void Init(Heap **storage, unsigned int count) {
         top = count;
         HEAP_ASSERT();

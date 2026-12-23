@@ -184,7 +184,7 @@ both runs end abnormally the input contributes no coverage. The checker
 requires full instruction coverage apart from untargeted alignment padding,
 and the minimum number of compared inputs, within the attempt limit.
 Missing instructions are reported by offset from each start. One kind may
-stay unreached: the `break 7` that GCC puts after every division by a
+stay unreached: the `break 7` that GCC emits with a division by a
 variable, for a zero divisor. The source may already exclude zero. The
 checker looks for one until the attempt limit, then accepts the traps if
 nothing else is missing and both versions have the same number. Instruction

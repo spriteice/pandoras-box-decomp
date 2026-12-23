@@ -101,7 +101,7 @@ class Snapshot:
 def division_traps(code):
     """The compiler's break 7 on a zero divisor, in the delay slot of its own beql.
 
-    GCC writes it with every division by a variable, even where the source has
+    GCC writes it with a division by a variable, even where the source has
     already excluded zero. The divide comes just before the pair or just after.
     """
     traps = set()

@@ -15,9 +15,10 @@ extern "C" void func_0013D6E0(void) {
 
 #ifdef NONMATCHING
 // Create a heap in the supplied memory and make it current. The compiler
-// stores the last entry earlier and the upper end marker later than the
-// original, and uses other registers for the marker's value and for the
-// address of the heap stack. Only the instruction order shows the assert.
+// stores the last entry and the upper end marker earlier than the original,
+// and uses other registers for the heap list's address and old head, the first
+// entry's address, the marker's value and the address of the heap stack. Only
+// the instruction order shows the assert.
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count) {
     HEAP_ASSERT();
     Heap *heap = (Heap *)mem;
@@ -248,7 +249,8 @@ extern "C" Heap *func_0013E090(void) {
 }
 
 // Return the old top. A null replacement pops, or is pushed if the stack is
-// empty. Only the order of the register saves shows the assert.
+// empty. A padded label shows the assert, and copying the argument first
+// places it at the start.
 extern "C" Heap *func_0013E0C0(Heap *heap) {
     HEAP_ASSERT();
     Heap *old = D_002CB940.Top();
