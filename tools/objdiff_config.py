@@ -94,7 +94,7 @@ def function(path, symbols):
     # splat counts the alignment nop in the function. SN ends the symbol
     # after the return delay slot. Leave the padding itself in .text.
     padding = (address % matches.ALIGNMENT == 0 and len(tail) >= RETURN_TAIL
-               and tail[-RETURN_TAIL] == ["jr", "$31"] and tail[-1] == ["nop"])
+               and tail[-RETURN_TAIL] == ["jr", "$ra"] and tail[-1] == ["nop"])
     return entry.address, name, padding, [b for b in blocks if b.section != ".text"]
 
 

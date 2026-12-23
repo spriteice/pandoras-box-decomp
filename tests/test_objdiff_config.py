@@ -116,8 +116,8 @@ class Objdiff(unittest.TestCase):
         (self.folder / f"{filename or name}.s").write_text("\n".join(lines) + "\n")
 
     def test_assembly_in_address_order_and_padding(self):
-        self.split("later", 32, ["nop", "nop", "jr $31", "nop"], "a")
-        self.split("first", 16, ["nop", "jr  $31", "nop", "nop"], "z")
+        self.split("later", 32, ["nop", "nop", "jr $ra", "nop"], "a")
+        self.split("first", 16, ["nop", "jr  $ra", "nop", "nop"], "z")
         source = od.assembly(self.root, "game/unit")
         self.assertIn('.include "macro.inc"', source)
         self.assertIn(".set noat", source)
@@ -136,7 +136,7 @@ class Objdiff(unittest.TestCase):
                 od.assembly(self.root, "game/unit")
 
     def test_labelled_nop_is_not_padding(self):
-        self.split("first", 16, ["nop", "jr $31", "nop", "nop"])
+        self.split("first", 16, ["nop", "jr $ra", "nop", "nop"])
         path = self.folder / "first.s"
         lines = path.read_text().splitlines()
         lines.insert(-2, ".Ltarget:")
@@ -159,7 +159,7 @@ class Objdiff(unittest.TestCase):
             prefix = (".section .rodata\n.align 3\ndlabel dispatch\n"
                       f"  /* {address:x} {address:08x} {0:08x} */ .word first\n"
                       "enddlabel dispatch\n.section .text\n")
-            self.split("first", 16, ["nop", "jr $31", "nop", "nop"])
+            self.split("first", 16, ["nop", "jr $ra", "nop", "nop"])
             path.write_text(prefix + path.read_text())
             if address == seg.end:
                 with self.assertRaisesRegex(ValueError, "outside"):
@@ -177,7 +177,7 @@ class Objdiff(unittest.TestCase):
         import elf32
 
         self.split("first", 16, ["lui $2, %hi(dispatch)", "addiu $2, $2, %lo(dispatch)",
-                                 "jr $31", "nop"])
+                                 "jr $ra", "nop"])
         path = self.folder / "first.s"
         path.write_text(".section .rodata\n.align 3\ndlabel dispatch\n"
                         f"  /* {8:x} {72:08x} {0:08x} */ .word first + 4\n"
