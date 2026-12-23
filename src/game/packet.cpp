@@ -6,9 +6,11 @@ extern "C" void func_0013F8C8(PacketContext *context) {
 }
 
 #ifdef NONMATCHING
-// Emit a REF tag with ITOP and UNPACK. The compiler copies count instead
-// of vuAddress, schedules the two halves differently and puts the quadword
-// store in the return delay slot. The original leaves that slot empty.
+// Emit a REF tag with ITOP and UNPACK. The compiler copies count instead of
+// vuAddress to another register, orders the start and the two halves
+// differently, and uses other registers for most of the halves and for the
+// quadword. It puts the quadword store in the return delay slot, which the
+// original leaves empty.
 extern "C" void func_0013F8E8(unsigned int address, int count, int vuAddress, int offset) {
     unsigned int *p = AlignPacket(D_0032F168);
     PacketHalf dma = (DMA_REF | count) | ((PacketHalf)address << 32);
@@ -51,15 +53,14 @@ extern "C" void func_0013FA48(void) {
     *D_00331034 |= ((unsigned int)D_0032F168 - (unsigned int)D_00331034) / sizeof(PacketQuad);
 }
 
-#ifdef NONMATCHING
-// Fill in NLOOP, excluding the GIF tag itself. The compiler ORs the tag
-// into the quotient and stores v0. The original ORs the quotient into
-// the tag and stores v1.
-extern "C" void func_0013FA78(void) {
-    *D_00331014 = ((unsigned int)D_0032F168 - (unsigned int)D_00331014 - sizeof(PacketQuad))
-                / D_00331010 | *D_00331014;
+// Fill in NLOOP, excluding the GIF tag itself, and return it. Without the
+// result the compiler swaps v0 and v1 in most of the function.
+extern "C" unsigned int func_0013FA78(void) {
+    unsigned int count = ((unsigned int)D_0032F168 - (unsigned int)D_00331014 - sizeof(PacketQuad))
+                         / D_00331010;
+    *D_00331014 |= count;
+    return count;
 }
-#endif
 
 // Insert before the first entry with an equal or greater key.
 extern "C" void func_0013FAB8(RenderEntry *entry) {
@@ -75,62 +76,11 @@ extern "C" void func_0013FAB8(RenderEntry *entry) {
     node->InsertBefore(pos);
 }
 
-#ifdef NONMATCHING
-// Run callbacks first, then chain each nonempty packet to the next usable one.
-// The compiler loads the callback and next packet after the state stores,
-// leaving the callback delay slot empty. The original interleaves the loads
-// with those stores and puts the advance at the bottom of the inner loop. The
-// registers and scheduling around the NEXT tag differ as well.
-extern "C" void func_0013FE10(void) {
-    RenderLink *pos;
-    for (pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {
-        RenderEntry *entry = ((RenderNode *)pos)->entry;
-        if (entry->callback) {
-            PushPacketContext(entry->context);
-            entry->callback();
-            PopPacketContext();
-        }
-    }
-
-    pos = D_002CBBB0.next;
-    while (pos != &D_002CBBB0) {
-        RenderEntry *entry = ((RenderNode *)pos)->entry;
-        if (entry->Disabled() || (entry->flags & RENDER_SKIP_CHAIN) ||
-            entry->context->start == entry->context->write) {
-            pos = pos->next;
-            continue;
-        }
-
-        PacketContext *first = entry->context;
-        for (;;) {
-            pos = pos->next;
-            if (pos == &D_002CBBB0) {
-                break;
-            }
-            RenderEntry *next = ((RenderNode *)pos)->entry;
-            if (!next->Disabled() && !(next->flags & RENDER_SKIP_CHAIN) &&
-                next->context->start != next->context->write) {
-                break;
-            }
-        }
-        if (pos != &D_002CBBB0) {
-            PushPacketContext(first);
-            unsigned int *address = ((RenderNode *)pos)->entry->context->start;
-            unsigned int *p = AlignPacket(D_0032F168);
-            *p++ = DMA_NEXT;
-            *p++ = (unsigned int)address;
-            D_0032F168 = p;
-            PopPacketContext();
-        }
-    }
-}
-#endif
-
 // Recheck the mode after the first swap. Mode 2 requests another swap.
 extern "C" void func_001401A0(void) {
     for (RenderLink *pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {
         RenderEntry *entry = ((RenderNode *)pos)->entry;
-        if (entry->Disabled()) {
+        if (entry->Flag2()) {
             continue;
         }
         PushPacketContext(entry->context);

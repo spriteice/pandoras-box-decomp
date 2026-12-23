@@ -8,7 +8,6 @@ typedef unsigned long PacketHalf;
 typedef unsigned int PacketQuad __attribute__((mode(TI)));
 
 const int DMA_REF = 0x30000000;
-const int DMA_NEXT = 0x20000000;
 const int VIF_ITOP = 0x04000000;
 const int VIF_UNPACK_V4_32 = 0x6C000000;
 const int VIF_DIRECT = 0x50000000;
@@ -41,15 +40,13 @@ struct PacketContext {
 
 const unsigned int CONTEXT_STACK_CAPACITY = 256;
 const int STATE_STACK_CAPACITY = 4;
-const int RENDER_DISABLED = 2;
-const int RENDER_SKIP_CHAIN = 4;
 
 struct PacketStateStack {
     PacketState *entries[STATE_STACK_CAPACITY];  // 0x0
     int top;                                   // 0x10
 
-    // Only the order of the instructions after restoring a context
-    // shows the push assert. The pop assert also aligns the loop test.
+    // The push assert keeps this code apart from the test that follows the
+    // push. The pop assert aligns the test at the end of the walk.
     void Push(PacketState *state) {
         GAME_ASSERT();
         entries[++top] = state;
@@ -69,8 +66,9 @@ struct RenderEntry {
     RenderCallback callback;       // 0x8
     int flags;                     // 0xC
 
-    bool Disabled() const {
-        return flags & RENDER_DISABLED;
+    // func_001401A0 skips an entry with this flag. Its meaning is unknown.
+    bool Flag2() const {
+        return flags & 2;
     }
 };
 
@@ -133,9 +131,8 @@ extern "C" void func_0013F970(unsigned int address, unsigned int code, unsigned 
 extern "C" void func_0013F9C8(void);
 extern "C" void func_0013FA20(void);
 extern "C" void func_0013FA48(void);
-extern "C" void func_0013FA78(void);
+extern "C" unsigned int func_0013FA78(void);
 extern "C" void func_0013FAB8(RenderEntry *entry);
-extern "C" void func_0013FE10(void);
 extern "C" void func_001401A0(void);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
@@ -148,7 +145,8 @@ inline PacketContext *TopPacketContext() {
     return D_0032ED68[D_0032ED60];
 }
 
-// The padded label after saving the old top suggests an assert before the test.
+// In func_0013FE10, still in assembly, the padded labels after saving the old
+// top suggest the assert before the test. func_001401A0 matches without it.
 inline void PushPacketContext(PacketContext *context) {
     GAME_ASSERT();
     if (!PacketStackEmpty()) {
