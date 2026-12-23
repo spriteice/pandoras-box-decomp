@@ -8,8 +8,8 @@ extern "C" void func_0013F8C8(PacketContext *context) {
 #ifdef NONMATCHING
 // Emit a REF tag with ITOP and UNPACK. The compiler copies count instead of
 // vuAddress to another register, orders the start and the two halves
-// differently, and uses other registers for most of the halves and for the
-// quadword. It puts the quadword store in the return delay slot, which the
+// differently, and uses other registers for the parts of the halves and for
+// the quadword. It puts the quadword store in the return delay slot, which the
 // original leaves empty.
 extern "C" void func_0013F8E8(unsigned int address, int count, int vuAddress, int offset) {
     unsigned int *p = AlignPacket(D_0032F168);
@@ -31,8 +31,8 @@ extern "C" void func_0013F970(unsigned int address, unsigned int code, unsigned 
     D_0032F168++;
 }
 
-// Fill in NUM from the data following the VIF code. Only the
-// instruction order shows the asserts around the division.
+// Fill in NUM from the data following the VIF code. Only the instruction
+// order and one register show the asserts around the division.
 extern "C" void func_0013F9C8(void) {
     unsigned int bits = ((unsigned int)D_0032F168 - (unsigned int)D_00331034
                          - sizeof(unsigned int)) * 8;
@@ -53,8 +53,8 @@ extern "C" void func_0013FA48(void) {
     *D_00331034 |= ((unsigned int)D_0032F168 - (unsigned int)D_00331034) / sizeof(PacketQuad);
 }
 
-// Fill in NLOOP, excluding the GIF tag itself, and return it. Without the
-// result the compiler swaps v0 and v1 in most of the function.
+// Fill in NLOOP, excluding the GIF tag itself, and return it. Two callers,
+// func_00154830 and func_00154C08, store the result.
 extern "C" unsigned int func_0013FA78(void) {
     unsigned int count = ((unsigned int)D_0032F168 - (unsigned int)D_00331014 - sizeof(PacketQuad))
                          / D_00331010;

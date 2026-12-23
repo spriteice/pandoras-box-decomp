@@ -261,7 +261,8 @@ class Inputs(unittest.TestCase):
         code = image(immediate(15, 0x12, 0, 3), store(5, 4, 3), add(4, -8, 3),
                      immediate(13, 0xfff0, 3, 3), add(6, 4, 3), immediate(15, 0x34, 0, 7),
                      load(7, 8, 7), add(8, 4, 7), immediate(15, 0x56, 0, 9),
-                     special(33, 4, 5, 9), add(9, 4, 9), JR, 0)
+                     special(33, 4, 5, 9), add(9, 4, 9),
+                     immediate(15, 0x1ff, 0, 10), immediate(13, 0xffff, 10, 10), JR, 0)
         self.assertEqual(b.formed(code.decode()), {0x11fff8, 0x12fff0})
 
     def test_walk_that_ends_only_at_a_formed_word(self):

@@ -116,11 +116,12 @@ def division_traps(code):
 
 
 def formed(code):
-    """The words the code builds from a lui and a low half, mostly addresses.
+    """The word-aligned values the code builds from a lui and a low half.
 
-    The head of a circular list is one of them. Pairs are read in address
-    order without following branches, so one can be missed or made up. That
-    only changes which inputs are tried.
+    Mostly addresses, such as the head of a circular list. Any other value is
+    a mask or a number, and only makes misaligned pointers. Pairs are read in
+    address order without following branches, so one can be missed or made up.
+    That only changes which inputs are tried.
     """
     high = {}
     found = set()
@@ -130,7 +131,9 @@ def formed(code):
             continue
         if ins.rs in high and ins.mnemonic in ("addiu", "ori"):
             low = ins.imm if ins.mnemonic == "addiu" else ins.word & 0xffff
-            found.add((high[ins.rs] + low) & ee.WORD)
+            word = (high[ins.rs] + low) & ee.WORD
+            if word % WORD.size == 0:
+                found.add(word)
         # A register that is written again no longer holds the high half.
         high.pop(ins.rt if ins.word >> 26 in ee.PRIMARY else ins.rd, None)
     return found
