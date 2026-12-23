@@ -28,10 +28,6 @@ have assembly ranges. Both count as done for picking.
 [batch.toml](../config/batch.toml) gives each limit and block a reason.
 Remove a block when its restriction is lifted.
 
-- A function that would [emit a vtable](units.md#vtables) waits for
-  table placement. Use slot order for declarations. If there is no
-  ordinary virtual added or overridden, block every reference. The same
-  applies to a secondary without a known primary.
 - COP2 waits for the behaviour check. Handwritten assembly, COP0 and
   reserved instructions need separate review.
 - The initialiser and its stub depend on global objects across the unit.
@@ -57,8 +53,7 @@ taking callees in the piece before their callers. Use address order
 inside a cycle. Bring in inline functions recursively just before the
 first function that needs them: one that calls them, takes their address,
 uses a pointer table that holds them or emits a vtable with them in its
-slots. Most are reached only through a vtable, so they wait for that
-block. Inline functions count against both limits and never go alone.
+slots. Inline functions count against both limits and never go alone.
 The first function always goes in with its inline functions, even above a
 limit. Stop before the next group that would exceed either limit.
 
@@ -83,6 +78,10 @@ writing order. Keep everything there. The files derive from the disc.
   before writing a loop.
 - `functions.s` keeps the original assembly lines in that order, then
   the referenced rodata and data. It is also the input to m2c.
+- A line `emits the vtable of` under a function means the compiler writes
+  that class's tables once the source defines it. [Name and place
+  them](units.md#linking-a-vtable-from-source), and declare the virtuals in
+  slot order.
 - Use `draft.cpp` to look for control flow and field offsets. Check
   both against the assembly and callers. Write fresh source following
   [contributing.md](contributing.md). Never commit the draft or copy

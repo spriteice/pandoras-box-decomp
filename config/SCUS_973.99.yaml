@@ -67,6 +67,8 @@ segments:
       # classes whose methods start at 0x1063D8. Before that, its first jump
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
+      - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
+      - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
       - [0x3E708, asm, text_0013D708]
       - [0x3E8A0, cpp, game/0013D8A0]
@@ -89,6 +91,8 @@ segments:
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
       - [0x7B9B0, asm, text_0017A9B0]
+      - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
+      - [0x7FF60, asm, text_0017EF60]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
       - [0x84190, asm, text_00183190]
       - [0x847B8, cpp, game/001837B8]  # 0x1837B8 Flip
@@ -97,6 +101,8 @@ segments:
       - [0x87818, asm, text_00186818]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
+      - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
+      - [0x13DB10, asm, text_0023CB10]
       # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
       # config/libraries.toml. 989snd's first EE function starts the region.
       - [0x16C6D0, asm, text_0026B6D0]
@@ -113,6 +119,10 @@ segments:
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
+      - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8
+      - [0x1BFA18, rodata, rodata_002BEA18]
+      - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
+      - [0x1C13D0, rodata, rodata_002C03D0]
       # .bss 0x2C7080 (align 0x40), size 0x95128
       - { type: bss, vram: 0x2C7080, name: bss }
 

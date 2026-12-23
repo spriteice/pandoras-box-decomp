@@ -8,6 +8,7 @@
 _start = 0x00100008; // type:func
 
 // Decompiled (src/). Names were matched from the code they compile to.
+func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
 func_0013D8A0 = 0x0013D8A0; // type:func size:0x70
@@ -27,11 +28,23 @@ func_0013FAB8 = 0x0013FAB8; // type:func size:0x90
 func_001401A0 = 0x001401A0; // type:func size:0x228
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
+_$_14Class_002C03A8 = 0x0017EF30; // type:func size:0x30
 Flip__3vidv = 0x001837B8; // type:func size:0x20
 FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
 func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
+func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
+
+// Vtables compiled from src/. check_matches.py holds each class and address to
+// config/classes.toml.
+_vt$14Class_002BE9F8 = 0x002BE9F8; // type:data size:0x20
+_vt$14Class_002C03A8 = 0x002C03A8; // type:data size:0x28
+
+// Functions the compiler calls or stores by name. Class_002C03A8's destructor
+// and vtable show both.
+__builtin_delete = 0x0013D668; // type:func
+__pure_virtual = 0x00283F10; // type:func
 
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
 func_0013D710 = 0x0013D710; // type:func size:0x190
@@ -68,7 +81,6 @@ cbTimerHandler = 0x00299D08; // type:func
 // can require every non-null method pointer to name a real function.
 func_00117DA8 = 0x00117DA8; // type:func
 func_0012B0F0 = 0x0012B0F0; // type:func
-func_00138970 = 0x00138970; // type:func
 func_0013EE98 = 0x0013EE98; // type:func
 func_0016C4E0 = 0x0016C4E0; // type:func
 func_00170298 = 0x00170298; // type:func

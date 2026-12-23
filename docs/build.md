@@ -164,6 +164,8 @@ Windows GUI and the command-line report.
    `game/<address>`. Keep assembly on either side. Give each new constant
    range a dotted entry with its own address. Use eight upper-case hex
    digits for each address. See [splat segments](units.md#splat-segments).
+   A class's first ordinary virtual also brings
+   [its vtable](units.md#linking-a-vtable-from-source).
 4. Delete `asm/` and [split again](#extract-and-split). Derive constant
    addresses from the disc. If the tool reports a missing range, add the
    entry it prints, split again and rerun it.

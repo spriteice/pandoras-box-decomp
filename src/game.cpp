@@ -1,9 +1,11 @@
 // The compiler sees the whole game in address order.
+#include "game/Class_002BE9F8.cpp"
 #include "game/heap.cpp"
 #include "game/packet.cpp"
 #include "game/func_0016D148.cpp"
 #include "game/stdDynaStringDB.cpp"
 #include "game/sys.cpp"
+#include "game/Class_002C03A8.cpp"
 #include "game/func_00183150.cpp"
 #include "game/vid.cpp"
 #include "game/wadContext.cpp"
