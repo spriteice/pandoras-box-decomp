@@ -44,19 +44,19 @@ class Limit(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
 
     def test_background_child_does_not_keep_the_lock(self):
-        # A compile leaves the Wine session running after make ends; it must
-        # not hold the lock. The child here waits on a FIFO the test releases.
-        fifo = os.path.join(self.tmp.name, "release")
-        os.mkfifo(fifo)
+        # A compile leaves Wine's session running. Give the background
+        # child a pipe that stays open until after the second lock attempt.
+        # Save stdin before the shell redirects a background job to /dev/null.
+        read, write = os.pipe()
         try:
-            r = subprocess.run(["timeout", "20", "sh", LIMIT, "sh", "-c", 'cat "$0" >/dev/null 2>&1 &', fifo],
-                               env=self.env, capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stderr)
+            r = subprocess.run(["timeout", "20", "sh", LIMIT, "sh", "-c", "exec 9<&0; cat <&9 &"],
+                               stdin=read, env=self.env)
+            self.assertEqual(r.returncode, 0, "the command waited for its background child")
             r = subprocess.run(["flock", "-n", self.env["GOW_LOCK"], "true"])
             self.assertEqual(r.returncode, 0, "the command's background child still holds the lock")
         finally:
-            with open(fifo, "w"):
-                pass
+            os.close(read)
+            os.close(write)
 
     def test_waiting_is_announced(self):
         with open(self.env["GOW_LOCK"], "w") as held:

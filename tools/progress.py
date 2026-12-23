@@ -96,7 +96,7 @@ def data_row(name, count):
             f"{count.matched_size:,} / {count.size:,} | {share(count.matched_size, count.size)} |")
 
 
-def render(regions, counts, rest, data):
+def render(regions, counts, rest, data, marked):
     total = Count()
     for count in (*counts.values(), rest):
         for field in vars(total):
@@ -109,6 +109,7 @@ def render(regions, counts, rest, data):
     if rest.items:
         lines.append(function_row(REST, "", rest))
     lines += [function_row("All of `.text`", "", total), "",
+              f"Functions marked `FAKEMATCH`: {marked}.", "",
               "| Data section | Ranges matched | Bytes matched | Share |",
               "|---|---:|---:|---:|"]
     lines += [data_row(f"`{name}`", count) for name, count in sorted(data.items())]

@@ -210,7 +210,7 @@ extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align
 
         unsigned int pad = 0;
         if (align > sizeof(unsigned int)) {
-            pad = (unsigned int)((unsigned int *)block + 1) % align;
+            pad = (unsigned int)&block->next % align;
             if (pad) {
                 pad = (align - pad) / 4;
             }

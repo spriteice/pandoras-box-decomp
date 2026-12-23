@@ -8,8 +8,23 @@
 - A **near miss** is behind `#ifdef NONMATCHING`, with a comment directly
   above saying how its code differs. The normal build uses the original
   assembly from its `asm` range in the split.
-- `FAKEMATCH` marks code that matches but cannot be what the developers wrote,
-  with a comment saying why.
+- Put `// FAKEMATCH: <reason>` directly above a matching definition that
+  cannot be what the developers wrote. Never mark a near miss. The progress
+  table counts each marked function once.
+
+## Before a merge
+
+Run all checks on the PC from a clean checkout in the distro.
+
+```sh
+sh tools/limit.sh python3 tools/check_all.py
+```
+
+This deletes `asm/`, splits again and runs the byte match and the other
+checks under one lock. Put `build/check_all/summary.md` in the PR. It gives
+the commit, UTC times and results. Each command has a log beside it. A
+change in HEAD or git status during the run fails the check. Add `--draft`
+to check uncommitted work. A draft proves nothing about a commit.
 
 ## The byte match (on the PC)
 

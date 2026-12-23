@@ -1,9 +1,7 @@
 # Contributing: the rules for every change
 
 Rules marked **(checked)** are enforced by `tools/check_repo.py` (in CI and
-the pre-push hook), the match checks or the tests under `tests/`. Rules marked
-**(planned check)** are binding now, and a tool will enforce them once it
-exists ([status.md](status.md)).
+the pre-push hook), the match checks or the tests under `tests/`.
 
 ## Priorities
 
@@ -70,8 +68,11 @@ git config core.hooksPath .githooks
   [each near miss beside the original](matching.md#near-miss-behaviour-check)
   in the R5900 interpreter. Observable events must agree and the inputs must
   cover both functions.
-- Code that matches but cannot be what the developers wrote carries a
-  `FAKEMATCH` comment saying why.
+- Code that matches but cannot be what the developers wrote carries
+  `// FAKEMATCH: <reason>` directly above the definition. **(checked)**
+  `tools/check_sources.py` refuses an empty reason, a misplaced marker or
+  one on a near miss. [Progress](status.md#progress) counts each marked
+  definition once.
 - Compiler warnings fail the build unless `config/compiler_warnings.toml`
   allows them, each with a `why`. Unused entries fail too. **(checked** by
   `tools/check_matches.py`**)**
@@ -103,14 +104,30 @@ git config core.hooksPath .githooks
 - A function defined in `src/` is named in `config/symbol_addrs.txt` by its
   GCC 2.95 mangled name (`FindData__10wadContextPCcPi`), or the link fails.
   `mips-linux-gnu-nm` on the object shows it.
-- An address inside the program is always its symbol in C++, never a number,
-  even where the number would match. **(planned check** by comparing
-  relocations**)**
+- Use the symbol for every program address in C++, even where a number
+  would match. **(checked)** In CI, `tools/check_addresses.py` checks integer
+  literals and literal expressions using `+`, `-` or `|` in code and macros.
+  It covers recorded function starts and every byte from the start of
+  `.data` through the last byte of `.bss`. Other text addresses and values
+  computed through variables need review. On the PC, `refmap.py --objects`
+  lists every missing relocation in matched functions.
 - In tools and config, every constant gets a name. In decompiled code, name a
   constant once its meaning is known; an unknown literal stays a literal.
 - Unknown struct fields are `unk<OFFSET>` and padding is `pad<OFFSET>`,
   offsets in upper-case hex. **(checked)** `tools/check_decls.py` checks
   names and `tools/check_layout.py` checks offsets.
+- Use fields for fixed offsets. Never access padding. **(checked)**
+  `tools/check_offsets.py` checks both sides of guards and macro bodies.
+  It checks constant steps and indices through casts to pointers other
+  than known class or struct pointers. It also checks displacements inside
+  any pointer cast, except whole objects stepped over through a locally
+  declared class or struct pointer. A variable offset may have a negative
+  adjustment. Constants include integer literals, `sizeof`, enumerators,
+  file-scope integer constants, constant macros and a macro's own parameters.
+  A displacement moved into a local variable first needs review.
+- Each exception in `config/offset_casts.toml` or `config/address_numbers.toml`
+  needs a `[[allow]]` row with `file`, `function` (or `scope = "file"`), the
+  printed `cast` or integer `value`, and a `why`. Duplicate and unused rows fail.
 - There is one build (NTSC-U). If a PAL or NTSC-J build is added later, one
   source serves them all and each difference is tested by a named macro,
   never by which executable is being built.

@@ -5,8 +5,10 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import check_addresses
 import check_decls
 import check_layout
+import check_offsets
 import check_sources
 from cxx_scan import File, scan
 
@@ -266,3 +268,169 @@ protected:
         for assembly in (self.assembly * 2, self.assembly.replace(".word 0", ".word symbol")):
             with self.subTest(assembly=assembly), self.assertRaisesRegex(ValueError, "layout value"):
                 check_layout.offsets(assembly)
+
+
+class FakeMatches(unittest.TestCase):
+    def test_adjacent_only(self):
+        for prefix in ("// FAKEMATCH: compiler trick\n", "/* FAKEMATCH: alignment */\n"):
+            self.assertEqual(sources(prefix + BODY), [])
+            for bad in (prefix + "\n" + BODY, prefix + "int x;", BODY + " " + prefix,
+                        "void f() {\n" + prefix + "}", "int x; " + prefix + BODY):
+                with self.subTest(code=bad):
+                    self.assertIn("directly above", " ".join(sources(bad)))
+        self.assertEqual(sources('const char *s = "FAKEMATCH";'), [])
+
+    def test_reason_and_near(self):
+        for comment in ("// FAKEMATCH", "// FAKEMATCH: ", "/* FAKEMATCH: */", "// FAKEMATCH reason"):
+            self.assertIn("<reason>", " ".join(sources(comment + "\n" + BODY)))
+        comment = "// FAKEMATCH: original differs\n"
+        self.assertIn("near miss", " ".join(sources("#ifdef NONMATCHING\n" + comment + BODY + "\n#endif")))
+        self.assertIn("near miss", " ".join(sources(comment + "void f() {\n#ifdef NONMATCHING\n#endif\n}")))
+
+
+def offsets(text, *entries):
+    return check_offsets.check([File(UNIT, text)], list(entries))
+
+
+class Offsets(unittest.TestCase):
+    def test_displacement_after_cast(self):
+        for expr in ("(char *)p + 0x4C", "0x4C + (char *)p", "(int *)p - 1",
+                     "((int *)p)[19]", "&((char *)p)[0x4C]", "(((char *)p)) + (4)",
+                     "(Unknown *)p + 2", "(const char *)p + 011UL"):
+            with self.subTest(expr=expr):
+                self.assertIn("raw offset", " ".join(offsets(f"void f() {{ return {expr}; }}")))
+
+    def test_statement_boundaries(self):
+        for statement in ("if (enabled) (char *)p + 8;", "for (;;) (char *)p + 8;",
+                          "n += (int)((char *)p + 8);", "x |= (int)((char *)p + 8);"):
+            with self.subTest(statement=statement):
+                self.assertTrue(offsets(f"void f() {{ {statement} }}"))
+
+    def test_displacement_under_cast(self):
+        for expr in ("*(int *)(p + 0x4C)", "*(int *)((int)p + 0x4C)", "(int *)&buf[8]",
+                     "(int &)buf[8]", "(int &)(p->data[8])", "((void (*)(int))(p + 4))(1)",
+                     "(*(void (**)(Object *, int (*)(int)))((char *)p + 8))(q, g)",
+                     "(Object *)((char *)table[2] + 4)", "(Object *)((int *)p)[2]",
+                     "(int *)((Word)p + 4)", "(Object *)(p + 4)", "(int *)((unsigned long)(p + 2))"):
+            with self.subTest(expr=expr):
+                self.assertTrue(offsets(f"struct Object {{}}; void f() {{ return {expr}; }}"))
+
+    def test_variable_and_constant(self):
+        for expr in ("(char *)p + i * 8 + 4", "((int *)p)[i + 3]", "(char *)p + (i + 4)", "(char *)mem + ((int *)p)[2]",
+                     "(int *)((char *)p + len) + 1", "(char *)p + i - (-4)"):
+            with self.subTest(expr=expr):
+                self.assertTrue(offsets(f"void f() {{ return {expr}; }}"))
+
+    def test_named_casts(self):
+        for cast in ("reinterpret_cast", "static_cast", "const_cast"):
+            for expr in (f"{cast}<char *>(p) + 4", f"4 + {cast}<char *>(p)",
+                         f"{cast}<int *>(p)[19]", f"{cast}<int *>(p + 8)",
+                         f"{cast}<int *>(&p[8])", f"{cast}<int *>(p)[i + 1]"):
+                with self.subTest(expr=expr):
+                    self.assertTrue(offsets(f"void f() {{ return {expr}; }}"))
+
+    def test_padding(self):
+        decl = "struct A { int padC[4]; int unk4; };"
+        self.assertEqual(offsets(decl + "void f() { a.unk4 = 1; }"), [])
+        for code in ("void f() { a.padC[0] = 1; }", "void f() { return p->padC; }",
+                     "void A::f() { return padC; }", "\n#define GET(x) (x).padC"):
+            with self.subTest(code=code):
+                self.assertIn("padding", " ".join(offsets(decl + code)))
+
+    def test_accepted(self):
+        for expr in ("(char *)mem + size", "(int *)p", "(int)f + 1", "sizeof(char *) + 4",
+                     "((unsigned int *)this)[words - 1]", "(unsigned int *)((char *)mem + size) - 1",
+                     "(char *)mem + i * 8", "(char *)mem + size + 1 - 3", "(int *)((char *)mem + (size - 1))",
+                     "(Object *)p + 4", "reinterpret_cast<Object *>(p)[3]",
+                     "(Object *)table[2]", "(Object *)rows[1][2]", "(int &)x", "(void (*)(int))p",
+                     "(a & b) + 4", "pool + 1", "(char *)(pool + 1)", "(int *)&pool[8]",
+                     "(Object *)((char *)(pool + 1) + padding)",
+                     "(Object *)((unsigned int *)(pool + 1) + padding)"):
+            with self.subTest(expr=expr):
+                self.assertEqual(offsets("class Object {}; void f(Object *pool) { return " + expr + "; }"), [])
+
+    def test_local_pointer_required(self):
+        for decl in ("Object *pool;", "char *pool;", "int pool;", ""):
+            with self.subTest(decl=decl):
+                code = "struct Object {}; void f() {" + decl + "return (char *)(pool + 1); }"
+                self.assertEqual(bool(offsets(code)), not decl.startswith("Object"))
+        self.assertTrue(offsets("class T {}; T *p; void f() { return (char *)(p + 1); }"))
+        self.assertTrue(offsets("class T {}; void f(T *p) { return (char *)(p + 1) + 4; }"))
+
+    def test_constants(self):
+        header = File(HEADER, """enum Mode { First, Second = 2 };
+#define NUM (Second + 2)
+static const unsigned int SHIFT = NUM * 2;
+const int dynamic = get();
+#define RUNTIME dynamic
+""")
+        for name in ("First", "Second", "NUM", "SHIFT", "sizeof(int)", "sizeof *p", "RUNTIME", "dynamic"):
+            with self.subTest(name=name):
+                code = File(UNIT, f"int *x = (int *)p + {name};")
+                self.assertEqual(bool(check_offsets.check([code, header], [])), name not in ("RUNTIME", "dynamic"))
+
+    def test_branches_initializers_and_macros(self):
+        code = """#define FIELD(base, off) ((char *)(base) + (off))
+#define FIXED ((int *)p + 3)
+#if A
+int *x = (int *)p + 1;
+#else
+int *xs[] = { (int *)p + 2 };
+#endif
+"""
+        self.assertEqual(len(offsets(code)), 4)
+        self.assertEqual(offsets("#define AT(base) ((char *)(base) + size)"), [])
+
+    def test_permissions(self):
+        code = "void f() { return (int *)p  -\n 1; }"
+        row = dict(file=UNIT, function="f", cast="(int *)p - 1", why="end marker")
+        self.assertEqual(offsets(code, row), [])
+        self.assertIn("unused", " ".join(offsets("", row)))
+        self.assertEqual(len(offsets(code, dict(row, function="g"))), 2)
+        for entries in ((row, row), (dict(row, why=""),), (dict(row, extra=1),),
+                        (dict(row, cast=1),), (dict(row, scope="file"),)):
+            with self.subTest(entries=entries), self.assertRaises(ValueError):
+                offsets(code, *entries)
+
+
+def addresses(text, *entries):
+    return check_addresses.check([File(UNIT, text)], list(entries), {0x120}, range(0x300, 0x380))
+
+
+class Addresses(unittest.TestCase):
+    def test_numbers(self):
+        for expr in ("0x300", "0x37f", "0x120", "768", "01400", "0X300uLL", "768LU",
+                     "0x280 + 0x80", "(0x400 - 0x100)", "0x200 | 0x100",
+                     "0x200 + (64 + 64) + 128", "0x200 | 0x80 + 0x80"):
+            with self.subTest(expr=expr):
+                message = " ".join(addresses(f"int f() {{ return {expr}; }}"))
+                self.assertRegex(message, r"0x[0-9a-f]+: use the symbol")
+
+    def test_not_addresses(self):
+        for expr in ("0x2ff", "0x380", "0x124", "768.0F", ".768", "768e-1", "0x300p0",
+                     "name768", "x0x300", '"0x300"', "'768'", "0 /* 768 */", "0x280 + var + 0x80",
+                     "0x200 + 0x80 * 2"):
+            with self.subTest(expr=expr):
+                self.assertEqual(addresses(f"void f() {{ x = {expr}; }}"), [])
+        self.assertEqual(addresses("// 0x300"), [])
+
+    def test_macro_and_guard(self):
+        code = """#define VALUE (0x280) + 0x80
+#define GET(x) ((x) + 768)
+#ifdef NONMATCHING
+int f() { return 0x120; }
+#else
+int f() { return 0x300; }
+#endif"""
+        self.assertEqual(len(addresses(code)), 4)
+
+    def test_permissions(self):
+        row = dict(file=UNIT, scope="file", value=768, why="flag")
+        code = "int x = 0x300;"
+        self.assertEqual(addresses(code, row), [])
+        self.assertIn("unused", " ".join(addresses("", row)))
+        self.assertEqual(len(addresses("void f() { x = 768; }", row)), 2)
+        for entries in ((row, row), (dict(row, why=" "),), (dict(row, value=True),),
+                        (dict(row, value="768"),), (dict(row, extra=1),)):
+            with self.subTest(entries=entries), self.assertRaises(ValueError):
+                addresses(code, *entries)

@@ -25,6 +25,8 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
 | All of `.text` |  | 16 / 6,830 | 3 | 1,728 / 1,686,436 | 0.10% |
 
+Functions marked `FAKEMATCH`: 0.
+
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
@@ -50,7 +52,8 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
 | Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI. VU0 code is refused |
 | [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for each text piece. All sixteen functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
-| Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, the inline-assembly allow-list, declarations, type placement, field names and measured offsets. Relocation checks for address literals are pending |
+| Repo-rule tests | In use | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, `FAKEMATCH`, inline assembly, declarations, type placement, field names, measured offsets, raw offset casts, padding use and numeric program addresses |
+| [Merge checks](matching.md#before-a-merge) | In use | `tools/check_all.py` runs the PC checks and records the commit and results in `build/check_all/summary.md` |
 | CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
 | GPT subagent wrapper | In use | `tools/codex/gpt_task.py`; PC setup and the run workflow in [subagents.md](subagents.md) |
 | `HANDOFF.md` | On the PC | Machine facts, outside the repository |
