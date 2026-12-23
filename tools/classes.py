@@ -19,6 +19,7 @@ LOW_HALF = 1 << 16
 SIGN_BIT = LOW_HALF // 2
 ARGS = "$a0 $a1 $a2 $a3 $t0 $t1 $t2 $t3".split()
 VOLATILE = ARGS + "$v0 $v1 $t4 $t5 $t6 $t7 $t8 $t9 $at".split()
+TABLE = "_vt$"
 MEMORY = re.compile(r"(-?(?:0x[\da-fA-F]+|\d+))\((\$\w+)\)")
 CONSTRUCTOR, DESTRUCTOR, OTHER = "constructor", "destructor", "other"
 
@@ -557,6 +558,38 @@ def validate(config):
     return {row["vtable"]: row for row in config["class"]}
 
 
+def table_class(symbol):
+    """Split _vt$<class> or _vt$<class>$<base> into identifiers."""
+    names = []
+    for part in symbol.removeprefix(TABLE).split("$"):
+        length = re.match(r"\d+", part)
+        name = part[length.end():] if length else ""
+        if not name or len(name) != int(length[0]):
+            return []
+        names.append(name)
+    return names
+
+
+def check_tables(rows, symbols):
+    """Hold each table symbol to the catalogue, so config places one class at one address.
+
+    Tables of two classes can be identical, so their bytes alone cannot show
+    that a compiled table went to the wrong class."""
+    by_name = {row["name"]: row for row in rows.values()}
+    for symbol, entry in symbols.items():
+        if not symbol.startswith(TABLE):
+            continue
+        names = table_class(symbol)
+        row = by_name.get(names[0]) if len(names) in (1, 2) else None
+        if entry.function or not row:
+            yield f"{symbol}: expected the vtable of a class in config/classes.toml"
+            continue
+        expected = row.get("secondary", []) if len(names) == 2 else [row["vtable"]]
+        if entry.address not in expected:
+            yield (f"{symbol}: {hexaddr(entry.address)} is not "
+                   f"{'a secondary' if len(names) == 2 else 'the primary'} vtable of {names[0]}")
+
+
 def catalogue(records, existing):
     names = {a: existing.get(a, {}).get("name", placeholder(a)) for a in records}
     result = []
@@ -713,10 +746,14 @@ class Catalogue:
     registrations: dict
 
 
+def load_rows():
+    return validate(tomllib.loads(CONFIG.read_text(encoding="utf-8")))
+
+
 def load(mapping, instructions, symbols, existing=None):
     """Recover named classes from an already loaded reference map."""
     if existing is None:
-        existing = validate(tomllib.loads(CONFIG.read_text(encoding="utf-8")))
+        existing = load_rows()
     calls = tomllib.loads((ROOT / "config/class_calls.toml").read_text(encoding="utf-8"))
     allocators, pool = allocation_calls(calls, mapping.starts)
     registrations = registration_calls(calls, mapping.starts)

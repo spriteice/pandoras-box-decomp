@@ -173,6 +173,24 @@ class Catalogue(unittest.TestCase):
         text = cl.CONFIG.read_text(encoding="utf-8")
         self.assertEqual(cl.render(cl.validate(tomllib.loads(text))), text)
 
+    def test_table_symbols_name_their_class(self):
+        rows = cl.validate({"class": [dict(name=cl.placeholder(BASE), vtable=BASE),
+                                      dict(name="Child", vtable=CHILD, evidence="source", secondary=[SIDE])]})
+        name = f"_vt$14{cl.placeholder(BASE)}"
+
+        def problems(**symbols):
+            return list(cl.check_tables(rows, {k: cl.refmap.hf.Definition(*v) for k, v in symbols.items()}))
+
+        good = {name: (BASE, False), "_vt$5Child": (CHILD, False), "_vt$5Child$6Holder": (SIDE, False)}
+        self.assertEqual(problems(other=(BASE, False), **good), [])
+        for change in ({name: (CHILD, False)}, {"_vt$5Child": (SIDE, False)}, {name: (BASE, True)},
+                       {"_vt$5Child$6Holder": (CHILD, False)}, {name+"$5Child": (SIDE, False)},
+                       {"_vt$6Child": (CHILD, False)}, {"_vt$5Other": (CHILD, False)},
+                       {"_vt$Child": (CHILD, False)}, {"_vt$5Child$1A$1B": (SIDE, False)}):
+            with self.subTest(change):
+                found, = problems(**change)
+                self.assertIn(next(iter(change)), found)
+
     def test_allocation_configuration(self):
         starts = {CODE: "alloc", CODE+8: "selector", CODE+16: "pop"}
         config = dict(allocation=[dict(address=CODE, argument=0)],

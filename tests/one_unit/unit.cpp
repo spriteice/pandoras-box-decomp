@@ -12,6 +12,7 @@ static int adjust(int value) {
 #include "first.cpp"
 #endif
 #include "pool.cpp"
+#include "shapes.cpp"
 #ifdef SWAPPED
 #include "right.cpp"
 #include "left.cpp"

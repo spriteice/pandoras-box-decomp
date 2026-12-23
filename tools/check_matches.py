@@ -17,6 +17,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import check_sources
+import classes
 import cxx_scan
 import elf32
 import hash_functions
@@ -329,7 +330,9 @@ def main(argv=None):
         records = hash_functions.load_manifest()
         elf = hash_functions.original_elf()[0] if args.disc else None
         layout, data = hash_functions.load_layout(records, elf, ROOT)
-        check = Check(hash_functions.definitions(), records, elf, units=layout.units, data=data)
+        symbols = hash_functions.definitions()
+        problems.extend(classes.check_tables(classes.load_rows(), symbols))
+        check = Check(symbols, records, elf, units=layout.units, data=data)
         totals = check.totals
         compiler = game_compiler()
         warnings = compiler.warnings

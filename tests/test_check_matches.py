@@ -117,7 +117,11 @@ class Checks(unittest.TestCase):
                 self.assertIn("| 1 | 1 | 0 | 8 / 16 | 0 / 0 | 0 |", table.read_text())
                 compiler.compile.return_value = unit(words(0, 0)), False
                 self.assertEqual(cm.main([]), 1)
+                compiler.compile.return_value = unit(), False
+                self.symbols["_vt$7Missing"] = cm.hash_functions.Definition(BASE, False)
+                self.assertEqual(cm.main([]), 1)
             self.assertIn("src/lib/sample.cpp: first", log.getvalue())
+            self.assertIn("_vt$7Missing: expected the vtable of a class", log.getvalue())
 
     def test_cli_status_written_checked_or_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
