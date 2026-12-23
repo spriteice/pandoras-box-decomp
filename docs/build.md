@@ -177,16 +177,14 @@ Windows GUI and the command-line report.
    the hashes with `sh tools/limit.sh python3 tools/hash_functions.py --write`.
    Review the records in `config/constants.toml`, `config/functions/` and
    `config/data/`.
-5. Run the [match checks](matching.md) and update [progress](status.md#progress).
+5. Update [progress](status.md#progress) and run the [merge checks](matching.md#before-a-merge).
 
    ```sh
-   sh tools/limit.sh python3 tools/hash_functions.py --check
-   sh tools/limit.sh python3 tools/unit_pieces.py --check
-   sh tools/limit.sh python3 tools/check_matches.py
-   sh tools/limit.sh python3 tools/check_matches.py --disc
-   sh tools/limit.sh make
    sh tools/limit.sh python3 tools/check_matches.py --status write
+   sh tools/limit.sh python3 tools/check_all.py --draft
    ```
+
+   Run the last command again without `--draft` after committing.
 
 For a near miss, guard the function with `#ifdef NONMATCHING` and explain
 the difference directly above the definition. Leave the range in `asm`.

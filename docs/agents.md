@@ -39,11 +39,12 @@ is not available.
    [subagents.md](subagents.md).
 4. **Run.** Start `tools/codex/gpt_task.py` in the background in the thread's
    worktree. Read only `last.md` and the wrapper's summary.
-5. **Review** against the list below. Rerun every check on the PC (the report
-   is a claim, not a result), fix what falls short, then commit.
-6. **PR.** Push the branch, open a PR that says `Part of #<n>` (never
-   `Closes`), watch CI on its head, squash-merge when CI is green and the PC's
-   byte match passes.
+5. **Review** against the list below. Fix what falls short and commit.
+   Rerun every check on the PC with
+   `sh tools/limit.sh python3 tools/check_all.py`. Rerun after any fix.
+6. **PR.** Push the tested commit. Put `build/check_all/summary.md` and
+   `Part of #<n>` (never `Closes`) in the PR. Watch CI on its head.
+   Squash-merge when CI is green and the PC's byte match passes.
 7. **Close the loop.** Comment on the issue with what merged and what is left,
    update the plan's facts, write a handoff note for the next batch, clean up
    (delete everything the batch created that is no longer needed, keep logs

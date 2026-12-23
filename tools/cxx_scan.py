@@ -23,6 +23,7 @@ CLOSE = {"(": ")", "[": "]", "{": "}"}
 @dataclass
 class Directive:
     start: int
+    end: int
     keyword: str
     args: str
 
@@ -40,6 +41,7 @@ class Member:
     name: str
     line: int
     comment: str
+    start: int
 
 
 @dataclass
@@ -75,8 +77,8 @@ class File:
         self.types = []
         self.decls = []
         self.macros = set()
-        self.masked, code = self._mask()
-        self.tokens = list(TOKEN.finditer(code))
+        self.masked, self.code = self._mask()
+        self.tokens = list(TOKEN.finditer(self.code))
         self.words = [t[0] for t in self.tokens]
         self.pairs = self._balance()
         self._scope(0, len(self.words), "")
@@ -118,7 +120,7 @@ class File:
                 name = re.match(r"\w+", args)
                 if name:
                     self.macros.add(name[0])
-            self.directives.append(Directive(m.start(), keyword, args))
+            self.directives.append(Directive(m.start(), m.end(), keyword, args))
             chars[m.start():m.end()] = blank(m[0])
         return masked, "".join(chars)
 
@@ -254,7 +256,8 @@ class File:
                 after = self.tokens[semi].end()
                 comment = next((part for pos, part in self.comments.get(line, [])
                                 if pos >= after and not self.text[after:pos].strip()), "")
-                owner.members.append(Member(head[-1], line, comment))
+                pos = self.tokens[indices[len(head) - 1]].start()
+                owner.members.append(Member(head[-1], line, comment, pos))
         else:
             external = prefix + head[-1] if "extern" in head else None
             self.decls.append(Declaration(start, head, external=external))

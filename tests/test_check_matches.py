@@ -123,7 +123,8 @@ class Checks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "src").mkdir()
-            (root / "src/sample.cpp").touch()
+            (root / "src/sample.cpp").write_text(
+                "// FAKEMATCH: unusual cast\n// FAKEMATCH: implausible order\nvoid f() {}\n")
             (root / "config").mkdir()
             (root / "config/regions.toml").write_text(f"[game]\nstart = {BASE}\nend = {BASE + 8}\n")
             (root / "docs").mkdir()
@@ -147,6 +148,12 @@ class Checks(unittest.TestCase):
                               text)
                 self.assertIn(f"| {cm.progress.REST} |  | 0 / 1 | 0 | 0 / 8 | 0.00% |", text)
                 self.assertEqual(cm.main(["--status", "check"]), 0)
+                marker = "Functions marked `FAKEMATCH`: 1."
+                self.assertIn(marker, text)
+                status.write_text(text.replace(marker, "Functions marked `FAKEMATCH`: 0."))
+                self.assertEqual(cm.main(["--status", "check"]), 1)
+                self.assertEqual(cm.main(["--status", "write"]), 0)
+                self.assertEqual(status.read_text(), text)
                 # A failing check never writes the table.
                 compiler.compile.return_value = unit(words(0, 0)), False
                 self.assertEqual(cm.main(["--status", "write"]), 1)

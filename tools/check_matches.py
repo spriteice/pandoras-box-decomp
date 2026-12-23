@@ -16,6 +16,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import check_sources
+import cxx_scan
 import elf32
 import hash_functions
 import matches
@@ -344,8 +346,10 @@ def main(argv=None):
             counts, rest = progress.tally_functions(records, check.matched, check.near, regions)
             sections = {s.address: s.section for s in layout.data}
             data_counts = progress.tally_data(data, sections, check.matched_data)
-            block = progress.render(regions, counts, rest, data_counts)
-            problems.extend(progress.update(ROOT / progress.STATUS, block, args.status == "write"))
+            marked = sum(check_sources.markers(file, problems) for file in cxx_scan.scan(ROOT))
+            if not problems:
+                block = progress.render(regions, counts, rest, data_counts, marked)
+                problems.extend(progress.update(ROOT / progress.STATUS, block, args.status == "write"))
         elif args.status:
             problems.append(f"{progress.STATUS.as_posix()}: progress table skipped: "
                             "the match check has problems")

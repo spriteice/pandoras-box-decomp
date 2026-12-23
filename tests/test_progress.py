@@ -78,6 +78,13 @@ class Render(unittest.TestCase):
         self.assertLess(lines.index("| `.data` | 0 / 1 | 0 / 0 | - |"),
                         lines.index("| `.rodata` | 3 / 7 | 320 / 89,368 | 0.36% |"))
 
+    def test_fake_count_between_tables(self):
+        text = progress.render([], {}, progress.Count(), {}, marked=2)
+        marker = "Functions marked `FAKEMATCH`: 2."
+        self.assertEqual(text.count(marker), 1)
+        self.assertLess(text.index("All of `.text`"), text.index(marker))
+        self.assertLess(text.index(marker), text.index("| Data section"))
+
     def test_no_rest_row_when_regions_cover_everything(self):
         text = progress.render([progress.Region("game", 0, 8)], {"game": progress.Count(1, 1, 0, 8, 8)},
                                progress.Count(), {})

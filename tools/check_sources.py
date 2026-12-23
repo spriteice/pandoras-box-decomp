@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 import sys
-import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import cxx_scan
+import source_allow
 
 NAME = re.compile(r"\bNONMATCHING\b")
 DEFINED = re.compile(r"\bdefined\s*(?:\(\s*NONMATCHING\s*\)|\s+NONMATCHING\b)")
@@ -90,60 +90,54 @@ def near_ranges(file):
         file.fail(stack[-1].start, "missing #endif")
 
 
-def permissions(entries):
-    allowed = set()
-    if not isinstance(entries, list):
-        raise ValueError("inline_asm.toml: expected [[allow]]")
-    for index, row in enumerate(entries, 1):
-        error = f"inline_asm.toml: invalid or duplicate allow entry {index}"
-        if not isinstance(row, dict):
-            raise ValueError(error)
-        scope = "scope" if "scope" in row else "function"
-        if (set(row) != {"file", "uses", "why", scope}
-                or not all(isinstance(row[k], str) and row[k].strip() for k in ("file", "why", scope))
-                or (scope == "scope" and row[scope] != "file")
-                or not isinstance(row["uses"], list) or not row["uses"]):
-            raise ValueError(error)
-        for use in row["uses"]:
-            if use not in ("asm", "register"):
-                raise ValueError(error)
-            key = row["file"], row.get("function"), use
-            if key in allowed:
-                raise ValueError(error)
-            allowed.add(key)
-    return allowed
+FAKE = re.compile(r"\bFAKEMATCH\b")
+
+
+def markers(file, problems):
+    """Validate all marker sites and count definitions, even with repeated markers."""
+    ranges = list(near_ranges(file))
+    above = {}
+    for f in file.functions:
+        comment = file.comment_above(f.start)
+        near = any(f.start < end and f.end > start for start, end in ranges)
+        if near and not DIFFERENCE.search(comment):
+            problems.append(f"{file.path}:{file.line(f.start)}: {f.name}: "
+                            "describe the near-miss difference directly above the definition")
+        line = file.line(f.start)
+        for n in range(line - len(comment.splitlines()), line):
+            above[n] = f, near
+
+    marked = set()
+    for line, parts in file.comments.items():
+        for _, part in parts:
+            for marker in FAKE.finditer(part):
+                where = f"{file.path}:{line}: FAKEMATCH"
+                rest = part[marker.end():].removesuffix("*/")
+                if not re.match(r":\s*\S", FAKE.split(rest)[0]):
+                    problems.append(f"{where}: expected FAKEMATCH: <reason>")
+                elif line not in above:
+                    problems.append(f"{where} must be directly above a function definition")
+                elif above[line][1]:
+                    problems.append(f"{where} on a near miss")
+                else:
+                    marked.add(above[line][0].start)
+    return len(marked)
 
 
 def check(files, entries):
-    allowed = permissions(entries)
-    used = set()
+    allowed = source_allow.Permissions(ALLOW, entries, "uses",
+                                       lambda use: use in ("asm", "register"), multiple=True)
     problems = []
     for file in files:
-        ranges = list(near_ranges(file))
-        for f in file.functions:
-            if any(f.start < end and f.end > start for start, end in ranges):
-                if not DIFFERENCE.search(file.comment_above(f.start)):
-                    problems.append(f"{file.path}:{file.line(f.start)}: {f.name}: "
-                                    "describe the near-miss difference directly above the definition")
+        markers(file, problems)
         for m in USES.finditer(file.masked):
-            name = next((f.name for f in file.functions if f.start <= m.start() < f.end), None)
             use = "register" if m[0] == "register" else "asm"
-            key = file.path, name, use
-            used.add(key)
-            if key not in allowed:
-                problems.append(f"{file.path}:{file.line(m.start())}: {name or 'file scope'}: "
-                                f"{use} needs an inline_asm.toml entry")
-    for path, name, use in sorted(allowed - used, key=str):
-        problems.append(f"{path}: {name or 'file scope'}: unused {use} entry in inline_asm.toml")
-    return problems
+            allowed.check(file, m.start(), use, problems)
+    return problems + allowed.unused()
 
 
 def repository(files):
-    with ALLOW.open("rb") as stream:
-        config = tomllib.load(stream)
-    if config.keys() - {"allow"}:
-        raise ValueError("inline_asm.toml: expected [[allow]]")
-    return check(files, config.get("allow", []))
+    return check(files, source_allow.load(ALLOW))
 
 
 if __name__ == "__main__":

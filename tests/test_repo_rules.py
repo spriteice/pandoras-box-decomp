@@ -7,8 +7,10 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import check_addresses
 import check_decls
 import check_layout
+import check_offsets
 import check_sources
 import cxx_scan
 import gitenv  # noqa: E402
@@ -28,6 +30,12 @@ class Rules(unittest.TestCase):
 
     def test_declaration_rules(self):
         self.assertEqual(check_decls.check(cxx_scan.scan()), [])
+
+    def test_offset_rules(self):
+        self.assertEqual(check_offsets.repository(cxx_scan.scan()), [])
+
+    def test_address_rules(self):
+        self.assertEqual(check_addresses.repository(cxx_scan.scan()), [])
 
     def test_layout(self):
         config = setup_toolchain.load()

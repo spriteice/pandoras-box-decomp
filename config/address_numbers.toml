@@ -1,0 +1,2 @@
+# Each [[allow]] needs file, function (or scope = "file"), an integer value
+# and a nonempty why explaining why the number is not a program address.

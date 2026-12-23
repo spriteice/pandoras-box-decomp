@@ -1,0 +1,6 @@
+# Each exception names the expression as printed by tools/check_offsets.py.
+[[allow]]
+file = "src/game/heap.cpp"
+function = "Heap::Release"
+cast = "(unsigned int *)p - 1"
+why = "The word before the payload repeats the block tag. Padding varies, so the word has no fixed offset from the block start."
