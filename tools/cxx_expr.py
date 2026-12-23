@@ -60,6 +60,21 @@ class Parser:
         if self.word():
             self.i += 1
 
+    def function_pointer(self, i):
+        """Return the position after `(*)(...)` at i and its stars, or None."""
+        words = [t[0] for t in self.tokens[i:]]
+        count = 1
+        while words[count:count + 1] == ["*"]:
+            count += 1
+        if count == 1 or words[count:count + 2] != [")", "("]:
+            return None
+        depth = 0
+        for n in range(count + 1, len(words)):
+            depth += (words[n] == "(") - (words[n] == ")")
+            if not depth:
+                return i + n + 1, words[1:count]
+        return None
+
     def cast(self, first):
         named = first in NAMED
         if named and self.word() != "<":
@@ -68,7 +83,10 @@ class Parser:
         words = []
         while i < len(self.tokens):
             word = self.tokens[i][0]
-            if not word.isidentifier() and word not in ("::", "*"):
+            if not word.isidentifier() and word not in ("::", "*", "&"):
+                if word == "(" and words and (found := self.function_pointer(i)):
+                    i, stars = found
+                    words += ["()", *stars]
                 break
             if word not in ("const", "volatile", "struct", "class"):
                 words.append(word)
@@ -78,7 +96,7 @@ class Parser:
         if named:
             if i + 1 >= len(self.tokens) or self.tokens[i + 1][0] != "(":
                 return None
-        elif words[-1] != "*" and not set(words) <= INTEGERS | {"float", "double"}:
+        elif words[-1] not in ("*", "&") and not set(words) <= INTEGERS | {"float", "double"}:
             # (Word)p is a cast even without a typedef table. Leave (i)
             # followed by an operator as a parenthesised expression.
             if i + 1 >= len(self.tokens) or not self.tokens[i + 1][0].isidentifier():

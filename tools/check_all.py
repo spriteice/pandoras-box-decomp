@@ -110,7 +110,7 @@ def execute(root, step, log, programs):
 
 
 def utc():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def run(root, draft, steps, programs):
@@ -152,7 +152,7 @@ def run(root, draft, steps, programs):
         failures += 1
     title = "Draft checks (prove nothing about a commit)" if draft else "Merge checks"
     summary = "\n".join([
-        f"## {title}", "", f"HEAD `{head}`  ", f"Started {started} UTC  ", f"Ended {utc()} UTC", "",
+        f"## {title}", "", f"HEAD `{head}`  ", f"Started {started}  ", f"Ended {utc()}", "",
         "| Command | Result | Seconds | Last line or log |", "|---|---|---:|---|", *rows,
         "", f"{failures} problems", "",
     ])

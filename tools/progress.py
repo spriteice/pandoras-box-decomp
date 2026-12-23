@@ -96,7 +96,7 @@ def data_row(name, count):
             f"{count.matched_size:,} / {count.size:,} | {share(count.matched_size, count.size)} |")
 
 
-def render(regions, counts, rest, data, marked=0):
+def render(regions, counts, rest, data, marked):
     total = Count()
     for count in (*counts.values(), rest):
         for field in vars(total):

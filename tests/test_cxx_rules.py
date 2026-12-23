@@ -308,12 +308,15 @@ class Offsets(unittest.TestCase):
 
     def test_displacement_under_cast(self):
         for expr in ("*(int *)(p + 0x4C)", "*(int *)((int)p + 0x4C)", "(int *)&buf[8]",
+                     "(int &)buf[8]", "(int &)(p->data[8])", "((void (*)(int))(p + 4))(1)",
+                     "(*(void (**)(Object *, int (*)(int)))((char *)p + 8))(q, g)",
+                     "(Object *)((char *)table[2] + 4)", "(Object *)((int *)p)[2]",
                      "(int *)((Word)p + 4)", "(Object *)(p + 4)", "(int *)((unsigned long)(p + 2))"):
             with self.subTest(expr=expr):
                 self.assertTrue(offsets(f"struct Object {{}}; void f() {{ return {expr}; }}"))
 
     def test_variable_and_constant(self):
-        for expr in ("(char *)p + i * 8 + 4", "((int *)p)[i + 3]", "(char *)p + (i + 4)",
+        for expr in ("(char *)p + i * 8 + 4", "((int *)p)[i + 3]", "(char *)p + (i + 4)", "(char *)mem + ((int *)p)[2]",
                      "(int *)((char *)p + len) + 1", "(char *)p + i - (-4)"):
             with self.subTest(expr=expr):
                 self.assertTrue(offsets(f"void f() {{ return {expr}; }}"))
@@ -339,7 +342,8 @@ class Offsets(unittest.TestCase):
                      "((unsigned int *)this)[words - 1]", "(unsigned int *)((char *)mem + size) - 1",
                      "(char *)mem + i * 8", "(char *)mem + size + 1 - 3", "(int *)((char *)mem + (size - 1))",
                      "(Object *)p + 4", "reinterpret_cast<Object *>(p)[3]",
-                     "pool + 1", "(char *)(pool + 1)", "(int *)&pool[8]",
+                     "(Object *)table[2]", "(Object *)rows[1][2]", "(int &)x", "(void (*)(int))p",
+                     "(a & b) + 4", "pool + 1", "(char *)(pool + 1)", "(int *)&pool[8]",
                      "(Object *)((char *)(pool + 1) + padding)",
                      "(Object *)((unsigned int *)(pool + 1) + padding)"):
             with self.subTest(expr=expr):

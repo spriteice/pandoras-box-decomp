@@ -51,9 +51,9 @@ class Limit(unittest.TestCase):
         try:
             r = subprocess.run(["timeout", "20", "sh", LIMIT, "sh", "-c", "exec 9<&0; cat <&9 &"],
                                stdin=read, env=self.env)
-            self.assertEqual(r.returncode, 0)
+            self.assertEqual(r.returncode, 0, "the command waited for its background child")
             r = subprocess.run(["flock", "-n", self.env["GOW_LOCK"], "true"])
-            self.assertEqual(r.returncode, 0)
+            self.assertEqual(r.returncode, 0, "the command's background child still holds the lock")
         finally:
             os.close(read)
             os.close(write)

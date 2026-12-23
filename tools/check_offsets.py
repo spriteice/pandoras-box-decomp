@@ -24,7 +24,7 @@ def constant(expr, names):
         return expr.op in names or cxx_expr.integer(expr.op) is not None
     if expr.op == "::":
         return expr.args[-1].op in names
-    if expr.op == "cast" and expr.target.endswith("*"):
+    if pointer(expr):
         return False
     if expr.op in cxx_expr.PRECEDENCE or expr.op in (
             "group", "cast", "unary+", "unary-", "unary~", "unary!"):
@@ -59,7 +59,8 @@ def constants(files):
 
 
 def pointer(expr):
-    return expr.op == "cast" and expr.target.endswith("*")
+    # A reference cast reads the operand's address as another type.
+    return expr.op == "cast" and expr.target.endswith(("*", "&"))
 
 
 def whole_object(expr, locals_):
@@ -74,7 +75,8 @@ def whole_object(expr, locals_):
 def violations(expr, structs, locals_, names):
     """Treat casts, parentheses, indexing and additions as one displacement.
 
-    A whole-object step is a new base, so its count cannot become a byte
+    Indexing without & reads a value, so (T *)table[2] only casts the pointer
+    it loads. A whole-object step is a new base, so its count cannot become a byte
     offset on the other side of a cast. Products such as i * stride are
     single terms. Check their subexpressions independently.
     """
@@ -87,9 +89,11 @@ def violations(expr, structs, locals_, names):
     moves = 0
     through_cast = False
 
-    def follow(node, sign):
+    def follow(node, sign, address=False):
         nonlocal moves, through_cast
         if whole_object(node, locals_):
+            parts.append((node, sign))
+        elif node.op == "index" and node is not expr and not address:
             parts.append((node, sign))
         elif node.op in MOVES and len(node.args) == 2:
             moves += 1
@@ -97,7 +101,7 @@ def violations(expr, structs, locals_, names):
             follow(node.args[1], -sign if node.op == "-" else sign)
         elif pointer(node) and len(node.args) == 1:
             before = moves
-            follow(node.args[0], sign)
+            follow(node.args[0], sign, node.target.endswith("&"))
             # Any pointer cast around a move counts. In the other direction
             # a cast to a known object type establishes the stride.
             through_cast |= moves > before or node.target[:-1] not in structs
@@ -106,7 +110,8 @@ def violations(expr, structs, locals_, names):
                 # parameter that would count as a constant in an offset.
                 parts[-1] = node, sign
         elif node.op in WRAPPERS and len(node.args) == 1:
-            follow(node.args[0], -sign if node.op == "unary-" else sign)
+            follow(node.args[0], -sign if node.op == "unary-" else sign,
+                   node.op == "unary&" or address and node.op == "group")
         else:
             parts.append((node, sign))
 
@@ -116,7 +121,8 @@ def violations(expr, structs, locals_, names):
         if offsets and (len(parts) - len(offsets) <= 1 or not negative(offsets)):
             yield expr
     for part, _ in parts:
-        for arg in part.args:
+        # An index that was read still has a displacement of its own.
+        for arg in (part,) if part.op == "index" and part is not expr else part.args:
             yield from violations(arg, structs, locals_, names)
 
 

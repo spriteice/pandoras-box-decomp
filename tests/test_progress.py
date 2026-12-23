@@ -67,7 +67,7 @@ class Render(unittest.TestCase):
         counts = {"game": progress.Count(5768, 7, 1, 1475240, 752)}
         rest = progress.Count(961, 0, 0, 211196, 0)
         data = {".rodata": progress.Count(7, 3, 0, 89368, 320), ".data": progress.Count(1, 0, 0, 0, 0)}
-        lines = progress.render(regions, counts, rest, data).splitlines()
+        lines = progress.render(regions, counts, rest, data, 0).splitlines()
         self.assertEqual(lines[0], progress.BEGIN)
         self.assertEqual(lines[-1], progress.END)
         self.assertIn("| `game` | `0x00100000`-`0x00268000` | 7 / 5,768 | 1 | 752 / 1,475,240 | 0.05% |",
@@ -79,7 +79,7 @@ class Render(unittest.TestCase):
                         lines.index("| `.rodata` | 3 / 7 | 320 / 89,368 | 0.36% |"))
 
     def test_fake_count_between_tables(self):
-        text = progress.render([], {}, progress.Count(), {}, marked=2)
+        text = progress.render([], {}, progress.Count(), {}, 2)
         marker = "Functions marked `FAKEMATCH`: 2."
         self.assertEqual(text.count(marker), 1)
         self.assertLess(text.index("All of `.text`"), text.index(marker))
@@ -87,7 +87,7 @@ class Render(unittest.TestCase):
 
     def test_no_rest_row_when_regions_cover_everything(self):
         text = progress.render([progress.Region("game", 0, 8)], {"game": progress.Count(1, 1, 0, 8, 8)},
-                               progress.Count(), {})
+                               progress.Count(), {}, 0)
         self.assertNotIn(progress.REST, text)
         self.assertIn("| All of `.text` |  | 1 / 1 | 0 | 8 / 8 | 100.00% |", text)
 
