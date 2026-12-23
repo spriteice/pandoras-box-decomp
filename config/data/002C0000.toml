@@ -1,0 +1,11 @@
+# Written by tools/hash_functions.py from the disc. Never edit by hand.
+
+[[rodata]]
+address = 0x002c03a8
+size = 0x28
+sha256 = "60e37e360c59da186604953226d806f7aea79926e1162631d4e632e0f42c336b"
+
+[[rodata]]
+address = 0x002c03d0
+size = 0x6c48
+sha256 = "7ae0997fbccecb605be0570b82749885f71ad948774f7cb368d62792891802a5"
