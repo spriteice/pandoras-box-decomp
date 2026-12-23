@@ -33,7 +33,9 @@ options:
 
   find_file_boundaries: true
   disasm_unknown: true
-  named_regs_for_c_funcs: false
+  # Decompiled functions keep register names like the rest of the split. The
+  # class map follows $a0 through both.
+  named_regs_for_c_funcs: true
   rodata_string_guesser_level: 2
   data_string_guesser_level: 2
   string_encoding: ASCII
