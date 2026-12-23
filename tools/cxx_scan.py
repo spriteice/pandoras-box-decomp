@@ -15,6 +15,8 @@ TAGS = {"struct", "class", "union", "enum"}
 ASM = {"asm", "__asm", "__asm__"}
 LEX = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*|["']""", re.S)
 TOKEN = re.compile(r"\w+|::|\S")
+# A macro that is one whole statement cannot hide a type or function.
+STATEMENT_MACRO = re.compile(r"\w+(?:\([^()]*\))?\s*do\s*\{[^{}]*\}\s*while\s*\(\s*0\s*\)")
 CLOSE = {"(": ")", "[": "]", "{": "}"}
 
 
@@ -111,7 +113,7 @@ class File:
                 self.fail(m.start(), "split preprocessor token")
             args = args.replace("\\\n", "").strip()
             if keyword == "define":
-                if re.search(r"[{}]|##", args):
+                if "##" in args or re.search(r"[{}]", args) and not STATEMENT_MACRO.fullmatch(args):
                     self.fail(m.start(), "cannot follow macro braces or token pasting")
                 name = re.match(r"\w+", args)
                 if name:

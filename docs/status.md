@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 7 / 5,926 | 0 | 752 / 1,488,080 | 0.05% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 16 / 5,926 | 3 | 1,728 / 1,488,080 | 0.12% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 7 / 6,830 | 0 | 752 / 1,686,436 | 0.04% |
+| All of `.text` |  | 16 / 6,830 | 3 | 1,728 / 1,686,436 | 0.10% |
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
@@ -43,13 +43,13 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Seven functions and three switch tables link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Sixteen functions and three switch tables link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
-| [Batch picker](batch.md) | Ready for a pilot | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
+| [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
 | Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI. VU0 code is refused |
-| [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for each text piece. All seven functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
+| [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for each text piece. All sixteen functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
 | Repo-rule tests | Partial | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, the inline-assembly allow-list, declarations, type placement, field names and measured offsets. Relocation checks for address literals are pending |
 | CI | Guard, tools and matches | GitHub-hosted only ([ci.md](ci.md)); the byte match runs on the PC |
 | GPT subagent wrapper | In use | `tools/codex/gpt_task.py`; PC setup and the run workflow in [subagents.md](subagents.md) |
@@ -71,8 +71,8 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 ## Suggested next work
 
-- Try the [batch picker](batch.md) on a matching run. Use the result to
-  review the function and instruction limits in `config/batch.toml`.
+- Match the allocator's three near misses in `src/game/heap.cpp`. The closest,
+  `func_0013DB98`, differs only in the place of one store.
 - Add game functions that share strings or use out-of-line inline
   functions. Check their placement against the disc.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at

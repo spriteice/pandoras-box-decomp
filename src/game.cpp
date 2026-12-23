@@ -1,4 +1,5 @@
 // The compiler sees the whole game in address order.
+#include "game/heap.cpp"
 #include "game/func_0016D148.cpp"
 #include "game/stdDynaStringDB.cpp"
 #include "game/sys.cpp"

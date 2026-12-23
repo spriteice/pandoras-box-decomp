@@ -67,6 +67,14 @@ segments:
       # classes whose methods start at 0x1063D8. Before that, its first jump
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
+      - [0x3E6C0, cpp, game/0013D6C0]
+      - [0x3E708, asm, text_0013D708]
+      - [0x3E8A0, cpp, game/0013D8A0]
+      - [0x3EB28, asm, text_0013DB28]
+      - [0x3F090, cpp, game/0013E090]
+      - [0x3F158, asm, text_0013E158]
+      - [0x3F1C0, cpp, game/0013E1C0]
+      - [0x3F1F8, asm, text_0013E1F8]
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
       - [0x6E1A0, asm, text_0016D1A0]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode

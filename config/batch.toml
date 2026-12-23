@@ -1,6 +1,6 @@
 [limits]
-functions = { value = 12, why = "First guess at a useful number of functions. Replace it after the pilot." }
-instructions = { value = 600, why = "First guess at a useful amount of code. Replace it after the pilot." }
+functions = { value = 12, why = "The allocator, 12 functions, fitted one subagent run of 27 minutes and one review." }
+instructions = { value = 600, why = "The allocator, 508 instructions, fitted one run. Its two longest functions, 100 and 108 instructions, stayed near misses." }
 span = { value = 20, why = "In the unit-boundary study, data shared within 20 functions followed the class cuts in 342 of 393 cases." }
 
 [[blocked]]
