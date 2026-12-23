@@ -61,6 +61,18 @@ class Scanner(unittest.TestCase):
             with self.subTest(code=code), self.assertRaisesRegex(ValueError, "unit.cpp:2:"):
                 File(UNIT, "\n" + code)
 
+    def test_macro_that_is_one_statement(self):
+        for body in ("do {} while (0)", "do { (x); } \\\n while ( 0 )"):
+            with self.subTest(body=body):
+                file = File(UNIT, f"#define CHECK(x) {body}\nvoid f() {{ CHECK(1); }}")
+                self.assertEqual([f.name for f in file.functions], ["f"])
+        for body in ("do {} while (0) {", "do {} while (1)", "do { { } } while (0)",
+                     "{}", "struct T { int x; }", "do {} while (0); struct T {}"):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, "unit.cpp:1:"):
+                File(UNIT, f"#define CHECK(x) {body}\nvoid f() {{}}")
+        # What the statement holds still counts.
+        self.assertIn("asm needs", " ".join(sources('#define CHECK() do { asm(""); } while (0)')))
+
     def test_macro_in_definition(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

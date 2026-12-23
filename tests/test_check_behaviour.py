@@ -216,6 +216,33 @@ class Inputs(unittest.TestCase):
         self.assertIn(BASE + 12, b.required(image(JR, 0, 0, 0, add(2, 1)).decode()))
         self.assertIn(BASE + 8, b.required(image(add(4, 0), 0, 0).decode()))
 
+    def test_unreachable_division_trap(self):
+        def guarded(least=5, trap=0x1cd, guard=immediate(20, 1, 5, 0), flag=6, late=False):
+            divide = special(27, 4, 5, 0)
+            divided = (guard, trap, divide) if late else (divide, guard, trap)
+            return image(immediate(11, least, 5, flag), immediate(5, 5, flag, 0), add(2, 0),
+                         *divided, special(16, 0, 0, 2), JR, 0)
+
+        same = compare(guarded(), guarded(flag=3))
+        self.assertEqual((same.status, same.inputs), ("same", CFG.maximum), same.summary())
+        self.assertIn("division traps never ran original +0x14 candidate +0x14", same.detail)
+        self.assertEqual(same.coverage, ((8, 9), (8, 9)))
+        late = compare(guarded(late=True), guarded(flag=3))
+        self.assertEqual(late.status, "same", late.summary())
+        self.assertIn("original +0x10 candidate +0x14", late.detail)
+        # Zero is searched for first, and found when the source allows it.
+        reached = compare(guarded(least=0), guarded(least=0))
+        self.assertEqual((reached.status, reached.detail), ("same", ""), reached.summary())
+        # Only the compiler's own template counts, and only when both sides have it.
+        for name, other in (("break code", guarded(trap=BREAK)),
+                            ("plain branch", guarded(guard=immediate(4, 1, 5, 0))),
+                            ("other register", guarded(guard=immediate(20, 1, SP, 0)))):
+            with self.subTest(name):
+                self.assertNotEqual(compare(other, other).status, "same")
+        self.assertNotEqual(compare(guarded(), guarded(trap=BREAK)).status, "same")
+        few = replace(CFG, minimum=CFG.maximum + 1)
+        self.assertEqual(compare(guarded(), guarded(), cfg=few).status, "never ran")
+
     def test_repeatable_feedback_reaches_full_word_from_register_memory_stub_and_io(self):
         # A 32-bit constant absent from the pool. A match branches over break.
         compare_word = (immediate(15, 0x1234, 0, 3), immediate(13, 0x5678, 3, 3),

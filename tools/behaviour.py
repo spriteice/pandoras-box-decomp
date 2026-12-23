@@ -17,6 +17,7 @@ MODES = {"QI", "HI", "SI", "DI", "TI", "SF"}
 SPECIAL = (*range(17), -1, -2, ee.SIGN, ee.SIGN - 1, 0x3f800000, 0xbf800000,
            0x40000000, 0x3f000000, 0x00800000, 0x7f7fffff)
 WORD = struct.Struct("<I")
+DIVISION_TRAP = 0x1cd  # break 7
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,23 @@ class Snapshot:
     gp: int = 0
     readonly: tuple = ()
     writable: tuple = ()
+
+
+def division_traps(code):
+    """The compiler's break 7 on a zero divisor, in the delay slot of its own beql.
+
+    GCC writes it with every division by a variable, even where the source has
+    already excluded zero. The divide comes just before the pair or just after.
+    """
+    traps = set()
+    for pc, ins in code.items():
+        guard = code.get(pc - 4)
+        if (ins.word == DIVISION_TRAP and guard and guard.mnemonic == "beql"
+                and (guard.rt, guard.imm) == (0, 1)
+                and any(divide and divide.mnemonic in ("div", "divu") and divide.rt == guard.rs
+                        for divide in (code.get(pc - 8), code.get(pc + 4)))):
+            traps.add(pc)
+    return traps
 
 
 def required(code):
@@ -535,7 +553,12 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
         for side, m, image in zip(sides, missing, (original, candidate)):
             if m:
                 details.append(side + " " + ", ".join(f"+{pc - image.start:#x}" for pc in sorted(m)))
-        verdict.status = "never ran" if details else "too few compared inputs"
-        verdict.detail = f"{where} " + " ".join(details)
+        # Search the whole budget for a zero divisor before accepting that none exists.
+        traps = [m & division_traps(code) for m, code in zip(missing, codes)]
+        if traps == missing and len(traps[0]) == len(traps[1]) and verdict.compared >= cfg.minimum:
+            verdict.detail = "division traps never ran " + " ".join(details)
+        else:
+            verdict.status = "never ran" if details else "too few compared inputs"
+            verdict.detail = f"{where} " + " ".join(details)
     verdict.coverage = tuple((len(n) - len(m), len(n)) for n, m in zip(needed, missing))
     return verdict
