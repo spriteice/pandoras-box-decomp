@@ -1,0 +1,179 @@
+#ifndef GAME_PACKET_H
+#define GAME_PACKET_H
+
+#include "game/assert.h"
+#include "game/heap.h"
+
+typedef unsigned long PacketHalf;
+typedef unsigned int PacketQuad __attribute__((mode(TI)));
+
+const int DMA_REF = 0x30000000;
+const int DMA_NEXT = 0x20000000;
+const int VIF_ITOP = 0x04000000;
+const int VIF_UNPACK_V4_32 = 0x6C000000;
+const int VIF_DIRECT = 0x50000000;
+const int VIF_NUM_SHIFT = 16;
+const int VIF_NUM_MASK = 0xFF;
+const int VIF_VL_SHIFT = 24;
+const int VIF_VN_SHIFT = 26;
+const int GS_REGISTER_COUNT = 99;
+
+// The register flush compares pending values with their cached copies.
+struct PacketState {
+    PacketHalf current[GS_REGISTER_COUNT];  // 0x0
+    PacketHalf pending[GS_REGISTER_COUNT];  // 0x318
+    PacketHalf masks[2];                   // 0x630
+};
+
+struct PacketContext {
+    unsigned int *start;           // 0x0
+    unsigned int *write;           // 0x4
+    unsigned int *end;             // 0x8
+    unsigned int *buffer;          // 0xC
+    unsigned int flags;            // 0x10
+    PacketState state;             // 0x18
+
+    // The original destructor is inline. Leave both virtuals undefined
+    // while the vtable still belongs to assembly.
+    virtual ~PacketContext();
+    virtual void SwapBuffers();
+};
+
+const unsigned int CONTEXT_STACK_CAPACITY = 256;
+const int STATE_STACK_CAPACITY = 4;
+const int RENDER_DISABLED = 2;
+const int RENDER_SKIP_CHAIN = 4;
+
+struct PacketStateStack {
+    PacketState *entries[STATE_STACK_CAPACITY];  // 0x0
+    int top;                                   // 0x10
+
+    // Only the order of the instructions after restoring a context
+    // shows the push assert. The pop assert also aligns the loop test.
+    void Push(PacketState *state) {
+        GAME_ASSERT();
+        entries[++top] = state;
+    }
+
+    void Pop() {
+        GAME_ASSERT();
+        top--;
+    }
+};
+
+typedef void (*RenderCallback)(void);
+
+struct RenderEntry {
+    PacketContext *context;        // 0x0
+    unsigned int key;              // 0x4
+    RenderCallback callback;       // 0x8
+    int flags;                     // 0xC
+
+    bool Disabled() const {
+        return flags & RENDER_DISABLED;
+    }
+};
+
+// The circular list head has only the links. Only nodes carry an entry.
+struct RenderLink {
+    RenderLink *next;              // 0x0
+    RenderLink *prev;              // 0x4
+};
+
+struct RenderNode : RenderLink {
+    RenderEntry *entry;            // 0x8
+
+    // Only the order of the three stores shows the assert.
+    void Init(RenderEntry *value) {
+        next = 0;
+        prev = 0;
+        GAME_ASSERT();
+        entry = value;
+    }
+
+    void InsertBefore(RenderLink *pos) {
+        RenderLink *before = pos->prev;
+        pos->prev = this;
+        next = pos;
+        prev = before;
+        before->next = this;
+    }
+};
+
+extern int D_0029C7CC;
+extern Pool *D_002C7910;
+extern PacketStateStack D_002CBB98;
+extern RenderLink D_002CBBB0;
+extern unsigned int D_0032ED60;
+extern PacketContext *D_0032ED68[CONTEXT_STACK_CAPACITY];
+extern unsigned int *D_0032F168;
+extern unsigned int D_00331010;
+extern unsigned int *D_00331014;
+extern unsigned int *D_0033101C;
+extern unsigned int D_00331030;
+extern unsigned int *D_00331034;
+extern unsigned int D_00331038;
+
+inline unsigned int *AlignPacket(unsigned int *p) {
+    while ((unsigned int)p & (sizeof(PacketQuad) - 1)) {
+        *p++ = 0;
+    }
+    return p;
+}
+
+inline PacketQuad PackTag(PacketHalf dma, PacketHalf vif) {
+    PacketQuad tag;
+    asm("pcpyld %0, %1, %2" : "=r"(tag) : "r"(vif), "r"(dma));
+    return tag;
+}
+
+extern "C" void func_0013F8C8(PacketContext *context);
+extern "C" void func_0013F8E8(unsigned int address, int count, int vuAddress, int offset);
+extern "C" void func_0013F970(unsigned int address, unsigned int code, unsigned int flags);
+extern "C" void func_0013F9C8(void);
+extern "C" void func_0013FA20(void);
+extern "C" void func_0013FA48(void);
+extern "C" void func_0013FA78(void);
+extern "C" void func_0013FAB8(RenderEntry *entry);
+extern "C" void func_0013FE10(void);
+extern "C" void func_001401A0(void);
+
+// Contexts grow down from capacity. The parallel state stack grows up from -1.
+inline bool PacketStackEmpty() {
+    return D_0032ED60 >= CONTEXT_STACK_CAPACITY;
+}
+
+inline PacketContext *TopPacketContext() {
+    GAME_ASSERT();
+    return D_0032ED68[D_0032ED60];
+}
+
+// The padded label after saving the old top suggests an assert before the test.
+inline void PushPacketContext(PacketContext *context) {
+    GAME_ASSERT();
+    if (!PacketStackEmpty()) {
+        D_0032ED68[D_0032ED60]->write = D_0032F168;
+    }
+    D_0032ED68[--D_0032ED60] = context;
+    func_0013F8C8(context);
+    D_002CBB98.Push(&context->state);
+}
+
+inline void PopPacketContext() {
+    D_0032F168 = AlignPacket(D_0032F168);
+    PacketContext *old = D_0032ED68[D_0032ED60];
+    D_0032ED60++;
+    old->write = D_0032F168;
+    if (D_0032ED60 < CONTEXT_STACK_CAPACITY) {
+        func_0013F8C8(D_0032ED68[D_0032ED60]);
+    }
+    D_002CBB98.Pop();
+}
+
+// A virtual call can change the current context. Read the top again afterward.
+inline void SwapPacketBuffers() {
+    TopPacketContext()->SwapBuffers();
+    func_0013F8C8(TopPacketContext());
+}
+
+#endif

@@ -20,7 +20,7 @@ extern "C" void func_0013D6E0(void) {
 // entry's address, the marker's value and the address of the heap stack. Only
 // the instruction order shows the assert.
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count) {
-    HEAP_ASSERT();
+    GAME_ASSERT();
     Heap *heap = (Heap *)mem;
     heap->freeList.header = HEAP_MAGIC;
     if (name) {
@@ -78,18 +78,18 @@ extern "C" void func_0013D8A0(Heap *heap) {
         link = &current->next;
         current = *link;
     } while (current);
-    HEAP_ASSERT();
+    GAME_ASSERT();
 }
 
 // Allocate a pool and chain the initial items. Even a pool with no initial
 // items computes alignment, and the allocation is assumed to succeed. Only
 // the order of the register saves shows the first assert.
 extern "C" Pool *func_0013D910(Heap *heap, unsigned int itemSize, int count, int grow, unsigned int align) {
-    HEAP_ASSERT();
+    GAME_ASSERT();
     unsigned int bytes = count * itemSize;
     unsigned int overhead = sizeof(Pool) + align - sizeof(unsigned int);
     Pool *pool = (Pool *)func_0013DC78(heap, bytes + overhead, POOL_ALLOCATION_ALIGNMENT);
-    HEAP_ASSERT();
+    GAME_ASSERT();
     unsigned int offset = (unsigned int)(pool + 1) % align;
     unsigned int pad = (align - offset) % align;
     pool->magic = POOL_MAGIC;
@@ -129,7 +129,7 @@ extern "C" void *func_0013DA10(Pool *pool) {
     }
     PoolItem *item = pool->freeList;
     pool->freeList = item->next;
-    HEAP_ASSERT();
+    GAME_ASSERT();
     return item;
 }
 
@@ -145,12 +145,12 @@ extern "C" void func_0013DB18(Pool *pool, void *item) {
 // The original finishes it differently, as described at func_0013DB98. Only
 // the instruction order shows the first assert.
 inline void Heap::Release(void *p) {
-    HEAP_ASSERT();
+    GAME_ASSERT();
     unsigned int *start = (unsigned int *)p - 1;
     unsigned int header = *start;
     start -= (header >> BLOCK_PAD_SHIFT) & BLOCK_PAD_MASK;
     unsigned int words = header & BLOCK_SIZE_MASK;
-    HEAP_ASSERT();
+    GAME_ASSERT();
 
     unsigned int below = start[-1];
     unsigned int size = below & BLOCK_SIZE_MASK;
@@ -192,7 +192,7 @@ extern "C" void func_0013DB98(void *p) {
 // free-list links and boundary words in both allocation cases. The first
 // assert is a guess from the order of the register saves.
 extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align) {
-    HEAP_ASSERT();
+    GAME_ASSERT();
     if (size < sizeof(unsigned int) && strcmp(heap->name, "Debug") == 0) {
         // Only the string comparison remains of this debug check.
     }
@@ -214,7 +214,7 @@ extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align
             if (pad) {
                 pad = (align - pad) / 4;
             }
-            HEAP_ASSERT();
+            GAME_ASSERT();
         }
         unsigned int used = words + pad;
         if (available < used) {
@@ -252,7 +252,7 @@ extern "C" Heap *func_0013E090(void) {
 // empty. A padded label shows the assert, and copying the argument first
 // places it at the start.
 extern "C" Heap *func_0013E0C0(Heap *heap) {
-    HEAP_ASSERT();
+    GAME_ASSERT();
     Heap *old = D_002CB940.Top();
     D_002CB940.Replace(heap);
     return old;
