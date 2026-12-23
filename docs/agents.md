@@ -50,6 +50,12 @@ is not available.
    and still-relevant files, and report in one line what was removed and
    kept; [pc.md](pc.md)), and start a fresh session.
 
+Batches may follow each other without asking the person
+([approved on 2026-12-23](subagents.md#a-run-from-a-cloud-thread)). Stop and
+ask when a check fails for a reason the batch cannot fix, when fewer than half
+of a batch's functions match, or when a rule or a tool would have to be
+loosened.
+
 Brief work in pieces worth a run (a batch of functions, not one), because
 every run spends the person's ChatGPT plan.
 

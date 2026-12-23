@@ -110,10 +110,12 @@ Remote Control session on the PC:
 1. The thread writes the brief; the session saves it under `scratch\runs\`,
    outside the worktree, starts the run in the background and reports the
    first event line.
-2. A run sends the brief and the files it reads to OpenAI, so the PC's
-   permission check asks the person to approve each run in their own words.
-   Downloads, commits and pushes on the PC can ask too: name the step and
-   its target when asking.
+2. A run sends the brief and the files it reads to OpenAI. On 2026-12-23
+   spriteice approved the runs of all matching batches from then on, one run
+   at a time, so a thread starts them without asking. It
+   [stops and asks](agents.md#one-batch-start-to-finish) in the cases listed
+   there. The PC's permission check can still stop a run, a download, a
+   commit or a push: name the step and its target when asking.
 3. When the run ends, the session sends the summary line, the exit code and
    `last.md`, then the changed files verbatim for review, each labelled with
    its path (generated data as a sample and counts). Nothing goes to GitHub
