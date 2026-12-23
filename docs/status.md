@@ -46,7 +46,7 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Sixteen functions and three switch tables link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
-| [Batch picker](batch.md) | Ready for a pilot | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
+| [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
 | Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI. VU0 code is refused |
 | [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for each text piece. All sixteen functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
@@ -71,8 +71,8 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 
 ## Suggested next work
 
-- Try the [batch picker](batch.md) on a matching run. Use the result to
-  review the function and instruction limits in `config/batch.toml`.
+- Match the allocator's three near misses in `src/game/heap.cpp`. The closest,
+  `func_0013DB98`, differs only in the place of one store.
 - Add game functions that share strings or use out-of-line inline
   functions. Check their placement against the disc.
 - The library region: identify the SDK 3.0 and 989snd modules, cut units at

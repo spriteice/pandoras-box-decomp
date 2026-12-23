@@ -8,15 +8,16 @@ extern "C" void func_0013D6C0(void *p) {
     }
 }
 
-// Reset the top index before binding storage for the downward-growing stack.
+// Set up the current-heap stack: empty, and growing down from its end.
 extern "C" void func_0013D6E0(void) {
     D_002CB940.Init(D_00304728, HEAP_STACK_CAPACITY);
 }
 
 #ifdef NONMATCHING
 // Create a heap in the supplied memory and make it current. The compiler
-// schedules the last entry store earlier and keeps the stack address in
-// a different register during Replace.
+// stores the last entry earlier and the upper end marker later than the
+// original, and uses other registers for the marker's value and for the
+// address of the heap stack. Only the instruction order shows the assert.
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count) {
     HEAP_ASSERT();
     Heap *heap = (Heap *)mem;
@@ -28,15 +29,14 @@ extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, u
         heap->name[0] = 0;
     }
 
-    HeapEntry *entries = &heap->unk38;
-    heap->unk1C = entries;
+    heap->unk1C = &heap->unk38;
     heap->next = D_0029BEB0;
     D_0029BEB0 = heap;
     heap->upper = (unsigned int *)((char *)mem + size) - 1;
     heap->base = heap;
     heap->entryCount = count;
     heap->unk38.next = 0;
-    entries = heap->unk3C;
+    HeapEntry *entries = heap->unk3C;
     heap->unk20 = entries;
     unsigned int i;
     for (i = 0; i < count - 1; i++) {
@@ -81,7 +81,8 @@ extern "C" void func_0013D8A0(Heap *heap) {
 }
 
 // Allocate a pool and chain the initial items. Even a pool with no initial
-// items computes alignment, and the allocation is assumed to succeed.
+// items computes alignment, and the allocation is assumed to succeed. Only
+// the order of the register saves shows the first assert.
 extern "C" Pool *func_0013D910(Heap *heap, unsigned int itemSize, int count, int grow, unsigned int align) {
     HEAP_ASSERT();
     unsigned int bytes = count * itemSize;
@@ -140,7 +141,8 @@ extern "C" void func_0013DB18(Pool *pool, void *item) {
 
 #ifdef NONMATCHING
 // Merge free neighbours before inserting the block at the head of the list.
-// The compiler stores the footer before restoring s0 and ra in the caller.
+// The original finishes it differently, as described at func_0013DB98. Only
+// the instruction order shows the first assert.
 inline void Heap::Release(void *p) {
     HEAP_ASSERT();
     unsigned int *start = (unsigned int *)p - 1;
@@ -175,7 +177,8 @@ inline void Heap::Release(void *p) {
 }
 
 // Free through the owning heap, with no null check. The original restores
-// both registers before the footer store in Release.
+// s0 and ra before the store to the block's last word; the compiler does so
+// after it.
 extern "C" void func_0013DB98(void *p) {
     Heap *heap = func_0013E1C0(p);
     heap->Release(p);
@@ -185,7 +188,8 @@ extern "C" void func_0013DB98(void *p) {
 #ifdef NONMATCHING
 // Take the first block that fits, splitting off any usable remainder.
 // The compiler uses different registers and instruction order for the
-// free-list links and boundary words in both allocation cases.
+// free-list links and boundary words in both allocation cases. The first
+// assert is a guess from the order of the register saves.
 extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align) {
     HEAP_ASSERT();
     if (size < sizeof(unsigned int) && strcmp(heap->name, "Debug") == 0) {
@@ -243,7 +247,8 @@ extern "C" Heap *func_0013E090(void) {
     return D_002CB940.Top();
 }
 
-// Return the old top. A null replacement pops unless the stack is empty.
+// Return the old top. A null replacement pops, or is pushed if the stack is
+// empty. Only the order of the register saves shows the assert.
 extern "C" Heap *func_0013E0C0(Heap *heap) {
     HEAP_ASSERT();
     Heap *old = D_002CB940.Top();

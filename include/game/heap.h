@@ -1,14 +1,14 @@
 #ifndef GAME_HEAP_H
 #define GAME_HEAP_H
 
-// A compiled-out assert leaves a loop statement. The compiler still aligns
-// the next label and keeps instructions from crossing the loop boundary.
+// What is left of an assert in a release build. The compiler still aligns the
+// next label and moves no instruction across it
+// (docs/compiler-survey.md#branch-target-alignment).
 #define HEAP_ASSERT() do {} while (0)
 
 const unsigned int HEAP_MAGIC = 0xC0DE1111;
 const unsigned int HEAP_DESTROYED = 0x1E73CFBC;
 const unsigned int POOL_MAGIC = 0x31415927;
-const unsigned int POOL_DESTROYED = 0xEFEC878A;
 const unsigned int BLOCK_SIZE_MASK = 0x01FFFFFF;
 const unsigned int BLOCK_PAD_SHIFT = 25;
 const unsigned int BLOCK_PAD_MASK = 0x1F;
@@ -86,6 +86,7 @@ struct Pool {
     PoolItem *freeList;            // 0x10
     PoolChunk *chunks;             // 0x14
 
+    // Only the instruction order shows this assert and the next one.
     void ChainInitialItems(int count, unsigned int itemSize) {
         HEAP_ASSERT();
         PoolItem *item = freeList;
@@ -118,16 +119,12 @@ struct HeapStack {
     unsigned int top;              // 0x4
     unsigned int capacity;         // 0x8
 
-    // The assert separates resetting the index from installing storage.
-    void SetStorage(Heap **storage, unsigned int count) {
+    // Only the order of the stores shows the assert.
+    void Init(Heap **storage, unsigned int count) {
+        top = count;
         HEAP_ASSERT();
         entries = storage;
         capacity = count;
-    }
-
-    void Init(Heap **storage, unsigned int count) {
-        top = count;
-        SetStorage(storage, count);
     }
 
     bool Empty() const {
@@ -135,7 +132,6 @@ struct HeapStack {
     }
 
     Heap *Top() const {
-        HEAP_ASSERT();
         return !Empty() ? entries[top] : 0;
     }
 

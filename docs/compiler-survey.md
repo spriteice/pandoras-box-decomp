@@ -143,6 +143,14 @@ No toolchain change is needed; a padded label is a fact about the source.
   padding there and stops at 17 of 22. A test file with a `for` loop, a
   `while` loop, a `do {} while (0)` and a plain `if` gets `.p2align 3` before
   exactly the three loop labels from every SN 2.95 build.
+- **A loop statement also stops the scheduler.** Instructions do not move
+  across a loop note, so an empty `do {} while (0)` at the start of a
+  function keeps the register saves and argument copies ahead of the body.
+  In a probe that stores a constant first, build 136 mixes the constant into
+  the saves, and with the empty statement it finishes the saves first. This
+  is weaker evidence than padding, because other source shapes can give the
+  same order. Try the function without the statement first, and say in the
+  comment above it that only the order shows it.
 - **The earlier finding was wrong.** This page used to say no ee-gcc build
   pads branch targets. The cases it was based on either had no loop note
   before a misaligned label or were already aligned.
@@ -184,11 +192,10 @@ type-info function (`__tf<class>`) in slot 0 of its vtable and emits that
 function and the `__ti<class>` object. With `-fno-rtti` slot 0 is null,
 neither is emitted, and the probe's own functions keep their size. Every
 one of the game's 545 vtables has a null slot 0, so none points at a
-type-info function: the game was built with RTTI off. Functions without
+type-info function: the game was built with RTTI off, and the game flags
+include `-fno-rtti` ([units.md](units.md#vtables)). Functions without
 virtual calls on classes cannot tell the two apart, so none of the
-functions matched so far does. The game flags in
-the Makefile do not include it yet; a unit with a vtable needs it, and
-adding it to the game flags is the person's decision. The vtable layout
+functions matched so far does. The vtable layout
 itself is in [classes.md](classes.md#layout).
 
 ## Source shapes found so far
@@ -203,7 +210,8 @@ itself is in [classes.md](classes.md#layout).
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro
   ([above](#branch-target-alignment)). This is the original's shape, not
-  steering: the padding shows the loop note was there.
+  steering: the padding shows the loop note was there. Where only the
+  instruction order shows one, the comment says so.
 
 ## Running the survey
 
