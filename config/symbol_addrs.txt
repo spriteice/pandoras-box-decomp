@@ -1,5 +1,5 @@
 // Symbols for SCUS_973.99 (sha1 64b10db280304115da4bc2066238d29023df0a06).
-// Format: name = 0xADDRESS; // type:func|data size:0x...
+// Format: name = 0xADDRESS; // type:func size:0x...  Data has no type.
 // Functions defined in src/ must use the GCC 2.95 mangled name the compiler
 // emits (Method__<len>Class<args>), or the link fails. Names not yet backed by
 // source are written Class__Method.
@@ -38,8 +38,8 @@ func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
-_vt$14Class_002BE9F8 = 0x002BE9F8; // type:data size:0x20
-_vt$14Class_002C03A8 = 0x002C03A8; // type:data size:0x28
+_vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
+_vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
 
 // Functions the compiler calls or stores by name. Class_002C03A8's destructor
 // and vtable show both.

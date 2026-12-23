@@ -186,7 +186,7 @@ table whose virtuals are all inline, the object holds the table. `config/`
 then places it:
 
 1. Name the table in `config/symbol_addrs.txt`, `_vt$` and the mangled
-   class name, with `type:data` and its size: eight bytes for each method,
+   class name, with its size and no type: eight bytes for each method,
    the RTTI slot and the terminator. A secondary table adds `$` and the
    mangled name of the base it belongs to.
 2. Name the function in every slot there too, inherited ones and those
