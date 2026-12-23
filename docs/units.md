@@ -10,8 +10,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes nine parts. Its one object supplies fifteen
-  `cpp` ranges and three jump tables in separate `.rodata` ranges.
+- `src/game.cpp` includes eleven parts. Its one object supplies eighteen
+  `cpp` ranges, three jump tables and two vtables in separate `.rodata`
+  ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
 
@@ -149,8 +150,7 @@ had an undefined reference to it, even though it defined a later virtual.
 With only inline virtuals, the out-of-line constructor's object emitted the
 table. With an inline constructor too, two files constructing instances
 each emitted a weak copy. Inspect the objects before assigning ownership.
-These link-once sections and per-unit `.bss` are still unsupported by the
-match checks.
+The match checks refuse these link-once sections and per-unit `.bss`.
 
 The game's tables form one block after its last constant and before the
 library region's. **`-g` explains it.** What probes with build 136 at
@@ -171,5 +171,37 @@ library region's. **`-g` explains it.** What probes with build 136 at
 
 spriteice approved `-g` and `-fno-rtti` on 2026-12-22. Both are in the game
 flags. `-Wa,-L` keeps local labels so the cutter can find constants, even
-unused ones. The linker inputs omit `.mdebug`. No game vtable has been
-linked from source yet.
+unused ones. The linker inputs omit `.mdebug`.
+
+### Linking a vtable from source
+
+A compiled vtable reaches its original address like any other named
+constant: the compiler puts it in the unit's one `.rodata`, and the cutter
+gives it its own range. It needs no linker rule or further option.
+`Class_002BE9F8` (an ordinary virtual and an inline one) and `Class_002C03A8`
+(a destructor and two pure virtuals) link this way.
+
+Once the source defines a class's first ordinary virtual, or refers to a
+table whose virtuals are all inline, the object holds the table. `config/`
+then places it:
+
+1. Name the table in `config/symbol_addrs.txt`, `_vt$` and the mangled
+   class name, with its size and no type: eight bytes for each method,
+   the RTTI slot and the terminator. A secondary table adds `$` and the
+   mangled name of the base it belongs to.
+2. Name the function in every slot there too, inherited ones and those
+   still in assembly included. A method that is not inline is declared in
+   slot order and may stay undefined. An inline one must have its body and
+   a `cpp` range at its address in the inline block.
+3. Give the table a `.rodata` entry in the splat config and split again.
+   The next table needs its own entry, `rodata` while it is assembly.
+
+`tools/unit_pieces.py` refuses a table without a name or a range.
+`tools/check_matches.py` compares its bytes and holds each `_vt$` name to the
+class and address in `config/classes.toml`, because two classes can have
+identical tables. It reads plain class names only. Extend `table_class` in
+`tools/classes.py` when a table's class is a template or nested.
+
+Until its first ordinary virtual is in source, a class's table stays in
+assembly. Constructors and destructors can be matched before that: they
+refer to the table by its name in `config/symbol_addrs.txt`.

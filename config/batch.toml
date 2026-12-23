@@ -4,11 +4,6 @@ instructions = { value = 600, why = "The allocator, 508 instructions, fitted one
 span = { value = 20, why = "In the unit-boundary study, data shared within 20 functions followed the class cuts in 342 of 393 cases." }
 
 [[blocked]]
-kind = "vtable"
-why = "Compiling this function would emit a vtable. We cannot place it yet."
-issue = 33
-
-[[blocked]]
 kind = "cop2"
 why = "The behaviour check cannot run COP2 instructions yet."
 issue = 29

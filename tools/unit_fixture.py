@@ -2,6 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import classes
 import elf32
 import elf_writer
 import hash_functions as hf
@@ -17,6 +18,13 @@ def run(*command):
     result = proc.run(command, merge=True)
     if result.returncode or result.stdout:
         raise ValueError(f"{command[0]} exited {result.returncode}: {result.stdout}")
+
+
+def assembly(path, sym, code, section, flags):
+    """Write original bytes as a linker input that defines the symbol at their start."""
+    table = [(sym.name, 0, len(code), sym.type, sym.binding, pieces.SECTIONS[section])]
+    parts = dict(code=code) if section == ".text" else dict(code=b"", rodata=code)
+    path.write_bytes(elf_writer.object_file(symbols=table, data_align=m.ALIGNMENT, flags=flags, **parts))
 
 
 def exercise(compiler):
@@ -55,10 +63,14 @@ def compare(compiler, folder):
     text, data = original.section(".text"), original.section(".rodata")
     functions = sorted((s for s in original.symbols if s.type == elf32.STT_FUNC),
                        key=lambda s: s.value)
-    inline, = [s for s in functions if s.binding == elf32.STB_WEAK]
+    ordinary, inlines = ([s for s in functions if (s.binding == elf32.STB_WEAK) == weak]
+                         for weak in (False, True))
+    inline, = [s for s in inlines if s.name.startswith("twice")]
+    tables = [s for s in original.symbols if s.name.startswith(classes.TABLE)]
     omitted = full.functions.keys() - partial.functions.keys()
-    if len(omitted) != 3 or inline.name not in partial.functions or functions[-2].name not in omitted:
-        raise ValueError("fixture must omit two users and the last ordinary function")
+    if (ordinary + inlines != functions or omitted & {s.name for s in inlines}
+            or ordinary[-1].name not in omitted):
+        raise ValueError("fixture must omit the last ordinary function and no inline one")
     callers = {name for name, part in full.functions.items()
                if any(r.name == inline.name for r in part.relocations)}
     if len(callers & omitted) != 1 or len(callers - omitted) != 1:
@@ -75,18 +87,28 @@ def compare(compiler, folder):
         if func.name in partial.functions:
             segments.append(unit_layout.Segment(0, start, end, "cpp", path.stem))
         else:
-            code = text.data[start-text.address:end-text.address]
-            path.write_bytes(elf_writer.object_file(code, flags=full.obj.flags))
+            assembly(path, func, text.data[start-text.address:end-text.address], ".text", full.obj.flags)
     # Take data ranges from the full input's labels, independently of the
     # partial compile and of any address inferred from an instruction.
+    # The table of the class whose first ordinary virtual the partial compile
+    # omits is missing from its object, so it keeps the original bytes.
+    compiled = {s.name for s in partial.obj.symbols if s.section != elf32.SHN_UNDEF}
+    kept = {t.value: t for t in tables if t.name not in compiled}
+    if len(kept) != 1 or not any(t.name.count("$") == 2 for t in tables if t.name in compiled):
+        raise ValueError("fixture must omit one vtable and compile a secondary one")
     labels = sorted(s.value for s in full.obj.symbols if s.section == full.obj.section(".rodata").index
                     and s.type != elf32.STT_SECTION)
     for offset, end in zip(labels, labels[1:] + [data.size]):
         addr = data.address + offset
-        segments.append(unit_layout.Segment(0, addr, data.address+end, ".rodata", f"{addr:x}"))
-        inputs.append(folder / f"{addr:x}.o")
+        path = folder / f"{addr:x}.o"
+        inputs.append(path)
+        if addr in kept:
+            assembly(path, kept[addr], data.data[offset:end], ".rodata", full.obj.flags)
+        else:
+            segments.append(unit_layout.Segment(0, addr, data.address+end, ".rodata", path.stem))
+    symbols.update((t.name, hf.Definition(t.value, False)) for t in tables)
     stop = text.address + text.size
-    cut = unit_layout.Cut("fixture", range(text.address, stop+1), inline.value-1, stop, segments)
+    cut = unit_layout.Cut("fixture", range(text.address, stop+1), inlines[0].value-1, stop, segments)
     try:
         pieces.Plan(swapped, cut, symbols)
     except ValueError as error:
@@ -108,7 +130,7 @@ def compare(compiler, folder):
     if (first.first not in omitted or shared.address != expected or first.offset == shared.offset
             or len({n for n, _ in shared.users}) != 2):
         raise ValueError("shared string lost its omitted first user's address")
-    floats = [c for c in plan.constants if c.symbol.type == elf32.STT_OBJECT]
+    floats = [c for c in plan.constants if c.symbol.type == elf32.STT_OBJECT and not c.exported]
     if (len(floats) != 2 or floats[0].part.code != floats[1].part.code
             or floats[0].address == floats[1].address or not all(c.users for c in floats)
             or not any(not c.users for c in plan.constants)
@@ -134,4 +156,4 @@ def compare(compiler, folder):
     if (folder / "rebuilt.bin").read_bytes() != (folder / "original.bin").read_bytes():
         raise ValueError("fixture image differs after cutting and relinking")
     print(f"one unit: {len(partial.functions)} functions, {len(plan.constants)} constants, "
-          "shared string, 32 KB pool, inline placement, swapped order and linked image passed")
+          f"{len(tables)-len(kept)} vtables, shared string, 32 KB pool, inline placement, swapped order and linked image passed")

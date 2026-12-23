@@ -26,7 +26,7 @@ import unit_pieces
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "config/batch.toml"
-KINDS = ("vtable", "cop2", "assembly", "initialiser", "fragment")
+KINDS = ("cop2", "assembly", "initialiser", "fragment")
 LIMITS = ("functions", "instructions", "span")
 LIST_SIZE = 10
 ERROR_LIMIT = 500
@@ -132,6 +132,7 @@ class Membership:
         self.members = defaultdict(set)
         self.items = {}
         self.emits = defaultdict(set)  # emitter -> functions in the tables' slots
+        self.tables = defaultdict(set)  # emitter -> primaries whose tables it emits
         tables = {}
         for item in [*catalogue.records.values(), *catalogue.unassigned]:
             key = item["vtable"]
@@ -158,6 +159,7 @@ class Membership:
                         self.members[key].add(name)
             if emitter:
                 self.emits[emitter] |= slots
+                self.tables[emitter].add(key)
             # Include references into a table, even when a label contains several.
             for table in [item, *item.get("secondary", [])]:
                 start = int(table["vtable"], 16)
@@ -170,6 +172,7 @@ class Membership:
                     key, emitter, slots = match
                     if not emitter:
                         self.emits[name] |= slots
+                        self.tables[name].add(key)
                     if key not in self.roles[name]:
                         self.roles[name][key].append("references table")
 
@@ -273,8 +276,6 @@ class Picker:
             kinds = set(blocked.get(n, ()))
             if n in special:
                 kinds.add("initialiser")
-            if n in self.classes.emits:
-                kinds.add("vtable")
             if active := kinds & reasons.keys():
                 self.blocked[n] = {k: reasons[k] for k in sorted(active)}
         self.free = self.game - self.done - near - self.blocked.keys()
@@ -530,6 +531,10 @@ def report(p, batch, command, labels, padded, starts, failures, warnings):
             keys.add(key)
             item = p.classes.items[key]
             lines.append(f"  {item.get('name', key)} " + ", ".join(dict.fromkeys(roles)))
+        for key in sorted(p.classes.tables[n]):
+            item = p.classes.items[key]
+            addresses = [key, *(t["vtable"] for t in item.get("secondary", []))]
+            lines.append(f"  emits the vtable of {item.get('name', key)}: {', '.join(addresses)}")
     lines.extend(["", "Shared labels"])
     for label in labels:
         users = {r["function"] for r in mapping.data[label]["referenced_by"]}

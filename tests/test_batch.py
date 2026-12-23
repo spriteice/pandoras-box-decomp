@@ -93,19 +93,18 @@ class Blocks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "main.s").write_text(split_text(code))
             blocks = b.code_blocks(mapping, set(mapping.functions), Path(tmp))
-        classes_ = catalogue(methods("rotate"))
-        expected = dict(rotate="vtable", vector="cop2", control="assembly", reserved="assembly",
+        expected = dict(vector="cop2", control="assembly", reserved="assembly",
                         manual="assembly", loose="fragment", initialise="initialiser", stub="initialiser")
-        p = picker(mapping, blocked=blocks, catalogue=classes_)
-        self.assertFalse(p.free)
+        p = picker(mapping, blocked=blocks)
+        self.assertEqual(p.free, {"rotate"})
         for n, kind in expected.items():
             self.assertEqual(set(p.blocked[n]), {kind})
         for kind in b.KINDS:
             cfg = config()
             cfg["blocked"] = [e for e in cfg["blocked"] if e["kind"] != kind]
             _, reasons = b.validate(cfg)
-            p = picker(mapping, blocked=blocks, catalogue=classes_, reasons=reasons)
-            self.assertEqual(p.free, {n for n in expected if expected[n] == kind})
+            p = picker(mapping, blocked=blocks, reasons=reasons)
+            self.assertEqual(p.free, {"rotate"} | {n for n in expected if expected[n] == kind})
             self.assertEqual(set().union(*(set(g.names) for g in p.ranked())), p.free)
 
     def test_fragment_requires_no_use_and_no_final_transfer(self):
@@ -140,10 +139,8 @@ class Blocks(unittest.TestCase):
         item = methods("small", "inherited", "draw")
         item["slots"][1]["override"] = False
         item["secondary"] = [methods("side", address=CONST+64, delta=-8)]
-        reasons = b.validate(config())[1]
-        self.assertEqual(picker(mapping, catalogue=catalogue(item)).around("base").names, ["base"])
-        del reasons["vtable"]
-        p = picker(mapping, catalogue=catalogue(item), reasons=reasons)
+        p = picker(mapping, catalogue=catalogue(item))
+        self.assertEqual(p.classes.tables, {"draw": {item["vtable"]}})
         self.assertEqual(p.around("base").names, ["base", "small", "inherited", "side", "draw"])
 
     def test_two_tables_in_one_label_and_inline_only_emission(self):
@@ -382,13 +379,13 @@ class Command(unittest.TestCase):
         self.mapping = build(code, self.pool, self.title)
         self.mapping.functions["runtime"]["region"] = "library"
         self.mapping.functions["old"]["decompiled"] = True
-        self.item = methods("locked", "pop")
+        self.item = methods("pop")
         self.load = self.enterContext(patch.object(b, "load", side_effect=self.pick))
         self.folder = self.root / "build/batch" / f"{CODE+72:08X}"
 
     def pick(self, limits, reasons):
         return picker(self.mapping, catalogue=catalogue(self.item), near={"almost"},
-                      limits=limits, reasons=reasons)
+                      blocked={"locked": {"cop2"}}, limits=limits, reasons=reasons)
 
     def command(self, *argv, status=0):
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
@@ -397,7 +394,7 @@ class Command(unittest.TestCase):
 
     def test_around_addresses_done_blocked_inline_and_unknown(self):
         for target, reason in (("push", ""), (hex(CODE), ""), ("old", "decompiled"),
-                               ("almost", "near miss"), ("locked", "#33")):
+                               ("almost", "near miss"), ("locked", "#29")):
             out, err = self.command("--around", target, "--no-draft")
             self.assertIn("2 functions", out)
             self.assertIn(reason, err)
@@ -416,9 +413,9 @@ class Command(unittest.TestCase):
         self.assertEqual(files.keys(), {"functions.s", "map.txt"})
         text = files["map.txt"]
         for expected in ("--no-draft", "1. pop", "2. push", "asm/main.s:1", "m2c skipped",
-                         "locked - blocked vtable", "#33", "old - decompiled", "almost - near miss",
+                         "locked - blocked cop2", "#29", "old - decompiled", "almost - near miss",
                          "runtime - library", "1 unresolved callee,", "pool used by pop, push. Outside: locked",
-                         "Wheel slot 2", classes.block(self.item), "Skipped inside",
+                         "Wheel slot 1", "emits the vtable of Wheel: " + self.item["vtable"], classes.block(self.item), "Skipped inside",
                          "padded " + refmap.hexaddr(CODE+8) + " table",
                          refmap.block_text("pool", self.mapping.data["pool"]),
                          refmap.block_text("pop", self.mapping.functions["pop"])):

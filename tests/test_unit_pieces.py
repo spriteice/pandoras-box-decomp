@@ -139,6 +139,31 @@ class Pieces(unittest.TestCase):
         self.assertEqual(obj.section(".data").data, words(1))
         self.assertEqual(obj.symbols[1].name, "ptr")
 
+    def test_table_goes_only_where_config_places_it(self):
+        # Two methods, then the zero terminator. No code here loads the table.
+        name = "_vt$4Case"
+        table = (name, 0, 32, 1, elf32.STB_WEAK, RODATA)
+        obj = unit(words(1, 2, 3, 4), [A, B, table], rodata=bytes(32), rodata_rel=[(12, 1, 2), (20, 2, 2)])
+        spans = seg(BASE), seg(BASE+8), seg(CONST, 32, ".rodata")
+        with self.assertRaisesRegex(ValueError, "add data address"):
+            up.Plan(obj, cut(*spans), SYMBOLS)
+        code = words(0, 0, 0, BASE, 0, BASE+8, 0, 0)
+        disc = original(words(1, 2, 3, 4), code + code[:12] + words(BASE+8) + code[16:])
+
+        def place(address, span):
+            symbols = dict(SYMBOLS, **{name: hf.Definition(address, False)})
+            p = up.Plan(obj, cut(*spans[:2], span), symbols)
+            self.assertEqual(p.rows(), [])
+            return elf32.Elf(up.object_file(p.verified(disc), span, symbols))
+
+        binary = place(CONST, spans[-1])
+        self.assertEqual([binary.symbols[r.symbol].name for r in binary.relocations], ["a", "b"])
+        for address, span, problem in [(CONST+32, spans[-1], "outside test ranges"),
+                                       (CONST+8, spans[-1], "uncovered range"),
+                                       (CONST+32, seg(CONST+32, 32, ".rodata"), "differs from disc")]:
+            with self.subTest(problem), self.assertRaisesRegex(ValueError, problem):
+                place(address, span)
+
     def test_unreferenced_after_predecessor_requires_disc_bytes(self):
         p = plan(b"abc\0xyz\0", [("$LC2", 4, 0, 0, 0, RODATA)], size=8)
         p.verified(original(words(0, CONST), b"abc\0xyz\0"))
