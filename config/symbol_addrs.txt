@@ -56,9 +56,13 @@ func_0013F8E8 = 0x0013F8E8; // type:func size:0x88
 // of their segment, splat merged each start into the two words before it
 // (docs/build.md#traps).
 func_0011EF28 = 0x0011EF28; // type:func
+func_0017E040 = 0x0017E040; // type:func
 func_001B54A0 = 0x001B54A0; // type:func
 func_001CA928 = 0x001CA928; // type:func
 func_001CA970 = 0x001CA970; // type:func
+func_001ED018 = 0x001ED018; // type:func
+func_0023B0B8 = 0x0023B0B8; // type:func
+func_0023C5E0 = 0x0023C5E0; // type:func
 
 // Interrupt handler that sys::Boot2 registers. splat merged its start into
 // the two words before it.
