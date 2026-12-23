@@ -189,7 +189,10 @@ address, so access order cannot affect it.
 
 Both runs start with the same generated registers. The generator mixes
 small integers, boundary values, float patterns, instruction immediates
-and aligned heap pointers. When a comparison uses a generated value, the
+and aligned heap pointers. One word in eight is a value that either function
+builds from a `lui` and a low half, mostly program addresses. A walk over a
+circular list ends only when a link holds the address of the list's head.
+When a comparison uses a generated value, the
 checker can try that register, memory word, stub result or hardware read
 with the other operand and its neighbours. Inputs that reach new code
 supply these variations, interleaved with fresh seeds.

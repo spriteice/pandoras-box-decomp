@@ -244,8 +244,9 @@ class Inputs(unittest.TestCase):
         self.assertEqual(compare(guarded(), guarded(), cfg=few).status, "never ran")
 
     def test_repeatable_feedback_reaches_full_word_from_register_memory_stub_and_io(self):
-        # A 32-bit constant absent from the pool. A match branches over break.
-        compare_word = (immediate(15, 0x1234, 0, 3), immediate(13, 0x5678, 3, 3),
+        # A 32-bit constant absent from the pool, in three steps because a word
+        # formed in two is tried directly. A match branches over break.
+        compare_word = (immediate(15, 0x1234, 0, 3), immediate(13, 0x5567, 3, 3), add(3, 0x111, 3),
                         immediate(4, 2, 2, 3), 0, BREAK, JR, 0)
         for prefix, calls in [((add(2, 0, 4),), ()), ((load(2, 8),), ()),
                               ((load(2, DEVICE),), ()),
@@ -255,6 +256,22 @@ class Inputs(unittest.TestCase):
             self.assertEqual(v.status, "same", v)
             self.assertEqual(v, compare(code, code, calls=calls))
             self.assertEqual(v.coverage[0], (len(prefix) + len(compare_word),) * 2)
+
+    def test_formed_words(self):
+        code = image(immediate(15, 0x12, 0, 3), store(5, 4, 3), add(4, -8, 3),
+                     immediate(13, 0xfff0, 3, 3), add(6, 4, 3), immediate(15, 0x34, 0, 7),
+                     load(7, 8, 7), add(8, 4, 7), immediate(15, 0x56, 0, 9),
+                     special(33, 4, 5, 9), add(9, 4, 9), JR, 0)
+        self.assertEqual(b.formed(code.decode()), {0x11fff8, 0x12fff0})
+
+    def test_walk_that_ends_only_at_a_formed_word(self):
+        # for (p = head.next; p != &head; p = p->next) p->entry->flags;
+        # Any other way out is a misaligned load, which compares nothing.
+        walk = image(immediate(15, 1, 0, 3), add(3, 0x100, 3), load(4, 0, 3),
+                     immediate(4, 5, 4, 3), 0, load(5, 8, 4), load(5, 12, 5),
+                     immediate(4, -5, 0, 0), load(4, 0, 4), JR, 0)
+        v = compare(walk, walk, result=None, cfg=replace(CFG, minimum=32, maximum=256))
+        self.assertEqual(v.status, "same", v)
 
     def test_narrow_io_feedback_observes_sign_extension(self):
         source = ("io", 1, 0)

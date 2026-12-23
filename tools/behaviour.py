@@ -115,6 +115,27 @@ def division_traps(code):
     return traps
 
 
+def formed(code):
+    """The words the code builds from a lui and a low half, mostly addresses.
+
+    The head of a circular list is one of them. Pairs are read in address
+    order without following branches, so one can be missed or made up. That
+    only changes which inputs are tried.
+    """
+    high = {}
+    found = set()
+    for _, ins in sorted(code.items()):
+        if ins.mnemonic == "lui":
+            high[ins.rt] = ins.imm << 16
+            continue
+        if ins.rs in high and ins.mnemonic in ("addiu", "ori"):
+            low = ins.imm if ins.mnemonic == "addiu" else ins.word & 0xffff
+            found.add((high[ins.rs] + low) & ee.WORD)
+        # A register that is written again no longer holds the high half.
+        high.pop(ins.rt if ins.word >> 26 in ee.PRIMARY else ins.rd, None)
+    return found
+
+
 def required(code):
     """A transfer's delay slot is real, even when it's the last nop."""
     targets = set()
@@ -154,10 +175,11 @@ def digest(*key):
 
 
 class Values:
-    def __init__(self, cfg, sample, immediates):
+    def __init__(self, cfg, sample, immediates, words=()):
         self.cfg = cfg
         self.sample = sample
         self.pool = immediates
+        self.words = words
         # Ordered sets keep equal-valued sources and mutation order reproducible.
         self.sources = defaultdict(dict)
         self.mutations = {}
@@ -168,6 +190,8 @@ class Values:
             value = self.sample.overrides[source]
         elif kind == "float" and raw & 1:
             value = raw >> 32
+        elif raw & 7 == 1 and self.words:
+            value = self.words[(raw >> 8) % len(self.words)]
         elif raw & 1:
             heap = self.cfg.heap
             value = heap.start + 16 * ((raw >> 8) % (len(heap) // 16))
@@ -493,6 +517,7 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
                    for code in codes for i in code.values()
                    if (i.word >> 26 in ee.PRIMARY and i.mnemonic not in ("j", "jal"))
                    or i.word >> 26 == 1})
+    words = sorted(set().union(*map(formed, codes)))
     needed = list(map(required, codes))
     missing = [s.copy() for s in needed]
     queue = deque()
@@ -504,7 +529,8 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
         log = trace if replay == number else None
         if log is not None:
             log.append(f"{where} overrides {sample.overrides}")
-        runs = [Run(image, snapshot, Values(cfg, sample, pool), log) for image in (original, candidate)]
+        runs = [Run(image, snapshot, Values(cfg, sample, pool, words), log)
+                for image in (original, candidate)]
         if log is not None:
             log.append("candidate")
         runs[1].execute(codes[1], interface.result, sites=sites)
