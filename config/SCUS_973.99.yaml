@@ -69,8 +69,14 @@ segments:
       # classes whose methods start at 0x1063D8. Before that, its first jump
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
+      - [0x30A08, cpp, game/0012FA08]
+      - [0x31240, asm, text_00130240]
+      - [0x31310, cpp, game/00130310]
+      - [0x313D0, asm, text_001303D0]
       - [0x317C8, cpp, game/001307C8]
       - [0x31D28, asm, text_00130D28]
+      - [0x32288, cpp, game/00131288]
+      - [0x32300, asm, text_00131300]
       - [0x32570, cpp, game/00131570]
       - [0x325C8, asm, text_001315C8]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
@@ -115,6 +121,8 @@ segments:
       - [0x139888, asm, text_00238888]
       - [0x1398F8, cpp, game/002388F8]
       - [0x139978, asm, text_00238978]
+      - [0x13A0F8, cpp, game/002390F8]
+      - [0x13A100, asm, text_00239100]
       - [0x13A260, cpp, game/00239260]
       - [0x13A268, asm, text_00239268]
       - [0x13A280, cpp, game/00239280]

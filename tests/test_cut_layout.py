@@ -102,7 +102,8 @@ class Settings(unittest.TestCase):
         game = setup_toolchain.load()["game_compiler"]
         for key, var in [("flags", "CXXFLAGS"), ("keep_labels", "KEEP_LABELS")]:
             self.assertEqual(game[key], re.search(rf"^{var} *:= (.+)$", make, re.M)[1])
-        self.assertEqual(game["flags"].split(), ["-Os", "-G0", "-fno-exceptions", "-g", "-fno-rtti", "-fstrict-aliasing"])
+        self.assertEqual(game["flags"].split(), ["-Os", "-G0", "-fno-exceptions", "-g", "-fno-rtti", "-fstrict-aliasing",
+                                                  "-mvu0-use-vf0-vf31"])
         self.assertEqual(game["keep_labels"], "-Wa,-L")
         self.assertIn("\n  create_c_files: false\n", (cm.ROOT / ul.CONFIG).read_text())
 
