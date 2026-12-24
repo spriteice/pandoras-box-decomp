@@ -131,7 +131,11 @@ sh tools/limit.sh python3 tools/check_behaviour.py --function NAME --input 17
 sh tools/limit.sh python3 tools/check_behaviour.py --fixtures
 ```
 
-`--all` includes matched functions. `--verbose` writes per-function results
+`--all` includes matched functions. It is a test of the checker, not of the
+functions: identical bytes behave the same. The [merge checks](#before-a-merge)
+leave it out (spriteice's choice on 2026-12-24), because inputs that miss part
+of a matched function would fail the run. Use it after changing the checker or
+`tools/r5900.py`. `--verbose` writes per-function results
 to `build/behaviour/report.txt`. Replay rebuilds the input sequence up to
 the requested number and writes both instruction and event traces to
 `build/behaviour/trace.txt`. A single replay checks that input alone.

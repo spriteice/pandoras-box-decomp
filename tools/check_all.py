@@ -46,7 +46,6 @@ STEPS = (
     Step("matches", "python3 tools/check_matches.py"),
     Step("disc", "python3 tools/check_matches.py --disc --status check", True),
     Step("make", "make", True),
-    Step("behaviour", "python3 tools/check_behaviour.py --all"),
     Step("behaviour-fixtures", "python3 tools/check_behaviour.py --fixtures"),
     Step("refmap", "python3 tools/refmap.py --objects", True),
     Step("classes", "python3 tools/classes.py --check", True),

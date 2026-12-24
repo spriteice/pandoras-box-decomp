@@ -38,7 +38,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual([s.name for s in steps], [
             "repo", "sources", "decls", "offsets", "addresses", "layout", "libraries",
             "split", "hashes", "pieces", "piece-fixtures", "matches", "disc", "make",
-            "behaviour", "behaviour-fixtures", "refmap", "classes", "objdiff", "report", "tests"])
+            "behaviour-fixtures", "refmap", "classes", "objdiff", "report", "tests"])
         self.assertEqual([s.name for s in steps if s.needs_split],
                          ["hashes", "pieces", "disc", "make", "refmap", "classes", "objdiff", "report"])
 
