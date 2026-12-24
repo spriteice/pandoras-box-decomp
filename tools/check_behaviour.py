@@ -50,7 +50,7 @@ class Storage:
     """Place unrecorded near-miss constants outside the program and input ranges."""
     def __init__(self, elf, cfg):
         self.rodata = elf.section(".rodata")
-        self.reserved = [cfg.heap, *cfg.io, range(cfg.stack, cfg.stack + matches.DATA_ALIGNMENT),
+        self.reserved = [cfg.heap, *cfg.io, cfg.vu0_memory, range(cfg.stack, cfg.stack + matches.DATA_ALIGNMENT),
                          range(cfg.return_address, cfg.return_address + hf.WORD)]
         self.reserved.extend(range(s.address, s.address+s.size) for s in elf.sections if s.size)
         self.cursor = max(s.address+s.size for s in elf.sections if s.size and s.flags & elf32.SHF_ALLOC)

@@ -28,7 +28,8 @@ have assembly ranges. Both count as done for picking.
 [batch.toml](../config/batch.toml) gives each limit and block a reason.
 Remove a block when its restriction is lifted.
 
-- COP2 waits for the behaviour check.
+- A call to a VU0 microprogram cannot run in the behaviour check. The game
+  code has none, so this blocks nothing today.
 - Handwritten assembly, COP0 and reserved instructions need separate
   review. A `[[compiled]]` entry frees a function that review found to be
   compiled C++ with a few special instructions. The behaviour check still

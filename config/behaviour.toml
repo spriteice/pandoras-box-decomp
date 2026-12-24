@@ -7,6 +7,11 @@ start = 0x00800000
 end = 0x01800000
 why = "Leave the executable, bss and the descending stack clear of generated objects."
 
+[vu0_memory]
+start = 0x11004000
+end = 0x11005000
+why = "The EE core sees VU0's data memory here. Loads and stores by VU0 instructions use the same bytes."
+
 [return_address]
 value = 0x01fffffc
 why = "Use a word outside program code and the heap as the caller's continuation."

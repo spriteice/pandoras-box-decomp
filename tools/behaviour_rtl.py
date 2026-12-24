@@ -3,7 +3,8 @@ import re
 
 from behaviour import Call, Interface, MODES
 
-TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[()]|[^\s()"]+')
+# The compiler prints the text of inline assembly as it is, line breaks included.
+TOKEN = re.compile(r'(?P<comment>^[ \t]*;;.*)|"(?:[^"\\]|\\[\s\S])*"|[()"]|[^\s()"]+', re.MULTILINE)
 HEADER = ";; Function "
 
 
@@ -23,23 +24,32 @@ class Form(list):
 def forms(lines):
     """Yield nested forms as they close, including calls inside sequences."""
     stack = []
-    for number, line in lines:
-        if line.lstrip().startswith(";;"):
+    if not lines:
+        return
+    number = lines[0][0]
+    text = "\n".join(line for _, line in lines)
+    position = 0
+    for match in TOKEN.finditer(text):
+        number += text.count("\n", position, match.start())
+        position = match.start()
+        token = match[0]
+        if match["comment"]:
             continue
-        for token in TOKEN.findall(line):
-            if token == "(":
-                stack.append(Form(number))
-            elif token == ")":
-                if not stack:
-                    raise ValueError(f"dump line {number}: unexpected )")
-                form = stack.pop()
-                yield form
-                if stack:
-                    stack[-1].append(form)
-            elif stack:
-                stack[-1].append(token)
-            else:
-                raise ValueError(f"dump line {number}: unexpected token {token}")
+        if token == '"':
+            raise ValueError(f"dump line {number}: unterminated string")
+        if token == "(":
+            stack.append(Form(number))
+        elif token == ")":
+            if not stack:
+                raise ValueError(f"dump line {number}: unexpected )")
+            form = stack.pop()
+            yield form
+            if stack:
+                stack[-1].append(form)
+        elif stack:
+            stack[-1].append(token)
+        else:
+            raise ValueError(f"dump line {number}: unexpected token {token}")
     if stack:
         stack[-1].error("unterminated RTL")
 

@@ -165,6 +165,17 @@ constants use scratch space outside program sections and configured ranges.
   overflow ends execution and compares the kind and code.
 - Returns compare the result and all bits of `$s0` through `$s7`, `$fp`,
   `$gp`, `$sp` and `$f20` through `$f31`.
+- If either version uses VU0, every call, system call, tail call and return
+  also compares all of VU0's registers, and each stub replaces them. The
+  compiler never picks these registers. The source names them in inline
+  assembly, at least one game function leaves its result in one, and no
+  dump says which ones matter. So a near miss must leave the same values
+  behind, scratch registers included. Only the MAC flags and the plain
+  status flags may differ, because they describe the latest instruction.
+  The sticky status flags and the clip flags are compared.
+- VU0's data memory compares like other memory, at the address where the
+  EE core sees it. Its hardware control registers (`$vi26` up, and the
+  VU1 state that `bc2t` tests) compare like hardware accesses.
 - Every event compares the bytes written so far and the sets of read and
   write addresses and widths since the last event. Repeated accesses of
   the same width to the same address count once within a set. Order within
@@ -197,8 +208,14 @@ checker can try that register, memory word, stub result or hardware read
 with the other operand and its neighbours. Inputs that reach new code
 supply these variations, interleaved with fresh seeds.
 
-An address error or an exhausted step budget on just one side fails. If
-both runs end abnormally the input contributes no coverage. The checker
+Products of random words mostly leave the range of a float, which hides a
+wrong operand. For functions that use VU0, every other seed fills three
+words in four with numbers between 1/256 and 256.
+
+An address error, a [result outside the model](#vu0) or an exhausted step
+budget on just one side fails. If both runs end abnormally the input
+contributes no coverage. A failed search reports how many inputs were
+dropped and the commonest reason. The checker
 requires full instruction coverage apart from untargeted alignment padding,
 and the minimum number of compared inputs, within the attempt limit.
 Missing instructions are reported by offset from each start. One kind may
@@ -212,14 +229,36 @@ Review the source even when the check passes.
 ### The interpreter
 
 `tools/r5900.py` executes EE user code with branch delay slots, 128-bit
-registers, both integer pipelines, MMI and COP1. It refuses COP0, COP2
-(including VU0 transfers) and reserved encodings. The caller supplies
-instruction fetch, data memory and a comparison callback.
+registers, both integer pipelines, MMI, COP1 and VU0's macro instructions
+(COP2, in `tools/vu0.py`). It refuses COP0, the calls that start a VU0
+microprogram and reserved encodings. The caller supplies instruction
+fetch, data memory, a comparison callback and VU0's hardware registers.
 
 The FPU uses integer arithmetic, treats exponent 255 as finite and flushes
 exponent zero to signed zero. The model keeps one guard bit when aligning
 an addition, truncates toward zero and rounds the product separately in
 multiply-adds. It does not model circuit-specific last-bit errors.
+
+#### VU0
+
+`vcallms` and `vcallmsr` start a microprogram, whose code is outside the
+function. The game code has neither, so the check refuses them. All other
+macro instructions run, with the FPU's arithmetic and these differences:
+
+- A product too large for a float decides a multiply-add by itself. One too
+  small counts as zero and sets only the sticky underflow flag.
+- `vmax`, `vmini`, `vabs` and `vmove` copy bits, denormals included, and
+  change no flags.
+- Q arrives 7 instructions after `vdiv` or `vsqrt` and 13 after `vrsqrt`.
+  `vwaitq` waits for it. The MAC, status and clip flags arrive after 4. An
+  earlier read depends on timing we do not model, so it ends the run
+  abnormally instead of guessing. This finds a near miss that lost its
+  `vwaitq`. The count takes one cycle per instruction. Stalls make the real
+  wait longer and paired instructions make it shorter.
+- VU0 sees VU1's registers above its own data memory. Such an access also
+  ends the run abnormally.
+- The interlock bit of a transfer waits for a microprogram, so it has no
+  effect here. A near miss that differs only in that bit passes.
 
 After a clean split, compare the decoder with splat and count unsupported
 instructions and functions by region.

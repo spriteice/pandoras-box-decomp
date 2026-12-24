@@ -16,8 +16,7 @@ why = "System code, which most of the game calls. spriteice chose shared code fi
 
 [[blocked]]
 kind = "cop2"
-why = "The behaviour check cannot run COP2 instructions yet."
-issue = 29
+why = "The behaviour check cannot run a VU0 microprogram, which vcallms and vcallmsr start. The game code has neither."
 
 [[blocked]]
 kind = "assembly"

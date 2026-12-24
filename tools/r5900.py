@@ -5,70 +5,22 @@ The CPU has a separate instruction fetch path. The caller supplies fetch(pc),
 load(address, size), store(address, size, value) and compare(pc, a, b).
 Memory values are little-endian unsigned integers. Comparisons expose raw
 operand bits, including sign-extended immediates and unmodified FPU inputs.
-See fp_arithmetic for the floating-point model.
+See ee_common.fp_arithmetic for the floating-point model, and vu0 for the
+vector instructions and the callbacks only they use.
 """
 import argparse
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import cache
-from math import isqrt
 import struct
 import sys
 import tomllib
 
-WORD = (1 << 32) - 1
-DOUBLE = (1 << 64) - 1
-QUAD = (1 << 128) - 1
-UPPER = QUAD ^ DOUBLE
-SIGN = 1 << 31
-LINK = 31
-
-
-def signed(value, width):
-    sign = 1 << (width - 1)
-    return (value & (sign - 1)) - (value & sign)
-
-
-def clamp(value, low, high):
-    return min(high, max(low, value))
-
-
-class Fault(Exception):
-    def __init__(self, pc, instruction, reason):
-        self.pc = pc
-        self.instruction = instruction
-        self.reason = reason
-        super().__init__(reason if pc is None else f"{pc:#x}: {reason}")
-
-
-class Unsupported(Fault):
-    def __init__(self, word, reason, pc=None):
-        self.word = word
-        super().__init__(pc, word, reason)
-
-
-class AddressError(Fault):
-    def __init__(self, pc, instruction, address):
-        self.address = address
-        super().__init__(pc, instruction, f"misaligned address {address:#x}")
-
-
-class Trap(Fault):
-    def __init__(self, pc, instruction, reason, code=None):
-        self.code = code
-        super().__init__(pc, instruction, reason)
-
-
-class DelaySlotError(Fault):
-    pass
-
-
-# Each row is indexed by the indicated field. Dashes are holes, including
-# opcode slots that only exist on other MIPS processors.
-def table(*rows):
-    return {start + i: name for start, row in rows
-            for i, name in enumerate(row.split()) if name != "-"}
-
+from ee_common import (CONDITION, CURRENT, DOUBLE, FIXED, FPU_ID, HIDDEN, LINK, MAX_FLOAT, QUAD,
+                       RANGE_FLAGS, SIGN, UPPER, WORD, WRITABLE, AddressError, DelaySlotError,
+                       Fault, Registers, Trap, Unmodelled, Unsupported, clamp, fp_arithmetic,
+                       fp_integer, fp_key, fp_pack, signed, table)
+import vu0
 
 PRIMARY = table(
     (0x02, "j jal beq bne blez bgtz"),
@@ -133,7 +85,7 @@ SINGLE = table(
     (0x28, "max.s min.s"),
     (0x30, "c.f.s - c.eq.s - c.lt.s - c.le.s"))
 
-HANDLERS = {}
+HANDLERS = dict(vu0.HANDLERS)
 
 
 def handles(names):
@@ -186,8 +138,8 @@ def decode(word):
         name = MMI_GROUPS[fn].get(sa) if fn in MMI_GROUPS else MMI.get(fn)
     elif op == 0x10:
         raise Unsupported(word, "COP0")
-    elif op in (0x12, 0x36, 0x3e):
-        raise Unsupported(word, "COP2")
+    elif op in vu0.OPCODES:
+        name = vu0.name(word)
     elif op == 0x11:
         if rs == 8:
             name = BC1.get(rt)
@@ -211,43 +163,6 @@ def decode(word):
     return Instruction(word, name, rs, rt, rd, sa, signed(word, 16), HANDLERS[name])
 
 
-@dataclass(slots=True)
-class Registers:
-    """Fixed-width indexed writes, including writes by the caller."""
-    mask: int
-    _values: list = field(default_factory=lambda: [0] * 32, init=False)
-
-    def __len__(self):
-        return len(self._values)
-
-    def __getitem__(self, index):
-        return self._values[index]
-
-    def __setitem__(self, index, value):
-        if isinstance(index, slice):
-            indices = range(32)[index]
-            values = list(value)
-            if len(indices) != len(values):
-                raise ValueError("cannot resize register bank")
-            for j, v in zip(indices, values):
-                self[j] = v
-        elif self.mask != QUAD or index not in (0, -32):
-            self._values[index] = value & self.mask
-
-
-# FCR31 current exceptions and their sticky copies eleven bits below.
-UNDERFLOW = 1 << 14
-OVERFLOW = 1 << 15
-DIV_ZERO = 1 << 16
-INVALID = 1 << 17
-CONDITION = 1 << 23
-RANGE_FLAGS = UNDERFLOW | OVERFLOW
-DIV_FLAGS = DIV_ZERO | INVALID
-CURRENT = RANGE_FLAGS | DIV_FLAGS
-WRITABLE = CONDITION | CURRENT | (CURRENT >> 11)
-FIXED = (1 << 24) | 1
-FPU_ID = 0x2e00
-
 STATE_MASK = {"pc": WORD, "hi": QUAD, "lo": QUAD, "sa": WORD,
               "acc": WORD, "fcr31": WRITABLE, "pending": WORD}
 
@@ -256,13 +171,14 @@ STATE_MASK = {"pc": WORD, "hi": QUAD, "lo": QUAD, "sa": WORD,
 class Cpu:
     memory: object = field(compare=False, repr=False)
     pc: int = 0
-    gpr: Registers = field(default_factory=lambda: Registers(QUAD))
+    gpr: Registers = field(default_factory=lambda: Registers(QUAD, 0))
     hi: int = 0
     lo: int = 0
     sa: int = 0
     fpr: Registers = field(default_factory=lambda: Registers(WORD))
     acc: int = 0
     fcr31: int = 0
+    vu: vu0.State = field(default_factory=vu0.State)
     pending: int | None = None  # next PC after the delay slot, even if untaken
 
     def __setattr__(self, name, value):
@@ -274,7 +190,7 @@ class Cpu:
         """Clone all CPU state. By default clones share the memory callbacks."""
         other = Cpu(self.memory if memory is None else memory, self.pc,
                     hi=self.hi, lo=self.lo, sa=self.sa, acc=self.acc,
-                    fcr31=self.fcr31, pending=self.pending)
+                    fcr31=self.fcr31, vu=self.vu.copy(), pending=self.pending)
         other.gpr[:] = self.gpr[:]
         other.fpr[:] = self.fpr[:]
         return other
@@ -299,6 +215,7 @@ class Cpu:
             ins = decode(word)
         except Unsupported as error:
             raise Unsupported(word, error.reason, pc) from None
+        self.vu.clock += 1
         if ins.execute is branch:
             if self.pending is not None:
                 raise DelaySlotError(pc, ins, "branch in delay slot")
@@ -309,12 +226,13 @@ class Cpu:
         return ins
 
 
-LIKELY = frozenset("beql bnel blezl bgtzl bltzl bgezl bltzall bgezall bc1fl bc1tl".split())
+LIKELY = frozenset("""beql bnel blezl bgtzl bltzl bgezl bltzall bgezall bc1fl bc1tl
+                      bc2fl bc2tl""".split())
 
 
 @handles("""j jal jr jalr beq bne beql bnel blez bgtz blezl bgtzl
             bltz bgez bltzl bgezl bltzal bgezal bltzall bgezall
-            bc1f bc1t bc1fl bc1tl""")
+            bc1f bc1t bc1fl bc1tl bc2f bc2t bc2fl bc2tl""")
 def branch(c, i):
     n = i.mnemonic
     slot = (c.pc + 4) & WORD
@@ -326,8 +244,8 @@ def branch(c, i):
         target = (slot & 0xf0000000) | ((i.word & 0x3ffffff) << 2)
     elif n in ("jr", "jalr"):
         target = a & WORD
-    elif n.startswith("bc1"):
-        condition = int(bool(c.fcr31 & CONDITION))
+    elif n.startswith(("bc1", "bc2")):
+        condition = int(bool(c.fcr31 & CONDITION) if n.startswith("bc1") else vu0.vu1_busy(c))
         c.memory.compare(c.pc, condition, 0)
         taken = condition == (i.rt & 1)
     elif n.startswith(("beq", "bne")):
@@ -798,103 +716,6 @@ def packed_half(c, i):
     c.gpr[i.rd] = pack(words[::2], 32)
 
 
-BIAS = 127
-FRACTION = 23
-HIDDEN = 1 << FRACTION
-MAX_FLOAT = SIGN - 1
-
-
-def fp_parts(bits):
-    """Return unsigned significand and power of two. Keep sign separately."""
-    exp = (bits >> FRACTION) & 255
-    if not exp:
-        return 0, 0
-    return HIDDEN | (bits & (HIDDEN - 1)), exp - BIAS - FRACTION
-
-
-def fp_pack(sign, value, power):
-    if not value:
-        return sign, 0
-    shift = value.bit_length() - 1 - FRACTION
-    exp = power + shift + FRACTION + BIAS
-    if exp > 255:
-        return sign | MAX_FLOAT, OVERFLOW
-    if exp < 1:
-        return sign, UNDERFLOW
-    mantissa = value >> shift if shift >= 0 else value << -shift
-    return sign | (exp << FRACTION) | (mantissa & (HIDDEN - 1)), 0
-
-
-def fp_add(a, b):
-    x, px = fp_parts(a)
-    y, py = fp_parts(b)
-    if not x and not y:
-        return a & b & SIGN, 0
-    if not x:
-        return b, 0
-    if not y:
-        return a, 0
-    if px < py:
-        a, b, x, y, px, py = b, a, y, x, py, px
-    x <<= 1
-    y = (y << 1) >> (px - py)
-    value = (-x if a & SIGN else x) + (-y if b & SIGN else y)
-    return fp_pack(SIGN if value < 0 else 0, abs(value), px - 1)
-
-
-def fp_arithmetic(n, a, b, acc):
-    """EE representation with a deterministic arithmetic model.
-
-    Exponent zero flushes to signed zero, 255 is finite. Flush tiny results
-    and clamp overflow. Model addition with one alignment guard bit and no
-    sticky bit (a gap of 25 loses the smaller operand). Truncate each
-    result toward zero, including the intermediate multiply in multiply-add.
-    Use mathematical integer product, quotient and square root, without
-    modelling circuit-specific last-bit errors. For rsqrt round only once.
-    Model invalid and divide flags as persisting until a divide or root,
-    and combine range flags from both stages of an accumulate.
-    """
-    if n.startswith(("add", "sub")):
-        return fp_add(a, b ^ SIGN if n.startswith("sub") else b)
-    x, px = fp_parts(a)
-    y, py = fp_parts(b)
-    sign = (a ^ b) & SIGN
-    if n == "div.s":
-        if not y:
-            return sign | MAX_FLOAT, DIV_ZERO if x else INVALID
-        # The quotient of two normalised significands is in (1/2, 2).
-        return fp_pack(sign, (x << 24) // y, px - py - 24)
-    if n in ("sqrt.s", "rsqrt.s"):
-        invalid = INVALID if y and b & SIGN else 0
-        if not y:
-            if n == "sqrt.s":
-                return b & SIGN, 0
-            return sign | MAX_FLOAT, DIV_ZERO if x else INVALID
-        # Make the radicand's exponent even. Shifting the numerator
-        # before division retains at least 24 significant root bits.
-        if py & 1:
-            y <<= 1
-            py -= 1
-        if n == "sqrt.s":
-            result, flags = fp_pack(0, isqrt(y << 48), py // 2 - 24)
-        else:
-            root = isqrt((x * x << 48) // y)
-            result, flags = fp_pack(a & SIGN, root, px - py // 2 - 24)
-        return result, flags | invalid
-    product, flags = fp_pack(sign, x * y, px + py)
-    if n.startswith("mul"):
-        return product, flags
-    result, add_flags = fp_add(acc, product ^ SIGN if n.startswith("msub") else product)
-    return result, flags | add_flags
-
-
-def fp_key(bits):
-    magnitude = bits & MAX_FLOAT
-    if magnitude < HIDDEN:
-        return 0
-    return -magnitude if bits & SIGN else magnitude
-
-
 @handles("mfc1 mtc1 cfc1 ctc1")
 def fp_move(c, i):
     n = i.mnemonic
@@ -925,9 +746,7 @@ def fp_simple(c, i):
     n = i.mnemonic
     a, b = c.fpr[i.rd], c.fpr[i.rt]
     if n == "cvt.w.s":
-        value, power = fp_parts(a)
-        value = value << power if power >= 0 else value >> -power
-        result = clamp(-value if a & SIGN else value, -SIGN, SIGN - 1)
+        result = fp_integer(a)
     elif n == "cvt.s.w":
         result, _ = fp_pack(a & SIGN, abs(signed(a, 32)), 0)
     elif n == "mov.s":
@@ -1002,10 +821,11 @@ def agrees(decoded, name, word):
         return name.startswith(("bc0", "mfc0", "mtc0", "tlb")) or name in {
             "eret", "ei", "di", "mfbpc", "mtbpc", "mfps", "mtps"}
     if decoded == "COP2":
-        return name.startswith(("v", "bc2", "qmtc2", "qmfc2", "cfc2", "ctc2",
-                                "lqc2", "sqc2"))
+        return name in vu0.MICROPROGRAMS
     if decoded == "reserved":
         return name == ".word"
+    if word >> 26 in vu0.OPCODES:
+        return vu0.spelling(decoded, word) == name
     return decoded == normalise(name, word)
 
 

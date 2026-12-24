@@ -3,13 +3,16 @@ from contextlib import redirect_stdout
 from dataclasses import FrozenInstanceError
 from io import StringIO
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from tools import hash_functions as hf
-from tools import r5900 as ee
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import r5900 as ee
 
 
 def special(fn, rs=1, rt=2, rd=3, sa=0):
@@ -42,6 +45,7 @@ def halves(*values):
                                    for v in values), "little")
 
 
+CALL_MICROPROGRAM = immediate(18, 0x38, 16, 0)
 D = (1 << 64) - 1
 Q = (1 << 128) - 1
 TAG = 37 << 64
@@ -97,8 +101,7 @@ class Decoder(Machine):
         self.c.pc = 8
         for kind, encodings in [
             ("COP0", [16 << 26, immediate(16, 24, 16, 0)]),
-            ("COP2", [immediate(18, 0, rs) for rs in (1, 2, 5, 6, 8, 16)]
-             + [54 << 26, 62 << 26]),
+            ("COP2", [CALL_MICROPROGRAM]),
             ("reserved", [op << 26 for op in (48, 52, 56, 60)]
              + [special(fn) for fn in (28, 29, 30, 31)]
              + [special(0), special(33, sa=3), special(8, rd=0), special(26),
@@ -707,9 +710,9 @@ class Survey(unittest.TestCase):
             self.assertEqual(ee.normalise(name, word), expected)
 
     def test_totals(self):
-        pairs = [(0, "nop"), (16 << 26, "mfc0"), (18 << 26, "vadd"),
-                 (54 << 26, "lqc2"), (special(28), ".word"), (0, "nop"),
-                 (62 << 26, "sqc2"), (0, "nop")]
+        pairs = [(0, "nop"), (16 << 26, "mfc0"), (CALL_MICROPROGRAM, "vcallms"),
+                 (CALL_MICROPROGRAM, "vcallms"), (special(28), ".word"), (0, "nop"),
+                 (CALL_MICROPROGRAM, "vcallms"), (54 << 26, "lqc2")]
         data = b"".join(w.to_bytes(4, "little") for w, _ in pairs)
         asm = dict(zip(range(0, 32, 4), pairs))
         records = [hf.Record(0, 16, ""), hf.Record(16, 8, ""), hf.Record(24, 8, "")]
@@ -727,7 +730,7 @@ class Survey(unittest.TestCase):
         self.assertEqual(len(result.problems), 4)
 
     def test_command(self):
-        word = immediate(54, 12)
+        word = CALL_MICROPROGRAM
         data = word.to_bytes(4, "little")
         section = SimpleNamespace(address=16, size=4, data=data)
         elf = SimpleNamespace(section=lambda name: section)
@@ -737,7 +740,7 @@ class Survey(unittest.TestCase):
             (root / "asm").mkdir()
             (root / "regions.toml").write_text("[game_code]\nstart=16\nend=20\n")
             source = root / "asm/test.s"
-            source.write_text(f"/* 0 {16:08x} {data.hex()} */ lqc2\n")
+            source.write_text(f"/* 0 {16:08x} {data.hex()} */ vcallms\n")
             out = StringIO()
             with (patch.multiple(hf, ROOT=root, CONFIG=root, original_elf=lambda: (elf, ""),
                                  load_manifest=lambda: records), redirect_stdout(out)):

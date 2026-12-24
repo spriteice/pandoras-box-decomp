@@ -95,7 +95,7 @@ class Blocks(unittest.TestCase):
                 + "/* Handwritten function */\n" + function("manual", CODE+32, *RETURN)
                 + function("loose", CODE+40, "addiu $sp, $sp, 8", "nop") + END)
         mapping = build(code)
-        cop2, cop0, reserved = 18 << 26, 16 << 26, 19 << 26
+        cop2, cop0, reserved = 0x4a000038, 16 << 26, 19 << 26
         text = words(0, 0, cop2, 0, cop0, 0, reserved, 0) + bytes(DATA-CODE)
         mapping.text = SimpleNamespace(address=CODE, size=DATA-CODE, data=text)
         with tempfile.TemporaryDirectory() as tmp:
@@ -412,7 +412,7 @@ class Command(unittest.TestCase):
 
     def pick(self, config):
         return picker(self.mapping, catalogue=catalogue(self.item), near={"almost"},
-                      blocked={"locked": {"cop2"}}, limits=config.limits, reasons=config.reasons)
+                      blocked={"locked": {"assembly"}}, limits=config.limits, reasons=config.reasons)
 
     def command(self, *argv, status=0):
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
@@ -421,7 +421,7 @@ class Command(unittest.TestCase):
 
     def test_around_addresses_done_blocked_inline_and_unknown(self):
         for target, reason in (("push", ""), (hex(CODE), ""), ("old", "decompiled"),
-                               ("almost", "near miss"), ("locked", "#29")):
+                               ("almost", "near miss"), ("locked", "#23")):
             out, err = self.command("--around", target, "--no-draft")
             self.assertIn("2 functions", out)
             self.assertIn(reason, err)
@@ -440,7 +440,7 @@ class Command(unittest.TestCase):
         self.assertEqual(files.keys(), {"functions.s", "map.txt"})
         text = files["map.txt"]
         for expected in ("--no-draft", "1. pop", "2. push", "asm/main.s:1", "m2c skipped",
-                         "locked - blocked cop2", "#29", "old - decompiled", "almost - near miss",
+                         "locked - blocked assembly", "#23", "old - decompiled", "almost - near miss",
                          "runtime - library", "1 unresolved callee,", "pool used by pop, push. Outside: locked",
                          "Wheel slot 1", "emits the vtable of Wheel: " + self.item["vtable"], classes.block(self.item), "Skipped inside",
                          "padded " + refmap.hexaddr(CODE+8) + " table",

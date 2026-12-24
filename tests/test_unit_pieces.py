@@ -261,7 +261,7 @@ class Near(unittest.TestCase):
         self.base = up.Plan(self.normal, self.spec, SYMBOLS).place()
         self.disc = original(words(1, 2, 0, CONST), b"abc\0")
         self.cfg = cb.b.Config(CONST+48, range(CONST+16, CONST+32), CONST+32,
-                               (range(CONST+64, CONST+80),), 1, 2, 3)
+                               (range(CONST+64, CONST+80),), 1, 2, 3, range(CONST+80, CONST+96))
 
     def extra(self, high=0, data=b"abc\0"):
         return unit(words(1, 2, high, 0), [A, B, SECTION, LITERAL],
@@ -320,7 +320,7 @@ class Near(unittest.TestCase):
         self.assertEqual(candidate.overlays, ((CONST, b"abc\0"),))
         for i, value in enumerate((b"def\0", b"\0", b"nope", b"miss\0")):
             address, = place(value).addresses.values()
-            self.assertEqual(address, CONST + 80 + i*16)
+            self.assertEqual(address, CONST + 96 + i*16)
 
     def test_multiple_rodata_ranges_only(self):
         self.base.segments = {s.name: s for s in (seg(CONST, 8, ".rodata"),
