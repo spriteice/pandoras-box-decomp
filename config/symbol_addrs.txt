@@ -83,8 +83,8 @@ snd_DoExternCall = 0x0026C940; // type:func
 cbTimerHandler = 0x00299D08; // type:func
 
 // Starts that splat merged into the leftover of an unused function before
-// them (docs/units.md#leftovers-of-unused-functions). Code takes the address
-// of the first three. The last two are read from their shape.
+// them (docs/units.md#leftovers-of-unused-functions). Code takes the address of
+// each, and nothing refers to the leftovers.
 func_001789E0 = 0x001789E0; // type:func
 func_00182DD8 = 0x00182DD8; // type:func
 func_001F0E18 = 0x001F0E18; // type:func

@@ -35,20 +35,20 @@ why = "Leftover ends of unused functions, most likely from the linker's removal.
 # Blocked as assembly for a few special instructions, but compiled from C++.
 [[compiled]]
 address = 0x00157358
-why = "An interrupt handler with sync and ei, in a compiled frame."
+why = "An interrupt handler. Only its sync and ei cannot come from plain C++."
 
 [[compiled]]
 address = 0x00182DD8
-why = "An interrupt handler with sync and ei, in a compiled frame."
+why = "An interrupt handler. Only its sync and ei cannot come from plain C++."
 
 [[compiled]]
 address = 0x00182F28
-why = "An interrupt handler with sync and ei, in a compiled frame."
+why = "An interrupt handler. Only its sync and ei cannot come from plain C++."
 
 [[compiled]]
 address = 0x001838D0
-why = "A compiled wait loop on bc0f."
+why = "A wait loop. Only its bc0f branches cannot come from plain C++."
 
 [[compiled]]
 address = 0x00185A20
-why = "278 compiled instructions around reads of the COP0 Count register."
+why = "A long compiled function that reads the COP0 Count register twice."
