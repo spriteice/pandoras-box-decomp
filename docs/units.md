@@ -38,7 +38,7 @@ the layout shows it.
   code, with 14 steps back.
 - **One block of inline functions.** The compiler emits the inline functions
   it could not inline, implicit destructors and template code at the end of
-  the unit, between the initialiser and its stub. The 1,953 functions there
+  the unit, between the initialiser and its stub. The 1,955 functions there
   include methods of 280 vtables whose other methods lie across the whole
   range, from `0x1063D8` on. The stub is the last function of the game.
 - **One block of vtables** after all the game's constants. Several units
@@ -74,7 +74,7 @@ What follows from it:
 
 ## Leftovers of unused functions
 
-@N@ short runs in the game have no caller and no address use, and their last
+241 short runs in the game have no caller and no address use, and their last
 instruction falls through to a `nop`. Each instruction and `nop` pair is the
 end of an unused function with an odd number of instructions. The linker
 removed the function in steps of 8 bytes and left its last instruction with
