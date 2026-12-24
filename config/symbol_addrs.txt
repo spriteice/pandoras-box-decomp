@@ -78,7 +78,18 @@ renEEPrimContext__ProcessServer = 0x00141B78; // type:func
 attachment__tChained__Connect = 0x001FCD48; // type:func
 snd_SendIOPCommandAndWait = 0x0026BF28; // type:func
 snd_DoExternCall = 0x0026C940; // type:func
+
+// The person's SDK 3.0.3 gives this name (libkernl, timer.o).
 cbTimerHandler = 0x00299D08; // type:func
+
+// Starts that splat merged into the leftover of an unused function before
+// them (docs/units.md#leftovers-of-unused-functions). Code takes the address
+// of the first three. The last two are read from their shape.
+func_001789E0 = 0x001789E0; // type:func
+func_00182DD8 = 0x00182DD8; // type:func
+func_001F0E18 = 0x001F0E18; // type:func
+func_00244870 = 0x00244870; // type:func
+func_002448B0 = 0x002448B0; // type:func
 
 // Virtual methods reached through .rodata slots. splat folded these aligned
 // entries into the preceding text after a nop. Pin the starts so refmap

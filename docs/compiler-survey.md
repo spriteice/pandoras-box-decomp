@@ -179,7 +179,7 @@ skipped) the classes are:
 
 The `bare` nops are almost all in runs of `instruction, nop` pairs at the
 start of functions that nothing calls, most of them between `0x238B30` and
-`0x244E00`; what those runs are is not known yet. The `other` nops do not end
+`0x244E00`: [the ends of unused functions](units.md#leftovers-of-unused-functions). The `other` nops do not end
 at an 8-byte boundary, so none of them can be label padding; they are
 explicit nops in hardware wait loops, before `mtsab`, and inside the runs
 above.

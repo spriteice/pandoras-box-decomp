@@ -72,6 +72,20 @@ What follows from it:
 - Two functions anywhere in the game can share a static object, a string or
   an inline function.
 
+## Leftovers of unused functions
+
+@N@ short runs in the game have no caller and no address use, and their last
+instruction falls through to a `nop`. Each instruction and `nop` pair is the
+end of an unused function with an odd number of instructions. The linker
+removed the function in steps of 8 bytes and left its last instruction with
+the alignment `nop`. Six libkernl objects show this for 96 functions, by
+comparison with the SDK's archives. For the game it is inferred from the
+same shape. Nothing else is left of those functions, so the runs stay in
+assembly.
+
+A run can hide the start of the function after it, because splat takes both
+as one. `config/symbol_addrs.txt` pins five such starts.
+
 ## Rules for cutting
 
 These apply to the library region and to any other object boundary. In the

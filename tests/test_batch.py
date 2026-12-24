@@ -1,5 +1,6 @@
 """Offline batch selection, assembly extraction and pinned draft tests."""
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import replace
 import io
 from pathlib import Path
 import re
@@ -42,10 +43,10 @@ def split_text(code):
     return re.sub(r"/\* [0-9a-f]+ ", lambda m: m[0].upper(), code)
 
 
-def picker(mapping, *, catalogue=EMPTY, near=(), blocked=None, limits=LIMITS, reasons=None):
+def picker(mapping, *, catalogue=EMPTY, near=(), blocked=None, limits=LIMITS, reasons=None, first=()):
     if reasons is None:
-        reasons = b.validate(config())[1]
-    return b.Picker(mapping, CUT, catalogue, set(near), blocked or {}, limits, reasons)
+        reasons = b.validate(config()).reasons
+    return b.Picker(mapping, CUT, catalogue, set(near), blocked or {}, b.Config(limits, reasons, first))
 
 
 def methods(*names, address=CONST, delta=0):
@@ -60,9 +61,9 @@ def catalogue(item, *orphans):
 
 class Blocks(unittest.TestCase):
     def test_config(self):
-        limits, reasons = b.validate(config())
-        self.assertEqual(limits, LIMITS)
-        self.assertEqual(set(reasons), set(b.KINDS))
+        cfg = b.validate(config())
+        self.assertEqual(cfg.limits, LIMITS)
+        self.assertEqual(set(cfg.reasons), set(b.KINDS))
         for change in (lambda c: c.update(unknown=True),
                        lambda c: c["blocked"].append(c["blocked"][0]),
                        lambda c: c["blocked"][0].update(kind="unknown"),
@@ -70,6 +71,13 @@ class Blocks(unittest.TestCase):
                        lambda c: c["blocked"][0].pop("why"),
                        lambda c: c["blocked"][0].update(issue=False),
                        lambda c: c["blocked"][0].update(extra="typo"),
+                       lambda c: c["first"][0].pop("why"),
+                       lambda c: c["first"][0].update(end=c["first"][0]["start"]),
+                       lambda c: c["first"][0].update(extra="typo"),
+                       lambda c: c.update(first=c["first"][0]),
+                       lambda c: c["compiled"].append(c["compiled"][0]),
+                       lambda c: c["compiled"][0].update(address="0x100000"),
+                       lambda c: c["compiled"][0].pop("why"),
                        lambda c: c["limits"].update(extra=1),
                        lambda c: c["limits"]["instructions"].update(extra=2),
                        lambda c: c["limits"]["functions"].pop("why"),
@@ -102,10 +110,15 @@ class Blocks(unittest.TestCase):
         for kind in b.KINDS:
             cfg = config()
             cfg["blocked"] = [e for e in cfg["blocked"] if e["kind"] != kind]
-            _, reasons = b.validate(cfg)
+            reasons = b.validate(cfg).reasons
             p = picker(mapping, blocked=blocks, reasons=reasons)
             self.assertEqual(p.free, {"rotate"} | {n for n in expected if expected[n] == kind})
-            self.assertEqual(set().union(*(set(g.names) for g in p.ranked())), p.free)
+            self.assertEqual(set().union(*(set(g.names) for g in p.ordered())), p.free)
+        b.allow_compiled(mapping, blocks, {CODE+16})
+        self.assertEqual(picker(mapping, blocked=blocks).free, {"rotate", "control"})
+        for stale in (CODE, CODE+4, CODE+16):  # not blocked, not a start, already lifted
+            with self.assertRaisesRegex(ValueError, "not a game function blocked as assembly"):
+                b.allow_compiled(mapping, blocks, {stale})
 
     def test_fragment_requires_no_use_and_no_final_transfer(self):
         for ops in (("break",), ("syscall",), ("teqi $a0, 1",), ("jalr $a1",),
@@ -184,7 +197,7 @@ class Blocks(unittest.TestCase):
         mapping.functions["first"]["decompiled"] = True
         p = picker(mapping, near=near)
         self.assertEqual(p.free, {"third"})
-        self.assertFalse(p.ranked()[0].unresolved)
+        self.assertFalse(next(p.ordered()).unresolved)
         self.assertEqual(p.state("second"), "near miss")
         self.assertEqual(p.state("first"), "decompiled")
 
@@ -280,7 +293,7 @@ class Selection(unittest.TestCase):
         p = picker(mapping, near={"center"}, limits=b.Limits(2, 20, 1))
         self.assertEqual(p.around("before").names, ["before"])
 
-    def test_rank_and_distinct_callers(self):
+    def test_first_areas_then_the_rest_by_address(self):
         code = (function("early", CODE, "jal missing", "nop")
                 + function("middle", CODE+8, *RETURN) + function("late", CODE+16, *RETURN)
                 + function("popular", CODE+24, *RETURN)
@@ -288,13 +301,25 @@ class Selection(unittest.TestCase):
                 + function("outside", INIT+8, "jal popular", "j popular", "nop")
                 + function("user", INIT+24, "jal early", "nop") + END)
         mapping = build(code)
-        p = picker(mapping, blocked={"missing": {"cop2"}}, limits=b.Limits(1, 10, 1))
-        ranked = p.ranked()
-        self.assertEqual([g.names[0] for g in ranked], ["popular", "middle", "late", "early"])
-        self.assertEqual(ranked[0].outside, {"outside"})
-        self.assertEqual(ranked[-1].unresolved, {"missing"})
+
+        def order(**kw):
+            p = picker(mapping, blocked={"missing": {"cop2"}}, limits=b.Limits(1, 10, 1), **kw)
+            return list(p.ordered())
+        groups = order()
+        self.assertEqual([g.names for g in groups], [["early"], ["middle"], ["late"], ["popular"]])
+        self.assertEqual(groups[0].unresolved, {"missing"})
+        self.assertEqual(groups[-1].outside, {"outside"})
+        areas = (range(CODE+24, CODE+32), range(CODE+8, CODE+16))
+        self.assertEqual([g.start for g in order(first=areas)], ["middle", "popular", "early", "late"])
         p = picker(mapping, near={"missing"}, limits=b.Limits(1, 10, 1))
-        self.assertEqual(p.ranked()[0].names, ["early"])
+        self.assertFalse(next(p.ordered()).unresolved)
+
+    def test_first_open_function_places_a_piece(self):
+        mapping = build(function("other", CODE, *RETURN) + function("caller", CODE+8, "jal callee", "nop")
+                        + function("callee", CODE+16, *RETURN) + END)
+        for near, start in (((), "other"), (("caller",), "caller")):
+            p = picker(mapping, near=near, limits=b.Limits(1, 10, 1), first=(range(CODE+16, CODE+24),))
+            self.assertEqual(next(p.ordered()).start, start)
 
     def test_cross_piece_and_inline_dependencies(self):
         code = (function("caller", CODE, "jal inner", "nop")
@@ -323,7 +348,9 @@ class Inputs(unittest.TestCase):
         cut = unit_layout.Cut("sample", range(CODE, CODE+32), starts[2], starts[3], [])
         layout = unit_layout.Layout([], {"sample": cut})
         records = {a: record(a, 8) for a in starts}
-        text = words(18 << 26) + bytes(28)
+        text = words(18 << 26, 0, 16 << 26) + bytes(20)
+        cfg = replace(b.validate(config()), compiled=frozenset({starts[1]}))
+        self.enterContext(patch.object(b, "validate", return_value=cfg))
         sections = {k: SimpleNamespace(address=a, size=0, align=8)
                     for k, a in zip(refmap.DATA, (DATA, CONST, BSS))}
         sections[".text"] = SimpleNamespace(address=CODE, size=len(text), data=text, align=8)
@@ -383,9 +410,9 @@ class Command(unittest.TestCase):
         self.load = self.enterContext(patch.object(b, "load", side_effect=self.pick))
         self.folder = self.root / "build/batch" / f"{CODE+72:08X}"
 
-    def pick(self, limits, reasons):
+    def pick(self, config):
         return picker(self.mapping, catalogue=catalogue(self.item), near={"almost"},
-                      blocked={"locked": {"cop2"}}, limits=limits, reasons=reasons)
+                      blocked={"locked": {"cop2"}}, limits=config.limits, reasons=config.reasons)
 
     def command(self, *argv, status=0):
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
@@ -432,7 +459,7 @@ class Command(unittest.TestCase):
         self.assertEqual(files, {f.name: f.read_text() for f in self.folder.iterdir()})
         out, _ = self.command("--functions", "1", "--instructions", "4", "--no-draft")
         self.assertIn("1 function, 3 instructions", out)
-        self.assertEqual(self.load.call_args.args[0], b.Limits(1, 4, LIMITS.span))
+        self.assertEqual(self.load.call_args.args[0].limits, b.Limits(1, 4, LIMITS.span))
         self.command("--functions", "0", status=1)
 
     def test_list_does_not_write(self):

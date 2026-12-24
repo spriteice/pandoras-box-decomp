@@ -78,8 +78,10 @@ git config core.hooksPath .githooks
   `tools/check_matches.py`**)**
 - Inline assembly and `register` only for an instruction C++ cannot express
   (EE-only instructions such as `mult` with three operands, `lq`/`sq`, COP0
-  and COP2 access) or a function the original wrote in assembly. Never to
-  coax the compiler. Each use is listed in `config/inline_asm.toml` with a
+  and COP2 access) or a function the original wrote in assembly. Those in the
+  game are rewritten as inline assembly with our own names and comments, as
+  spriteice chose on 2026-12-24. The startup object and the libraries stay in
+  the local split. Never use it to coax the compiler. Each use is listed in `config/inline_asm.toml` with a
   `why`. **(checked)** `tools/check_sources.py` checks tokens, including in
   macros. Each `[[allow]]` table names the repository-relative `file`, the
   qualified `function` (or `scope = "file"` for uses outside functions),
