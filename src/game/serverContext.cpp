@@ -1,0 +1,124 @@
+#include "game/serverContext.h"
+
+// Return the node list to its server. The caller returns the attachment and
+// context to their pools. The padded target after the return shows the assert.
+ServerContext::~ServerContext() {
+    if (unkFC) {
+        unkFC->~ServerNodeListBase();
+        GAME_ASSERT();
+        func_0013DB18(D_0032E84C->Slot20(this)->nodeLists, unkFC);
+    }
+    if (attached) {
+        delete attached;
+    }
+}
+
+// Initialise the items and attachment, then notify the context unless suppressed.
+void ServerContext::func_001309C0(int flag) {
+    ServerResult *buffer[SERVER_RESULT_CAPACITY];
+    ServerHeader *h = header;
+    unkF4 = 0;
+    unk108 = 0;
+    unk10C = 0;
+    if (h->HasType(2)) {
+        func_00130D28(this);
+    }
+    for (unsigned int i = 0; i < 1; i++) {
+        unk100[i] = 0xFFFFFFFF;
+    }
+
+    ServerAttachment *attachment = attached;
+    if (attachment && attachment->values) {
+        int length = attachment->length;
+        int *values = attachment->values;
+        for (int i = 0; i < length; i++) {
+            values[i] = 1;
+        }
+    }
+
+    ServerItem3 *item = static_cast<ServerItem3 *>(First(3));
+    if (item) {
+        if (attachment) {
+            func_00100B78(item, 0, 0);
+            item->unk3C = 1.0f;
+            func_001365A8(attachment, item);
+        }
+        unsigned int i = 0;
+        ServerHead *head = lists;
+        for (; i < SERVER_LIST_COUNT; i++, head++) {
+            for (ServerIterator it(*head); !it.Done(); it.Advance()) {
+                LinkedItem *entry = it.Get();
+                switch (entry->type) {
+                case 9:
+                    func_0013EBD0(entry);
+                    break;
+                case 30:
+                    static_cast<ServerItem30 *>(entry)->Slot4();
+                    break;
+                case 26:
+                    func_001707B8(entry);
+                    break;
+                case 15:
+                    func_00156BD0(entry);
+                    break;
+                }
+            }
+        }
+    }
+
+    if (attachment) {
+        if (!(attachment->flags & 2)) {
+            func_00136728(attachment);
+        }
+        if (item) {
+            unsigned int index = h->index;
+            if (index >= item->func_00239260()->count) {
+                index = 0;
+            }
+            float time = h->time;
+            if (time == 0) {
+                func_001007C8(item, index, 0, 0, 1, 0);
+            } else {
+                unsigned int count = func_001007C8(item, index, buffer, SERVER_RESULT_CAPACITY, 1, 0);
+                for (unsigned int i = 0; i < count; i++) {
+                    if (buffer[i]) {
+                        buffer[i]->unk3C = buffer[i]->unk38;
+                    }
+                }
+                func_001005D0(item, time);
+            }
+        }
+    }
+
+    for (ServerIterator it(List(4)); !it.Done(); it.Advance()) {
+        ServerItem4 *entry = static_cast<ServerItem4 *>(it.Get());
+        if (entry->callback) {
+            entry->callback(entry);
+        }
+    }
+    if (!flag) {
+        ServerEvent event;
+        event.type = 0x7C;
+        event.unk4 = 0;
+        event.unk8 = 0;
+        event.unkC = 0;
+        event.unk10 = 0;
+        func_0011F5A8(D_0032E89C, this, &event);
+    }
+}
+
+// Defining the inline getter after its caller leaves the original out-of-line call.
+inline ServerHeader *HeaderItem::func_00239260() const {
+    return header;
+}
+
+#ifdef NONMATCHING
+// Assign a fresh serial before taking the instance out of the context.
+// The compiler stores the counter before saving this in s1. The original
+// saves this first.
+void ServerContext::func_00131570(ServerInstance *instance) {
+    instance->SetNumber(-1);
+    func_002324D8(this, instance);
+    func_00131288(this, instance);
+}
+#endif

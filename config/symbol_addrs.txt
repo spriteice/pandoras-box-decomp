@@ -8,6 +8,8 @@
 _start = 0x00100008; // type:func
 
 // Decompiled (src/). Names were matched from the code they compile to.
+_$_13ServerContext = 0x001308E0; // type:func size:0xE0
+func_001309C0__13ServerContexti = 0x001309C0; // type:func size:0x368
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -34,7 +36,13 @@ FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
 func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
+_$_10ServerItem = 0x00238860; // type:func size:0x28
+_$_14ServerNodeList = 0x002388F8; // type:func size:0x80
+func_00239260__C10HeaderItem = 0x00239260; // type:func size:0x8
+_$_14ServerInstance = 0x00239280; // type:func size:0x48
+_$_14PlacedInstance = 0x002392C8; // type:func size:0x48
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
+_$_10HeaderItem = 0x00258D90; // type:func size:0x48
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
@@ -46,7 +54,13 @@ _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
 __builtin_delete = 0x0013D668; // type:func
 __pure_virtual = 0x00283F10; // type:func
 
+// Constructors and destructor declared in serverContext.h, still in assembly.
+__14PlacedInstanceP12ServerHeader = 0x00130310; // type:func
+__16ServerAttachmentP13ServerContextP12ServerHeader = 0x001362E8; // type:func
+_$_16ServerAttachment = 0x00136490; // type:func
+
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
+func_00131570__13ServerContextP14ServerInstance = 0x00131570; // type:func size:0x58
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DB98 = 0x0013DB98; // type:func size:0xE0
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0

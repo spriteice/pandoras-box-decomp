@@ -69,6 +69,8 @@ segments:
       # classes whose methods start at 0x1063D8. Before that, its first jump
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
+      - [0x318E0, cpp, game/001308E0]
+      - [0x31D28, asm, text_00130D28]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -103,8 +105,18 @@ segments:
       - [0x87818, asm, text_00186818]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
+      - [0x139860, cpp, game/00238860]
+      - [0x139888, asm, text_00238888]
+      - [0x1398F8, cpp, game/002388F8]
+      - [0x139978, asm, text_00238978]
+      - [0x13A260, cpp, game/00239260]
+      - [0x13A268, asm, text_00239268]
+      - [0x13A280, cpp, game/00239280]
+      - [0x13A310, asm, text_00239310]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
+      - [0x159D90, cpp, game/00258D90]
+      - [0x159DD8, asm, text_00258DD8]
       # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
       # config/libraries.toml. 989snd's first EE function starts the region.
       - [0x16C6D0, asm, text_0026B6D0]

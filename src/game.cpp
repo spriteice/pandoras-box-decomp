@@ -1,4 +1,5 @@
 // The compiler sees the whole game in address order.
+#include "game/serverContext.cpp"
 #include "game/Class_002BE9F8.cpp"
 #include "game/heap.cpp"
 #include "game/packet.cpp"
