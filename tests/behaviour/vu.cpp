@@ -1,6 +1,6 @@
 // unsupported
-void waitForVu() {
+void runMicroprogram() {
 #ifdef NONMATCHING
-    asm volatile("vnop");
+    asm volatile("vcallms 0");
 #endif
 }

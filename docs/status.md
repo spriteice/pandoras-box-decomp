@@ -50,7 +50,7 @@ Functions marked `FAKEMATCH`: 0.
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
 | Find the compilers | Done for game code | [compiler-survey.md](compiler-survey.md), including branch-target alignment. Open: the library region |
-| Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI. VU0 code is refused |
+| Match check and records | In use | Whole-executable byte match on the PC. Function and data hashes, near misses and compiler warnings checked on the PC and in CI. [Near-miss behaviour](matching.md#near-miss-behaviour-check) checked against the disc on the PC and on fixtures in CI, [VU0 macro code](matching.md#vu0) included |
 | [objdiff](matching.md#diffing) | CLI verified | `make objdiff` builds a relocatable target and the normal base for each text piece. All matched functions score 100% in 3.8.3. Windows GUI rebuild still to verify |
 | Repo-rule tests | In use | Guard, disc tools, toolchain, subagent wrapper, placeholder names in tools, no README file, doc links. C++ checks cover near-miss comments, `FAKEMATCH`, inline assembly, declarations, type placement, field names, measured offsets, raw offset casts, padding use and numeric program addresses |
 | [Merge checks](matching.md#before-a-merge) | In use | `tools/check_all.py` runs the PC checks and records the commit and results in `build/check_all/summary.md` |
@@ -86,10 +86,8 @@ Functions marked `FAKEMATCH`: 0.
   identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.
-- VU0 in the behaviour check: 668 game functions use VU0 macro
-  instructions (COP2), which the interpreter refuses, so a near miss among
-  them cannot pass the [near-miss behaviour check](matching.md#near-miss-behaviour-check)
-  yet. `tools/r5900.py --survey` counts them. They hold 35% of the game's
-  instructions. None starts a VU0 microprogram (`vcallms`, `vcallmsr`). The
+- The 668 game functions that use VU0 macro instructions (COP2). They hold
+  35% of the game's instructions, and the near-miss check
+  [runs them](matching.md#vu0). None starts a VU0 microprogram. The
   same short sequences recur (dot and cross product, normalise, matrix times
   vector), so expect a few inline vector helpers.

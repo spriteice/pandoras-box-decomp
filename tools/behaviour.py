@@ -1,11 +1,13 @@
 """Compare two placed EE functions on deterministic inputs. No ELF or compiler needed."""
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from hashlib import blake2b
 from itertools import zip_longest
 import struct
 
+import ee_common
 import r5900 as ee
+import vu0
 
 GP, SP, FP, RA = 28, 29, 30, ee.LINK
 SAVED = (*range(16, 24), GP, SP, FP)
@@ -29,6 +31,7 @@ class Config:
     minimum: int
     maximum: int
     steps: int
+    vu0_memory: range
 
     @classmethod
     def read(cls, data):
@@ -47,12 +50,16 @@ class Config:
 
         if set(data) != set(cls.__annotations__) or not isinstance(data["io"], list) or not data["io"]:
             raise ValueError("invalid behaviour config keys or missing I/O ranges")
-        args = {k: values(row, "value")[0] for k, row in data.items() if k not in ("heap", "io")}
-        cfg = cls(**args, heap=span(data["heap"]), io=tuple(map(span, data["io"])))
+        args = {k: values(row, "value")[0] for k, row in data.items()
+                if k not in ("heap", "io", "vu0_memory")}
+        cfg = cls(**args, heap=span(data["heap"]), io=tuple(map(span, data["io"])),
+                  vu0_memory=span(data["vu0_memory"]))
         if (not 0 < cfg.stack <= ee.WORD or cfg.stack % 16
                 or not 0 <= cfg.return_address <= ee.WORD or cfg.return_address % 4
                 or not 0 < cfg.minimum <= cfg.maximum or cfg.steps <= 0):
             raise ValueError("invalid stack, return address or budgets")
+        if len(cfg.vu0_memory) != vu0.MEMORY:
+            raise ValueError("VU0 data memory has the wrong size")
         return cfg
 
 
@@ -135,7 +142,10 @@ def formed(code):
             if word % WORD.size == 0:
                 found.add(word)
         # A register that is written again no longer holds the high half.
-        high.pop(ins.rt if ins.word >> 26 in ee.PRIMARY else ins.rd, None)
+        if ins.word >> 26 not in vu0.OPCODES:
+            high.pop(ins.rt if ins.word >> 26 in ee.PRIMARY else ins.rd, None)
+        elif ins.mnemonic in ("qmfc2", "cfc2"):
+            high.pop(ins.rt, None)
     return found
 
 
@@ -165,6 +175,10 @@ def required(code):
     return code.keys() - (padding - targets)
 
 
+def uses_vectors(code):
+    return any(ins.word >> 26 in vu0.OPCODES for ins in code.values())
+
+
 @dataclass
 class Input:
     seed: int
@@ -177,10 +191,47 @@ def digest(*key):
     return int.from_bytes(blake2b(str(key).encode("ascii"), digest_size=16).digest(), "little")
 
 
+def number(raw):
+    """A float from 1/256 up to 256, either sign.
+
+    Most random words, pointers and small integers are floats so large or so
+    small that every product of two is out of range. The low bits are zero, so
+    that the word also serves as an aligned pointer.
+    """
+    exponent = ee_common.BIAS - 8 + (raw >> 27 & 15)
+    return raw & ee.SIGN | exponent << ee_common.FRACTION | raw & ee.HIDDEN - 16
+
+
+class Drawn(ee.Registers):
+    """Registers whose generated values are drawn when first read.
+
+    A call replaces all of VU0's registers and few of them are ever read.
+    """
+    def refill(self, draw):
+        self.draw = draw
+        self.written = set()
+        self._values = [self.fixed] + [None] * (self.size - 1)
+
+    def __getitem__(self, index):
+        if self._values[index] is None:
+            self._values[index] = self.draw(index) & self.mask
+        return self._values[index]
+
+    def __setitem__(self, index, value):
+        super().__setitem__(index, value)
+        self.written.add(index)
+
+    def fields(self, name):
+        """Both sides draw the same values, so one never written needs no drawing."""
+        return {f"{name}{r}": self._values[r] if r in self.written else "not written"
+                for r in range(1, self.size)}
+
+
 class Values:
-    def __init__(self, cfg, sample, immediates, words=()):
+    def __init__(self, cfg, sample, immediates, words=(), vectors=False):
         self.cfg = cfg
         self.sample = sample
+        self.vectors = vectors
         self.pool = immediates
         self.words = words
         # Ordered sets keep equal-valued sources and mutation order reproducible.
@@ -191,6 +242,9 @@ class Values:
         raw = digest(self.sample.seed, *source)
         if source in self.sample.overrides:
             value = self.sample.overrides[source]
+        elif self.vectors and self.sample.seed & 1 and kind in ("word", "float") and raw >> 8 & 3:
+            # Every other seed fills three words in four with ordinary numbers.
+            value = number(raw >> 32)
         elif kind == "float" and raw & 1:
             value = raw >> 32
         elif raw & 7 == 1 and self.words:
@@ -250,6 +304,25 @@ class Values:
         cpu.lo = digest(self.sample.seed, "lo", event)
         cpu.sa = digest(self.sample.seed, "sa", event)
         cpu.fcr31 = digest(self.sample.seed, "fcr31", event)
+        if self.vectors:
+            self.vector_registers(cpu.vu, event)
+
+    def vector_registers(self, vu, event):
+        """Replace all of VU0's registers. Nothing is still on its way to one."""
+        vu.vf.refill(lambda reg: self.vector(("vf", event, reg)))
+        vu.vi.refill(lambda reg: self.generate(("vi", event, reg)))
+        vu.acc = self.vector(("vacc", event))
+        vu.q = self.generate(("q", event), "float")
+        vu.i = self.generate(("i", event), "float")
+        raw = digest(self.sample.seed, "vu flags", event)
+        vu.r = raw & vu0.RANDOM
+        vu.clip = raw >> 32 & vu0.CLIP_FLAGS
+        vu.status = raw >> 64 & vu0.STATUS_FLAGS
+        vu.mac = raw >> 96 & vu0.HALF
+        vu.ready = {}
+
+    def vector(self, source):
+        return sum(self.generate((*source, k), "float") << 32 * k for k in range(4))
 
     def compare(self, pc, a, b):
         for operand, other in ((a, b), (b, a)):
@@ -321,7 +394,8 @@ class Run:
         self.layers = ((image.start, image.code), *image.overlays, *snapshot.readonly)
         if values.sample.initial:
             self.layers += snapshot.writable
-        self.cpu = ee.Cpu(self, pc=image.start)
+        self.cpu = ee.Cpu(self, pc=image.start, vu=vu0.State(
+            vf=Drawn(ee.QUAD, vu0.W_ONE), vi=Drawn(vu0.HALF, 0, vu0.INTEGERS)))
         values.registers(self.cpu, -1)
         self.cpu.gpr[SP] = self.cfg.stack
         self.cpu.gpr[GP] = snapshot.gp
@@ -337,6 +411,7 @@ class Run:
         self.steps = 0
         self.abnormal = None
         self.compare = values.compare
+        self.vectors = values.vectors
 
     @property
     def frame(self):
@@ -383,6 +458,20 @@ class Run:
                 self.writes.add((addr, size))
                 self.changes[addr + i] = byte
 
+    def vector_load(self, offset, size):
+        return self.load(self.cfg.vu0_memory.start + offset, size)
+
+    def vector_store(self, offset, size, value):
+        self.store(self.cfg.vu0_memory.start + offset, size, value)
+
+    def control(self, index, value=None):
+        """VU0's hardware control registers have observable access order."""
+        if value is None:
+            value = self.values.generate(("control", len(self.events)))
+            self.event("io", {"load": f"$vi{index}", "value": value})
+            return value
+        self.event("io", {"store": f"$vi{index}", "value": value})
+
     def event(self, kind, fields, call=None):
         event = Event(kind, fields, self.reads, self.writes, self.changes, call)
         if self.trace is not None:
@@ -395,6 +484,16 @@ class Run:
         fields.update({f"$f{r}": self.cpu.fpr[r] for r in SAVED_FLOAT})
         return fields
 
+    def vector_fields(self):
+        """Everything VU0 holds except the flags of its latest instruction."""
+        if not self.vectors:
+            return {}
+        vu = self.cpu.vu
+        fields = {**vu.vf.fields("$vf"), **vu.vi.fields("$vi")}
+        fields.update({"$ACC": vu.acc, "$Q": vu.q, "$I": vu.i, "$R": vu.r, "clip flags": vu.clip,
+                       "sticky flags": vu.status >> vu0.STICKY})
+        return fields
+
     def call(self, kind, spec):
         cpu = self.cpu
         fields = {} if kind == "syscall" else {"target": cpu.pc}
@@ -404,6 +503,7 @@ class Run:
         if kind == "tail":
             fields.update(self.saved())
             fields["$ra"] = cpu.gpr[RA] & ee.DOUBLE
+        fields.update(self.vector_fields())
         self.event(kind, fields, spec)
         if kind != "tail":
             self.values.registers(cpu, len(self.events) - 1, spec.result)
@@ -417,6 +517,7 @@ class Run:
                 if result:
                     reg = 32 if result == "SF" else 2
                     fields.update([reg_value(cpu, reg, result, self.frame)])
+                fields.update(self.vector_fields())
                 self.event("return", fields)
                 return
             if cpu.pc & 3:
@@ -439,7 +540,7 @@ class Run:
                 linking = negative == ins.mnemonic.startswith("bltz")
             try:
                 cpu.step()
-            except ee.AddressError as error:
+            except (ee.AddressError, ee.Unmodelled) as error:
                 self.abnormal = str(error)
                 return
             except ee.Trap as trap:
@@ -506,7 +607,7 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
             code = image.decode()
         except ee.Unsupported as error:
             verdict.status = "unsupported"
-            verdict.detail = f"{side} {error}" + (" (VU0)" if error.reason == "COP2" else "")
+            verdict.detail = f"{side} {error}" + (" (VU0 microprogram)" if error.reason == "COP2" else "")
             return verdict
         if cfg.return_address in code:
             raise ValueError("return address inside function")
@@ -523,6 +624,8 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
     words = sorted(set().union(*map(formed, codes)))
     needed = list(map(required, codes))
     missing = [s.copy() for s in needed]
+    vectors = any(map(uses_vectors, codes))
+    dropped = Counter()
     queue = deque()
     queued = set()
     for number in range(cfg.maximum):
@@ -532,7 +635,7 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
         log = trace if replay == number else None
         if log is not None:
             log.append(f"{where} overrides {sample.overrides}")
-        runs = [Run(image, snapshot, Values(cfg, sample, pool, words), log)
+        runs = [Run(image, snapshot, Values(cfg, sample, pool, words, vectors), log)
                 for image in (original, candidate)]
         if log is not None:
             log.append("candidate")
@@ -552,6 +655,7 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
                 verdict.status = "dropped"
                 verdict.detail = f"{where} {runs[0].abnormal} vs {runs[1].abnormal}"
                 break
+            dropped[runs[0].abnormal] += 1
             continue
         changed = any(m.intersection(run.coverage) for m, run in zip(missing, runs))
         if selected:
@@ -588,6 +692,9 @@ def check(original, candidate, interface, snapshot, cfg, seed=0, *, replay=None,
             verdict.detail = "division traps never ran " + " ".join(details)
         else:
             verdict.status = "never ran" if details else "too few compared inputs"
+            if dropped:
+                reason, count = dropped.most_common(1)[0]
+                details.append(f"({dropped.total()} inputs dropped, {count} of them: {reason})")
             verdict.detail = f"{where} " + " ".join(details)
     verdict.coverage = tuple((len(n) - len(m), len(n)) for n, m in zip(needed, missing))
     return verdict

@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 
 from tests.elf_writer import object_file, words
 from tests.test_r5900 import immediate, jump, mmi, special
+from tests.test_vu0 import VNOP, cop2, extended, fdiv, vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import behaviour as b
@@ -21,7 +22,9 @@ import elf32
 import hash_functions as hf
 
 BASE, STACK, DEVICE = 0x1000, 0x7000, 0x5000
-CFG = b.Config(STACK, range(0x2000, 0x4000), 0x8000, (range(DEVICE, DEVICE + 16),), 4, 64, 64)
+LOCAL = 0x9000
+CFG = b.Config(STACK, range(0x2000, 0x4000), 0x8000, (range(DEVICE, DEVICE + 16),), 4, 64, 64,
+               range(LOCAL, LOCAL + 4096))
 JR = special(8, 31, 0, 0)
 CALL = jump(3, 0x6000)
 BREAK, SYSCALL = 13, 12
@@ -79,6 +82,17 @@ class Rtl(unittest.TestCase):
         self.assertEqual(info["z"].result, "HI")
         self.assertIsNone(info["a"].result)
         self.assertEqual(info["a"].calls, ())
+
+    def test_inline_assembly_is_text(self):
+        # Quotes that close on a later line, with parentheses and comment marks between.
+        text = 'asm_operands/v ("\n lqc2 $vf1, 0(%0) )\n;; (\n") ("=r") 0['
+        body = f"(insn ({text} (reg:SI 4 a0)]))\n(insn (use (reg/i:SI 2 v0)))\n"
+        dump = f";; Function f\n{body};; Function g\n(insn (use (reg/i:HI 2 v0)))\n"
+        self.assertEqual([i.result for i in rtl.read(dump, ["f", "g"]).values()], ["SI", "HI"])
+        with self.assertRaisesRegex(ValueError, "dump line 5: unexpected"):
+            rtl.read(dump.replace("a0)]))", "a0)])))"), ["f", "g"])
+        with self.assertRaisesRegex(ValueError, "dump line 5: unterminated string"):
+            rtl.read(dump.replace('") ("=r") 0[', '" "'), ["f", "g"])
 
     def test_fail_closed_with_line(self):
         for old, new in [("reg:TI", "reg:DF"), ("reg:SF 44", "reg:SF 2"),
@@ -197,11 +211,98 @@ class Events(unittest.TestCase):
             self.assertEqual(compare(normal, bad).status, "differs: abnormal")
             v = compare(bad, bad)
             self.assertEqual((v.status, v.compared, v.coverage[0][0]), ("never ran", 0, 0))
-        for op, kind in ((16, "COP0"), (18, "VU0"), (19, "reserved")):
-            for left, right in ((image(JR, 0, op << 26), normal), (normal, image(JR, 0, op << 26))):
+        for word, kind in ((16 << 26, "COP0"), (0x4a000038, "VU0"), (19 << 26, "reserved")):
+            for left, right in ((image(JR, 0, word), normal), (normal, image(JR, 0, word))):
                 v = compare(left, right)
                 self.assertEqual((v.inputs, v.status), (0, "unsupported"))
                 self.assertIn(kind, v.detail)
+
+
+class Vectors(unittest.TestCase):
+    MOVE = extended(0x30)  # vmove $vf2, $vf1
+
+    def test_registers_are_compared_where_control_leaves(self):
+        plain, moved = (JR, VNOP), (self.MOVE, JR, 0)
+        self.assertEqual(compare(image(*moved), image(VNOP, *moved)).status, "same")
+        verdict = compare(image(*plain), image(*moved))
+        self.assertEqual(verdict.status, "differs: return")
+        self.assertIn("$vf2 not written vs 0x", verdict.detail)
+        add_one = cop2(16, 3, 1, 1, 0x32)  # viaddi $vi3, $vi1, 1
+        for word, name in ((extended(0x28), "ACC"), (add_one, "$vi3"), (cop2(6, 4, 21), "$I"),
+                           (cop2(6, 4, 22), "$Q"), (cop2(6, 4, 20), "$R"),
+                           (cop2(6, 0, 16), "sticky"), (extended(0x1f, 14), "clip")):
+            with self.subTest(name=name):
+                self.assertIn(name, compare(image(VNOP, JR, 0), image(word, JR, 0)).detail)
+        for site in ((calling(), calling(self.MOVE)), (image(jump(2, 0x6000), VNOP),
+                                                       image(jump(2, 0x6000), self.MOVE))):
+            calls = (b.Call(),) if site[0].code == calling().code else ()
+            self.assertIn("$vf2", compare(*site, calls=calls).detail)
+
+    def test_flags_of_the_last_instruction_may_differ(self):
+        # Two independent sums in either order leave the same registers.
+        sums = [vector(0x28, 8, fd=3), vector(0x28, 1, fd=4)]
+        self.assertEqual(compare(image(*sums, JR, 0), image(*sums[::-1], JR, 0)).status, "same")
+
+    def test_calls_replace_every_register(self):
+        read = cop2(1, 2, 2)  # qmfc2 $v0, $vf2
+        ignores, relies = calling(self.MOVE, after=(read,)), calling(self.MOVE, before=(read,))
+        self.assertIn("$v0", compare(ignores, relies, calls=(b.Call(),), result="TI").detail)
+        self.assertEqual(compare(ignores, ignores, calls=(b.Call(),), result="TI").status, "same")
+
+    def test_data_memory_is_shared_with_the_core(self):
+        pointer = cop2(6, 0, 2)  # ctc2 $zero, $vi2
+        store_one = image(pointer, extended(0x35), JR, 0)  # vsqi $vf1, ($vi2++)
+        self.assertIn(f"write {LOCAL:#x}/16 only candidate",
+                      compare(image(pointer, cop2(16, 2, 2, 1, 0x32), JR, 0), store_one).detail)
+        read = image(pointer, extended(0x35), load(2, LOCAL - 0x10000), JR, 0)
+        run = b.Run(read, b.Snapshot(), b.Values(CFG, b.Input(1), (), vectors=True), None)
+        run.cpu.gpr[0] = 0
+        first = run.cpu.vu.vf[1]
+        for _ in range(2):
+            run.cpu.step()
+        self.assertEqual(run.load(LOCAL, 16), first)
+
+    def test_hardware_registers_are_events(self):
+        reads = [cop2(2, 2, 29), cop2(2, 3, 28)]
+        verdict = compare(image(*reads, JR, 0), image(*reads[::-1], JR, 0))
+        self.assertIn("load $vi29 vs $vi28", verdict.detail)
+        write = [cop2(6, 4, 28), cop2(6, 5, 28)]
+        self.assertIn("event 0 io value", compare(image(write[0], JR, 0), image(write[1], JR, 0)).detail)
+        busy = image(cop2(8, 1, fn=1), 0, add(2, 1), JR, 0)
+        self.assertEqual(compare(busy, busy).status, "same")
+
+    def test_early_reads_drop_the_input_and_say_why(self):
+        early = image(fdiv(0x38), cop2(2, 2, 22), JR, 0)
+        late = image(fdiv(0x38), extended(0x3b, 0, 0, 0), cop2(2, 2, 22), JR, 0)
+        self.assertEqual(compare(late, late).status, "same")
+        self.assertIn("Q read 6 cycles too early", compare(late, early).detail)
+        verdict = compare(early, early)
+        self.assertEqual(verdict.status, "never ran")
+        self.assertIn("(64 inputs dropped, 64 of them: ", verdict.detail)
+
+    def test_ordinary_numbers_in_every_other_seed(self):
+        for raw in (0, b.ee.WORD, 0x89abcdef):
+            word = b.number(raw)
+            self.assertEqual(word & 15, 0)
+            self.assertIn(word >> 23 & 255, range(119, 135))
+            self.assertEqual(word & b.ee.SIGN, raw & b.ee.SIGN)
+        def ordinary(seed, vectors):
+            values = b.Values(CFG, b.Input(seed), (), vectors=vectors)
+            words = [values.generate(("memory", 4 * n)) for n in range(400)]
+            return sum(w >> 23 & 255 in range(119, 135) for w in words)
+        self.assertGreater(ordinary(1, True), 280)
+        self.assertLess(ordinary(2, True), 150)
+        self.assertEqual(ordinary(1, False), ordinary(1, False))
+        self.assertLess(ordinary(1, False), 150)
+
+    def test_code_without_vectors_draws_no_vector_registers(self):
+        for vectors in (False, True):
+            values = b.Values(CFG, b.Input(1), (), vectors=vectors)
+            run = b.Run(image(JR, 0), b.Snapshot(), values, None)
+            self.assertEqual(bool(run.vector_fields()), vectors)
+            self.assertEqual(any(s[0] in ("vf", "vacc") for d in values.sources.values() for s in d),
+                             vectors)
+            self.assertFalse(any(s[0] == "vf" for d in values.sources.values() for s in d))
 
 
 class Inputs(unittest.TestCase):
@@ -264,6 +365,11 @@ class Inputs(unittest.TestCase):
                      special(33, 4, 5, 9), add(9, 4, 9),
                      immediate(15, 0x1ff, 0, 10), immediate(13, 0xffff, 10, 10), JR, 0)
         self.assertEqual(b.formed(code.decode()), {0x11fff8, 0x12fff0})
+        # A vector register shares only its number with the high half's register.
+        high, low = immediate(15, 0x12, 0, 3), add(4, 8, 3)
+        for word, found in ((vector(0x28, fs=3), {0x120008}), (cop2(1, 3, 1), set()),
+                            (cop2(5, 3, 1), {0x120008})):
+            self.assertEqual(b.formed(image(high, word, low, JR, 0).decode()), found)
 
     def test_walk_that_ends_only_at_a_formed_word(self):
         # for (p = head.next; p != &head; p = p->next) p->entry->flags;
@@ -332,6 +438,10 @@ class Inputs(unittest.TestCase):
                     b.Config.read(config)
         config = read()
         self.assertGreater(b.Config.read(config).minimum, 0)
+        config["vu0_memory"]["end"] += 16
+        with self.assertRaisesRegex(ValueError, "wrong size"):
+            b.Config.read(config)
+        config = read()
         config["steps"]["value"] = 0
         with self.assertRaisesRegex(ValueError, "budget"):
             b.Config.read(config)
