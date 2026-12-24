@@ -19,7 +19,7 @@ OBJCOPY  := $(CROSS)objcopy
 # The game's compiler: SN Systems ee-gcc 2.95.3 build 136, a Windows program,
 # with its own assembler. docs/compiler-survey.md says how this was established.
 EEGCC    := /opt/compilers/ee-gcc2.95.3-136/bin/ee-gcc.exe
-CXXFLAGS := -Os -G0 -fno-exceptions -g -fno-rtti
+CXXFLAGS := -Os -G0 -fno-exceptions -g -fno-rtti -fstrict-aliasing
 # Keep local labels so the cutter can find constant boundaries.
 KEEP_LABELS := -Wa,-L
 # What runs the Win32 compiler: Wine, or wibo where Wine cannot run, such as

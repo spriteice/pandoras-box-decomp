@@ -1,5 +1,25 @@
 #include "game/serverContext.h"
 
+// A type 2 header points back to its context and may carry a type 4 header for
+// the attachment. A type 4 header describes the attachment itself.
+ServerContext::ServerContext(ServerHeader *h, Server *server)
+    : ListInstance(h), unkF8(0), attached(0) {
+    if (h->IsType(2)) {
+        ServerHeader *sub = h->sub;
+        unkF8 = h->unk26;
+        h->context = this;
+        if (sub && sub->IsType(4)) {
+            attached = new (server->attachments) ServerAttachment(this, sub);
+        }
+    } else if (h->IsType(4)) {
+        attached = new (server->attachments) ServerAttachment(this, h);
+    }
+    unkF4 = 0;
+    unkFC = 0;
+    unk108 = 0;
+    unk10C = 0;
+}
+
 // Return the node list to its server. The caller returns the attachment and
 // context to their pools. The padded target after the return shows the assert.
 ServerContext::~ServerContext() {
@@ -20,7 +40,7 @@ void ServerContext::func_001309C0(int flag) {
     unkF4 = 0;
     unk108 = 0;
     unk10C = 0;
-    if (h->HasType(2)) {
+    if (h->IsType(2)) {
         func_00130D28(this);
     }
     for (unsigned int i = 0; i < 1; i++) {
@@ -112,13 +132,9 @@ inline ServerHeader *HeaderItem::func_00239260() const {
     return header;
 }
 
-#ifdef NONMATCHING
 // Assign a fresh serial before taking the instance out of the context.
-// The compiler stores the counter before saving this in s1. The original
-// saves this first.
 void ServerContext::func_00131570(ServerInstance *instance) {
     instance->SetNumber(-1);
     func_002324D8(this, instance);
     func_00131288(this, instance);
 }
-#endif

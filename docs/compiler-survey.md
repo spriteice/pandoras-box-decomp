@@ -1,8 +1,8 @@
 # Compiler survey
 
 **Game code (`0x100200` to `0x26B6D0` exclusive) was built with SN Systems ee-gcc
-2.95.3 build 136, `-Os -G0 -fno-exceptions`.** The library region mixes
-compilers; [its rules](#the-library-region) are per module group.
+2.95.3 build 136, `-Os -G0 -fno-exceptions -fstrict-aliasing`.** The library
+region mixes compilers; [its rules](#the-library-region) are per module group.
 
 ## Evidence
 
@@ -25,7 +25,7 @@ fields covered by relocations are masked.
 | `func_00183150` | 59-case jump table | exact (15) | exact (2.9, 2.95) |
 | `func_001D8730` | biased jump table | exact (21) | exact (2.9, 2.95) |
 | `func_0016D148` | jump table, EE 3-operand `mult`, padded label | exact (22) | 17 |
-| `ringBuffer::GetBytes` | buffer copy | 39 of 52 | 30 |
+| `ringBuffer::GetBytes` | buffer copy | exact (52) | 30 |
 
 - **GCC 2.x for the EE.** `.rodata` holds 5,845 vtable entries in the GCC 2.x
   `{s16 delta, s16 index, void *pfn}` layout, which GCC 3.x (Itanium ABI) does
@@ -43,6 +43,16 @@ fields covered by relocations are masked.
 - **`-fno-exceptions`.** The only unwind frame in the executable, at
   `0x2A39B8`, describes 24 library functions (`0x285480`-`0x2863EC`). The
   game's one translation unit has none, and exceptions would give it one.
+- **`-fstrict-aliasing`.** This version leaves the option off by default. With
+  it, the scheduler may move a store past a load of an unrelated type. The
+  cases above come out the same either way. These functions tell the two
+  apart:
+  - `func_0013DB98` and `func_00131570` match with the option and unchanged
+    source. Without it, one store in each stays on the wrong side of the
+    register saves or restores.
+  - The constructor of `ServerContext` matches only with it.
+  - `func_0013F970` and `func_0013FA20` match with it when `D_00331034` holds
+    the address as an integer. As a pointer it matched only without the option.
 - **`-G0`.** The code makes no `$gp`-relative accesses.
 - **Not Metrowerks.** The five Metrowerks 3.0 builds that run without a
   license reach at most 51 of 177 instructions on the first five cases.
@@ -204,8 +214,8 @@ itself is in [classes.md](classes.md#layout).
   integer `sw $0`.
 - A hash call must be its own statement before the lookup.
 - In a pointer test, the null case must come first.
-- `ringBuffer::GetBytes` differs in instruction order at the start, most
-  likely from the source.
+- `ringBuffer::GetBytes` needs an assert as its first statement. Only the
+  instruction order shows it.
 - Swapped registers can mean a missing result. `func_0013FA78` returns the
   count it stores. As a `void` function it has `$v0` and `$v1` swapped.
   Check whether a caller reads `$v0`.

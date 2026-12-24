@@ -3,6 +3,7 @@
 #include "game/Class_002BE9F8.cpp"
 #include "game/heap.cpp"
 #include "game/packet.cpp"
+#include "game/ringBuffer.cpp"
 #include "game/func_0016D148.cpp"
 #include "game/stdDynaStringDB.cpp"
 #include "game/sys.cpp"

@@ -69,14 +69,18 @@ segments:
       # classes whose methods start at 0x1063D8. Before that, its first jump
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
-      - [0x318E0, cpp, game/001308E0]
+      - [0x317C8, cpp, game/001307C8]
       - [0x31D28, asm, text_00130D28]
+      - [0x32570, cpp, game/00131570]
+      - [0x325C8, asm, text_001315C8]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
       - [0x3E708, asm, text_0013D708]
       - [0x3E8A0, cpp, game/0013D8A0]
       - [0x3EB28, asm, text_0013DB28]
+      - [0x3EB98, cpp, game/0013DB98]
+      - [0x3EC78, asm, text_0013DC78]
       - [0x3F090, cpp, game/0013E090]
       - [0x3F158, asm, text_0013E158]
       - [0x3F1C0, cpp, game/0013E1C0]
@@ -89,6 +93,8 @@ segments:
       - [0x40B48, asm, text_0013FB48]
       - [0x411A0, cpp, game/001401A0]
       - [0x413C8, asm, text_001403C8]
+      - [0x6C120, cpp, game/0016B120]
+      - [0x6C1F0, asm, text_0016B1F0]
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
       - [0x6E1A0, asm, text_0016D1A0]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
@@ -113,6 +119,8 @@ segments:
       - [0x13A268, asm, text_00239268]
       - [0x13A280, cpp, game/00239280]
       - [0x13A310, asm, text_00239310]
+      - [0x13C8D8, cpp, game/0023B8D8]
+      - [0x13C8E8, asm, text_0023B8E8]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
       - [0x159D90, cpp, game/00258D90]

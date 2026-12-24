@@ -16,18 +16,8 @@ struct ServerEvent;
 extern unsigned int D_0032EC58[];
 extern unsigned long D_0029BDF8;
 
-struct ServerHeaderParts {
-    unsigned short unk0;            // 0x0
-    unsigned short type;            // 0x2
-};
-
-union ServerHeaderTag {
-    unsigned int word;              // 0x0
-    ServerHeaderParts parts;        // 0x0
-};
-
 struct ServerHeader {
-    ServerHeaderTag tag;            // 0x0
+    unsigned int tag;               // 0x0
     char pad4[4];                   // 0x4
     ServerHeader *sub;              // 0x8
     char padC[8];                   // 0xC
@@ -40,12 +30,8 @@ struct ServerHeader {
     char pad5E[6];                  // 0x5E
     ServerContext *context;         // 0x64
 
-    bool HasType(unsigned int type) const {
-        return (tag.parts.type & 0xFFF) == type;
-    }
-
     bool IsType(unsigned int type) const {
-        return ((tag.word & 0x0FFFFFFF) >> 16) == type;
+        return ((tag & 0x0FFFFFFF) >> 16) == type;
     }
 };
 
@@ -284,6 +270,10 @@ inline LinkedItem::~LinkedItem() {
     if (owner) {
         func_00131288(owner, this);
     }
+}
+
+inline ListInstance::ListInstance(ServerHeader *header)
+    : PlacedInstance(header), unkB0(0), nodes(0) {
 }
 
 // Define this after LinkedItem so its destructor inlines into HeaderItem.

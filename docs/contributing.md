@@ -92,8 +92,8 @@ git config core.hooksPath .githooks
   function boundary changes. Never edit a record by hand. **(checked** by CI
   against the recorded hashes and by the PC against the disc**)**
 - Game code is built with SN ee-gcc 2.95.3 build 136,
-  `-Os -G0 -fno-exceptions -g -fno-rtti` ([compiler survey](compiler-survey.md),
-  [approved flags](units.md#vtables)). `-Wa,-L` keeps local labels. Any
+  `-Os -G0 -fno-exceptions -g -fno-rtti -fstrict-aliasing`
+  ([compiler survey](compiler-survey.md), [approved flags](units.md#vtables)). `-Wa,-L` keeps local labels. Any
   other compiler or flag for a unit is chosen by the written rule from a
   survey of that unit, and an exception names the person's approval.
 

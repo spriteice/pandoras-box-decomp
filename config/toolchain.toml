@@ -20,7 +20,7 @@ sha256 = "13f86a2d618f0dbe67179d349625345eabf9b46450295cb4c904e49f6aff85af"
 # The game's compiler. The build checks these files before it compiles.
 [game_compiler]
 name = "ee-gcc2.95.3-136"
-flags = "-Os -G0 -fno-exceptions -g -fno-rtti"
+flags = "-Os -G0 -fno-exceptions -g -fno-rtti -fstrict-aliasing"
 # Keep local labels so the cutter can find constant boundaries.
 keep_labels = "-Wa,-L"
 # Only local, zero-size NOTYPE labels at the start of .text qualify.
