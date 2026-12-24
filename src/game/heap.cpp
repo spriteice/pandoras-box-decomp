@@ -15,10 +15,10 @@ extern "C" void func_0013D6E0(void) {
 
 #ifdef NONMATCHING
 // Create a heap in the supplied memory and make it current. The compiler
-// stores the last entry and the upper end marker earlier than the original,
-// and uses other registers for the heap list's address and old head, the first
-// entry's address, the marker's value and the address of the heap stack. Only
-// the instruction order shows the assert.
+// stores the last entry's null later than the original and the upper end marker
+// earlier. It uses other registers for the heap list's address, the first
+// entry's address, the loop's counter and limit, the marker's value and the
+// address of the heap stack. Only the instruction order shows the assert.
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count) {
     GAME_ASSERT();
     Heap *heap = (Heap *)mem;
@@ -184,8 +184,10 @@ extern "C" void func_0013DB98(void *p) {
 #ifdef NONMATCHING
 // Take the first block that fits, splitting off any usable remainder.
 // The compiler uses different registers and instruction order for the
-// free-list links and boundary words in both allocation cases. The first
-// assert is a guess from the order of the register saves.
+// free-list links and boundary words in both allocation cases, and another
+// register for the available size. It builds the result in the return register,
+// where the original copies it at the end. The first assert is a guess from the
+// order of the register saves.
 extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align) {
     GAME_ASSERT();
     if (size < sizeof(unsigned int) && strcmp(heap->name, "Debug") == 0) {

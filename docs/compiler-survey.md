@@ -25,7 +25,7 @@ fields covered by relocations are masked.
 | `func_00183150` | 59-case jump table | exact (15) | exact (2.9, 2.95) |
 | `func_001D8730` | biased jump table | exact (21) | exact (2.9, 2.95) |
 | `func_0016D148` | jump table, EE 3-operand `mult`, padded label | exact (22) | 17 |
-| `ringBuffer::GetBytes` | buffer copy | exact (52) | 30 |
+| `ringBuffer::GetBytes` | buffer copy | exact (52) | 38 |
 
 - **GCC 2.x for the EE.** `.rodata` holds 5,845 vtable entries in the GCC 2.x
   `{s16 delta, s16 index, void *pfn}` layout, which GCC 3.x (Itanium ABI) does
@@ -53,6 +53,8 @@ fields covered by relocations are masked.
   - The constructor of `ServerContext` matches only with it.
   - `func_0013F970` and `func_0013FA20` match with it when `D_00331034` holds
     the address as an integer. As a pointer it matched only without the option.
+  - Against it: the near miss `func_0013D710` differs in 50 of 100 words with
+    the option and in 28 without. Its source was shaped without the option.
 - **`-G0`.** The code makes no `$gp`-relative accesses.
 - **Not Metrowerks.** The five Metrowerks 3.0 builds that run without a
   license reach at most 51 of 177 instructions on the first five cases.
