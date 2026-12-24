@@ -15,9 +15,10 @@ extern "C" void func_0013D6E0(void) {
 
 #ifdef NONMATCHING
 // Create a heap in the supplied memory and make it current. The compiler
-// stores the last null link earlier than the original and swaps the registers
-// for the upper bound and heap stack address. It sets the block's back link
-// before its footer. Only the instruction order at entry shows the assert.
+// stores the last entry's null later than the original and the upper end marker
+// earlier. It uses other registers for the heap list's address, the first
+// entry's address, the loop's counter and limit, the marker's value and the
+// address of the heap stack. Only the instruction order shows the assert.
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count) {
     GAME_ASSERT();
     Heap *heap = (Heap *)mem;
@@ -29,24 +30,22 @@ extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, u
         heap->name[0] = 0;
     }
 
-    HeapEntry *entries = &heap->unk38;
-    heap->unk1C = entries;
+    heap->unk1C = &heap->unk38;
     heap->next = D_0029BEB0;
     D_0029BEB0 = heap;
     heap->upper = (unsigned int *)((char *)mem + size) - 1;
     heap->base = heap;
     heap->entryCount = count;
-    entries->nextAddress = 0;
-    entries = heap->unk3C;
+    heap->unk38.next = 0;
+    HeapEntry *entries = heap->unk3C;
     heap->unk20 = entries;
     unsigned int i;
     for (i = 0; i < count - 1; i++) {
-        entries[i].nextAddress = (unsigned int)&entries[i + 1];
+        entries[i].next = &entries[i + 1];
     }
 
-    entries[i].nextAddress = 0;
-
     unsigned int *lower = (unsigned int *)(heap->unk20 + count);
+    entries[i].next = 0;
     unsigned int *upper = heap->upper;
     *lower = HEAP_END_MARKER;
     heap->lower = lower++;

@@ -38,7 +38,6 @@ struct ServerHeader : ItemHeader {
 struct ServerMagic {
     unsigned int value;             // 0x0
 
-    ServerMagic() {}
     ~ServerMagic() {}
 };
 
@@ -52,6 +51,7 @@ struct ServerItem {
     int unkC;                       // 0xC
     ServerMagic magic;              // 0x10
 
+    // The original stores the magic last.
     ServerItem(unsigned int tag) : flags(0x20), unk8(0), unkC(0) {
         id = (tag >> 16) & 0xFFF;
         type = tag;
@@ -61,6 +61,7 @@ struct ServerItem {
 
 struct ServerLink;
 
+// The written constructor makes the compiler emit ServerLink's implicit one.
 struct ServerLinkBase {
     ServerLink *next;               // 0x0
 
@@ -314,6 +315,8 @@ struct ServerResult {
     unsigned int unk3C;             // 0x3C
 };
 
+// ee-gcc needs a constructor declared in each class derived from HeaderItem.
+// The signatures of the three below are unknown. Theirs are copied from the base.
 struct ServerItem3 : HeaderItem {
     RenderLink head;                // 0x20
     char pad28[0x14];               // 0x28

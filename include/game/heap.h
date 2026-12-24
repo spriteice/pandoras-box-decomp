@@ -50,7 +50,7 @@ struct HeapBlock {
 };
 
 struct HeapEntry {
-    unsigned int nextAddress;      // 0x0
+    HeapEntry *next;               // 0x0
 };
 
 struct Heap {

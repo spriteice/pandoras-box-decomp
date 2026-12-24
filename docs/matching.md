@@ -170,11 +170,12 @@ constants use scratch space outside program sections and configured ranges.
 - Returns compare the result and all bits of `$s0` through `$s7`, `$fp`,
   `$gp`, `$sp` and `$f20` through `$f31`.
 - If either version uses VU0, every call, system call, tail call and return
-  also compares all of VU0's registers, and each stub replaces them. The
-  compiler never picks these registers. The source names them in inline
-  assembly, at least one game function leaves its result in one, and no
-  dump says which ones matter. So a near miss must leave the same values
-  behind, scratch registers included. Only the MAC flags and the plain
+  also compares all of VU0's registers, and each stub replaces them. At
+  least one game function leaves its result in one, and no dump says which
+  ones matter. So a near miss must leave the same values behind, scratch
+  registers included. The compiler
+  [picks these registers](compiler-survey.md#evidence), so a near miss that
+  differs only in that choice fails the check and stays in assembly. Only the MAC flags and the plain
   status flags may differ, because they describe the latest instruction.
   The sticky status flags and the clip flags are compared.
 - VU0's data memory compares like other memory, at the address where the

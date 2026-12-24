@@ -58,6 +58,14 @@ def tagged(form, name):
     return isinstance(form, Form) and form.tag == name
 
 
+def constant(form):
+    """A nonnegative const_int, printed in decimal and usually again in hex."""
+    if (len(form) not in (2, 3) or not isinstance(form[1], str) or not form[1].isdigit()
+            or len(form) == 3 and form[2] != f"[{int(form[1]):#x}]"):
+        form.error("expected a nonnegative constant")
+    return int(form[1])
+
+
 def register(form, *, result=False):
     match = re.fullmatch(r"reg(?:/[a-z]+)*:(\w+)", form.tag)
     if (not match or len(form) != 3 or not isinstance(form[1], str)
@@ -92,10 +100,7 @@ def call_info(form):
     if (pattern.tag != "call" or len(pattern) != 3 or not tagged(pattern[1], "mem:SI")
             or len(pattern[1]) < 2 or not tagged(pattern[2], "const_int")):
         pattern.error("unknown call pattern")
-    size = pattern[2]
-    if (len(size) not in (2, 3) or not isinstance(size[1], str) or not size[1].isdigit()
-            or len(size) == 3 and size[2] != f"[{int(size[1]):#x}]"):
-        size.error("expected stack byte count")
+    size = constant(pattern[2])
     args = []
     usage = parts[-1]
     while usage.tag == "expr_list":
@@ -106,7 +111,7 @@ def call_info(form):
         usage = usage[2]
     if usage != ["nil"]:
         usage.error("unknown call argument list")
-    return Call(tuple(args), int(size[1]), result)
+    return Call(tuple(args), size, result)
 
 
 def read(text, functions):
@@ -140,10 +145,11 @@ def read(text, functions):
                     if result and mode != result:
                         form.error("inconsistent return modes")
                     result = mode
-                # The compiler also emits a use of constant zero after a
-                # void call at the end of a basic block. It reads no register.
-                elif reg == ["const_int", "0", "[0x0]"]:
-                    continue
+                # A constant reads no register. The compiler emits a use of zero
+                # after a void call at the end of a basic block, and structure
+                # copies carry their size, alignment and variant this way.
+                elif tagged(reg, "const_int"):
+                    constant(reg)
                 elif not reg.tag.startswith(("reg:", "reg/", "label_ref")):
                     reg.error("unknown use operand")
         interfaces[name] = Interface(tuple(calls), result, line)

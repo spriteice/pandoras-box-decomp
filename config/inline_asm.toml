@@ -31,4 +31,4 @@ why = "Rotate the four VU0 components by one lane with vmr32."
 file = "include/game/vector.h"
 function = "MultiplyRow"
 uses = ["asm", "register"]
-why = "Compute one row with VU0 broadcast multiply and multiply-add instructions. The register names the fixed ACC they write and read. The compiler allocates all vector operands."
+why = "Compute one row with VU0 broadcast multiply and multiply-add instructions. The register names the fixed ACC they write and read. A plain variable for each row fails to compile (impossible reload). The compiler allocates all vector operands."

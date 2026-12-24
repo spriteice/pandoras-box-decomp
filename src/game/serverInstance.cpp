@@ -106,7 +106,8 @@ ServerInstance::ServerInstance(InstanceHeader *h) : HeaderItem(h) {
     func_001300C8(h);
 }
 
-// Numbered instances take their placement from the header and have no serial.
+// Take the matrix and the number from the header. Only an instance without a
+// number gets a serial.
 void ServerInstance::func_001300C8(const InstanceHeader *h) {
     h->func_0012FEB8(&matrix);
     number = h->number;
@@ -114,7 +115,8 @@ void ServerInstance::func_001300C8(const InstanceHeader *h) {
     unk62 = h->unkA;
 }
 
-// Compute the world matrix using the context transform for numbered instances.
+// Compute the world matrix. A number selects a transform of the context to
+// apply after the instance's own.
 void ServerInstance::func_00130140(Matrix *out) {
     ServerContext *context = owner;
     if (number == -1) {

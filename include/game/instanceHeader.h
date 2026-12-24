@@ -14,7 +14,7 @@ struct FileRow {
 };
 
 struct FileBasis {
-    FileRow rows[3];
+    FileRow rows[3];               // 0x0
 
     FileBasis() {}
 };
