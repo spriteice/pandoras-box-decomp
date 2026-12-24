@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 27 / 5,926 | 4 | 2,840 / 1,488,080 | 0.19% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 27 / 5,931 | 4 | 2,840 / 1,488,080 | 0.19% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 27 / 6,830 | 4 | 2,840 / 1,686,436 | 0.17% |
+| All of `.text` |  | 27 / 6,835 | 4 | 2,840 / 1,686,436 | 0.17% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -63,7 +63,7 @@ Functions marked `FAKEMATCH`: 0.
 1. **Global construction and storage.** The [game unit](units.md) has
    one initialiser for all its global objects. A partial initialiser
    cannot match. Compiled `.bss` remains unsupported.
-2. **No trusted symbols.** Eight names in `config/symbol_addrs.txt` are
+2. **No trusted symbols.** Seven names in `config/symbol_addrs.txt` are
    second-hand. Demo discs of God of War 1 are unchecked for symbol tables or
    map files.
 3. **`ringBuffer::GetBytes`** stops at 39 of 52 instructions.
@@ -82,10 +82,14 @@ Functions marked `FAKEMATCH`: 0.
   waits for that.
 - Add game functions that share strings or use out-of-line inline
   functions. Check their placement against the disc.
-- The library region: identify the SDK 3.0 and 989snd modules, cut units at
+- The library region, after the game (spriteice's choice on 2026-12-24):
+  identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.
 - VU0 in the behaviour check: 668 game functions use VU0 macro
   instructions (COP2), which the interpreter refuses, so a near miss among
   them cannot pass the [near-miss behaviour check](matching.md#near-miss-behaviour-check)
-  yet. `tools/r5900.py --survey` counts them.
+  yet. `tools/r5900.py --survey` counts them. They hold 35% of the game's
+  instructions. None starts a VU0 microprogram (`vcallms`, `vcallmsr`). The
+  same short sequences recur (dot and cross product, normalise, matrix times
+  vector), so expect a few inline vector helpers.

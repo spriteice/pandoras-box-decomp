@@ -38,7 +38,7 @@ the layout shows it.
   code, with 14 steps back.
 - **One block of inline functions.** The compiler emits the inline functions
   it could not inline, implicit destructors and template code at the end of
-  the unit, between the initialiser and its stub. The 1,953 functions there
+  the unit, between the initialiser and its stub. The 1,955 functions there
   include methods of 280 vtables whose other methods lie across the whole
   range, from `0x1063D8` on. The stub is the last function of the game.
 - **One block of vtables** after all the game's constants. Several units
@@ -71,6 +71,20 @@ What follows from it:
   functions. The finished game must build as one translation unit.
 - Two functions anywhere in the game can share a static object, a string or
   an inline function.
+
+## Leftovers of unused functions
+
+241 short runs in the game have no caller and no address use, and their last
+instruction falls through to a `nop`. Each instruction and `nop` pair is the
+end of an unused function with an odd number of instructions. The linker
+removed the function in steps of 8 bytes and left its last instruction with
+the alignment `nop`. Six libkernl objects show this for 96 functions, by
+comparison with the SDK's archives. For the game it is inferred from the
+same shape. Nothing else is left of those functions, so the runs stay in
+assembly.
+
+A run can hide the start of the function after it, because splat takes both
+as one. `config/symbol_addrs.txt` pins five such starts.
 
 ## Rules for cutting
 

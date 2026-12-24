@@ -3,6 +3,17 @@ functions = { value = 12, why = "The allocator, 12 functions, fitted one subagen
 instructions = { value = 600, why = "The allocator, 508 instructions, fitted one run. Its two longest functions, 100 and 108 instructions, stayed near misses." }
 span = { value = 20, why = "In the unit-boundary study, data shared within 20 functions followed the class cuts in 342 of 393 cases." }
 
+# Finished before the rest of the game, which goes by address.
+[[first]]
+start = 0x130000
+end = 0x140000
+why = "Memory and packet code, which most of the game calls. spriteice chose shared code first on 2026-12-24."
+
+[[first]]
+start = 0x170000
+end = 0x190000
+why = "System code, which most of the game calls. spriteice chose shared code first on 2026-12-24."
+
 [[blocked]]
 kind = "cop2"
 why = "The behaviour check cannot run COP2 instructions yet."
@@ -19,4 +30,25 @@ why = "The initialiser and its stub depend on the global objects of the whole ga
 
 [[blocked]]
 kind = "fragment"
-why = "The 236 bare runs are unreferenced pairs of one instruction and a nop, sometimes repeated. We have no C++ that makes them."
+why = "Leftover ends of unused functions, most likely from the linker's removal. The source of those functions is unknown."
+
+# Blocked as assembly for a few special instructions, but compiled from C++.
+[[compiled]]
+address = 0x00157358
+why = "An interrupt handler. Only its sync and ei cannot come from plain C++."
+
+[[compiled]]
+address = 0x00182DD8
+why = "An interrupt handler. Only its sync and ei cannot come from plain C++."
+
+[[compiled]]
+address = 0x00182F28
+why = "An interrupt handler. Only its sync and ei cannot come from plain C++."
+
+[[compiled]]
+address = 0x001838D0
+why = "A wait loop. Only its bc0f branches cannot come from plain C++."
+
+[[compiled]]
+address = 0x00185A20
+why = "A long compiled function that reads the COP0 Count register twice."

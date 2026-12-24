@@ -165,7 +165,7 @@ wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py --function 
 ```
 
 It also sorts every `nop` outside a delay slot, so that another source of
-padding would show. Over the game region (5,926 functions; 6 handwritten,
+padding would show. Over the game region (5,931 functions; 6 handwritten,
 skipped) the classes are:
 
 | Class | Nops | What they are |
@@ -173,13 +173,13 @@ skipped) the classes are:
 | pad | 3,655 | label padding, the rule above |
 | loop | 1,314 | R5900 short-loop fix before a backward branch |
 | hazard | 1,736 | assembler fill after a coprocessor move or compare whose result the next instruction reads |
-| tail | 2,822 | function-end alignment |
-| bare | 443 | shaped like padding, but no branch in the function reaches the next instruction |
+| tail | 2,827 | function-end alignment |
+| bare | 439 | shaped like padding, but no branch in the function reaches the next instruction |
 | other | 19 | none of these |
 
 The `bare` nops are almost all in runs of `instruction, nop` pairs at the
 start of functions that nothing calls, most of them between `0x238B30` and
-`0x244E00`; what those runs are is not known yet. The `other` nops do not end
+`0x244E00`: [the ends of unused functions](units.md#leftovers-of-unused-functions). The `other` nops do not end
 at an 8-byte boundary, so none of them can be label padding; they are
 explicit nops in hardware wait loops, before `mtsab`, and inside the runs
 above.

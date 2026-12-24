@@ -10,8 +10,8 @@ sh tools/limit.sh python3 tools/batch.py --around NAME_OR_0xADDRESS
 sh tools/limit.sh python3 tools/batch.py --list
 ```
 
-The first command writes the best batch. `--list` shows ten starting
-pieces in rank order and writes no batch. Use the printed `--around`
+The first command writes the next batch. `--list` shows the next ten
+starting pieces and writes no batch. Use the printed `--around`
 argument to pick one. It accepts a function name or exact start address.
 A finished or blocked function still gives a position. For an inline
 function the command lists its callers and stops. Pick a caller instead.
@@ -28,13 +28,15 @@ have assembly ranges. Both count as done for picking.
 [batch.toml](../config/batch.toml) gives each limit and block a reason.
 Remove a block when its restriction is lifted.
 
-- COP2 waits for the behaviour check. Handwritten assembly, COP0 and
-  reserved instructions need separate review.
+- COP2 waits for the behaviour check.
+- Handwritten assembly, COP0 and reserved instructions need separate
+  review. A `[[compiled]]` entry frees a function that review found to be
+  compiled C++ with a few special instructions. The behaviour check still
+  refuses COP0, so such a function stays in assembly until it matches.
 - The initialiser and its stub depend on global objects across the unit.
 - A fragment has no caller, address use or vtable entry. Its last
   non-nop instruction falls through and is outside a delay slot.
-  These are the bare runs of instruction and nop pairs.
-  We have no C++ that makes them.
+  These are [the ends of unused functions](units.md#leftovers-of-unused-functions).
 
 ## How functions stay together
 
@@ -61,9 +63,14 @@ When a piece fits, try the nearest available piece on each side within
 the span. Prefer more shared classes, data labels and calls in either
 direction. Prefer the following piece on a tie.
 
-Rank by fewest distinct unresolved game callees, then most distinct
-outside callers, then lowest address. A game callee outside the batch
-is unresolved until the source has it, matched or as a near miss.
+Shared code goes first. Take the pieces whose first open function lies in
+a `[[first]]` range of batch.toml, by the address of that function, then
+the rest the same way. spriteice chose this order on 2026-12-24. In a
+simulation it took 763 batches, against 754 straight by address and 867
+by fewest unresolved callees.
+
+The totals count distinct unresolved callees. A game callee outside the
+batch is unresolved until the source has it, matched or as a near miss.
 Library and startup calls do not count.
 
 ## Read the folder

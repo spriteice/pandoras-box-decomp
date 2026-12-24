@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 from dataclasses import dataclass, replace
+from itertools import islice
 from pathlib import Path
 import re
 import shlex
@@ -41,9 +42,27 @@ class Limits:
     span: int
 
 
+@dataclass(frozen=True)
+class Config:
+    limits: Limits
+    reasons: dict  # blocked kind -> why
+    first: tuple = ()  # address ranges to finish before the rest
+    compiled: frozenset = frozenset()  # starts that only look handwritten
+
+
 def validate(config):
     def positive(value):
         return type(value) is int and value > 0
+
+    def entries(key, *fields):
+        rows = config.get(key, [])
+        if not isinstance(rows, list):
+            raise ValueError(f"{key} must be an array of tables")
+        for row in rows:
+            why(row)
+            if row.keys() != {"why", *fields} or not all(positive(row[f]) for f in fields):
+                raise ValueError(f"invalid {key} entry {row}")
+        return rows
 
     def why(row):
         if not isinstance(row, dict) or not isinstance(row.get("why"), str) or not row["why"].strip():
@@ -52,9 +71,10 @@ def validate(config):
 
     limits = config.get("limits")
     rows = config.get("blocked", [])
-    if (config.keys() - {"limits", "blocked"} or not isinstance(rows, list)
+    if (config.keys() - {"limits", "blocked", "first", "compiled"} or not isinstance(rows, list)
             or not isinstance(limits, dict) or limits.keys() != set(LIMITS)):
-        raise ValueError("batch.toml needs [limits] with functions, instructions and span, and optional [[blocked]]")
+        raise ValueError("batch.toml needs [limits] with functions, instructions and span, "
+                         "and optional [[first]], [[blocked]] and [[compiled]]")
     for key, row in limits.items():
         why(row)
         if row.keys() != {"value", "why"} or not positive(row["value"]):
@@ -68,7 +88,14 @@ def validate(config):
         if row.keys() - {"kind", "why", "issue"} or not positive(row.get("issue", 1)):
             raise ValueError(f"invalid blocked entry {row}")
         reasons[kind] = reason + (f" (#{row['issue']})" if "issue" in row else "")
-    return Limits(**{k: row["value"] for k, row in limits.items()}), reasons
+    first = tuple(range(row["start"], row["end"]) for row in entries("first", "start", "end"))
+    if not all(first):
+        raise ValueError("a [[first]] range is empty")
+    compiled = [row["address"] for row in entries("compiled", "address")]
+    if len(compiled) != len(set(compiled)):
+        raise ValueError("repeated [[compiled]] address")
+    return Config(Limits(**{k: row["value"] for k, row in limits.items()}), reasons,
+                  first, frozenset(compiled))
 
 
 def near_misses(compiler, layout, symbols):
@@ -123,6 +150,15 @@ def code_blocks(mapping, game, asm):
     if game - seen:
         raise ValueError(f"missing assembly for {min(game - seen)}")
     return blocked
+
+
+def allow_compiled(mapping, blocked, compiled):
+    """Lift the assembly block where review found compiled code. Refuse stale entries."""
+    for addr in sorted(compiled):
+        name = mapping.starts.get(addr)
+        if "assembly" not in blocked.get(name, ()):
+            raise ValueError(f"[[compiled]] {hexaddr(addr)} is not a game function blocked as assembly")
+        blocked[name].discard("assembly")
 
 
 class Membership:
@@ -212,11 +248,7 @@ class Batch:
     instructions: int
     unresolved: set
     outside: set
-    address: int
     anchor: str = ""
-
-    def rank(self):
-        return len(self.unresolved), -len(self.outside), self.address
 
     def totals(self, *, callers=True):
         fields = [total(len(self.names), "function"), total(self.instructions, "instruction"),
@@ -260,10 +292,11 @@ def callee_order(names, calls, address):
 
 
 class Picker:
-    def __init__(self, mapping, cut, catalogue, near, blocked, limits, reasons):
+    def __init__(self, mapping, cut, catalogue, near, blocked, config):
         self.mapping = mapping
         self.address = mapping.symbols.__getitem__
-        self.limits = limits
+        self.limits = limits = config.limits
+        self.first = config.first
         self.near = near
         self.game = {n for a, n in mapping.starts.items() if a in cut.region}
         self.inline = {n for n in self.game if cut.initialiser < self.address(n) < cut.stub}
@@ -276,8 +309,8 @@ class Picker:
             kinds = set(blocked.get(n, ()))
             if n in special:
                 kinds.add("initialiser")
-            if active := kinds & reasons.keys():
-                self.blocked[n] = {k: reasons[k] for k in sorted(active)}
+            if active := kinds & config.reasons.keys():
+                self.blocked[n] = {k: config.reasons[k] for k in sorted(active)}
         self.free = self.game - self.done - near - self.blocked.keys()
         self.calls = {}
         self.callers = {}
@@ -416,14 +449,19 @@ class Picker:
         unresolved = (set().union(*(self.calls[n] for n in names))
                       & (self.game - chosen - self.done - self.near))
         outside = set().union(*(self.callers[n] for n in names)) - chosen
-        return Batch(self.pieces[start][0], names, instructions, unresolved, outside,
-                     min(map(self.address, names)))
+        return Batch(self.pieces[start][0], names, instructions, unresolved, outside)
 
-    def ranked(self):
-        return sorted((self.grow(i) for i, group in enumerate(self.available) if group), key=Batch.rank)
+    def ordered(self):
+        """Batches by the address of each piece's first open function, the first areas ahead."""
+        def key(i):
+            addr = self.address(self.available[i][0])
+            return not any(addr in area for area in self.first), addr
+
+        for i in sorted((i for i, group in enumerate(self.available) if group), key=key):
+            yield self.grow(i)
 
 
-def load(limits, reasons):
+def load(config):
     instructions = {}
     mapping, _, layout, symbols = refmap.load(instructions=instructions)
     catalogue = classes.load(mapping, instructions, symbols)
@@ -431,6 +469,7 @@ def load(limits, reasons):
     cut, = [s for s in layout.units.values() if isinstance(s, unit_layout.Cut)]
     game = {n for a, n in mapping.starts.items() if a in cut.region}
     blocked = code_blocks(mapping, game, ROOT / "asm")
+    allow_compiled(mapping, blocked, config.compiled)
     build = ROOT / "build"
     created = not build.exists()
     if created:
@@ -442,7 +481,7 @@ def load(limits, reasons):
     finally:
         if created:
             build.rmdir()
-    return Picker(mapping, cut, catalogue, near, blocked, limits, reasons)
+    return Picker(mapping, cut, catalogue, near, blocked, config)
 
 
 def original(mapping, names, labels):
@@ -597,7 +636,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--around", metavar="NAME_OR_0xADDRESS")
-    mode.add_argument("--list", action="store_true", help="list the ten best starting pieces")
+    mode.add_argument("--list", action="store_true", help="list the next ten starting pieces")
     parser.add_argument("--functions", type=int, metavar="N")
     parser.add_argument("--instructions", type=int, metavar="N")
     parser.add_argument("--no-draft", action="store_true", help="skip m2c")
@@ -605,24 +644,22 @@ def main(argv=None):
     args = parser.parse_args(argv)
     start = time.monotonic()
     try:
-        config = tomllib.loads(CONFIG.read_text(encoding="utf-8"))
-        limits, reasons = validate(config)
+        config = validate(tomllib.loads(CONFIG.read_text(encoding="utf-8")))
         for key in ("functions", "instructions"):
             value = getattr(args, key)
             if value is not None:
                 if value <= 0:
                     raise ValueError(f"--{key} must be positive")
-                limits = replace(limits, **{key: value})
-        p = load(limits, reasons)
+                config = replace(config, limits=replace(config.limits, **{key: value}))
+        p = load(config)
         if args.around is not None:
             batch = p.around(args.around)
+        elif args.list:
+            for b in islice(p.ordered(), LIST_SIZE):
+                print(f"{hexaddr(p.address(b.start))} --around {b.start}: {b.totals()}")
+            return 0
         else:
-            ranked = p.ranked()
-            if args.list:
-                for b in ranked[:LIST_SIZE]:
-                    print(f"{hexaddr(p.address(b.start))} --around {b.start}: {b.totals()}")
-                return 0
-            batch = ranked[0] if ranked else None
+            batch = next(p.ordered(), None)
         if not batch:
             raise ValueError("no pickable batch within the span and limits")
         command = shlex.join(["sh", "tools/limit.sh", "python3", "tools/batch.py", *argv])
