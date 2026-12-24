@@ -63,6 +63,20 @@ class Scanner(unittest.TestCase):
             with self.subTest(code=code), self.assertRaisesRegex(ValueError, "unit.cpp:2:"):
                 File(UNIT, "\n" + code)
 
+    def test_constructor_initializers(self):
+        lists = "Base(a), Outer::Side(), x(0), p(new (pool) Part(a, 1))"
+        file = File(HEADER, "struct T : Base { int x; T(int a) : " + lists + " {} T() {} };\n"
+                    "inline T::T(char a) : " + lists + " { x = 1; }")
+        self.assertEqual([f.name for f in file.functions], ["T::T"] * 3)
+        self.assertEqual([m.name for m in file.types[0].members], ["x"])
+        for code in ("T::~T() : x(0) {}", "void T::f() : x(0) {}", "T::T() : {}", "T::T() : x {}",
+                     "T::T() : x(0), {}", "T::T() : x(0) y(0) {}", "T::T() const : x(0) {}"):
+            with self.subTest(code=code), self.assertRaisesRegex(ValueError, "function suffix"):
+                File(UNIT, code)
+        # What the list holds still counts.
+        self.assertTrue(offsets("class T {}; T::T(char *p) : x(*(int *)(p + 4)) {}"))
+        self.assertTrue(sources("T::T() : x(({ register int a; a; })) {}"))
+
     def test_macro_that_is_one_statement(self):
         for body in ("do {} while (0)", "do { (x); } \\\n while ( 0 )"):
             with self.subTest(body=body):

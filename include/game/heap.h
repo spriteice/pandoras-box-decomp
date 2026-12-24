@@ -35,10 +35,13 @@ struct HeapBlock {
         ((unsigned int *)this)[words - 1] = words;
     }
 
-    // The word just before the payload repeats the tag even with padding.
+    // The word just before the payload repeats the tag even with padding. The
+    // assert is a guess. func_0013DC78 is 8 bytes short without one, and of the
+    // places tried this one leaves the fewest differences.
     void *Use(unsigned int words, unsigned int pad) {
         unsigned int value = words | BLOCK_USED | (pad << BLOCK_PAD_SHIFT);
         unsigned int *start = (unsigned int *)this;
+        GAME_ASSERT();
         header = value;
         start[pad] = value;
         start[words - 1] = value;

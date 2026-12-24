@@ -109,7 +109,7 @@ extern unsigned int D_00331010;
 extern unsigned int *D_00331014;
 extern unsigned int *D_0033101C;
 extern unsigned int D_00331030;
-extern unsigned int *D_00331034;
+extern unsigned int D_00331034;
 extern unsigned int D_00331038;
 
 inline unsigned int *AlignPacket(unsigned int *p) {

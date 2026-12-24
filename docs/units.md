@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes eleven parts. Its one object supplies eighteen
+- `src/game.cpp` includes thirteen parts. Its one object supplies 28
   `cpp` ranges, three jump tables and two vtables in separate `.rodata`
   ranges.
   Assembly supplies the remaining code.
@@ -183,8 +183,9 @@ library region's. **`-g` explains it.** What probes with build 136 at
 - The RTTI slot is null in every game table, so the game was built with
   RTTI off ([compiler-survey.md](compiler-survey.md#vtables-and-rtti)).
 
-spriteice approved `-g` and `-fno-rtti` on 2026-12-22. Both are in the game
-flags. `-Wa,-L` keeps local labels so the cutter can find constants, even
+spriteice approved `-g` and `-fno-rtti` on 2026-12-22, and `-fstrict-aliasing`
+([the evidence](compiler-survey.md#evidence)) on 2026-12-24. All three are in
+the game flags. `-Wa,-L` keeps local labels so the cutter can find constants, even
 unused ones. The linker inputs omit `.mdebug`.
 
 ### Linking a vtable from source

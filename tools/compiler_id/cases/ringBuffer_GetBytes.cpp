@@ -1,10 +1,9 @@
 // @addr 0x16B120 @size 0xD0
 // ringBuffer::GetBytes, 0x0016B120, size 0xD0.
 //
-// NON-MATCHING: 38 of 52 instructions with ee-gcc 2.95.3-136 at -Os. Register
-// allocation and everything after the first call match; the order of the
-// prologue saves and the first three loads does not. Not part of the build.
-// Used as the compiler-identification test case (see docs/compiler-survey.md).
+// Matches with ee-gcc 2.95.3-136 at -Os. The empty loop is a compiled-out
+// assert (docs/compiler-survey.md). Without it the prologue saves and the first
+// three loads come in another order, and 38 of 52 instructions line up.
 //
 // Field names and the signature are guesses from the code.
 
@@ -20,6 +19,7 @@ struct ringBuffer {
 };
 
 char *ringBuffer::GetBytes(int n, char *dst) {
+    do {} while (0);
     char *src = m_buf + m_read;
     if (m_read + n > m_size) {
         int first = m_size - m_read;

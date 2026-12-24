@@ -17,6 +17,8 @@ LEX = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|
 TOKEN = re.compile(r"\w+|::|\S")
 # A macro that is one whole statement cannot hide a type or function.
 STATEMENT_MACRO = re.compile(r"\w+(?:\([^()]*\))?\s*do\s*\{[^{}]*\}\s*while\s*\(\s*0\s*\)")
+# "(" stands for a whole parameter or argument list in a declaration's head.
+INITIALIZERS = re.compile(r": \w+(?: :: \w+)* \((?: , \w+(?: :: \w+)* \()*")
 CLOSE = {"(": ")", "[": "]", "{": "}"}
 
 
@@ -222,7 +224,10 @@ class File:
         constructor = len(parts) > 1 and parts[-2] == parts[-1].lstrip("~")
         if not first and not constructor:
             self.fail(start, "macro or function without a return type")
-        if any(t not in ("const", "volatile", "=", "0") for t in head[p + 1:]):
+        suffix = head[p + 1:]
+        if constructor and "~" not in parts[-1] and INITIALIZERS.fullmatch(" ".join(suffix)):
+            suffix = []
+        if any(t not in ("const", "volatile", "=", "0") for t in suffix):
             self.fail(start, "unsupported function suffix or macro")
         opening = indices[p]
         params = self.words[opening + 1:self.pairs[opening]]

@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 27 / 5,931 | 4 | 2,840 / 1,488,080 | 0.19% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 40 / 5,931 | 3 | 5,144 / 1,488,080 | 0.35% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 27 / 6,835 | 4 | 2,840 / 1,686,436 | 0.17% |
+| All of `.text` |  | 40 / 6,835 | 3 | 5,144 / 1,686,436 | 0.31% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -45,7 +45,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Twenty-seven functions, three switch tables and two [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Forty functions, three switch tables and two [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -66,16 +66,18 @@ Functions marked `FAKEMATCH`: 0.
 2. **No trusted symbols.** Seven names in `config/symbol_addrs.txt` are
    second-hand. Demo discs of God of War 1 are unchecked for symbol tables or
    map files.
-3. **`ringBuffer::GetBytes`** stops at 39 of 52 instructions.
-4. **The [library region](libraries.md)** starts with 989snd at
+3. **The [library region](libraries.md)** starts with 989snd at
    `0x26B6D0`. Its [compiler survey](compiler-survey.md#the-library-region)
    settles 989snd and ties the Sony libraries, the C library and libsn;
    libgcc, libm and the kernel library stay open.
 
 ## Suggested next work
 
-- Match the allocator's three near misses in `src/game/heap.cpp`. The closest,
-  `func_0013DB98`, differs only in the place of one store.
+- Try the older near misses again, `func_0013D710` and `func_0013DC78` in
+  `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. Most
+  attempts were made without `-fstrict-aliasing`.
+- `func_00131288`, which takes an item out of a server context's list. It
+  ends with the right size but other registers.
 - Reach every path of `func_0013FE10` in the behaviour check. It walks a
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft

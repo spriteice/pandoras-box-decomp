@@ -8,6 +8,10 @@
 _start = 0x00100008; // type:func
 
 // Decompiled (src/). Names were matched from the code they compile to.
+__13ServerContextP12ServerHeaderP6Server = 0x001307C8; // type:func size:0x118
+_$_13ServerContext = 0x001308E0; // type:func size:0xE0
+func_001309C0__13ServerContexti = 0x001309C0; // type:func size:0x368
+func_00131570__13ServerContextP14ServerInstance = 0x00131570; // type:func size:0x58
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -15,6 +19,7 @@ func_0013D8A0 = 0x0013D8A0; // type:func size:0x70
 func_0013D910 = 0x0013D910; // type:func size:0x100
 func_0013DA10 = 0x0013DA10; // type:func size:0x108
 func_0013DB18 = 0x0013DB18; // type:func size:0x10
+func_0013DB98 = 0x0013DB98; // type:func size:0xE0
 func_0013E090 = 0x0013E090; // type:func size:0x30
 func_0013E0C0 = 0x0013E0C0; // type:func size:0x98
 func_0013E1C0 = 0x0013E1C0; // type:func size:0x38
@@ -26,6 +31,7 @@ func_0013FA48 = 0x0013FA48; // type:func size:0x28
 func_0013FA78 = 0x0013FA78; // type:func size:0x40
 func_0013FAB8 = 0x0013FAB8; // type:func size:0x90
 func_001401A0 = 0x001401A0; // type:func size:0x228
+GetBytes__10ringBufferiPc = 0x0016B120; // type:func size:0xD0
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 _$_14Class_002C03A8 = 0x0017EF30; // type:func size:0x30
@@ -34,7 +40,14 @@ FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
 func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
+_$_10ServerItem = 0x00238860; // type:func size:0x28
+_$_14ServerNodeList = 0x002388F8; // type:func size:0x80
+func_00239260__C10HeaderItem = 0x00239260; // type:func size:0x8
+_$_14ServerInstance = 0x00239280; // type:func size:0x48
+_$_14PlacedInstance = 0x002392C8; // type:func size:0x48
+__10ServerHead = 0x0023B8D8; // type:func size:0x10
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
+_$_10HeaderItem = 0x00258D90; // type:func size:0x48
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
@@ -46,9 +59,13 @@ _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
 __builtin_delete = 0x0013D668; // type:func
 __pure_virtual = 0x00283F10; // type:func
 
+// Constructors and destructor declared in serverContext.h, still in assembly.
+__14PlacedInstanceP12ServerHeader = 0x00130310; // type:func
+__16ServerAttachmentP13ServerContextP12ServerHeader = 0x001362E8; // type:func
+_$_16ServerAttachment = 0x00136490; // type:func
+
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
 func_0013D710 = 0x0013D710; // type:func size:0x190
-func_0013DB98 = 0x0013DB98; // type:func size:0xE0
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
 func_0013F8E8 = 0x0013F8E8; // type:func size:0x88
 
@@ -72,7 +89,6 @@ handler_00157358 = 0x00157358; // type:func
 // matched demo-build symbols to this ELF. Each address is a function start
 // here; the names themselves have not been checked independently.
 memcpy_asm = 0x0016AFD8; // type:func
-ringBuffer__GetBytes = 0x0016B120; // type:func
 vid__WaitForDMAComplete = 0x00183878; // type:func
 renEEPrimContext__ProcessServer = 0x00141B78; // type:func
 attachment__tChained__Connect = 0x001FCD48; // type:func
