@@ -258,7 +258,7 @@ itself is in [classes.md](classes.md#layout).
   cases, and that instruction moves the value to the FPU (363), to a general
   register (26) or to memory (29). So one `asm` has the three as alternatives.
   `func_001A0D10` and `func_001F5078` also match in trials with `GetX`. The
-  fourth component goes through a `vaddw` and has no helper yet.
+  fourth component goes through a `vaddw` to the x component first (`GetW`).
 - A constructor call whose result is ignored, with the pointer kept in a saved
   register, is a base or member constructor inside a written one. `new` alone
   uses the result. `func_00131460` needs this for `ServerNodeList` in
@@ -294,7 +294,8 @@ itself is in [classes.md](classes.md#layout).
   the return type of an inline method. `ServerNodeStack::Empty` must return
   `int`. In other places a helper that returns the condition is itself wrong:
   `func_00132530` and `func_00132688` need `free > 0 || total < limit` written
-  out.
+  out. A local `int` that holds the comparison gives the same test
+  (`func_001383A8`).
 - A conditional move to null in the wrong direction or place can come from a
   missing assert at the start. `func_00131288` differs in 24 words without it.
 - Swapped operands in an addition can mean a getter that returns a reference.
@@ -440,6 +441,18 @@ itself is in [classes.md](classes.md#layout).
 - A value set first and replaced under an `if` is not the same as one set in both
   arms. With the first form for the work size in `func_00189BD0`, 55 words
   differ, a few of them far before it.
+- `max.s` and `min.s` come from GNU C++'s `>?` and `<?` (`Clamp` in
+  `src/game/serverAttachment.cpp`). The compiler makes a compare and a branch
+  from `a > b ? a : b`.
+- Two stores of a vector to one stack slot that nothing reads can mean an inline
+  function that takes it by reference and changes it in place (`Normalize` in
+  `include/game/vector.h`).
+- A constant that reaches VU0 without passing the FPU was an argument of the
+  same helper that moves variables. `PackX` in the same header has an
+  alternative for it, as `PackFloats` does.
+- An inline `operator delete` can also have a copy out of line. The one of
+  `Class_002BE810` is at `0x23CC18`. The derived destructor at `0x257DD8` calls
+  it, and the other derived destructors have it inlined.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

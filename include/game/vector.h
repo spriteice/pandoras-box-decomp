@@ -100,11 +100,16 @@ inline Matrix Multiply(const Matrix &a, const Matrix &b) {
     return Matrix(x, y, z, w);
 }
 
-inline Vector Multiply(const Vector &a, const Vector &b) {
+// Multiply all four components of two packed vectors.
+inline Quadword Multiply(Quadword a, Quadword b) {
     Quadword q;
-    asm("vmul.xyzw %0, %1, %2" : "=j"(q) : "j"(a.q), "j"(b.q));
+    asm("vmul.xyzw %0, %1, %2" : "=j"(q) : "j"(a), "j"(b));
+    return q;
+}
+
+inline Vector Multiply(const Vector &a, const Vector &b) {
     Vector product;
-    product.q = q;
+    product.q = Multiply(a.q, b.q);
     return product;
 }
 
@@ -277,11 +282,17 @@ inline Quadword ZeroVector() {
 }
 
 // Move a float to the x component. The other three hold leftovers that nothing
-// reads. As in GetX, the text never writes the scratch register, but the
-// registers in func_00136870 show it.
+// reads. As in PackFloats, a constant goes straight into the scratch
+// register. The variable case in func_00136870 needs the scratch too.
 inline Quadword PackX(float value) {
     Quadword q, scratch;
-    asm("qmtc2 %2, %0" : "=j"(q), "=r"(scratch) : "r"(value));
+    asm(".if %A1\n\t"
+        "li.s %1, %2\n\t"
+        "qmtc2 %1, %0\n\t"
+        ".else\n\t"
+        "qmtc2 %2, %0\n\t"
+        ".endif"
+        : "=j,j"(q), "=r,r"(scratch) : "r,F"(value));
     return q;
 }
 
@@ -307,13 +318,25 @@ inline Quadword AddToZ(Quadword a, Quadword b) {
     return a;
 }
 
+// Sum the first three components in x.
+inline Quadword SumXYZ(Quadword v) {
+    Quadword sum;
+    asm("vaddy.x %0, %1, %1y" : "=j"(sum) : "j"(v));
+    asm("vaddz.x %0, %0, %2z" : "=j"(sum) : "0"(sum), "j"(v));
+    return sum;
+}
+
 // The sum of the squares of x, y and z, in the x component.
 inline Quadword SquaredLength(Quadword v) {
-    Quadword square, sum;
-    asm("vmul.xyzw %0, %1, %1" : "=j"(square) : "j"(v));
-    asm("vaddy.x %0, %1, %1y" : "=j"(sum) : "j"(square));
-    asm("vaddz.x %0, %0, %2z" : "=j"(sum) : "0"(sum), "j"(square));
-    return sum;
+    return SumXYZ(Multiply(v, v));
+}
+
+// The dot product of x, y and z as a float. Only the instruction order in
+// func_001383A8 shows the assert. The sum finishes before the scale is loaded.
+inline float Dot(Quadword a, Quadword b) {
+    Quadword product = Multiply(a, b);
+    GAME_ASSERT();
+    return GetX(SumXYZ(product));
 }
 
 // The FPU's square root. The compiler's own versions of it call the library.
@@ -354,6 +377,48 @@ inline Quadword MultiplyRowX(const Vector &row, Quadword scale) {
 // Scale a copy of a row.
 inline Quadword ScaleRow(Vector row, Quadword scale) {
     return MultiplyRowX(row, scale);
+}
+
+// Subtract all four components.
+inline Quadword Subtract(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsub.xyzw %0, %1, %2" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Add all four components.
+inline Quadword Add(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vadd.xyzw %0, %1, %2" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+// Read the w component through the x component of a VU0 register.
+inline float GetW(Quadword q) {
+    Quadword x, component;
+    float value;
+    asm("vaddw.x %0, $vf0, %1w" : "=j"(x) : "j"(q));
+    asm("qmfc2 %0, %1" : "=r"(component) : "j"(x));
+    asm(COMPONENT_OUTPUT("%1") : "=f,r,m"(value) : "r,r,r"(component));
+    return value;
+}
+
+// Replace w, keeping x, y and z. Only the instruction order in func_001383A8
+// shows the assert. The updated point is stored before setting the result.
+inline void SetW(Vector &v, float value) {
+    Quadword zero = ZeroVector();
+    Quadword w = PackX(value);
+    Quadword q = v.q;
+    GAME_ASSERT();
+    asm("vaddx.w %0, %2, %3x" : "=j"(q) : "0"(q), "j"(zero), "j"(w));
+    v.q = q;
+}
+
+// Scale a vector to length 1 and return the length it had.
+inline float Normalize(Vector &v) {
+    float length = SquareRoot(Dot(v.q, v.q));
+    v.q = MultiplyRowX(v, PackX(1.0f / length));
+    return length;
 }
 
 #endif

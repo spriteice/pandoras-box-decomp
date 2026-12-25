@@ -115,7 +115,7 @@ why = "Subtract VU0's constant register vf0 from itself with vsub to get the zer
 file = "include/game/vector.h"
 function = "PackX"
 uses = ["asm"]
-why = "Move a float's bits from a general register to a VU0 register with qmtc2. C++ has no conversion from a float to a 128-bit value that keeps the bits."
+why = "Move a float's bits to VU0 with qmtc2. A constant uses li.s in a general register as in PackFloats. The initial distance in func_001385D8 never passes through the FPU."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -137,9 +137,9 @@ why = "VU0 vaddx with the z destination mask adds a broadcast component to z alo
 
 [[allow]]
 file = "include/game/vector.h"
-function = "SquaredLength"
+function = "SumXYZ"
 uses = ["asm"]
-why = "Square a vector with VU0's vmul and sum its first three components with vaddy and vaddz."
+why = "Use VU0's vaddy and vaddz to accumulate the first three lanes into x alone."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -158,6 +158,30 @@ file = "include/game/vector.h"
 function = "MultiplyRowX"
 uses = ["asm"]
 why = "VU0 vmulx broadcasts the packed scale's x component across all four components of a matrix row, straight into a quadword. MultiplyX returns a Vector."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "Subtract"
+uses = ["asm"]
+why = "VU0's vsub computes all four differences in a packed register, including w."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "Add"
+uses = ["asm"]
+why = "VU0's vadd adds all four components in a packed register, including w."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "GetW"
+uses = ["asm"]
+why = "VU0's vaddw adds w to the constant register's zero x. Transfer the result with qmfc2 and read its low word as a float."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetW"
+uses = ["asm"]
+why = "VU0's masked vaddx adds the packed scalar to zero in w while preserving the other three lanes."
 
 [[allow]]
 file = "src/game/moviePlayer.cpp"

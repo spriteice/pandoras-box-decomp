@@ -31,7 +31,7 @@ struct AttachmentElement {
     // them from the y and w rows. Both keep the length of the x axis.
     unsigned int unk0;              // 0x0
     short unk4;                     // 0x4 first child index
-    short unk6;                     // 0x6
+    short unk6;                     // 0x6 next sibling index
     short unk8;                     // 0x8 parent index
     short unkA;                     // 0xA
     float unkC;                     // 0xC
