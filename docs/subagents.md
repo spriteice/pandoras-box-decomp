@@ -112,7 +112,9 @@ Remote Control session on the PC:
    first event line.
 2. A run sends the brief and the files it reads to OpenAI. On 2026-12-23
    spriteice approved the runs of all matching batches from then on, one run
-   at a time, so a thread starts them without asking. It
+   at a time, so a thread starts them without asking. With
+   [two matching threads](agents.md#two-matching-threads) the lock keeps it to
+   one: the second run waits for the first to end before Codex starts. It
    [stops and asks](agents.md#one-batch-start-to-finish) in the cases listed
    there. The PC's permission check can still stop a run, a download, a
    commit or a push: name the step and its target when asking.
