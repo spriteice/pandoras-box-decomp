@@ -184,6 +184,24 @@ uses = ["asm"]
 why = "VU0's masked vaddx adds the packed scalar to zero in w while preserving the other three lanes."
 
 [[allow]]
+file = "include/game/vector.h"
+function = "WithUnitW"
+uses = ["asm"]
+why = "VU0's masked vmove copies the constant register's 1 into w, preserving the centre in xyz."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "ScaleW"
+uses = ["asm"]
+why = "VU0's masked vmulx scales only w by the scalar in x, keeping the radius in a packed register."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "CopyW"
+uses = ["asm"]
+why = "VU0's masked vmove copies the scaled radius between packed vectors without changing xyz."
+
+[[allow]]
 file = "src/game/moviePlayer.cpp"
 function = "StopIpuDma"
 uses = ["asm"]

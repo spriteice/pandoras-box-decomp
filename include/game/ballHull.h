@@ -110,31 +110,32 @@ struct Class_002BDC50 : Class_002BDD10 {
     unsigned int unk30;             // 0x30  a matrix index
     BallHullDebug *unk34;           // 0x34
     CollisionShapeType shapeType;   // 0x38
-    unsigned int unk3C;             // 0x3C
-    unsigned int unk40;             // 0x40
+    unsigned int unk3C;             // 0x3C  ball count
+    unsigned int unk40;             // 0x40  part count
     unsigned int unk44;             // 0x44
     unsigned int unk48;             // 0x48
     char *unk4C;                    // 0x4C
-    char *unk50;                    // 0x50
+    unsigned char *unk50;           // 0x50  matrix index of each ball
     char *unk54;                    // 0x54
     char *unk58;                    // 0x58
-    char *unk5C;                    // 0x5C
-    unsigned char *unk60;           // 0x60
-    char *unk64;                    // 0x64
+    Vector *unk5C;                  // 0x5C  local balls with radii in w
+    unsigned char *unk60;           // 0x60  element count of each part
+    unsigned char *unk64;           // 0x64  matrix index of each part
     char *unk68;                    // 0x68
     char *unk6C;                    // 0x6C
     char *unk70;                    // 0x70
-    char *unk74;                    // 0x74
+    Vector *unk74;                  // 0x74  local spheres and planes, in part order
     unsigned int unk78;             // 0x78
     char pad7C[4];                  // 0x7C
-    unsigned long unk80;            // 0x80
-    Vector *unk88;                  // 0x88
-    Vector *unk8C;                  // 0x8C
+    unsigned long unk80;            // 0x80  last attachment serial
+    Vector *unk88;                  // 0x88  world balls
+    Vector *unk8C;                  // 0x8C  world spheres and planes
     unsigned int unk90;             // 0x90
     char pad94[0xC];                // 0x94
 
     Class_002BDC50(BallHullHeader *header, LinkedItem *owner);
     virtual ~Class_002BDC50();
+    void func_0013AA68();
     virtual CollisionShapeType Slot2() { return shapeType; }
     virtual int Slot3(Vector *sphere);
     virtual int Slot4() { return unk30; }
