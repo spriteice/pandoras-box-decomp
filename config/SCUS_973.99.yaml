@@ -126,7 +126,11 @@ segments:
       - [0x71588, cpp, game/00170588]
       - [0x71EA8, asm, text_00170EA8]
       - [0x72008, cpp, game/00171008]
-      - [0x721D8, asm, text_001711D8]
+      - [0x72268, asm, text_00171268]  # end of an unused function
+      - [0x72270, cpp, game/00171270]
+      - [0x72310, asm, text_00171310]  # end of an unused function
+      - [0x72318, cpp, game/00171318]
+      - [0x72970, asm, text_00171970]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
@@ -171,6 +175,8 @@ segments:
       - [0x13A590, asm, text_00239590]
       - [0x13A5A0, cpp, game/002395A0]
       - [0x13A8B0, asm, text_002398B0]
+      - [0x13BBB0, cpp, game/0023ABB0]
+      - [0x13BC50, asm, text_0023AC50]
       - [0x13C0D8, cpp, game/0023B0D8]
       - [0x13C108, asm, text_0023B108]
       - [0x13C870, cpp, game/0023B870]
@@ -193,6 +199,8 @@ segments:
       - [0x13E690, asm, text_0023D690]
       - [0x13E7D0, cpp, game/0023D7D0]  # Class_002BD8A8's implicit destructor
       - [0x13E7F0, asm, text_0023D7F0]
+      - [0x140830, cpp, game/0023F830]
+      - [0x140838, asm, text_0023F838]
       - [0x142120, cpp, game/00241120]
       - [0x142418, asm, text_00241418]
       - [0x1429C8, cpp, game/002419C8]
@@ -201,12 +209,14 @@ segments:
       - [0x142A90, asm, text_00241A90]
       - [0x142AE8, cpp, game/00241AE8]
       - [0x142C10, asm, text_00241C10]
+      - [0x146808, cpp, game/00245808]
+      - [0x146810, asm, text_00245810]
       - [0x146858, cpp, game/00245858]
       - [0x146910, asm, text_00245910]
       - [0x146938, cpp, game/00245938]
       - [0x146940, asm, text_00245940]
       - [0x150AA0, cpp, game/0024FAA0]
-      - [0x150AB0, asm, text_0024FAB0]
+      - [0x150AB8, asm, text_0024FAB8]
       - [0x151BC0, cpp, game/00250BC0]
       - [0x151BC8, asm, text_00250BC8]
       - [0x151E08, cpp, game/00250E08]
@@ -274,6 +284,8 @@ segments:
       - [0x1BEC50, .rodata, game/002BDC50]  # vtable of Class_002BDC50
       - [0x1BED10, .rodata, game/002BDD10]  # vtable of Class_002BDD10
       - [0x1BEDD0, rodata, rodata_002BDDD0]
+      - [0x1BF1F0, .rodata, game/002BE1F0]  # vtable of Class_002BE1F0
+      - [0x1BF2D0, rodata, rodata_002BE2D0]
       - [0x1BF7D8, .rodata, game/002BE7D8]  # vtable of Class_002BE7D8
       - [0x1BF7F0, .rodata, game/002BE7F0]  # vtable of Class_002BE7F0
       - [0x1BF810, .rodata, game/002BE810]  # vtable of Class_002BE810
@@ -282,6 +294,8 @@ segments:
       - [0x1BFA18, rodata, rodata_002BEA18]
       - [0x1C0448, .rodata, game/002BF448]  # vtable of Class_002BF448
       - [0x1C0460, rodata, rodata_002BF460]
+      - [0x1C0C10, .rodata, game/002BFC10]  # vtable of Class_002BFC10
+      - [0x1C0CF0, rodata, rodata_002BFCF0]
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, rodata, rodata_002C03D0]
       - [0x1C1480, .rodata, game/002C0480]  # vtable of Class_002C0480

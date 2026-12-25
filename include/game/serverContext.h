@@ -1002,7 +1002,8 @@ struct Class_002C2A78 : Class_002C07E0 {
 // The base of the sound server's group and of the group of type 12. Both have 0xD8
 // bytes. The field's name comes from the groups with the same layout.
 struct Class_002C2F80 : Class_002C07E0 {
-    char pad48[0x8C];               // 0x48
+    ServerObjectStack objects;      // 0x48
+    char padCC[8];                  // 0xCC
     unsigned int defaultIndex;      // 0xD4
 
     Class_002C2F80(const ServerRecord *record);

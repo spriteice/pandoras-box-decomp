@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 31 parts. Its one object supplies 80
-  `cpp` ranges, six jump tables, 21 vtables, seventeen strings and a constant
+- `src/game.cpp` includes 31 parts. Its one object supplies 86
+  `cpp` ranges, six jump tables, 23 vtables, seventeen strings and a constant
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -234,7 +234,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Seventeen tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
+Twenty-three tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
 one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -244,10 +244,14 @@ takes 11 slots from its two bases), `Class_002C0480` (the type 1 server
 group) with its bases `Class_002C3120` and `Class_002C07E0`, whose own virtuals
 are all inline or pure, `Class_002BF448`
 and its base `Class_002C2E18` (an array whose only virtual is an inline
-destructor). The last five are `Class_002BD8E0` (a file), `Class_002BD8A8` (a
+destructor). The next five are `Class_002BD8E0` (a file), `Class_002BD8A8` (a
 file in memory, derived from it), `Class_002BE810` (a named object, with a
 destructor and three pure virtuals), `Class_002BDC50` (the ball hull) and its
-base `Class_002BDD10`, whose own virtuals are all inline or pure.
+base `Class_002BDD10`, whose own virtuals are all inline or pure. Then
+come `Class_002BE7D8` (the owner of a growing array), the array `Class_002BE7F0`
+with its bases `Class_002C2C48` and `Class_002C2C60`, and the emitter server
+`Class_002BE1F0` with its base `Class_002BFC10`. Most slots of the last two are
+still in assembly.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

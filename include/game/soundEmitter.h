@@ -3,6 +3,7 @@
 
 #include "game/serverContext.h"
 
+const unsigned int SOUND_TYPE = 0x18;
 const unsigned int SOUND_EMITTER_TYPE = 0x1A;
 const int EMITTER_SOUND_COUNT = 4;
 const int EMITTER_NAME_SIZE = 24;
@@ -156,7 +157,9 @@ extern "C" void func_00173848(PlayingSound *playing);
 extern "C" void func_00173890(PlayingSound *playing);
 
 struct Class_002BE1F0;
+struct SoundEmitter;
 extern "C" Sound *func_001752E8(const char *name);
+extern "C" void func_00172B20(SoundEmitter *emitter);
 
 // Each copy moves these nine words as one block.
 struct SoundSettings {
@@ -239,7 +242,18 @@ struct SoundEmitterList : ServerNodeHead {
     }
 };
 
-struct SoundListener;
+// A point that hears the emitters, linked into the list at 0x002FD8C0. It follows
+// an instance, or stays at its local matrix if it has none.
+struct SoundListener : RenderLink {
+    int unk8;                       // 0x8  SOUND_SCALE_ONE at first
+    PlacedInstance *owner;          // 0xC  null for none
+    Matrix local;                   // 0x10
+    Matrix world;                   // 0x50
+    Matrix inverse;                 // 0x90  of the world matrix
+
+    SoundListener(PlacedInstance *instance);
+    void Update();
+};
 
 struct SoundEmitter : ServerInstance {
     Class_002BE1F0 *server;         // 0x70
@@ -282,9 +296,35 @@ struct SoundEmitter : ServerInstance {
     void SetScale(int value);
     void func_001711C0(int value);
     void func_001711C8(int index, int value);
+    void SetType(int type);
+    void func_00171240(unsigned int value, int index);
+
+    void *operator new(unsigned int, Pool *pool) {
+        return func_0013DA10(pool);
+    }
 
     // The server returns the instance to its pool.
     void operator delete(void *) {}
 };
+
+const int SOUND_REGION_NAME_SIZE = 24;
+
+// The record of one part of a collision shape in the sound tree. With a mode the
+// part has a direction, and the hit's depth is a fraction of the way through it
+// (func_0013A570). Without one it is the distance to the nearest face. The names
+// are of emitters in the shape's wad.
+struct SoundRegion {
+    char name[SOUND_REGION_NAME_SIZE]; // 0x0
+    float fadeDepth;                // 0x18  where the full volume begins, in units of 16
+    int volume;                     // 0x1C  without a mode, up to SOUND_SCALE_ONE
+    signed char mode;               // 0x20  for SoundEmitter::func_00171090
+    signed char direction[3];       // 0x21
+    char name2[SOUND_REGION_NAME_SIZE]; // 0x24
+    unsigned char startVolume[2];   // 0x3C  one for each emitter, at depth 0
+    unsigned char endVolume[2];     // 0x3E  at depth 1
+};
+
+extern "C" int func_00171318(int start, int end, float amount);
+extern "C" int func_00171370(void);
 
 #endif

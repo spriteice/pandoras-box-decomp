@@ -193,6 +193,15 @@ RemoveSounds__12SoundEmitter = 0x00171100; // type:func size:0xB8
 SetScale__12SoundEmitteri = 0x001711B8; // type:func size:0x8
 func_001711C0__12SoundEmitteri = 0x001711C0; // type:func size:0x8
 func_001711C8__12SoundEmitterii = 0x001711C8; // type:func size:0x10
+SetType__12SoundEmitteri = 0x001711D8; // type:func size:0x68
+func_00171240__12SoundEmitterUii = 0x00171240; // type:func size:0x28
+__13SoundListenerP14PlacedInstance = 0x00171270; // type:func size:0xA0
+func_00171318 = 0x00171318; // type:func size:0x58
+func_00171370 = 0x00171370; // type:func size:0x1E8
+Update__13SoundListener = 0x00171558; // type:func size:0x1B0
+__14Class_002BE1F0PC12ServerRecord = 0x00171708; // type:func size:0x180
+_$_14Class_002BE1F0 = 0x00171888; // type:func size:0xA0
+Slot19__14Class_002BE1F0P10ItemHeader = 0x00171928; // type:func size:0x48
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 func_0017AA78 = 0x0017AA78; // type:func size:0x10
@@ -305,6 +314,7 @@ Slot16__14Class_002C0480P10ServerItem = 0x002396B0; // type:func size:0xA8
 Slot17__14Class_002C0480 = 0x00239758; // type:func size:0xB8
 __11ContextList = 0x00239810; // type:func size:0x10
 _$_12ContextEntry = 0x00239820; // type:func size:0x90
+_$_14Class_002BFC10 = 0x0023ABB0; // type:func size:0xA0
 Size__16AttachmentSourceUiUiUi = 0x0023B0D8; // type:func size:0x30
 _$_14Class_002BF448 = 0x0023B870; // type:func size:0x68
 __10ServerHead = 0x0023B8D8; // type:func size:0x10
@@ -337,16 +347,19 @@ Slot14__14Class_002BDAB0i = 0x0023D4D8; // type:func size:0x78
 Slot19__14Class_002BD9D0P10ItemHeader = 0x0023D558; // type:func size:0x100
 Slot21__14Class_002BD9D0P14Class_002C0978 = 0x0023D658; // type:func size:0x38
 _$_14Class_002BD8A8 = 0x0023D7D0; // type:func size:0x20
+Slot23__14Class_002BFC10P14Class_002C0978 = 0x0023F830; // type:func size:0x8
 Slot2__14InstanceServer = 0x00241120; // type:func size:0xC0
 Slot18__14Class_002C3120 = 0x002411E0; // type:func size:0x28
 Slot3__14Class_002C0540 = 0x00241208; // type:func size:0x210
 Slot12__13ServerManager = 0x002419C8; // type:func size:0x40
 Slot13__13ServerManager = 0x00241A58; // type:func size:0x38
 Grow__14Class_002BE7F0Ui = 0x00241AE8; // type:func size:0x128
+Slot26__14Class_002BFC10P10ItemHeader = 0x00245808; // type:func size:0x8
 func_00245858 = 0x00245858; // type:func size:0xB8
 Slot23__10ItemServerP10LinkedItem = 0x00245938; // type:func size:0x8
 Slot11__13ServerManagerPC8WadEntryPC10ItemHeader = 0x0024FAA0; // type:func size:0x8
 Slot20__13ServerManager = 0x0024FAA8; // type:func size:0x8
+Slot2__14Class_002BFC10 = 0x0024FAB0; // type:func size:0x8
 Slot2__17ItemServerManager = 0x00250BC0; // type:func size:0x8
 Slot14__17ItemServerManageri = 0x00250E08; // type:func size:0x98
 Slot10__17ItemServerManagerPC8WadEntryPC10ItemHeader = 0x00250FF0; // type:func size:0xA8
@@ -394,11 +407,13 @@ _vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
 _vt$14Class_002BDAB0 = 0x002BDAB0; // size:0xE0
 _vt$14Class_002BDC50 = 0x002BDC50; // size:0xC0
 _vt$14Class_002BDD10 = 0x002BDD10; // size:0xC0
+_vt$14Class_002BE1F0 = 0x002BE1F0; // size:0xE0
 _vt$14Class_002BE7D8 = 0x002BE7D8; // size:0x18
 _vt$14Class_002BE7F0 = 0x002BE7F0; // size:0x20
 _vt$14Class_002BE810 = 0x002BE810; // size:0x30
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
 _vt$14Class_002BF448 = 0x002BF448; // size:0x18
+_vt$14Class_002BFC10 = 0x002BFC10; // size:0xE0
 _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
 _vt$14Class_002C0480 = 0x002C0480; // size:0xC0
 _vt$14Class_002C0540 = 0x002C0540; // size:0xE0
@@ -420,10 +435,11 @@ D_0029BE08 = 0x0029BE08; // size:0x4
 D_0029BE0C = 0x0029BE0C; // size:0x1
 D_0029BE10 = 0x0029BE10; // size:0x4
 
-// Arrays with entries that code reads directly. Without a size, splat gives
-// each of those entries a label of its own.
+// Arrays and a record with parts that code reads directly. Without a size,
+// splat gives each of those parts a label of its own.
 D_0032E848 = 0x0032E848; // size:0x400
 D_0032EC58 = 0x0032EC58; // size:0x100
+D_0032F170 = 0x0032F170; // size:0x28
 D_0032F1F8 = 0x0032F1F8; // size:0x200
 
 // Functions the compiler calls or stores by name. Class_002C03A8's destructor
@@ -463,6 +479,21 @@ Slot5__14Class_002C0700P10ItemHeader = 0x00234018; // type:func
 Slot6__14Class_002C0700P10ServerItem = 0x00232318; // type:func
 Slot8__14Class_002C0700P10ServerItem = 0x00232218; // type:func
 Slot9__14Class_002C0700P10ServerItem = 0x002321B8; // type:func
+
+// The other slots of Class_002BFC10 and the emitter server, still in assembly.
+Slot3__14Class_002BFC10 = 0x00230E50; // type:func
+Slot10__14Class_002BFC10PC8WadEntryPC10ItemHeader = 0x0024FE88; // type:func
+Slot19__14Class_002BFC10P10ItemHeader = 0x00245810; // type:func
+Slot21__14Class_002BFC10P14Class_002C0978 = 0x00245838; // type:func
+Slot22__14Class_002BFC10P14Class_002C0978P10ItemHeader = 0x00240818; // type:func
+Slot24__14Class_002BFC10P14Class_002C0978 = 0x0023CFA8; // type:func
+Slot25__14Class_002BFC10P14Class_002C0978 = 0x0023D7F8; // type:func
+Slot3__14Class_002BE1F0 = 0x00171A88; // type:func
+Slot10__14Class_002BE1F0PC8WadEntryPC10ItemHeader = 0x00171A38; // type:func
+Slot21__14Class_002BE1F0P14Class_002C0978 = 0x001719B0; // type:func
+Slot22__14Class_002BE1F0P14Class_002C0978P10ItemHeader = 0x00171970; // type:func
+Slot24__14Class_002BE1F0P14Class_002C0978 = 0x00171A18; // type:func
+Slot25__14Class_002BE1F0P14Class_002C0978 = 0x001719F8; // type:func
 
 // The ball hull's methods in assembly, in the slots of its table.
 Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func
@@ -560,8 +591,6 @@ func_0023C588 = 0x0023C588; // type:func
 func_0023CB20 = 0x0023CB20; // type:func
 func_0023CCD8 = 0x0023CCD8; // type:func
 func_0023CD80 = 0x0023CD80; // type:func
-func_0023CFA8 = 0x0023CFA8; // type:func
-func_0023D7F8 = 0x0023D7F8; // type:func
 func_0023DF98 = 0x0023DF98; // type:func
 func_0023E148 = 0x0023E148; // type:func
 func_0023E258 = 0x0023E258; // type:func
@@ -574,7 +603,6 @@ func_0023F150 = 0x0023F150; // type:func
 func_0023F5D8 = 0x0023F5D8; // type:func
 func_0023F790 = 0x0023F790; // type:func
 func_0023F7F8 = 0x0023F7F8; // type:func
-func_0023F830 = 0x0023F830; // type:func
 func_0023FAE0 = 0x0023FAE0; // type:func
 func_002405A8 = 0x002405A8; // type:func
 func_00240830 = 0x00240830; // type:func
