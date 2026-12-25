@@ -202,6 +202,36 @@ uses = ["asm"]
 why = "VU0's masked vmove copies the scaled radius between packed vectors without changing xyz."
 
 [[allow]]
+file = "include/game/vector.h"
+function = "Transform"
+uses = ["asm"]
+why = "Finish the VU0 ACC product with vmaddw using the matrix's last row."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "NegativeZ"
+uses = ["asm"]
+why = "VU0's vsubz subtracts z from the zero x component of vf0 and writes x only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractZ"
+uses = ["asm"]
+why = "VU0's masked vsubz subtracts a vector's z component from a packed scalar in x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "ScaleX"
+uses = ["asm"]
+why = "VU0's masked vmulx scales x by another vector's x component."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "NormalizeDirection"
+uses = ["asm"]
+why = "VU0 uses vrsqrt, vwaitq and vmulq to normalize xyz, followed by two vnops."
+
+[[allow]]
 file = "src/game/moviePlayer.cpp"
 function = "StopIpuDma"
 uses = ["asm"]

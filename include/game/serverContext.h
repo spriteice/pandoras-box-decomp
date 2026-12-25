@@ -1098,6 +1098,17 @@ struct ServerItemNode : RenderLink {
         next = after;
         after->prev = this;
     }
+
+    // Only the order in Slot19 of the emitter servers' manager shows the assert.
+    // The old tail is read before the list's address is copied.
+    void InsertBefore(RenderLink *pos) {
+        RenderLink *before = pos->prev;
+        GAME_ASSERT();
+        pos->prev = this;
+        prev = before;
+        next = pos;
+        before->next = this;
+    }
 };
 
 // Slot23 of the server managers stores each link through a pointer to the
@@ -1158,6 +1169,14 @@ struct ServerItemListBase {
         node->item = item;
         node->InsertAfter(&head);
         GAME_ASSERT();
+    }
+
+    void PushBack(ServerItem *item) {
+        ServerItemNode *node = static_cast<ServerItemNode *>(func_0013DA10(D_002C7910.pool));
+        node->next = 0;
+        node->prev = 0;
+        node->item = item;
+        node->InsertBefore(&head);
     }
 
     ~ServerItemListBase() {

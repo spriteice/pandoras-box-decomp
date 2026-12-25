@@ -209,11 +209,16 @@ struct FloatVector : Vector {
 // The first component needs no shuffle, so the text never writes the scratch
 // register. The game's code shows it all the same: reads of x, y and z leave
 // $v0 alone, where reads of w use it. Presumably all three getters were written
-// to one pattern. func_00130D28 does not match without it.
+// to one pattern. func_00130D28 does not match without it. The last alternative
+// leaves a value that is in VU0 there. No code found so far takes it, and that the
+// getter has it is a guess the emitters' update needs. Only then does the
+// compiler compute the negated z in a VU0 register and copy it out like the others.
 inline float GetX(Quadword q) {
     Quadword scratch;
     float value;
-    asm(COMPONENT_OUTPUT("%2") : "=f,r,m"(value), "=r,r,r"(scratch) : "r,r,r"(q));
+    asm(COMPONENT_OUTPUT("%2") "\n\t"
+        ".if %A3\n\tvmove.x %0, %2\n\t.endif"
+        : "=f,r,m,j"(value), "=r,r,r,r"(scratch) : "r,r,r,j"(q));
     return value;
 }
 
@@ -443,6 +448,48 @@ inline float Normalize(Vector &v) {
     float length = SquareRoot(Dot(v.q, v.q));
     v.q = MultiplyRowX(v, PackX(1.0f / length));
     return length;
+}
+
+// The last row is read after accumulating the first three. The assert
+// aligns the type 1 path after the angle calculation in the emitter update.
+inline Quadword Transform(const Matrix &m, Quadword point) {
+    Quadword result;
+    int acc = AccumulateRows(m.x.q, m.y.q, m.z.q, point);
+    asm("vmaddw.xyzw %0, %1, %2w" : "=j"(result) : "j"(m.w.q), "j"(point), "a"(acc));
+    GAME_ASSERT();
+    return result;
+}
+
+// Put zero minus z in x. The other components are unused.
+inline Quadword NegativeZ(Quadword v) {
+    Quadword result;
+    asm("vsubz.x %0, $vf0, %1z" : "=j"(result) : "j"(v));
+    return result;
+}
+
+// Subtract z from x. Only the order in the emitter update shows the assert.
+// The normalized vector is stored before the subtraction.
+inline Quadword SubtractZ(Quadword x, Quadword v) {
+    GAME_ASSERT();
+    asm("vsubz.x %0, %0, %2z" : "=j"(x) : "0"(x), "j"(v));
+    return x;
+}
+
+// Multiply x by the scale's x component, leaving the other lanes alone.
+inline Quadword ScaleX(Quadword x, Quadword scale) {
+    asm("vmulx.x %0, %0, %2x" : "=j"(x) : "0"(x), "j"(scale));
+    return x;
+}
+
+// Normalize xyz in a copy, preserving w. Only the order in the emitter update
+// shows the assert. The angle is converted before the squares are summed.
+inline Vector NormalizeDirection(Vector result) {
+    Quadword squared = Multiply(result.q, result.q);
+    GAME_ASSERT();
+    Quadword length = SumXYZ(squared);
+    asm("vrsqrt Q, $vf0w, %2x\n\tvwaitq\n\tvmulq.xyz %0, %0, Q\n\tvnop\n\tvnop"
+        : "=j"(result.q) : "0"(result.q), "j"(length));
+    return result;
 }
 
 #endif

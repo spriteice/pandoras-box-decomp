@@ -573,6 +573,266 @@ ItemHeader *Class_002BE1F0::Slot10(const WadEntry *entry, const ItemHeader *data
     return new SoundEmitterHeader(reinterpret_cast<const SoundEmitterRecord *>(data), entry);
 }
 
+// Clamp the driver values. The last clamp pads the start of the byte loop.
+// In both volume clamps the upper bound is loaded first.
+static inline int Clamp(int value, int low, int high) {
+    GAME_ASSERT();
+    value = value >? low;
+    return value <? high;
+}
+
+// Each volume has its own channel bit in addition to the volume bit.
+static inline void SetVolume(PlayingSound *playing, int i, int volume) {
+    volume = Clamp(volume, 0, SOUND_SCALE_ONE);
+    if (playing->params.volume[i] != volume) {
+        playing->params.volume[i] = volume;
+        playing->params.dirty |= i ? 0x401 : 0x801;
+    }
+}
+
+// Wrap to a full turn. Negative multiples of a turn stay at zero.
+static inline int WrapAngle(int angle, int full) {
+    int result = angle % full;
+    if (!result || angle > 0) {
+        angle = result;
+    } else {
+        angle = result + full;
+    }
+    return angle;
+}
+
+// The padded join after wrapping the first angle shows the assert.
+static inline void SetAngle(PlayingSound *playing, int i, int angle) {
+    GAME_ASSERT();
+    angle = WrapAngle(angle, 360);
+    if (playing->params.angle[i] != angle) {
+        playing->params.angle[i] = angle;
+        playing->params.dirty |= i ? 0x404 : 0x804;
+    }
+}
+
+// Cap the sum before applying the emitter's volume factor.
+static inline int LimitVolume(int value, int high) {
+    return value <? high;
+}
+
+// Update every emitter: select its sound, work out the level, volumes and angles
+// from the listener, pass what changed to the driver and unlink finished sounds.
+void Class_002BE1F0::Slot3() {
+    ManagerIterator it(first);
+    while (!it.Done()) {
+        SoundEmitter *emitter = EmitterOf(it.Get());
+        it.Advance();
+        if (emitter->flags & SERVER_ITEM_SKIP_UPDATE) {
+            continue;
+        }
+        if (emitter->flags & 3) {
+            Slot8(emitter);
+            continue;
+        }
+        if (!emitter->func_001302B8()) {
+            continue;
+        }
+
+        int requested = emitter->params.settings.requestedSound;
+        if ((emitter->params.flags & 0xC010) && emitter->func_00170EA8()) {
+            requested = 0;
+            // The join before the two lookups is padded.
+            GAME_ASSERT();
+        }
+        Sound *playingNow = emitter->SoundAt(emitter->currentSound);
+        Sound *wanted = emitter->SoundAt(requested);
+        if (emitter->params.flags & EMITTER_BOUND) {
+            emitter->params.settings.requestedSound =
+                static_cast<SoundEmitterHeader *>(emitter->header)->params.settings.requestedSound;
+        }
+        if (!D_0032EC50 && playingNow != wanted) {
+            emitter->currentSound = requested;
+            emitter->Play(wanted);
+        }
+
+        int added = emitter->unk84;
+        float least = emitter->unk80;
+        int factor = emitter->unk88;
+        emitter->playingCount = 0;
+        emitter->unk84 = 0;
+        emitter->unk80 = 0.0f;
+        emitter->unk88 = SOUND_SCALE_ONE;
+
+        if (emitter->list.Empty()) {
+            continue;
+        }
+
+        int volume = emitter->params.settings.scale & 0xFFFF;
+        int angle = emitter->params.settings.unk8 & 0xFFFF;
+        int secondVolume = 0;
+        int secondAngle = 0;
+        float level = emitter->unk80;
+        switch (emitter->params.type) {
+        case 0:
+        default:
+            secondVolume = (unsigned int)emitter->params.settings.scale >> 16;
+            secondAngle = (unsigned int)emitter->params.settings.unk8 >> 16;
+            break;
+        case 1:
+        case 2:
+        case 3: {
+            Matrix world;
+            emitter->func_00130140(&world);
+            Quadword position = world.w.q;
+            // Only the order shows the assert. The position is loaded before the listener.
+            GAME_ASSERT();
+            SoundListener *listener = emitter->listener;
+            Quadword delta = Subtract(position, listener->world.w.q);
+            float distance = SquareRoot(Dot(delta, delta));
+            float inner = emitter->params.unk28 * 16.0f;
+            float outer = inner + emitter->params.unk2C * 16.0f;
+            if (distance < inner) {
+                level = 1.0f;
+            } else if (distance < outer) {
+                level = (outer - distance) / (outer - inner);
+            }
+            volume = (int)(level * volume * listener->unk8) >> 10;
+            if (emitter->params.flags & 8) {
+                if (least <= 0.0f) {
+                    level = 0.0f;
+                    volume = 0;
+                }
+            } else {
+                level = level >? least;
+            }
+            volume = LimitVolume(volume + added, SOUND_SCALE_ONE);
+            volume = volume * factor >> 10;
+            if (volume > 0) {
+                if (emitter->params.type == 1 || emitter->params.type == 3) {
+                    const Matrix &inverse = listener->inverse;
+                    Vector local;
+                    local.q = Transform(inverse, position);
+                    float x = GetX(local.q);
+                    float z = GetX(NegativeZ(local.q));
+                    float degrees = func_00183BF0(x, z) / 3.141592f * 180.0f;
+                    if (emitter->params.type == 3) {
+                        angle = (int)((1.0f - level) * degrees);
+                    } else {
+                        angle = (int)degrees;
+                        float k = D_0029C308;
+                        Vector direction = NormalizeDirection(local);
+                        Quadword gain = SubtractZ(PackX(1.0f), direction.q);
+                        // Only the order shows these two asserts. The multiply by k
+                        // precedes the load of 0.5, and both precede 1 - k.
+                        GAME_ASSERT();
+                        gain = ScaleX(gain, PackX(k));
+                        gain = ScaleX(gain, PackX(0.5f));
+                        GAME_ASSERT();
+                        gain = AddToX(gain, PackX(1.0f - k));
+                        // The join after the angle paths is padded. The gain
+                        // is complete before the volume is converted to float.
+                        GAME_ASSERT();
+                        float unscaled = volume;
+                        volume = (int)(unscaled * GetX(gain));
+                    }
+                }
+                secondAngle = angle;
+            }
+            break;
+        }
+        }
+
+        if (level > 0.0f && (emitter->params.flags & 1)) {
+            int value = emitter->params.settings.unk20;
+            if (emitter->params.unk25) {
+                value = D_0029C350[emitter->params.unk25];
+            }
+            func_00172870(value, level);
+            // The join at the first load of the sound list is padded.
+            GAME_ASSERT();
+        }
+
+        PlayingSoundIterator walk(&emitter->list);
+        while (!walk.Done()) {
+            PlayingSound *playing = walk.Get();
+            walk.Advance();
+            bool live = (playing->params.handle || playing->state == SOUND_START ||
+                         (playing->soundFlags & SOUND_RESTART)) && func_00173430(&playing->id);
+            if (live) {
+                unsigned int group = playing->id.value >> 28;
+                unsigned int scale = D_003053F0[group].scale;
+                int firstScaled = volume * scale >> 10;
+                int secondScaled = secondVolume * scale >> 10;
+                int offset = D_003053F0[group].offset;
+                if (group != 1 && group != 11) {
+                    offset += D_0029C320;
+                }
+                int setting = emitter->params.settings.unkC;
+                SetVolume(playing, 0, firstScaled);
+                SetAngle(playing, 0, angle);
+                SetVolume(playing, 1, secondScaled);
+                SetAngle(playing, 1, secondAngle);
+                if (playing->params.unk10 != offset) {
+                    playing->params.unk10 = offset;
+                    playing->params.dirty |= 8;
+                }
+                int value = Clamp(setting, -32768, 32767);
+                if (playing->params.unk12 != value) {
+                    playing->params.unk12 = value;
+                    playing->params.dirty |= 0x10;
+                }
+                // The padded target after the last clamp starts the byte loop.
+                for (int i = 0; i < 4; i++) {
+                    signed char byte = emitter->params.settings.unk10[i];
+                    // The join at the loop increment is padded.
+                    GAME_ASSERT();
+                    if (playing->params.unk4[i] != byte) {
+                        playing->params.unk4[i] = byte;
+                        playing->params.dirty |= 1 << (15 - i);
+                    }
+                }
+                emitter->playingCount++;
+            } else {
+                static_cast<SoundLink *>(playing)->Unlink();
+                if (playing->flags & SERVER_ITEM_ACTIVE) {
+                    // The assert in ServerOf accounts for the padded join before Slot9.
+                    ServerOf(playing->type)->Slot8(playing->AsItem());
+                }
+                ServerOf(playing->type)->Slot9(playing->AsItem());
+            }
+        }
+    }
+}
+
+// Give every emitter that has a type the same listener.
+void Class_002BE1F0::func_00172230(SoundListener *listener) {
+    for (ManagerIterator it(first); !it.Done(); it.Advance()) {
+        SoundEmitter *emitter = EmitterOf(it.Get());
+        if (emitter->params.type != 0) {
+            emitter->SetListener(listener);
+        }
+    }
+}
+
+// Start the sounds of every emitter.
+void Class_002BE1F0::func_00172298() {
+    for (ManagerIterator it(first); !it.Done(); it.Advance()) {
+        EmitterOf(it.Get())->ActivateSounds();
+    }
+}
+
+// Stop the sounds of every emitter at once.
+void Class_002BE1F0::func_001722E0() {
+    for (ManagerIterator it(first); !it.Done(); it.Advance()) {
+        SoundEmitter *emitter = EmitterOf(it.Get());
+        emitter->StopNow();
+        emitter->DeactivateSounds();
+    }
+}
+
+// Make a server and add it at the end of the list.
+Class_002C0978 *Class_002BE110::Slot19(ItemHeader *header) {
+    Class_002BE1F0 *server = new Class_002BE1F0(static_cast<ServerRecord *>(header));
+    list.PushBack(server);
+    return server;
+}
+
 // Add a value, relative to the whole part of D_00334ED4, to a weighted sum.
 void func_00172870(int value, float weight) {
     D_0029C370 += (value - (int)D_00334ED4) * weight;

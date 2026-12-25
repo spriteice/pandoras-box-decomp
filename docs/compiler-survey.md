@@ -259,6 +259,15 @@ itself is in [classes.md](classes.md#layout).
   register (26) or to memory (29). So one `asm` has the three as alternatives.
   `func_001A0D10` and `func_001F5078` also match in trials with `GetX`. The
   fourth component goes through a `vaddw` to the x component first (`GetW`).
+- A value computed in VU0 and used once can come out through another general
+  register than expected. The compiler then gave the value itself a general
+  register, because the getter that reads it takes only those. Slot 3 of `Class_002BE1F0`
+  (`src/game/soundEmitter.cpp`) differed in 2 of 490 words until `GetX` got an
+  alternative that leaves a VU0 value in VU0. No code takes that alternative, but
+  every function that uses `GetX` still matches with it.
+- A `switch` whose code tests for 0 before the range of its other cases can have
+  a `case 0` written beside `default`. Slot 3 of `Class_002BE1F0` does not match
+  without it.
 - A constructor call whose result is ignored, with the pointer kept in a saved
   register, is a base or member constructor inside a written one. `new` alone
   uses the result. `func_00131460` needs this for `ServerNodeList` in

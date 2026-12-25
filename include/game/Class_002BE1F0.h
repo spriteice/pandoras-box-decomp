@@ -3,6 +3,8 @@
 
 #include "game/serverManager.h"
 
+struct SoundListener;
+
 // The emitter server. The sound group's current server is a Class_002BE470.
 struct Class_002BE1F0 : Class_002BFC10 {
     Pool *pool;                     // 0x48
@@ -17,6 +19,20 @@ struct Class_002BE1F0 : Class_002BFC10 {
     virtual int Slot22(Class_002C0978 *item, ItemHeader *header);
     virtual int Slot24(Class_002C0978 *item);
     virtual int Slot25(Class_002C0978 *item);
+    // Give every emitter that has a type the listener.
+    void func_00172230(SoundListener *listener);
+    void func_00172298();
+    void func_001722E0();
+};
+
+// The manager of the emitter servers. It keeps a list of its own, in the order the
+// servers were made. func_00172458 passes each of them to func_00172230.
+struct Class_002BE110 : ItemServerManager {
+    ServerItemListBase list;        // 0x3C
+
+    Class_002BE110(const ServerRecord *record);
+    virtual void Slot3();
+    virtual Class_002C0978 *Slot19(ItemHeader *header);
 };
 
 #endif
