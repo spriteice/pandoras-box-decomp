@@ -3,7 +3,6 @@
 // Copy the file. The debug data comes in a file of its own.
 BallHullHeader::BallHullHeader(const BallHullFile *file) {
     tag = BALL_HULL_TYPE;
-    GAME_ASSERT();
     unk8 = 0;
     headers = 0;
     func_0011EA98(D_0029BCF8, file->unk30);
@@ -30,13 +29,13 @@ Class_002BDC50::Class_002BDC50(BallHullHeader *header, LinkedItem *owner) : Clas
     GAME_ASSERT();
     BallHullFile *file = header->hull;
     unk30 = file->unk2C;
-    unk3C = file->unk14;
-    unk38 = file->unk4;
     Vector v;
     PackFloats(v.q, file->unk1C.x, file->unk1C.y, file->unk1C.z, file->unk1C.w);
-    unk10 = v;
+    unk10.q = v.q;
+    unk3C = file->unk14;
     unk34 = header->debug;
     unk40 = file->unk18;
+    unk38 = file->unk4;
     unk44 = file->unk34;
     unk48 = file->unk38;
     unk4C = file->At(file->offset3C);

@@ -9,7 +9,7 @@ const unsigned int BALL_HULL_SERVER = 0x1B;
 // A file that has "BallHull" at 0x8. The offsets are relative to its start.
 struct BallHullFile {
     char pad0[4];                   // 0x0
-    unsigned int unk4;              // 0x4
+    void *unk4;              // 0x4
     char name[8];                   // 0x8
     unsigned int size;              // 0x10  of the whole file
     unsigned int unk14;             // 0x14
@@ -68,7 +68,7 @@ struct Class_002BDC50 : Class_002BDD10 {
     char pad20[0x10];               // 0x20
     unsigned int unk30;             // 0x30
     BallHullDebug *unk34;           // 0x34
-    unsigned int unk38;             // 0x38
+    void *unk38;             // 0x38
     unsigned int unk3C;             // 0x3C
     unsigned int unk40;             // 0x40
     unsigned int unk44;             // 0x44

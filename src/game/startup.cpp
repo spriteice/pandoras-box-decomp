@@ -51,8 +51,8 @@ extern "C" void func_001389D8(void) {
     }
     D_003053D0.buffer = D_0029BE4C;
     D_003053D0.unk8 = 0x20;
-    D_003053D0.statusSize = sizeof(IopStatus);
     D_003053D0.status = D_0029BE50;
+    D_003053D0.statusSize = sizeof(IopStatus);
     func_0026CA18(SMPD, SMPD_SETUP, sizeof(D_003053D0), &D_003053D0);
     D_0029BE4C = (char *)((unsigned int)D_0029BE4C | UNCACHED);
     D_0029BE50 = (IopStatus *)((unsigned int)D_0029BE50 | UNCACHED);
@@ -71,6 +71,7 @@ extern "C" void func_00138B10(void) {
 // Make the root heap from the end of the program to the stack.
 extern "C" void func_00138CB0(void) {
     func_0013D6E0();
+    GAME_ASSERT();
     D_0030471C = ((unsigned int)D_0035C1A8 + (unsigned int)D_00000000 + 15) & 0xFFFFFFF0;
     GAME_ASSERT();
     D_00304720 = (unsigned int)D_01FF8000 - 8;
