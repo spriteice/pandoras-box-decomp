@@ -189,4 +189,7 @@ inline void SetRotation(Matrix &m, Vector angles) {
     func_00184920(&m, GetX(angles.q), GetY(angles.q), GetZ(angles.q));
 }
 
+// Invert a matrix made of a rotation, a scale and a translation.
+extern "C" Matrix func_001853D8(const Matrix &m);
+
 #endif

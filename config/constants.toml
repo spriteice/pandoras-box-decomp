@@ -4,6 +4,7 @@
     { address = 0x002b15c8, first = "func_00131A58" },
     { address = 0x002b15d8, first = "func_00131A58" },
     { address = 0x002bafe0, first = "Slot14__17ItemServerManageri" },
+    { address = 0x002b15f8, first = "func_00134C20__14Class_002C0620" },
     { address = 0x002b23f0, first = "func_0016D148" },
     { address = 0x002b2dc0, first = "func_00183150" },
     { address = 0x002b6ad0, first = "func_001D8730" },

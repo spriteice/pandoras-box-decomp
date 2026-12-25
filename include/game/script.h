@@ -2,10 +2,9 @@
 #define GAME_SCRIPT_H
 
 #include "game/serverItem4.h"
+#include "game/stdDynaStringDB.h"
 
-// These names are ours. The script registry calls a function by its name.
-struct ScriptRegistry;
-
+// These names are ours.
 struct MirrorData {
     unsigned int unk0;              // 0x0
     unsigned int unk4;              // 0x4
@@ -30,8 +29,7 @@ struct ScriptType {
 
 extern "C" const ScriptType D_002B14E0;
 
-extern "C" ScriptRegistry *func_00175958(void);
-extern "C" unsigned int func_00175B38(ScriptRegistry *registry, const char *name, ServerItemCallback callback);
+extern "C" unsigned int func_00175B38(stdDynaStringDB *db, const char *name, ServerItemCallback callback);
 extern "C" void func_001061F8(ServerItem4 *item);
 
 #endif

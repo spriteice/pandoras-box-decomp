@@ -11,5 +11,6 @@ struct stdDynaStringDB {
 
 extern "C" void *func_00175AB0(stdDynaStringDB *db, const char *name);
 extern "C" stdDynaStringDB *func_00175948(void);
+extern "C" stdDynaStringDB *func_00175958(void);
 
 #endif
