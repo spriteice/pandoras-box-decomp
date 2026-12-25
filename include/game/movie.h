@@ -149,9 +149,9 @@ const int MOVIE_CONTAINER_PSS = 1;  // MPEG program stream
 
 const int MOVIE_VIDEO_MPEG = 2;     // 0 and 1 are two formats for the IPU
 
-// What the sound data is. The names follow the stream types that func_0018A6A8
-// passes to sceMpegAddStrCallback. The order of loads and stores at the start of
-// func_0018A8F8 shows that the player's field is not an int.
+// func_0018A6A8 maps values 1, 2 and 3 to libmpeg stream types 2, 3 and 4.
+// An enum matches the load and store order at the start of func_0018A8F8.
+// An int field changes it.
 enum MovieAudioType {
     MOVIE_AUDIO_NONE,
     MOVIE_AUDIO_PCM,

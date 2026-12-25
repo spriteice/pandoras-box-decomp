@@ -1,4 +1,5 @@
 #include "game/movie.h"
+#include "game/libc.h"
 #include "game/libkernl.h"
 
 const int MOVIE_INPUT_SIZE = 0x4000;
@@ -31,9 +32,10 @@ int func_00189958(MoviePlayer *player, int container, int videoType, MovieAudioT
                          twoBuffers, bufferWidth, format);
 }
 
-// Decode the next picture and point the packet that uploads it at a frame buffer
-// of the GS. Return 0 if there is no picture. The padded label before the last
-// return shows the assert.
+// Decode a picture and set the destination of its GS upload packet. Only format
+// 0x102 selects 16 bits here, even though 0x103 also decodes to 16 bits. The
+// failure return has a padded label. Moving the assert after the packet update
+// keeps the padding but changes the code before the call.
 int func_001899E0(unsigned int *packet, int frameBuffer) {
     if (func_0018A170()) {
         int i = 0;
@@ -275,8 +277,9 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType,
     return 1;
 }
 
-// Bits per pixel that the IPU is told to write, or 0 for another format. The order
-// of the cases shows in a branch.
+// Pixel depth for the non-MPEG path. An unknown format gives 0, which selects
+// the 32-bit decode command but the 16-bit transfer size. Putting the 32-bit
+// cases first changes one branch.
 inline int MovieDecodedBits(int format) {
     int bits = 0;
     switch (format) {
@@ -300,11 +303,10 @@ inline void ResetIpu() {
     sceIpuSync(IPU_SYNC_WAIT, 0);
 }
 
-// Decode the next picture into its buffer. Return 0 at the end of the movie or
-// after an error. For 16 bit formats the MPEG decoder writes raw blocks, which the
-// IPU converts in a second step. Video types 0 and 1 go through the IPU alone. The
-// address registers hold pointers: the raw path reads both addresses before it
-// writes the first one, in an order that integer stores do not give.
+// Decode one picture. Return 0 at the end, on a negative MPEG picture result
+// or on a read error in the non-MPEG path. For 16-bit MPEG output the IPU
+// converts the raw blocks in a second step. Using integer stores for the two
+// DMA addresses there reverses two address calculations.
 int func_0018A170(void) {
     int i = 0;
     if (D_00304F20->framesDecoded & 1) {
@@ -395,10 +397,9 @@ failed:
     return 0;
 }
 
-// Wait until the IPU is idle or has an error, or the player has a read error. If
-// `output` is set, the end of the output transfer will do as well. An IPU that
-// stays busy without input gets more. Only the second read of the control register
-// shows the assert: without it, the compiler forms the address again.
+// Wait for the IPU to go idle, an error, or (if requested) the end of output
+// DMA. If input DMA is idle and the IPU stays busy, ask for more input. Without
+// the assert, ee-gcc forms the control register address again for the busy test.
 void func_0018A5E0(int output) {
     while (!D_00304F20->readError) {
         if (*(volatile unsigned int *)IPU_CONTROL & IPU_ERROR) {
@@ -466,11 +467,11 @@ int func_0018A788(MpegDecoder *, MpegPacket *packet, void *) {
     int wrap = D_00304F20->videoWrite - D_00304F20->videoRing + packet->size
              - D_00304F20->videoRingSize;
     if (wrap > 0) {
-        func_00289294(Uncached(D_00304F20->videoWrite), packet->data, packet->size - wrap);
-        func_00289294(Uncached(D_00304F20->videoRing), packet->data + (packet->size - wrap), wrap);
+        memcpy(Uncached(D_00304F20->videoWrite), packet->data, packet->size - wrap);
+        memcpy(Uncached(D_00304F20->videoRing), packet->data + (packet->size - wrap), wrap);
         D_00304F20->videoWrite = D_00304F20->videoRing + wrap;
     } else {
-        func_00289294(Uncached(D_00304F20->videoWrite), packet->data, packet->size);
+        memcpy(Uncached(D_00304F20->videoWrite), packet->data, packet->size);
         D_00304F20->videoWrite += packet->size;
     }
     return 1;
@@ -484,6 +485,8 @@ inline void *UncachedAlias(char *p) {
 // Copy a packet into the sound ring, in two pieces if it passes the end. Return 0
 // if it does not fit. Every packet begins with 4 bytes that are left out, and a
 // PCM or ADPCM stream begins with a header, which can arrive in pieces.
+// Naming memcpy lets ee-gcc add the held count to the player address before
+// adding the header offset in each copy.
 int func_0018A8F8(MpegDecoder *, MpegPacket *packet, void *) {
     packet->size -= 4;
     packet->data += 4;
@@ -491,14 +494,14 @@ int func_0018A8F8(MpegDecoder *, MpegPacket *packet, void *) {
         && D_00304F20->audioHeaderHeld < (int)sizeof(MovieAudioHeader)) {
         int need = sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
         if (packet->size > need) {
-            func_00289294((char *)&D_00304F20->audioHeader + D_00304F20->audioHeaderHeld,
-                          packet->data, need);
+            memcpy((char *)&D_00304F20->audioHeader + D_00304F20->audioHeaderHeld,
+                   packet->data, need);
             packet->data += sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
             packet->size -= sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
             D_00304F20->audioHeaderHeld = sizeof(MovieAudioHeader);
         } else {
-            func_00289294((char *)&D_00304F20->audioHeader + D_00304F20->audioHeaderHeld,
-                          packet->data, packet->size);
+            memcpy((char *)&D_00304F20->audioHeader + D_00304F20->audioHeaderHeld,
+                   packet->data, packet->size);
             D_00304F20->audioHeaderHeld += packet->size;
             packet->size = 0;
         }
@@ -511,12 +514,10 @@ int func_0018A8F8(MpegDecoder *, MpegPacket *packet, void *) {
     int position = (D_00304F20->audioRead + D_00304F20->audioHeld) % D_00304F20->audioRingSize;
     int wrap = position + packet->size - D_00304F20->audioRingSize;
     if (wrap > 0) {
-        func_00289294(UncachedAlias(D_00304F20->audioRing + position), packet->data,
-                      packet->size - wrap);
-        func_00289294(UncachedAlias(D_00304F20->audioRing), packet->data + (packet->size - wrap),
-                      wrap);
+        memcpy(UncachedAlias(D_00304F20->audioRing + position), packet->data, packet->size - wrap);
+        memcpy(UncachedAlias(D_00304F20->audioRing), packet->data + (packet->size - wrap), wrap);
     } else {
-        func_00289294(UncachedAlias(D_00304F20->audioRing + position), packet->data, packet->size);
+        memcpy(UncachedAlias(D_00304F20->audioRing + position), packet->data, packet->size);
     }
     D_00304F20->audioHeld += packet->size;
     return 1;

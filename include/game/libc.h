@@ -1,7 +1,7 @@
 #ifndef GAME_LIBC_H
 #define GAME_LIBC_H
 
-extern "C" void *func_00289294(void *dest, const void *src, unsigned int size);
+extern "C" void *memcpy(void *dest, const void *src, unsigned int size);
 extern "C" void *func_0028943C(void *dest, int value, unsigned int size);
 // strchr
 extern "C" char *func_00289624(const char *str, int ch);

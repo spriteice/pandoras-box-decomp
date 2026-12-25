@@ -118,7 +118,7 @@ struct Class_002BF448 : Class_002C2E18 {
         count = length;
         if (length) {
             data = Allocate(length);
-            func_00289294(data, source, length * sizeof(AttachmentElement));
+            memcpy(data, source, length * sizeof(AttachmentElement));
         }
     }
 

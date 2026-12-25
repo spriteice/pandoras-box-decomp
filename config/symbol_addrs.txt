@@ -526,6 +526,9 @@ func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
 func_0023CC18 = 0x0023CC18; // type:func
 
+// Copies forward and returns the destination. The next function handles overlap.
+memcpy = 0x00289294; // type:func size:0xAC
+
 // begin tools/libid.py
 // unit 0x0026f228
 _clearOnce = 0x0026F228; // type:func size:0xd0
