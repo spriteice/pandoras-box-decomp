@@ -1,0 +1,93 @@
+#ifndef GAME_FILE_H
+#define GAME_FILE_H
+
+#include "game/assert.h"
+#include "game/libc.h"
+
+const int FILE_PATH_CAPACITY = 0x200;
+const int FILE_HANDLE_COUNT = 32;
+const int FILE_SYNC = 0x200;
+const unsigned int FILE_READ_PENDING = 0x4000;
+const int FILE_CLOSED = -1;
+const int FILE_OPEN_PENDING = -2;
+
+// The third argument passed by main supplies the prefix when argc is zero.
+struct FileBootArgs {
+    int unk0;                       // 0x0
+    const char *path;               // 0x4
+};
+
+struct FileOpenRequest {
+    char name[16];                  // 0x0
+    int flags;                      // 0x10
+    int unk14;                      // 0x14
+    int sync;                       // 0x18
+
+    FileOpenRequest(const char *path, int openFlags) {
+        func_0028943C(this, 0xED, sizeof(*this));
+        func_00289910(name, path);
+        flags = openFlags;
+        unk14 = 0;
+    }
+};
+
+struct FileStatus {
+    int size;                       // 0x0
+    int status;                     // 0x4
+    char pad8[0x18];                // 0x8
+    char name[16];                  // 0x20
+};
+
+// The space before the data at 0x24C suggests six file entries.
+struct IopStatus {
+    char pad0[0x12C];               // 0x0
+    FileStatus files[6];            // 0x12C
+    char pad24C[0x34];              // 0x24C
+};
+
+extern IopStatus *D_0029BE50;
+extern int D_0029C4E4;
+extern int D_0029C4F0[FILE_HANDLE_COUNT];
+extern char D_00304A68[FILE_PATH_CAPACITY];
+extern char D_00304C68[0x80];
+
+// The compiler puts the vptr at 0x10 after the four words.
+struct Class_002BD8E0 {
+    int handle;                     // 0x0
+    int flags;                      // 0x4
+    int size;                       // 0x8
+    int position;                   // 0xC
+
+    Class_002BD8E0();
+    virtual ~Class_002BD8E0();
+    virtual void Close();
+    virtual unsigned int Read(void *dst, unsigned int count, int);
+    virtual bool Done();
+
+    bool Open(const char *name, int openFlags);
+    const char *Name();
+};
+
+// func_0017E7A0 and func_0017EB40 fill both fields after constructing the base.
+// The implicit destructor just calls the base destructor.
+struct Class_002BD8A8 : Class_002BD8E0 {
+    int left;                       // 0x14
+    char *data;                     // 0x18
+
+    virtual unsigned int Read(void *dst, unsigned int count, int);
+    virtual bool Done();
+    virtual int Write(const char *src, int count);
+};
+
+extern "C" {
+int func_0017AA78(void);
+int func_0017AA88(int argc, char **argv, FileBootArgs *args);
+char *func_0017AB28(const char *path, char *out, int mode);
+char *func_0017AC88(const char *path);
+void func_0017ACB8(void);
+void func_0017AD30(int handle, long user);
+void func_0017AFC0(int result, long user);
+void func_0017B0C8(int handle);
+}
+
+#endif

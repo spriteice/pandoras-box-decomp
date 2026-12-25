@@ -105,6 +105,14 @@ segments:
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
       - [0x7B9B0, asm, text_0017A9B0]
+      - [0x7BA78, cpp, game/0017AA78]  # file paths
+      - [0x7BCA8, asm, text_0017ACA8]  # ends of unused functions
+      - [0x7BCB8, cpp, game/0017ACB8]  # Class_002BD8E0 and its callbacks
+      - [0x7C0C0, asm, text_0017B0C0]  # end of an unused function
+      - [0x7C0C8, cpp, game/0017B0C8]  # remove a file handle
+      - [0x7C108, asm, text_0017B108]  # end of an unused function
+      - [0x7C110, cpp, game/0017B110]  # Class_002BD8A8
+      - [0x7C1D0, asm, text_0017B1D0]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
@@ -147,6 +155,8 @@ segments:
       - [0x13E550, asm, text_0023D550]
       - [0x13E558, cpp, game/0023D558]
       - [0x13E690, asm, text_0023D690]
+      - [0x13E7D0, cpp, game/0023D7D0]  # Class_002BD8A8's implicit destructor
+      - [0x13E7F0, asm, text_0023D7F0]
       - [0x142120, cpp, game/00241120]
       - [0x1421E0, asm, text_002411E0]
       - [0x142208, cpp, game/00241208]
@@ -201,12 +211,17 @@ segments:
       - [0x1B2608, rodata, rodata_002B1608]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
+      - [0x1B3948, .rodata, game/002B2948]  # file path strings
+      - [0x1B3980, rodata, rodata_002B2980]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
       - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string
       - [0x1BBFE8, rodata, rodata_002BAFE8]
+      - [0x1BE8A8, .rodata, game/002BD8A8]  # vtable of Class_002BD8A8
+      - [0x1BE8E0, .rodata, game/002BD8E0]  # vtable of Class_002BD8E0
+      - [0x1BE910, rodata, rodata_002BD910]
       - [0x1BE9D0, .rodata, game/002BD9D0]  # vtable of Class_002BD9D0
       - [0x1BEAB0, .rodata, game/002BDAB0]  # vtable of Class_002BDAB0
       - [0x1BEB90, rodata, rodata_002BDB90]

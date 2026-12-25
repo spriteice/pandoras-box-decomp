@@ -14,6 +14,7 @@
 #include "game/func_0016D148.cpp"
 #include "game/stdDynaStringDB.cpp"
 #include "game/sys.cpp"
+#include "game/file.cpp"
 #include "game/Class_002C03A8.cpp"
 #include "game/func_00183150.cpp"
 #include "game/vid.cpp"

@@ -5,6 +5,7 @@
 // tools/libid.py (docs/libraries.md).
 extern "C" {
 int AddDmacHandler(int channel, void (*handler)(void), int next);
+void FlushCache(int mode);
 }
 
 #endif

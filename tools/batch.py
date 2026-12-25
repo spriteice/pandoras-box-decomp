@@ -122,7 +122,8 @@ def fragment(f, insns):
         if op != "nop":
             return not (branch_align.is_branch(op) or op in TRAPS
                         or i and branch_align.is_branch(insns[i-1].op))
-    return False
+    # A removed function can leave a nop delay slot and its alignment nop.
+    return bool(insns)
 
 
 def code_blocks(mapping, game, asm):
