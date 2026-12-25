@@ -1,4 +1,5 @@
 #include "game/serverContext.h"
+#include "game/serverItem4.h"
 #include "game/wadContext.h"
 
 // A type 2 header points back to its context and may carry a type 4 header for
@@ -6,7 +7,7 @@
 ServerContext::ServerContext(ServerHeader *h, Server *server)
     : ListInstance(h), unkF8(0), attached(0) {
     if (h->IsType(2)) {
-        ServerHeader *sub = h->sub;
+        ServerHeader *sub = static_cast<ServerHeader *>(h->sub);
         unkF8 = h->unk26;
         h->context = this;
         if (sub && sub->IsType(4)) {
@@ -22,12 +23,12 @@ ServerContext::ServerContext(ServerHeader *h, Server *server)
 }
 
 // Return the node list to its server. The caller returns the attachment and
-// context to their pools. The padded target after the return shows the assert.
+// context to their pools. The padded target after the return shows the
+// assert in ServerOf.
 ServerContext::~ServerContext() {
     if (unkFC) {
         unkFC->~ServerNodeListBase();
-        GAME_ASSERT();
-        func_0013DB18(static_cast<ServerGroup *>(D_0032E848[1])->Slot20(this)->nodeLists, unkFC);
+        func_0013DB18(ContextServer()->ForItem(this)->nodeLists, unkFC);
     }
     if (attached) {
         delete attached;
@@ -129,8 +130,8 @@ void ServerContext::func_001309C0(int flag) {
 }
 
 // Defining the inline getter after its caller leaves the original out-of-line call.
-inline ServerHeader *HeaderItem::func_00239260() const {
-    return static_cast<ServerHeader *>(header);
+inline AttachmentHeader *HeaderItem::func_00239260() const {
+    return static_cast<AttachmentHeader *>(header);
 }
 
 // Build the matrix from the header's position, angles and scale.
@@ -287,7 +288,7 @@ void ServerContext::func_00131460(ServerInstance *instance, int n) {
     instance->UpdateSerial();
     func_00131248(instance);
     if (!nodes) {
-        wadContext *wad = ContextServer()->Slot20(this)->unk88;
+        wadContext *wad = ContextServer()->ForItem(this)->unk88;
         ServerOf(wad->type)->Slot16(wad);
         nodes = new ServerNodeList;
         ServerOf(27)->Slot17();

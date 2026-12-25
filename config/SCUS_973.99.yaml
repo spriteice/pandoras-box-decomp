@@ -74,7 +74,7 @@ segments:
       - [0x32A58, cpp, game/00131A58]
       - [0x32AB8, asm, text_00131AB8]
       - [0x32AC8, cpp, game/00131AC8]
-      - [0x33888, asm, text_00132888]
+      - [0x33FD0, asm, text_00132FD0]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -119,6 +119,8 @@ segments:
       - [0x139978, asm, text_00238978]
       - [0x13A0F8, cpp, game/002390F8]
       - [0x13A100, asm, text_00239100]
+      - [0x13A228, cpp, game/00239228]
+      - [0x13A248, asm, text_00239248]
       - [0x13A260, cpp, game/00239260]
       - [0x13A268, asm, text_00239268]
       - [0x13A280, cpp, game/00239280]
@@ -127,6 +129,8 @@ segments:
       - [0x13A8B0, asm, text_002398B0]
       - [0x13C8D8, cpp, game/0023B8D8]
       - [0x13C8E8, asm, text_0023B8E8]
+      - [0x13D850, cpp, game/0023C850]
+      - [0x13D8B0, asm, text_0023C8B0]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
       - [0x146858, cpp, game/00245858]
