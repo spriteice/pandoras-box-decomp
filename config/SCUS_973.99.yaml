@@ -70,7 +70,11 @@ segments:
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
       - [0x30A08, cpp, game/0012FA08]
-      - [0x32960, asm, text_00131960]
+      - [0x32A48, asm, text_00131A48]
+      - [0x32A58, cpp, game/00131A58]
+      - [0x32AB8, asm, text_00131AB8]
+      - [0x32AC8, cpp, game/00131AC8]
+      - [0x32F40, asm, text_00131F40]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -119,12 +123,18 @@ segments:
       - [0x13A268, asm, text_00239268]
       - [0x13A280, cpp, game/00239280]
       - [0x13A310, asm, text_00239310]
+      - [0x13A810, cpp, game/00239810]
+      - [0x13A8B0, asm, text_002398B0]
       - [0x13C8D8, cpp, game/0023B8D8]
       - [0x13C8E8, asm, text_0023B8E8]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
+      - [0x146858, cpp, game/00245858]
+      - [0x146910, asm, text_00245910]
       - [0x159D90, cpp, game/00258D90]
       - [0x159DD8, asm, text_00258DD8]
+      - [0x15C678, cpp, game/0025B678]
+      - [0x15C6D0, asm, text_0025B6D0]
       # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
       # config/libraries.toml. 989snd's first EE function starts the region.
       - [0x16C6D0, asm, text_0026B6D0]
@@ -135,6 +145,10 @@ segments:
       # runs to the next entry, so the zero padding that aligns the next
       # block is covered too.
       - [0x1B2300, rodata, rodata_002B1300]
+      - [0x1B24E0, .rodata, game/002B14E0]  # 0x2B14E0 the mirror script's callback
+      - [0x1B24E4, rodata, rodata_002B14E4]
+      - [0x1B25C8, .rodata, game/002B15C8]  # 0x2B15C8 func_00131A58's strings
+      - [0x1B25E8, rodata, rodata_002B15E8]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table

@@ -351,3 +351,25 @@ Matrix ServerContext::func_00131848() {
     const Matrix &own = attached->Own();
     return Multiply(World(), own);
 }
+
+// Set flags in the context and in every context below it.
+void ServerContext::func_00131960(unsigned int flags) {
+    unkF8 |= flags;
+    ServerIterator it(List(1));
+    while (!it.Done()) {
+        ServerContext *context = static_cast<ServerContext *>(it.Get());
+        it.Advance();
+        context->func_00131960(flags);
+    }
+}
+
+// Clear them the same way.
+void ServerContext::func_001319D0(unsigned int flags) {
+    unkF8 &= ~flags;
+    ServerIterator it(List(1));
+    while (!it.Done()) {
+        ServerContext *context = static_cast<ServerContext *>(it.Get());
+        it.Advance();
+        context->func_001319D0(flags);
+    }
+}

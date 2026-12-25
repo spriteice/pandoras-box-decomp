@@ -44,6 +44,13 @@ func_001315D8__13ServerContextPPv = 0x001315D8; // type:func size:0x18
 func_001315F0__13ServerContextP11ServerEvent = 0x001315F0; // type:func size:0x28
 func_00131618__13ServerContextiP6Matrix = 0x00131618; // type:func size:0x230
 func_00131848__13ServerContext = 0x00131848; // type:func size:0x118
+func_00131960__13ServerContextUi = 0x00131960; // type:func size:0x70
+func_001319D0__13ServerContextUi = 0x001319D0; // type:func size:0x78
+func_00131A58 = 0x00131A58; // type:func size:0x58
+func_00131AB0 = 0x00131AB0; // type:func size:0x8
+func_00131AC8__10ContextMap = 0x00131AC8; // type:func size:0x20
+func_00131AE8__10ContextMap = 0x00131AE8; // type:func size:0x130
+func_00131C18__10ContextMapP12ServerHeaderi = 0x00131C18; // type:func size:0x328
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -79,9 +86,14 @@ __10ServerLink = 0x002390F8; // type:func size:0x8
 func_00239260__C10HeaderItem = 0x00239260; // type:func size:0x8
 _$_14ServerInstance = 0x00239280; // type:func size:0x48
 _$_14PlacedInstance = 0x002392C8; // type:func size:0x48
+__11ContextList = 0x00239810; // type:func size:0x10
+_$_12ContextEntry = 0x00239820; // type:func size:0x90
 __10ServerHead = 0x0023B8D8; // type:func size:0x10
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
+func_00245858 = 0x00245858; // type:func size:0xB8
 _$_10HeaderItem = 0x00258D90; // type:func size:0x48
+func_0025B678 = 0x0025B678; // type:func size:0x38
+func_0025B6B0 = 0x0025B6B0; // type:func size:0x20
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
@@ -102,6 +114,18 @@ __pure_virtual = 0x00283F10; // type:func
 // Constructor and destructor declared in serverContext.h, still in assembly.
 __16ServerAttachmentP13ServerContextP12ServerHeader = 0x001362E8; // type:func
 _$_16ServerAttachment = 0x00136490; // type:func
+
+// Methods declared in script.h and contextPool.h, still in assembly.
+__12ScriptMirrorP11ServerItem4PC10MirrorData = 0x00129820; // type:func
+_$_12ScriptMirror = 0x001298F0; // type:func
+func_00129990__12ScriptMirrorP11ServerItem4 = 0x00129990; // type:func
+func_00230B18__10ContextMap = 0x00230B18; // type:func
+func_00231E30__10ContextMapi = 0x00231E30; // type:func
+func_00232170__10ContextMapRCP12ServerHeader = 0x00232170; // type:func
+func_00232658__10ContextMapRCP12ServerHeaderP12ContextEntry = 0x00232658; // type:func
+
+// Constant that code loads. The compiler folds a plain pointer.
+D_002B14E0 = 0x002B14E0; // size:0x4
 
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
 func_0013D710 = 0x0013D710; // type:func size:0x190
@@ -240,8 +264,6 @@ func_00100B20 = 0x00100B20; // type:func
 func_0011C5D8 = 0x0011C5D8; // type:func
 func_0011E3E8 = 0x0011E3E8; // type:func
 func_0011EE88 = 0x0011EE88; // type:func
-func_00131A58 = 0x00131A58; // type:func
-func_00131AC8 = 0x00131AC8; // type:func
 func_00135D18 = 0x00135D18; // type:func
 func_001389D8 = 0x001389D8; // type:func
 func_0013E3E0 = 0x0013E3E0; // type:func
@@ -252,6 +274,7 @@ func_00170588 = 0x00170588; // type:func
 func_0017B200 = 0x0017B200; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
+func_0023CC18 = 0x0023CC18; // type:func
 
 // begin tools/libid.py
 // unit 0x0026f228
