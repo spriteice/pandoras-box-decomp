@@ -1,4 +1,5 @@
 #include "game/contextPool.h"
+#include "game/soundEmitter.h"
 #include "game/wadContext.h"
 
 // Set up the empty map.
@@ -112,7 +113,7 @@ void ContextMap::func_00132088(ServerContext *context) {
     if (context->owner) {
         context->owner->func_00131570(context);
     }
-    if (context->flags & 4) {
+    if (context->flags & SERVER_ITEM_ACTIVE) {
         ServerOf(context->type)->Slot8(context);
     }
     context->func_00130E60();
@@ -128,8 +129,8 @@ void ContextMap::func_00132088(ServerContext *context) {
             func_0015BAB8(item);
         }
     }
-    for (ServerIterator it(context->List(26)); !it.Done(); it.Advance()) {
-        func_00170938(it.Get());
+    for (ServerIterator it(context->List(SOUND_EMITTER_TYPE)); !it.Done(); it.Advance()) {
+        static_cast<SoundEmitter *>(it.Get())->Reset();
     }
 
     ServerTreeIterator tree(context);
