@@ -19,38 +19,60 @@ void func_00170300(int mask, int scale, int offset) {
 }
 
 #ifdef NONMATCHING
-// Replace the wad name's prefix and resolve each nonempty sound name.
-// A pointer to the prefix gives the unaligned four-byte copy.
-// The original pads the join after the lookup, showing the assert. The
-// compiler scales the index once instead of three times. It keeps the
-// name and source block addresses in registers, schedules the last copies
-// differently and needs four bytes of tail padding.
-SoundEmitterHeader::SoundEmitterHeader(const SoundEmitterRecord *record, const WadEntry *entry)
-    : InstanceHeader(record, 0) {
+// Copy the wad entry's name with the sound prefix over its first four
+// characters. A pointer to the prefix gives the unaligned four-byte copy.
+static inline void SetPrefix(char *name, const char *prefix) {
+    memcpy(name, prefix, sizeof(D_002B25E0) - 1);
+}
+
+static inline void SetEmitterName(char *name, const WadEntry *entry) {
     if (entry) {
         func_00289910(name, entry->name);
-        const char *prefix = D_002B25E0;
-        memcpy(name, prefix, sizeof(D_002B25E0) - 1);
+        SetPrefix(name, D_002B25E0);
     } else {
-        name[0] = 0;
+        *name = 0;
     }
+}
+
+// The original computes the address of a record's name once for each use, so
+// each use is an inline function of its own.
+static inline bool IsEmpty(const char *name) {
+    return !name[0];
+}
+
+static inline bool IsNone(const char *name) {
+    return !func_0028D270(name, D_002B13D8);
+}
+
+static inline Sound *FindSound(const char *name) {
+    return func_001752E8(name);
+}
+
+// Name the header after its wad entry and look up each sound of the record.
+// A few instructions still differ from the original.
+SoundEmitterHeader::SoundEmitterHeader(const SoundEmitterRecord *record, const WadEntry *entry)
+    : InstanceHeader(record, 0) {
+    SetEmitterName(name, entry);
     for (int i = 0; i < EMITTER_SOUND_COUNT; i++) {
-        if (!*record->names[i] || !func_0028D270(record->names[i], D_002B13D8)) {
+        if (IsEmpty(record->names[i]) || IsNone(record->names[i])) {
             sounds[i] = 0;
         } else {
-            sounds[i] = func_001752E8(record->names[i]);
+            sounds[i] = FindSound(record->names[i]);
+            // The padded join after the lookup shows the assert.
             GAME_ASSERT();
         }
     }
 
-    const SoundEmitterParams &source = record->params;
-    params.settings = source.settings;
-    params.unk20 = source.unk20;
-    params.type = source.type;
-    params.unk25 = source.unk25;
-    params.flags = source.flags;
-    params.unk28 = source.unk28;
-    params.unk2C = source.unk2C;
+    params.settings = record->params.settings;
+    // Only the order shows the assert. The return value is set after the
+    // store of the settings' last word.
+    GAME_ASSERT();
+    params.unk20 = record->params.unk20;
+    params.type = record->params.type;
+    params.unk25 = record->params.unk25;
+    params.flags = record->params.flags;
+    params.unk28 = record->params.unk28;
+    params.unk2C = record->params.unk2C;
 }
 #endif
 
