@@ -13,8 +13,4 @@ why = "Build 136 writes this inline constructor out because the unit defines Slo
 
 [[game.dropped]]
 function = "__14Class_002C0540PC17ServerGroupRecord"
-why = "Build 136 writes out this inline constructor when the unit defines Slot22, the first ordinary virtual of Class_002C0540. Class_002C0480::Slot22 inlines it. The unused copy has no match anywhere in the original."
-
-[[game.dropped]]
-function = "ForItem__14Class_002C0480P10ServerItem"
-why = "Defining Slot3, the first ordinary virtual of Class_002C0480, makes build 136 emit this inline method too. All three callers in serverContext.cpp and contextPool.cpp inline it. The unused copy has no match anywhere in the original."
+why = "Build 136 writes out this inline constructor when the unit defines Slot22, the first ordinary virtual of Class_002C0540. Nothing calls the copy, and its code is nowhere in the original. Slot 22 of the group Class_002C0480 has the constructor inlined."

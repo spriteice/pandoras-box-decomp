@@ -655,7 +655,23 @@ struct Class_002C0978 : ServerItem {
 };
 
 struct ContextServerManager;
+
+// The server of each item type.
 extern Class_002C0978 *D_0032E848[SERVER_TYPE_COUNT];
+
+// The callers match only with the assert, and it aligns the target after the
+// call in func_00130E60.
+inline Class_002C0978 *ServerOf(unsigned int type) {
+    GAME_ASSERT();
+    return D_0032E848[type];
+}
+
+// Only the order in slot 2 of the groups shows the assert. The type is loaded
+// before the array address is formed.
+inline void SetServerOf(unsigned int type, Class_002C0978 *server) {
+    GAME_ASSERT();
+    D_0032E848[type] = server;
+}
 
 struct ServerTable {
     Class_002C0978 **servers;       // 0x0
@@ -689,8 +705,9 @@ struct ServerIndexStack {
     unsigned int top;               // 0x4
     unsigned int capacity;          // 0x8
 
-    // The fixed stack loads its capacity after allocation. Passing 16 to
-    // the variable-size constructor keeps it live across the allocation.
+    // The first stack always has 16 entries. The original loads that number
+    // again after the allocation, so it is not an argument like the capacity
+    // of the second.
     ServerIndexStack() {
         entries = new unsigned int[SERVER_INDEX_STACK_CAPACITY];
         capacity = SERVER_INDEX_STACK_CAPACITY;
@@ -795,8 +812,8 @@ struct Class_002C07E0 : Class_002C0978 {
         return tables[index];
     }
 
-    // Only the order shows the assert. Slot20 reads the item's slot before
-    // computing the table address, as do the default manager calls.
+    // The padded targets in Slot14 of Class_002C3120 show the assert. Slot20
+    // reads the item's slot before computing the address of the table.
     Class_002C0978 *ServerAt(unsigned int slot) {
         GAME_ASSERT();
         return Table().servers[slot];
@@ -806,11 +823,7 @@ struct Class_002C07E0 : Class_002C0978 {
     virtual inline ~Class_002C07E0();
     // Register the group by id.
     virtual void Slot2() {
-        unsigned int serverType = id;
-        // Only the order in the derived Slot2 shows the assert. The id
-        // is loaded before the array address is formed.
-        GAME_ASSERT();
-        D_0032E848[serverType] = this;
+        SetServerOf(id, this);
     }
     // No update by default.
     virtual void Slot3() {}
@@ -930,12 +943,10 @@ struct Class_002C3120 : Class_002C07E0 {
     virtual void Slot13() { DefaultServer()->Slot13(); }
     // Ask the current server or the default manager for a record.
     virtual ItemHeader *Slot14(int useDefault) {
-        // The default path and the shared call both have padded targets.
-        GAME_ASSERT();
         if (useDefault) {
-            return Table().servers[defaultIndex]->Slot14(0);
+            return DefaultServer()->Slot14(0);
         }
-        return Table().servers[objects.Top()->unk1C]->Slot14(0);
+        return ServerAt(objects.Top()->unk1C)->Slot14(0);
     }
     // Make the server current.
     virtual void Slot16(ServerItem *object) {
@@ -966,8 +977,6 @@ struct Class_002C0480 : Class_002C3120 {
     virtual inline void Slot16(ServerItem *object);
     virtual inline Class_002C0978 *Slot17();
     virtual inline ContextServerManager *Slot22();
-
-    Class_002C0620 *ForItem(ServerItem *item);
 };
 
 // Each derived destructor calls its base out of line.
@@ -1202,20 +1211,15 @@ struct Class_002C0620 : Class_002C0700 {
     void func_00135358();
 };
 
-inline Class_002C0620 *Class_002C0480::ForItem(ServerItem *item) {
-    return static_cast<Class_002C0620 *>(Slot20(item));
-}
-
-// The server of each item type. The callers match only with the assert, and it
-// aligns the target after the call in func_00130E60.
-inline Class_002C0978 *ServerOf(unsigned int type) {
-    GAME_ASSERT();
-    return D_0032E848[type];
-}
-
-// The type 1 server finds the server of the wad a context comes from.
+// The type 1 server.
 inline Class_002C0480 *ContextServer() {
     return static_cast<Class_002C0480 *>(ServerOf(1));
+}
+
+// It finds the server of the wad a context comes from. As a method of the
+// group this would leave a copy that the game lacks (docs/units.md).
+inline Class_002C0620 *ContextServerOf(ServerItem *item) {
+    return static_cast<Class_002C0620 *>(ContextServer()->Slot20(item));
 }
 
 // The number of the context list that holds a type. Only the instruction order

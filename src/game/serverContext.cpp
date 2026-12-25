@@ -28,7 +28,7 @@ ServerContext::ServerContext(ServerHeader *h, Class_002C0620 *server)
 ServerContext::~ServerContext() {
     if (unkFC) {
         unkFC->~ServerNodeListBase();
-        func_0013DB18(ContextServer()->ForItem(this)->nodeLists, unkFC);
+        func_0013DB18(ContextServerOf(this)->nodeLists, unkFC);
     }
     if (attached) {
         delete attached;
@@ -283,7 +283,7 @@ void ServerContext::func_00131460(ServerInstance *instance, int n) {
     instance->UpdateSerial();
     func_00131248(instance);
     if (!nodes) {
-        wadContext *wad = ContextServer()->ForItem(this)->wad;
+        wadContext *wad = ContextServerOf(this)->wad;
         ServerOf(wad->type)->Slot16(wad);
         nodes = new ServerNodeList;
         ServerOf(27)->Slot17();
