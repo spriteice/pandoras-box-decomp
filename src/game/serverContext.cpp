@@ -1,5 +1,6 @@
 #include "game/serverContext.h"
 #include "game/serverItem4.h"
+#include "game/soundEmitter.h"
 #include "game/wadContext.h"
 
 // A type 2 header points back to its context and may carry a type 4 header for
@@ -77,8 +78,8 @@ void ServerContext::func_001309C0(int flag) {
                 case 30:
                     static_cast<ServerItem30 *>(entry)->Slot4();
                     break;
-                case 26:
-                    func_001707B8(entry);
+                case SOUND_EMITTER_TYPE:
+                    static_cast<SoundEmitter *>(entry)->Bind();
                     break;
                 case 15:
                     func_00156BD0(entry);

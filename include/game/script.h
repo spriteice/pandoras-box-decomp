@@ -29,7 +29,6 @@ struct ScriptType {
 
 extern "C" const ScriptType D_002B14E0;
 
-extern "C" unsigned int func_00175B38(stdDynaStringDB *db, const char *name, ServerItemCallback callback);
 extern "C" void func_001061F8(ServerItem4 *item);
 
 #endif
