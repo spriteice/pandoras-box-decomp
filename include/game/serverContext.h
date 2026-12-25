@@ -28,7 +28,12 @@ struct ServerHeader : ItemHeader {
     unsigned int count;             // 0x14
     char pad18[0xE];                // 0x18
     unsigned short unk26;           // 0x26
-    char pad28[0x30];               // 0x28
+    FileRow position;               // 0x28
+    float angleX;                   // 0x38
+    float angleY;                   // 0x3C
+    float angleZ;                   // 0x40
+    float scale;                    // 0x44
+    char pad48[0x10];               // 0x48
     float time;                     // 0x58
     unsigned short index;           // 0x5C
     char pad5E[6];                  // 0x5E
@@ -359,6 +364,7 @@ struct ServerContext : ListInstance {
     }
 
     void func_001309C0(int flag);
+    void func_00130D28();
     void func_00130E60();
     void func_00130F48();
     void func_00131038();
@@ -439,7 +445,6 @@ extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, Ser
                                       unsigned int capacity, int arg4, int arg5);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_0011F5A8(ServerBase *server, ServerContext *context, ServerEvent *event);
-extern "C" void func_00130D28(ServerContext *context);
 extern "C" void func_00131618(ServerContext *context, int index, Matrix *out);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
 extern "C" void func_00136728(ServerAttachment *attached);

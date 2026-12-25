@@ -41,7 +41,7 @@ void ServerContext::func_001309C0(int flag) {
     unk108 = 0;
     unk10C = 0;
     if (h->IsType(2)) {
-        func_00130D28(this);
+        func_00130D28();
     }
     for (unsigned int i = 0; i < 1; i++) {
         unk100[i] = 0xFFFFFFFF;
@@ -130,6 +130,20 @@ void ServerContext::func_001309C0(int flag) {
 // Defining the inline getter after its caller leaves the original out-of-line call.
 inline ServerHeader *HeaderItem::func_00239260() const {
     return static_cast<ServerHeader *>(header);
+}
+
+// Build the matrix from the header's position, angles and scale.
+void ServerContext::func_00130D28() {
+    ServerHeader *h = static_cast<ServerHeader *>(header);
+    Vector position = FloatVector(h->position.x, h->position.y, h->position.z, h->position.w);
+    Vector angles = FloatVector(h->angleX, h->angleY, h->angleZ);
+    float scale = h->scale;
+    Matrix m;
+    SetRotation(m, angles);
+    Scale(m, FloatVector(scale));
+    m.w = position;
+    matrix = m;
+    UpdateSerial();
 }
 
 // Take every type 1 item out of the context. Items of other types with flag 4

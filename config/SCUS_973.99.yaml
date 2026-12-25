@@ -70,8 +70,6 @@ segments:
       # table (func_00100EA8's) follows a constant the initialiser reads.
       - [0x1200, asm, text_00100200]
       - [0x30A08, cpp, game/0012FA08]
-      - [0x31D28, asm, text_00130D28]
-      - [0x31E60, cpp, game/00130E60]
       - [0x32168, asm, text_00131168]
       - [0x32288, cpp, game/00131288]
       - [0x32300, asm, text_00131300]

@@ -26,6 +26,7 @@ func_001303D0__14PlacedInstanceUl = 0x001303D0; // type:func size:0x3F8
 __13ServerContextP12ServerHeaderP6Server = 0x001307C8; // type:func size:0x118
 _$_13ServerContext = 0x001308E0; // type:func size:0xE0
 func_001309C0__13ServerContexti = 0x001309C0; // type:func size:0x368
+func_00130D28__13ServerContext = 0x00130D28; // type:func size:0x138
 func_00130E60__13ServerContext = 0x00130E60; // type:func size:0xE8
 func_00130F48__13ServerContext = 0x00130F48; // type:func size:0xF0
 func_00131038__13ServerContext = 0x00131038; // type:func size:0x98
