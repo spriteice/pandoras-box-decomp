@@ -74,7 +74,9 @@ segments:
       - [0x32A58, cpp, game/00131A58]
       - [0x32AB8, asm, text_00131AB8]
       - [0x32AC8, cpp, game/00131AC8]
-      - [0x35980, asm, text_00134980]
+      - [0x35A78, asm, text_00134A78]
+      - [0x35A88, cpp, game/00134A88]
+      - [0x365A8, asm, text_001355A8]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -183,6 +185,8 @@ segments:
       - [0x1B24E4, rodata, rodata_002B14E4]
       - [0x1B25C8, .rodata, game/002B15C8]  # 0x2B15C8 func_00131A58's strings
       - [0x1B25E8, rodata, rodata_002B15E8]
+      - [0x1B25F8, .rodata, game/002B15F8]  # 0x2B15F8 func_00134C20's string
+      - [0x1B2608, rodata, rodata_002B1608]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table

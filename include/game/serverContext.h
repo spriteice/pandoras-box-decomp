@@ -12,6 +12,7 @@ const unsigned int SERVER_LIST_COUNT = 13;
 const unsigned int SERVER_NODE_STACK_CAPACITY = 16;
 const unsigned int SERVER_RESULT_CAPACITY = 128;
 const unsigned int CONTEXT_REMOVAL_CAPACITY = 64;
+const unsigned int CONTEXT_ATTACHMENT_CAPACITY = 32;
 const unsigned int ATTACHMENT_FLAG_WORDS = 8;
 const unsigned int FLAG_WORD_BITS = 32;
 const unsigned int SERVER_TYPE_COUNT = 256;
@@ -25,6 +26,7 @@ struct AttachmentNode;
 
 extern unsigned int D_0032EC58[];
 extern unsigned long D_0029BDF8;
+extern float D_0029C658; // Seconds per frame
 
 struct ServerFile;
 
@@ -55,7 +57,7 @@ struct ContextHeader : ItemRecord {
 
 // The file and the type 2 record hold the same block of placement parameters.
 struct ContextParams {
-    unsigned short unk0;            // 0x0
+    unsigned short unk0;            // 0x0 Context id
     unsigned short unk2;            // 0x2
     FileRow position;               // 0x4
     float angleX;                   // 0x14
@@ -65,7 +67,9 @@ struct ContextParams {
     char pad24[0x10];               // 0x24
     float time;                     // 0x34
     unsigned short index;           // 0x38
-    char pad3A[6];                  // 0x3A
+    char pad3A[2];                  // 0x3A
+    short unk3C;                    // 0x3C Parent context id, negative for none
+    unsigned short unk3E;           // 0x3E Matrix number on the parent
 
     ContextParams() {}
 };
@@ -199,6 +203,11 @@ struct ServerInstance : HeaderItem {
     void func_00130140(Matrix *out);
     AttachmentNode *func_00130240();
     int func_001302B8();
+
+    // The copy in func_00134C20 reads the rows through a reference.
+    const Matrix &Local() const {
+        return matrix;
+    }
 
     void UpdateSerial() {
         unsigned long next = ++D_0029BDF8;
@@ -384,12 +393,15 @@ struct InstanceTree;
 
 // Walks the tree of instances below a context. About 26 functions have a copy.
 struct ServerTreeIterator : TreeIteratorBase {
+    ServerTreeIterator() {}
     ServerTreeIterator(InstanceTree &tree);
 
     ServerTreeIterator(ListInstance *root) {
         ServerNodeList *list = root->nodes;
         Start(list ? &list->head : 0);
     }
+
+    void Init(InstanceTree &tree);
 
     // Only the order shows the assert. Slot3 reads the top index at
     // the loop head and fetches the instance before advancing.
@@ -854,6 +866,15 @@ struct InstanceTree {
     }
 };
 
+// Start at the root again without constructing the stack's entries again.
+// func_00134C20 walks its tree twice with one iterator.
+inline void ServerTreeIterator::Init(InstanceTree &tree) {
+    skipChildren = false;
+    stack.top = -1;
+    ServerNodeList *list = tree.root->nodes;
+    Start(list ? &list->head : 0);
+}
+
 // Read the root after constructing the iterator stack, as in Slots 12 and 13.
 inline ServerTreeIterator::ServerTreeIterator(InstanceTree &tree) {
     ServerNodeList *list = tree.root->nodes;
@@ -911,7 +932,7 @@ struct Class_002C0700 : InstanceServer {
     unsigned int references;        // 0x74
     unsigned int starts;            // 0x78
     ItemServerRecord *record;       // 0x7C
-    ServerItemListBase list;        // 0x80
+    ServerItemListBase list;        // 0x80 Child servers
     wadContext *wad;                // 0x88
 
     Class_002C0700(const ServerRecord *record) : InstanceServer(record) {
@@ -930,14 +951,16 @@ struct Class_002C0700 : InstanceServer {
     virtual void Slot9(ServerItem *item);
 };
 
+typedef void (*ContextServerCallback)(Class_002C0620 *, ServerEvent *, void *);
+
 // The context server. The wad shares its three pools between servers.
 struct Class_002C0620 : Class_002C0700 {
     Pool *contexts;                 // 0x8C
     Pool *attachments;              // 0x90
     Pool *nodeLists;                // 0x94
     unsigned int unk98;             // 0x98
-    unsigned int unk9C;             // 0x9C
-    unsigned int unkA0;             // 0xA0
+    ContextServerCallback unk9C;    // 0x9C
+    void *unkA0;                    // 0xA0
 
     Class_002C0620(const ServerRecord *record);
     virtual void Slot3();
@@ -949,6 +972,14 @@ struct Class_002C0620 : Class_002C0700 {
     virtual int Slot23(LinkedItem *item);
     virtual int Slot24(LinkedItem *item);
     virtual int Slot25(LinkedItem *item);
+
+    void func_00134980(unsigned int bits, unsigned int mask);
+    unsigned int func_001349E8();
+    void func_00134A40(ContextServerCallback callback, void *data);
+    void func_00134A50(ServerEvent *event);
+    ListInstance *func_00134A88(wadContext *wad, unsigned short id);
+    void func_00134C20();
+    void func_00135358();
 };
 
 inline Class_002C0620 *ContextServerGroup::ForItem(ServerItem *item) {
@@ -1054,12 +1085,14 @@ inline ServerContext *ServerNodeIterator::Context() const {
     return static_cast<ServerContext *>(Instance());
 }
 
+// In the last loop of func_00134C20 the store at 0x10 precedes the load
+// from the context array. A ServerContext pointer gives that aliasing.
 struct ServerEvent {
     short type;                     // 0x0
     unsigned int unk4;              // 0x4
     unsigned int unk8;              // 0x8
     unsigned int unkC;              // 0xC
-    unsigned int unk10;             // 0x10
+    ServerContext *unk10;           // 0x10
 
     ServerEvent(short type) : type(type), unk4(0), unk8(0), unkC(0), unk10(0) {}
 };
@@ -1119,6 +1152,7 @@ extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, Ser
 extern "C" void func_001004B8(ServerItem3 *item);
 extern "C" unsigned int func_00100AB8(ServerItem3 *item);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
+extern "C" void func_00101888(ServerItem3 *item);
 extern "C" void func_0011F5A8(Class_002C0978 *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_0011F870(Class_002C0978 *server, ServerContext *context);
 extern "C" void func_00136260(ServerGroup *server, LinkedItem *item);
@@ -1138,8 +1172,10 @@ extern "C" void func_002324D8(ServerContext *context, ServerInstance *instance);
 // Only the instruction order shows the assert.
 inline void ServerAttachment::Update() {
     GAME_ASSERT();
-    if (serial != D_0029BDF8) {
-        func_00136990(this, D_0029BDF8);
+    // func_00134C20 reads the global before the attachment's serial.
+    unsigned long current = D_0029BDF8;
+    if (serial != current) {
+        func_00136990(this, current);
     }
 }
 

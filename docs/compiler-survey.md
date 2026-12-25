@@ -276,6 +276,10 @@ itself is in [classes.md](classes.md#layout).
   return after an `if`/`else if`/`else` that sets the result on each path. With
   an early return the copy disappears, and a loop counter moves from the stack
   to a register.
+- With `-fstrict-aliasing` the order of a store and a later load can show a
+  field's type. In the last loop of `func_00134C20` the event's word at 0x10 is
+  stored before the next context is loaded from an array of pointers. Of the
+  types tried, that matches only with a `ServerContext *` for the word too.
 - An empty loop that counts down is an array of objects with an empty
   constructor (`FileBasis` in `include/game/instanceHeader.h`).
 - A walk over the tree of instances below a context is `ServerTreeIterator` in

@@ -13,12 +13,12 @@ struct ItemServerFile : ServerRecord {
 
 struct ItemServerRecord : ServerRecord {
     unsigned int unshared;          // 0x14
-    Class_002C2B38 *server;         // 0x18
+    Class_002C0978 *server;         // 0x18
     char parentName[24];            // 0x1C
     char name[24];                  // 0x34
 
     Class_002C2B38 *Server() const {
-        return server;
+        return static_cast<Class_002C2B38 *>(server);
     }
 
     // Only the order in Slot23 shows the assert. The new top of the free slots
@@ -108,6 +108,15 @@ struct ServerManager : Class_002C0978 {
     virtual Class_002C0978 *Slot26(ItemHeader *header) = 0;
 };
 
+// The base of the child servers of types 15, 19, 28 and 39. Class_002BFC10 lies
+// between it and ServerManager. Their shared constructor sets unk48.
+struct Class_002BF880 : ServerManager {
+    char pad30[0x18];               // 0x30
+    unsigned int unk48;             // 0x48
+
+    Class_002BF880(const ServerRecord *record);
+};
+
 // A group keeps the table of servers for this item type.
 struct ItemServerManager : ServerManager {
     ServerGroup *group;             // 0x30
@@ -140,7 +149,7 @@ struct ItemServerManager : ServerManager {
     virtual Class_002C0978 *Slot26(ItemHeader *header) {
         ItemServerRecord *record = static_cast<ItemServerRecord *>(header);
         if (record->server && !record->unshared) {
-            record->server->references++;
+            record->Server()->references++;
             return record->server;
         }
         return 0;

@@ -1,4 +1,5 @@
 #include "game/contextServer.h"
+#include "game/stdDynaStringDB.h"
 #include "game/unknown.h"
 #include "game/wadContext.h"
 
@@ -224,5 +225,157 @@ void Class_002C0620::Slot3() {
     }
     for (int i = 0; i < count; i++) {
         Slot8(pending[i]);
+    }
+}
+
+// Change the flags of the child servers of these four types.
+void Class_002C0620::func_00134980(unsigned int bits, unsigned int mask) {
+    for (RenderLink *link = list.head.next; link != &list.head; link = link->next) {
+        ServerItem *item = static_cast<ServerItemNode *>(link)->item;
+        if (item->type == 15 || item->type == 19 || item->type == 28 || item->type == 39) {
+            Class_002BF880 *server = static_cast<Class_002BF880 *>(item);
+            server->unk48 = (server->unk48 & mask) | bits;
+        }
+    }
+}
+
+// Read the flags of the first such child.
+unsigned int Class_002C0620::func_001349E8() {
+    for (RenderLink *link = list.head.next; link != &list.head; link = link->next) {
+        ServerItem *item = static_cast<ServerItemNode *>(link)->item;
+        if (item->type == 15 || item->type == 19 || item->type == 28 || item->type == 39) {
+            return static_cast<Class_002BF880 *>(item)->unk48;
+        }
+    }
+    return 0;
+}
+
+// Set the function that receives this server's events, and its argument.
+void Class_002C0620::func_00134A40(ContextServerCallback callback, void *data) {
+    unk9C = callback;
+    unkA0 = data;
+}
+
+// Hand an event to that function.
+void Class_002C0620::func_00134A50(ServerEvent *event) {
+    if (unk9C) {
+        unk9C(this, event, unkA0);
+    }
+}
+
+// Find the first context with this id if the server belongs to the wad.
+ListInstance *Class_002C0620::func_00134A88(wadContext *source, unsigned short id) {
+    if (source != wad) {
+        return 0;
+    }
+    for (ServerTreeIterator it(tree); it.More(); it.Advance()) {
+        ListInstance *instance = it.Get();
+        if (static_cast<ServerHeader *>(instance->header)->params.unk0 == id) {
+            return instance;
+        }
+    }
+    return 0;
+}
+
+// Attach each context that names a parent to it, then notify all contexts.
+// Those attached to a context of the default server have left this tree and
+// are notified last. The original appends without checking the array bound.
+void Class_002C0620::func_00134C20() {
+    ServerContext *moved[CONTEXT_ATTACHMENT_CAPACITY];
+    int count = 0;
+    ServerTreeIterator it;
+    it.Init(tree);
+    while (it.More()) {
+        ServerContext *context = static_cast<ServerContext *>(it.Get());
+        it.Advance();
+        if (context->owner) {
+            continue;
+        }
+        int parentId = static_cast<ServerHeader *>(context->header)->params.unk3C;
+        if (parentId < 0) {
+            continue;
+        }
+        ServerContext *parent = 0;
+        for (ServerTreeIterator search(tree); search.More(); search.Advance()) {
+            ServerContext *candidate = static_cast<ServerContext *>(search.Get());
+            if (candidate != context &&
+                static_cast<ServerHeader *>(candidate->header)->params.unk0 == (unsigned short)parentId) {
+                parent = candidate;
+                break;
+            }
+        }
+        if (!parent) {
+            ItemServerRecord *record = static_cast<ItemServerRecord *>(
+                func_00175AB0(func_00175958(), "CXT_Default"));
+            Class_002C0620 *server = record ? static_cast<Class_002C0620 *>(record->server) : 0;
+            if (server) {
+                parent = static_cast<ServerContext *>(server->func_00134A88(wad, parentId));
+                // Only the order shows the assert. The lookup result is
+                // saved before the array index is computed.
+                GAME_ASSERT();
+                moved[count++] = context;
+            }
+        }
+
+        // The original assumes that the parent and its attachment exist.
+        int number = static_cast<ServerHeader *>(context->header)->params.unk3E;
+        // Only the order shows the assert. The matrix number is read
+        // before the arguments of the call are set up.
+        GAME_ASSERT();
+        parent->func_00131460(context, number);
+        ServerItem3 *item = static_cast<ServerItem3 *>(parent->First(3));
+        if (item) {
+            float time = item->unk3C * D_0029C658 / D_0029C658;
+            item->unk3C = 0;
+            func_00101888(item);
+            item->unk3C = time;
+        }
+
+        // Make the placement relative to the matrix it hangs on.
+        Matrix world = parent->attached->World(number);
+        Matrix own = context->Local();
+        context->matrix = Multiply(func_001853D8(world), own);
+        context->UpdateSerial();
+    }
+
+    it.Init(tree);
+    while (it.More()) {
+        ServerContext *context = static_cast<ServerContext *>(it.Get());
+        it.Advance();
+        ServerEvent event(0x78);
+        context->func_001315F0(&event);
+    }
+    for (int i = 0; i < count; i++) {
+        ServerEvent event(0x78);
+        moved[i]->func_001315F0(&event);
+    }
+}
+
+// Collect the attached contexts before detaching them, then do the same for the
+// child context servers. The original appends without checking the array bound.
+void Class_002C0620::func_00135358() {
+    ListInstance *pending[CONTEXT_ATTACHMENT_CAPACITY];
+    int count = 0;
+    ServerTreeIterator it;
+    it.Init(tree);
+    while (it.More()) {
+        ListInstance *instance = it.Get();
+        it.Advance();
+        ServerHeader *header = static_cast<ServerHeader *>(instance->header);
+        if (header->params.unk3C >= 0 && instance->owner) {
+            pending[count++] = instance;
+        }
+    }
+    for (int i = 0; i < count; i++) {
+        ListInstance *instance = pending[i];
+        instance->owner->func_00131570(instance);
+    }
+    ServerItemListIterator children(&list.head);
+    while (!children.Done()) {
+        ServerItem *item = static_cast<ServerItemNode *>(children.current)->item;
+        children.Advance();
+        if (item->type == 1) {
+            static_cast<Class_002C0620 *>(item)->func_00135358();
+        }
     }
 }
