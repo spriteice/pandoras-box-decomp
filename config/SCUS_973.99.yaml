@@ -74,7 +74,7 @@ segments:
       - [0x32A58, cpp, game/00131A58]
       - [0x32AB8, asm, text_00131AB8]
       - [0x32AC8, cpp, game/00131AC8]
-      - [0x34C58, asm, text_00133C58]
+      - [0x35448, asm, text_00134448]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -127,7 +127,9 @@ segments:
       - [0x13A310, asm, text_00239310]
       - [0x13A810, cpp, game/00239810]
       - [0x13A8B0, asm, text_002398B0]
-      - [0x13C8D8, cpp, game/0023B8D8]
+      - [0x13C0D8, cpp, game/0023B0D8]
+      - [0x13C108, asm, text_0023B108]
+      - [0x13C870, cpp, game/0023B870]
       - [0x13C8E8, asm, text_0023B8E8]
       - [0x13D850, cpp, game/0023C850]
       - [0x13D8B0, asm, text_0023C8B0]
@@ -153,7 +155,7 @@ segments:
       - [0x151EA0, asm, text_00250EA0]
       - [0x151FF0, cpp, game/00250FF0]
       - [0x1529E0, asm, text_002519E0]
-      - [0x159D90, cpp, game/00258D90]
+      - [0x159D60, cpp, game/00258D60]
       - [0x159DD8, asm, text_00258DD8]
       - [0x15A240, cpp, game/00259240]
       - [0x15A268, asm, text_00259268]
@@ -186,10 +188,14 @@ segments:
       - [0x1BEB90, rodata, rodata_002BDB90]
       - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8
       - [0x1BFA18, rodata, rodata_002BEA18]
+      - [0x1C0448, .rodata, game/002BF448]  # vtable of Class_002BF448
+      - [0x1C0460, rodata, rodata_002BF460]
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, rodata, rodata_002C03D0]
       - [0x1C1978, .rodata, game/002C0978]  # vtable of Class_002C0978
       - [0x1C1A18, rodata, rodata_002C0A18]
+      - [0x1C3E18, .rodata, game/002C2E18]  # vtable of Class_002C2E18
+      - [0x1C3E30, rodata, rodata_002C2E30]
       # .bss 0x2C7080 (align 0x40), size 0x95128
       - { type: bss, vram: 0x2C7080, name: bss }
 

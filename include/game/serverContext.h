@@ -4,6 +4,7 @@
 #include "game/assert.h"
 #include "game/heap.h"
 #include "game/instanceHeader.h"
+#include "game/libc.h"
 #include "game/packet.h"
 
 // These names are ours and describe only the structure of the objects.
@@ -23,25 +24,45 @@ struct AttachmentNode;
 extern unsigned int D_0032EC58[];
 extern unsigned long D_0029BDF8;
 
-struct ServerHeader : ItemHeader {
-    char pad4[4];                   // 0x4
+struct ServerFile;
+
+struct ContextHeader : ItemHeader {
+    unsigned int unk4;              // 0x4
     ItemHeader *sub;                // 0x8
-    char padC[0x1A];                // 0xC
-    unsigned short unk26;           // 0x26
-    FileRow position;               // 0x28
-    float angleX;                   // 0x38
-    float angleY;                   // 0x3C
-    float angleZ;                   // 0x40
-    float scale;                    // 0x44
-    char pad48[0x10];               // 0x48
-    float time;                     // 0x58
-    unsigned short index;           // 0x5C
-    char pad5E[6];                  // 0x5E
+    char name[24];                  // 0xC
+
+    ContextHeader(unsigned int type, const char *subName);
+    void SetName(const char *value);
+
+    ContextHeader() {
+        tag = 1;
+        unk4 = 0;
+        sub = 0;
+    }
+};
+
+// The file and the type 2 record hold the same block of placement parameters.
+struct ContextParams {
+    unsigned short unk0;            // 0x0
+    unsigned short unk2;            // 0x2
+    FileRow position;               // 0x4
+    float angleX;                   // 0x14
+    float angleY;                   // 0x18
+    float angleZ;                   // 0x1C
+    float scale;                    // 0x20
+    char pad24[0x10];               // 0x24
+    float time;                     // 0x34
+    unsigned short index;           // 0x38
+    char pad3A[6];                  // 0x3A
+
+    ContextParams() {}
+};
+
+struct ServerHeader : ContextHeader {
+    ContextParams params;           // 0x24
     ServerContext *context;         // 0x64
 
-    bool IsType(unsigned int type) const {
-        return ((tag & 0x0FFFFFFF) >> 16) == type;
-    }
+    ServerHeader(const ServerFile *file);
 };
 
 struct AttachmentPart;
@@ -208,6 +229,8 @@ struct ServerNodeIterator {
         head = list;
         current = list->next;
     }
+
+    ServerContext *Context() const;
 
     ServerNodeIterator() {}
 
@@ -405,8 +428,49 @@ struct ServerItem3;
 
 // A negative value selects a matrix of the array over the attachment's own.
 struct AttachmentSource {
-    char pad0[0x18];                // 0x0
+    unsigned int count;             // 0x0
+    unsigned int offset4;           // 0x4
+    unsigned int count8;            // 0x8
+    unsigned int offsetC;           // 0xC
+    unsigned int count10;           // 0x10
+    char pad14[4];                  // 0x14
     int unk18;                      // 0x18
+    char pad1C[4];                  // 0x1C
+    unsigned int offset20;          // 0x20
+    unsigned int offset24;          // 0x24
+    unsigned int offset28;          // 0x28
+    unsigned int offset2C;          // 0x2C
+    Matrix matrices[1];             // 0x30
+
+    // Clear the whole variable-length block before laying out its arrays.
+    AttachmentSource(unsigned int a, unsigned int b, unsigned int c) {
+        func_0028943C(this, 0, Size(a, b, c));
+        count = a;
+        count8 = b;
+        count10 = c;
+        offset4 = sizeof(AttachmentSource) + (a - 1) * sizeof(Matrix);
+        unsigned int secondSize = b * sizeof(Matrix) + 2 * sizeof(Vector);
+        offsetC = offset4 + secondSize;
+        offset20 = offsetC + c * sizeof(Matrix);
+        offset24 = offset20 + a * sizeof(Vector);
+        offset28 = offset24 + a * sizeof(Vector);
+        offset2C = offset28 + a * sizeof(Vector);
+    }
+
+    // The first matrix is part of the header. Defined after the constructor,
+    // this stays out of line for the clear and inlines for allocation and copying.
+    static unsigned int Size(unsigned int a, unsigned int b, unsigned int c) {
+        return sizeof(AttachmentSource) + (a - 1) * sizeof(Matrix) + b * sizeof(Matrix)
+            + c * sizeof(Matrix) + (a * sizeof(Vector) + sizeof(Vector)) * 4;
+    }
+
+    unsigned int Size() const {
+        return Size(count, count8, count10);
+    }
+
+    void *operator new(unsigned int, unsigned int size) {
+        return func_0013DC78(func_0013E090(), size, sizeof(Vector));
+    }
 };
 
 struct ServerAttachment {
@@ -425,6 +489,10 @@ struct ServerAttachment {
     unsigned short index;           // 0x86
     ServerItem3 *nodes;             // 0x88
     Matrix *worlds;                 // 0x8C
+    unsigned int unk90;             // 0x90
+    unsigned int unk94;             // 0x94
+    unsigned int unk98;             // 0x98
+    unsigned int unk9C;             // 0x9C
 
     ServerAttachment(ServerContext *context, ServerHeader *header);
     ~ServerAttachment();
@@ -455,7 +523,7 @@ struct ServerAttachment {
     void operator delete(void *) {}
 };
 
-struct Server;
+struct Class_002C0620;
 struct wadContext;
 struct ItemServerRecord;
 
@@ -643,22 +711,169 @@ struct ContextServerGroup : ServerGroup {
     ServerContext *current;         // 0xD8
 
     ContextServerGroup(const ServerRecord *record);
-    Server *ForItem(ServerItem *item);
+    Class_002C0620 *ForItem(ServerItem *item);
 };
 
-// The server of one wad, Class_002C0620.
-struct Server : Class_002C0978 {
-    char pad24[0x64];               // 0x24
-    wadContext *unk88;              // 0x88
+// This list owns its nodes, unlike the tree that links the items directly.
+struct ServerItemNode : RenderLink {
+    ServerItem *item;               // 0x8
+
+    // The padded shared store in Slot22 of the script manager shows the assert.
+    void InsertAfter(RenderLink *pos) {
+        RenderLink *after = pos->next;
+        GAME_ASSERT();
+        pos->next = this;
+        prev = pos;
+        next = after;
+        after->prev = this;
+    }
+};
+
+// Slot23 of the script manager stores each link through a pointer to the
+// iterator but reads it from the stack, so the links come from accessors.
+struct ServerItemListIterator {
+    ServerNodeHead *head;           // 0x0
+    RenderLink *current;            // 0x4
+
+    RenderLink *First() const {
+        return head->next;
+    }
+
+    RenderLink *Next() const {
+        return current->next;
+    }
+
+    ServerItemListIterator(ServerNodeHead *list) {
+        head = list;
+        current = First();
+    }
+
+    bool Done() const {
+        return current == head;
+    }
+
+    void Advance() {
+        current = Next();
+    }
+};
+
+struct ServerItemListBase {
+    ServerNodeHead head;            // 0x0
+
+    // Advance before the pool overwrites the link.
+    void Clear() {
+        ServerItemListIterator it(&head);
+        while (!it.Done()) {
+            RenderLink *node = it.current;
+            it.Advance();
+            func_0013DB18(D_002C7910, node);
+        }
+        head.Reset();
+    }
+
+    // The padded shared tail in Slot22 of the script manager shows the assert.
+    void PushFront(ServerItem *item) {
+        ServerItemNode *node = static_cast<ServerItemNode *>(func_0013DA10(D_002C7910));
+        node->next = 0;
+        node->prev = 0;
+        node->item = item;
+        node->InsertAfter(&head);
+        GAME_ASSERT();
+    }
+
+    ~ServerItemListBase() {
+        Clear();
+    }
+};
+
+struct InstanceStack {
+    ListInstance *entries[SERVER_NODE_STACK_CAPACITY]; // 0x0
+    int top;                        // 0x40
+
+    InstanceStack() : top(-1) {}
+};
+
+struct InstanceTree {
+    ItemHeader *record;             // 0x0
+    ListInstance *root;             // 0x4
+    InstanceStack stack;            // 0x8
+    unsigned int count;             // 0x4C
+
+    InstanceTree() {}
+};
+
+// The counterpart of ItemServer for instances linked through separate nodes.
+struct InstanceServer : Class_002C0978 {
+    InstanceTree tree;              // 0x24
+
+    InstanceServer(const ServerRecord *record) : Class_002C0978(record) {
+        tree.count = 0;
+        tree.root = 0;
+        magic.value = record->magic;
+    }
+
+    virtual void Slot2();
+    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual void Slot11();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual LinkedItem *Slot19(ItemHeader *header);
+    virtual LinkedItem *Slot20();
+    virtual void Slot21(LinkedItem *item);
+    virtual int Slot22(LinkedItem *item, ItemHeader *header);
+    virtual int Slot23(LinkedItem *item);
+    virtual int Slot24(LinkedItem *item);
+    virtual int Slot25(LinkedItem *item);
+    virtual LinkedItem *Slot26(ItemHeader *header);
+};
+
+// One tree of instances in a wad.
+struct Class_002C0700 : InstanceServer {
+    unsigned int references;        // 0x74
+    unsigned int starts;            // 0x78
+    ItemServerRecord *record;       // 0x7C
+    ServerItemListBase list;        // 0x80
+    wadContext *wad;                // 0x88
+
+    Class_002C0700(const ServerRecord *record) : InstanceServer(record) {
+        id = record->tag;
+        unk6 = 0xFFFF;
+        references = 1;
+        starts = 0;
+    }
+
+    virtual ~Class_002C0700() {}
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual ServerItem *Slot5(ItemHeader *header);
+    virtual int Slot6(ServerItem *item);
+    virtual int Slot8(ServerItem *item);
+    virtual void Slot9(ServerItem *item);
+};
+
+// The context server owns three pools shared through the wad.
+struct Class_002C0620 : Class_002C0700 {
     Pool *contexts;                 // 0x8C
     Pool *attachments;              // 0x90
     Pool *nodeLists;                // 0x94
+    unsigned int unk98;             // 0x98
+    unsigned int unk9C;             // 0x9C
+    unsigned int unkA0;             // 0xA0
 
-    Server(const ServerRecord *record);
+    Class_002C0620(const ServerRecord *record);
+    virtual void Slot3();
+    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual ItemHeader *Slot14(int);
+    virtual LinkedItem *Slot19(ItemHeader *header);
+    virtual void Slot21(LinkedItem *item);
+    virtual int Slot22(LinkedItem *item, ItemHeader *header);
+    virtual int Slot23(LinkedItem *item);
+    virtual int Slot24(LinkedItem *item);
+    virtual int Slot25(LinkedItem *item);
 };
 
-inline Server *ContextServerGroup::ForItem(ServerItem *item) {
-    return static_cast<Server *>(Slot20(item));
+inline Class_002C0620 *ContextServerGroup::ForItem(ServerItem *item) {
+    return static_cast<Class_002C0620 *>(Slot20(item));
 }
 
 // The server of each item type. The callers match only with the assert, and it
@@ -694,7 +909,7 @@ struct ServerContext : ListInstance {
     ServerEventCallback unk108;     // 0x108
     void *unk10C;                   // 0x10C
 
-    ServerContext(ServerHeader *header, Server *server);
+    ServerContext(ServerHeader *header, Class_002C0620 *server);
     ~ServerContext();
 
     ServerHead &List(unsigned int type) {
@@ -730,6 +945,10 @@ struct ServerContext : ListInstance {
     void func_00131960(unsigned int flags);
     void func_001319D0(unsigned int flags);
 
+    void *operator new(unsigned int, Pool *pool) {
+        return func_0013DA10(pool);
+    }
+
     void operator delete(void *) {}
 };
 
@@ -756,12 +975,18 @@ inline ListInstance::~ListInstance() {
 // Only the later ItemWithList destructor inlines this one.
 inline HeaderItem::~HeaderItem() {}
 
+inline ServerContext *ServerNodeIterator::Context() const {
+    return static_cast<ServerContext *>(static_cast<ServerInstanceNode *>(current)->instance);
+}
+
 struct ServerEvent {
     short type;                     // 0x0
     unsigned int unk4;              // 0x4
     unsigned int unk8;              // 0x8
     unsigned int unkC;              // 0xC
     unsigned int unk10;             // 0x10
+
+    ServerEvent(short type) : type(type), unk4(0), unk8(0), unkC(0), unk10(0) {}
 };
 
 // func_001007C8 collects the results of virtual calls on the item's nodes.

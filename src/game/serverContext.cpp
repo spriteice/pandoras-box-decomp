@@ -4,11 +4,11 @@
 
 // A type 2 header points back to its context and may carry a type 4 header for
 // the attachment. A type 4 header describes the attachment itself.
-ServerContext::ServerContext(ServerHeader *h, Server *server)
+ServerContext::ServerContext(ServerHeader *h, Class_002C0620 *server)
     : ListInstance(h), unkF8(0), attached(0) {
     if (h->IsType(2)) {
         ServerHeader *sub = static_cast<ServerHeader *>(h->sub);
-        unkF8 = h->unk26;
+        unkF8 = h->params.unk2;
         h->context = this;
         if (sub && sub->IsType(4)) {
             attached = new (server->attachments) ServerAttachment(this, sub);
@@ -93,11 +93,11 @@ void ServerContext::func_001309C0(int flag) {
             func_00136728(attachment);
         }
         if (item) {
-            unsigned int index = h->index;
+            unsigned int index = h->params.index;
             if (index >= item->func_00239260()->count) {
                 index = 0;
             }
-            float time = h->time;
+            float time = h->params.time;
             if (time == 0) {
                 func_001007C8(item, index, 0, 0, 1, 0);
             } else {
@@ -119,12 +119,7 @@ void ServerContext::func_001309C0(int flag) {
         }
     }
     if (!flag) {
-        ServerEvent event;
-        event.type = 0x7C;
-        event.unk4 = 0;
-        event.unk8 = 0;
-        event.unkC = 0;
-        event.unk10 = 0;
+        ServerEvent event(0x7C);
         func_0011F5A8(D_0032E848[21], this, &event);
     }
 }
@@ -137,9 +132,9 @@ inline AttachmentHeader *HeaderItem::func_00239260() const {
 // Build the matrix from the header's position, angles and scale.
 void ServerContext::func_00130D28() {
     ServerHeader *h = static_cast<ServerHeader *>(header);
-    Vector position = FloatVector(h->position.x, h->position.y, h->position.z, h->position.w);
-    Vector angles = FloatVector(h->angleX, h->angleY, h->angleZ);
-    float scale = h->scale;
+    Vector position = FloatVector(h->params.position.x, h->params.position.y, h->params.position.z, h->params.position.w);
+    Vector angles = FloatVector(h->params.angleX, h->params.angleY, h->params.angleZ);
+    float scale = h->params.scale;
     Matrix m;
     SetRotation(m, angles);
     Scale(m, FloatVector(scale));
@@ -288,7 +283,7 @@ void ServerContext::func_00131460(ServerInstance *instance, int n) {
     instance->UpdateSerial();
     func_00131248(instance);
     if (!nodes) {
-        wadContext *wad = ContextServer()->ForItem(this)->unk88;
+        wadContext *wad = ContextServer()->ForItem(this)->wad;
         ServerOf(wad->type)->Slot16(wad);
         nodes = new ServerNodeList;
         ServerOf(27)->Slot17();

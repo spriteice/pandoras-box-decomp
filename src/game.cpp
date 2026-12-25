@@ -5,6 +5,7 @@
 #include "game/contextPool.cpp"
 #include "game/serverItem4.cpp"
 #include "game/serverManager.cpp"
+#include "game/contextServer.cpp"
 #include "game/Class_002BE9F8.cpp"
 #include "game/heap.cpp"
 #include "game/packet.cpp"

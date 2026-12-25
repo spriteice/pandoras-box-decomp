@@ -2,7 +2,7 @@
 #include "game/libc.h"
 
 // Free a non-null allocation.
-extern "C" void func_0013D6C0(void *p) {
+extern "C" void __builtin_vec_delete(void *p) {
     if (p) {
         func_0013DB98(p);
     }
