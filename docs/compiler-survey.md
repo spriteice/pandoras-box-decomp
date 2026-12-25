@@ -445,8 +445,9 @@ itself is in [classes.md](classes.md#layout).
   pointers.
 - A byte taken from a word with both the shift and `& 0xFF` left in the code can
   be one variable changed in place. In `func_0018A170`, `header = header >> 24 &
-  0xFF` as a statement of its own keeps the word, the shift and the masked byte
-  in saved registers. A new variable for the byte loses one of them.
+  0xFF` as a statement of its own keeps the word, then the masked byte, in one
+  saved register and the shifted value in another. With a new `unsigned char` for
+  the byte, the mask goes and the word is not kept.
 - The order of a `switch`'s cases can show in one branch only. Of the forms tried
   for `MovieDecodedBits` (`src/game/moviePlayer.cpp`), only the one with
   the 16 bit formats first gives the branch-likely instruction.
