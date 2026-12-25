@@ -526,6 +526,10 @@ itself is in [classes.md](classes.md#layout).
   matches. At the start of the `else` branch it leaves the `else` label unpadded.
 - A copy of a call's result that comes before the next call's constant arguments
   can show an assert between the two calls (step 2 of the same function).
+- A member pointer read again after a store through it can mean an inline helper
+  that takes the pointer member by reference (`TransformSphere` in
+  `src/game/ballHull.cpp`). With the pointer passed by value,
+  `func_0013AA68` does not match.
 
 ## Running the survey
 

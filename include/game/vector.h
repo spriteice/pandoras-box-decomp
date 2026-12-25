@@ -266,6 +266,9 @@ inline Quadword Vector::func_00239278() const {
     return q;
 }
 
+// Return the transpose of a matrix.
+extern "C" Matrix func_00184ED0(const Matrix &m);
+
 // Rebuild the axes from the first two rows, preserving the translation.
 extern "C" Matrix func_00185270(const Matrix &m);
 
@@ -401,6 +404,24 @@ inline float GetW(Quadword q) {
     asm("qmfc2 %0, %1" : "=r"(component) : "j"(x));
     asm(COMPONENT_OUTPUT("%1") : "=f,r,m"(value) : "r,r,r"(component));
     return value;
+}
+
+// Set w to 1, keeping x, y and z.
+inline Quadword WithUnitW(Quadword q) {
+    asm("vmove.w %0, $vf0" : "=j"(q) : "0"(q));
+    return q;
+}
+
+// Multiply w by the x component of the scale, keeping x, y and z.
+inline Quadword ScaleW(Quadword q, Quadword scale) {
+    asm("vmulx.w %0, %0, %2x" : "=j"(q) : "0"(q), "j"(scale));
+    return q;
+}
+
+// Replace w with the w of the source, keeping x, y and z.
+inline Quadword CopyW(Quadword dest, Quadword source) {
+    asm("vmove.w %0, %2" : "=j"(dest) : "0"(dest), "j"(source));
+    return dest;
 }
 
 // Replace w, keeping x, y and z. Only the instruction order in func_001383A8

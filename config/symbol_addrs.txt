@@ -139,6 +139,7 @@ func_00138E78 = 0x00138E78; // type:func size:0x100
 func_00138F78__14BallHullHeaderPC13BallHullDebug = 0x00138F78; // type:func size:0x60
 __14Class_002BDC50P14BallHullHeaderP10LinkedItem = 0x00138FD8; // type:func size:0x1D0
 _$_14Class_002BDC50 = 0x001391A8; // type:func size:0x78
+func_0013AA68__14Class_002BDC50 = 0x0013AA68; // type:func size:0x468
 __builtin_vec_delete = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
 func_0013D8A0 = 0x0013D8A0; // type:func size:0x70
