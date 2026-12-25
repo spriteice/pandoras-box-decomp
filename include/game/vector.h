@@ -209,11 +209,16 @@ struct FloatVector : Vector {
 // The first component needs no shuffle, so the text never writes the scratch
 // register. The game's code shows it all the same: reads of x, y and z leave
 // $v0 alone, where reads of w use it. Presumably all three getters were written
-// to one pattern. func_00130D28 does not match without it.
+// to one pattern. func_00130D28 does not match without it. The last alternative
+// leaves a value that is in VU0 there. No code found so far takes it, and that the
+// getter has it is a guess the emitters' update needs. Only then does the
+// compiler compute the negated z in a VU0 register and copy it out like the others.
 inline float GetX(Quadword q) {
     Quadword scratch;
     float value;
-    asm(COMPONENT_OUTPUT("%2") : "=f,r,m"(value), "=r,r,r"(scratch) : "r,r,r"(q));
+    asm(COMPONENT_OUTPUT("%2") "\n\t"
+        ".if %A3\n\tvmove.x %0, %2\n\t.endif"
+        : "=f,r,m,j"(value), "=r,r,r,r"(scratch) : "r,r,r,j"(q));
     return value;
 }
 

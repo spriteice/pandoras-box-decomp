@@ -354,8 +354,9 @@ extern int D_0029C350[8];           // reverb presets 1 to 7, index 0 uses unk20
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);
 extern "C" void func_00172870(int value, float weight);
-// Whether the id's sound is still loaded.
+// Zero makes the update drop a sound with this id.
 extern "C" int func_00173430(const SoundId *id);
+// The angle of a direction, in radians.
 extern "C" float func_00183BF0(float x, float z);
 
 #endif

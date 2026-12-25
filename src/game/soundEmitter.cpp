@@ -573,7 +573,6 @@ ItemHeader *Class_002BE1F0::Slot10(const WadEntry *entry, const ItemHeader *data
     return new SoundEmitterHeader(reinterpret_cast<const SoundEmitterRecord *>(data), entry);
 }
 
-#ifdef NONMATCHING
 // Clamp the driver values. The last clamp pads the start of the byte loop.
 // In both volume clamps the upper bound is loaded first.
 static inline int Clamp(int value, int low, int high) {
@@ -617,9 +616,8 @@ static inline int LimitVolume(int value, int high) {
     return value <? high;
 }
 
-// Select sounds, update their driver parameters and unlink finished sounds.
-// The original passes the negated z component through a different general
-// register on its way to the FPU. The two transfers differ.
+// Update every emitter: select its sound, work out the level, volumes and angles
+// from the listener, pass what changed to the driver and unlink finished sounds.
 void Class_002BE1F0::Slot3() {
     ManagerIterator it(first);
     while (!it.Done()) {
@@ -682,8 +680,7 @@ void Class_002BE1F0::Slot3() {
             Matrix world;
             emitter->func_00130140(&world);
             Quadword position = world.w.q;
-            // The position precedes the listener load. The second distance
-            // test is padded, also consistent with the assert in Dot.
+            // Only the order shows the assert. The position is loaded before the listener.
             GAME_ASSERT();
             SoundListener *listener = emitter->listener;
             Quadword delta = Subtract(position, listener->world.w.q);
@@ -802,7 +799,6 @@ void Class_002BE1F0::Slot3() {
         }
     }
 }
-#endif
 
 // Give every emitter that has a type the same listener.
 void Class_002BE1F0::func_00172230(SoundListener *listener) {
