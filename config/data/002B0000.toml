@@ -142,8 +142,23 @@ sha256 = "99a37abedc7c48eaedcfc2e31c7239b5e621050d40335a0c67c4a45a5ff93f28"
 
 [[rodata]]
 address = 0x002bdb90
-size = 0xc80
-sha256 = "acde0687a453a434b73492aa518041d90513fe286666b6853767985633a11603"
+size = 0xc0
+sha256 = "689483872c8a777484dd7717e2f1a34f58d0aead0ca6c53e9d1ccebcfa7adfb2"
+
+[[rodata]]
+address = 0x002bdc50
+size = 0xc0
+sha256 = "76144d1038b7626297e7c62e72832d065cd42988d859f0b9a4ce8d22aa4fd762"
+
+[[rodata]]
+address = 0x002bdd10
+size = 0xc0
+sha256 = "7633c09a433c70ae6298e4627cb04e8f4920323077f0265574bc651558061c3e"
+
+[[rodata]]
+address = 0x002bddd0
+size = 0xa40
+sha256 = "7c398bd2714996afd6fd61e581790e1608b2c9a3b253e6b239553e44f8ea10cf"
 
 [[rodata]]
 address = 0x002be810
