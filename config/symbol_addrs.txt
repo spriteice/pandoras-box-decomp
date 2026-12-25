@@ -207,6 +207,7 @@ Slot21__14Class_002BE1F0P14Class_002C0978 = 0x001719B0; // type:func size:0x48
 Slot25__14Class_002BE1F0P14Class_002C0978 = 0x001719F8; // type:func size:0x20
 Slot24__14Class_002BE1F0P14Class_002C0978 = 0x00171A18; // type:func size:0x20
 Slot10__14Class_002BE1F0PC8WadEntryPC10ItemHeader = 0x00171A38; // type:func size:0x50
+Slot3__14Class_002BE1F0 = 0x00171A88; // type:func size:0x7A8
 func_00172230__14Class_002BE1F0P13SoundListener = 0x00172230; // type:func size:0x60
 func_00172298__14Class_002BE1F0 = 0x00172298; // type:func size:0x48
 func_001722E0__14Class_002BE1F0 = 0x001722E0; // type:func size:0x58
@@ -499,7 +500,6 @@ Slot21__14Class_002BFC10P14Class_002C0978 = 0x00245838; // type:func
 Slot22__14Class_002BFC10P14Class_002C0978P10ItemHeader = 0x00240818; // type:func
 Slot24__14Class_002BFC10P14Class_002C0978 = 0x0023CFA8; // type:func
 Slot25__14Class_002BFC10P14Class_002C0978 = 0x0023D7F8; // type:func
-Slot3__14Class_002BE1F0 = 0x00171A88; // type:func
 
 // The ball hull's methods in assembly, in the slots of its table.
 Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func

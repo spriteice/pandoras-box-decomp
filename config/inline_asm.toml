@@ -212,3 +212,9 @@ file = "src/game/moviePlayer.cpp"
 function = "func_001898C0"
 uses = ["asm"]
 why = "The original has a nop of its own between the copy of the version string and the first call. It is outside a delay slot, and with no label in the function it cannot be padding. C++ cannot ask for the instruction, and none of the other declarations and empty statements tried makes the compiler emit it."
+
+[[allow]]
+file = "src/game/soundEmitter.cpp"
+function = "Normalized"
+uses = ["asm"]
+why = "VU0's vrsqrt gives the reciprocal length in Q, vwaitq waits for it and vmulq scales the vector by it."

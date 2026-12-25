@@ -573,6 +573,202 @@ ItemHeader *Class_002BE1F0::Slot10(const WadEntry *entry, const ItemHeader *data
     return new SoundEmitterHeader(reinterpret_cast<const SoundEmitterRecord *>(data), entry);
 }
 
+static inline int Clamp(int value, int low, int high) {
+    return (value >? low) <? high;
+}
+
+static inline int WrapAngle(int angle, int full) {
+    angle %= full;
+    if (angle < 0) {
+        angle += full;
+    }
+    return angle;
+}
+
+// Scale to length 1 with VU0's reciprocal square root.
+static inline Quadword Normalized(Quadword v) {
+    Quadword result;
+    Quadword length = SquaredLength(v);
+    asm("vrsqrt Q, $vf0w, %0x" : : "j"(length));
+    asm("vwaitq");
+    asm("vmulq.xyz %0, %1, Q" : "=j"(result) : "j"(v));
+    return result;
+}
+
+// Update every emitter: choose its sound, compute volume and angle from the
+// listener, and pass changed values to the driver.
+void Class_002BE1F0::Slot3() {
+    ManagerIterator it(first);
+    while (!it.Done()) {
+        SoundEmitter *emitter = EmitterOf(it.Get());
+        it.Advance();
+        if (emitter->flags & SERVER_ITEM_SKIP_UPDATE) {
+            continue;
+        }
+        if (emitter->flags & 3) {
+            Slot8(emitter);
+            continue;
+        }
+        if (!emitter->func_001302B8()) {
+            continue;
+        }
+
+        int requested = emitter->params.settings.requestedSound;
+        if ((emitter->params.flags & 0xC010) && emitter->func_00170EA8()) {
+            requested = 0;
+        }
+        Sound *playingNow = emitter->SoundAt(emitter->currentSound);
+        Sound *wanted = emitter->SoundAt(requested);
+        if (emitter->params.flags & EMITTER_BOUND) {
+            emitter->params.settings.requestedSound =
+                static_cast<SoundEmitterHeader *>(emitter->header)->params.settings.requestedSound;
+        }
+        if (!D_0032EC50 && playingNow != wanted) {
+            emitter->currentSound = requested;
+            emitter->Play(wanted);
+        }
+
+        int added = emitter->unk84;
+        float least = emitter->unk80;
+        int factor = emitter->unk88;
+        emitter->unk84 = 0;
+        emitter->unk80 = 0.0f;
+        emitter->unk88 = SOUND_SCALE_ONE;
+        emitter->playingCount = 0;
+        float level = emitter->unk80;
+        if (emitter->list.Empty()) {
+            continue;
+        }
+
+        int volume[2];
+        int angle[2];
+        switch (emitter->params.type) {
+        case 1:
+        case 2:
+        case 3: {
+            SoundListener *listener = emitter->listener;
+            Matrix world;
+            emitter->func_00130140(&world);
+            Quadword offset = Subtract(world.w.q, listener->world.w.q);
+            float distance = SquareRoot(Dot(offset, offset));
+            float inner = emitter->params.unk28 * 16.0f;
+            float fade = emitter->params.unk2C * 16.0f;
+            if (distance <= inner) {
+                level = 1.0f;
+            } else if (distance < inner + fade) {
+                level = 1.0f - (distance - inner) / fade;
+            }
+            volume[1] = 0;
+            volume[0] = (int)(level * (emitter->params.settings.scale & 0xFFFF) * listener->unk8) >> 10;
+            if (emitter->params.flags & 8) {
+                if (least <= 0.0f) {
+                    level = 0.0f;
+                    volume[0] = 0;
+                }
+            } else {
+                level = level >? least;
+            }
+            volume[0] = ((volume[0] + added) <? SOUND_SCALE_ONE) * factor >> 10;
+            angle[0] = 0;
+            angle[1] = 0;
+            if (volume[0] > 0) {
+                if (emitter->params.type == 2) {
+                    angle[0] = angle[1] = (short)emitter->params.settings.unk8;
+                } else {
+                    Vector local;
+                    local.q = MultiplyRow(listener->inverse.x.q, listener->inverse.y.q,
+                                          listener->inverse.z.q, listener->inverse.w.q, world.w.q);
+                    float degrees = func_00183BF0(GetX(local.q), -GetZ(local.q)) / 3.141592f * 180.0f;
+                    if (emitter->params.type == 3) {
+                        degrees *= 1.0f - level;
+                    } else {
+                        Vector direction;
+                        direction.q = Normalized(local.q);
+                        volume[0] = (int)(volume[0] * ((1.0f - GetZ(direction.q)) * D_0029C308 * 0.5f
+                                                       + (1.0f - D_0029C308)));
+                    }
+                    angle[0] = angle[1] = (int)degrees;
+                }
+            }
+            break;
+        }
+        default:
+            volume[0] = emitter->params.settings.scale & 0xFFFF;
+            volume[1] = emitter->params.settings.scale >> 16;
+            angle[0] = (short)emitter->params.settings.unk8;
+            angle[1] = emitter->params.settings.unk8 >> 16;
+            level = 0.0f;
+            break;
+        }
+
+        if (level > 0.0f && (emitter->params.flags & 1)) {
+            int value = emitter->params.settings.unk20;
+            if (emitter->params.unk25) {
+                value = D_0029C350[emitter->params.unk25];
+            }
+            func_00172870(value, level);
+        }
+
+        PlayingSoundIterator walk(&emitter->list);
+        while (!walk.Done()) {
+            PlayingSound *playing = walk.Get();
+            walk.Advance();
+            if ((playing->params.handle || playing->state == SOUND_START
+                 || (playing->soundFlags & SOUND_RESTART)) && func_00173430(&playing->id)) {
+                unsigned int group = playing->id.value >> 28;
+                int scale = D_003053F0[group].scale;
+                int offset = D_003053F0[group].offset;
+                if (group != 1 && group != 11) {
+                    offset += D_0029C320;
+                }
+                int value = Clamp(volume[0] * scale >> 10, 0, SOUND_SCALE_ONE);
+                if (playing->params.volume[0] != value) {
+                    playing->params.volume[0] = value;
+                    playing->params.dirty |= 0x801;
+                }
+                value = WrapAngle(angle[0], 360);
+                if (playing->params.angle[0] != value) {
+                    playing->params.angle[0] = value;
+                    playing->params.dirty |= 0x804;
+                }
+                value = Clamp(volume[1] * scale >> 10, 0, SOUND_SCALE_ONE);
+                if (playing->params.volume[1] != value) {
+                    playing->params.volume[1] = value;
+                    playing->params.dirty |= 0x401;
+                }
+                value = WrapAngle(angle[1], 360);
+                if (playing->params.angle[1] != value) {
+                    playing->params.angle[1] = value;
+                    playing->params.dirty |= 0x404;
+                }
+                if (playing->params.unk10 != offset) {
+                    playing->params.unk10 = offset;
+                    playing->params.dirty |= 8;
+                }
+                value = Clamp(emitter->params.settings.unkC, -32768, 32767);
+                if (playing->params.unk12 != value) {
+                    playing->params.unk12 = value;
+                    playing->params.dirty |= 0x10;
+                }
+                for (int i = 0; i < 4; i++) {
+                    signed char byte = emitter->params.settings.unk10[i];
+                    if (playing->params.unk4[i] != byte) {
+                        playing->params.unk4[i] = byte;
+                        playing->params.dirty |= 1 << (15 - i);
+                    }
+                }
+                emitter->playingCount++;
+            } else {
+                static_cast<SoundLink *>(playing)->Unlink();
+                if (playing->flags & SERVER_ITEM_ACTIVE) {
+                    ServerOf(playing->type)->Slot8(playing->AsItem());
+                }
+                ServerOf(playing->type)->Slot9(playing->AsItem());
+            }
+        }
+    }
+}
+
 // Give every emitter that has a type the same listener.
 void Class_002BE1F0::func_00172230(SoundListener *listener) {
     for (ManagerIterator it(first); !it.Done(); it.Advance()) {

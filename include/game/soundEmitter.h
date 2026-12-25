@@ -312,6 +312,11 @@ struct SoundEmitter : ServerInstance {
     void SetType(int type);
     void func_00171240(unsigned int value, int index);
 
+    // The index is one-based.
+    Sound *SoundAt(int index) const {
+        return index ? sounds[index - 1] : 0;
+    }
+
     void *operator new(unsigned int, Pool *pool) {
         return func_0013DA10(pool);
     }
@@ -341,9 +346,16 @@ extern ServerNodeHead D_002FD8C0;   // the listeners
 extern float D_0029C370;            // weighted sum of func_00172870
 extern float D_0029C374;            // sum of the weights
 extern float D_00334ED4;
+extern int D_0032EC50;              // nonzero keeps the emitters from changing sounds
+extern float D_0029C308;            // how much type 1 sinks behind the listener, 0 to 1
+extern int D_0029C320;              // added to the offset of all groups but 1 and 11
+extern int D_0029C350[8];           // the values that unk25 selects
 
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);
 extern "C" void func_00172870(int value, float weight);
+// Whether the id's sound is still loaded.
+extern "C" int func_00173430(const SoundId *id);
+extern "C" float func_00183BF0(float x, float z);
 
 #endif
