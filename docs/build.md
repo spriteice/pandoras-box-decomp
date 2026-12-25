@@ -207,9 +207,11 @@ constants for this compile. Check it with `--disc` and run `make`.
   Pin the start in `config/symbol_addrs.txt` with a comment, re-split and
   check again; never regenerate the records to fit.
 - **Address pairs read as numbers.** splat takes a pair for a plain number when
-  its value is 0 or lies outside every section and nothing names it.
+  its value is 0 or lies outside every section and nothing names it. It can also
+  leave a low half as a number when the high half was set far above, before a loop
+  or a branch.
   `refmap.py --objects` then reports a relocation of ours that the split lacks.
-  Once the bytes match, add both halves to `config/reloc_addrs.txt` and split
+  Once the bytes match, add the halves it missed to `config/reloc_addrs.txt` and split
   again. Do the same when the objdiff report scores a matched function below
   100% because the split names an address in another way.
 - **Assembler encodings.** Modern gas assembles `move` as `or`, where SN's
