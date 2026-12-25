@@ -225,9 +225,13 @@ struct ServerNodeIterator {
 };
 
 struct ServerNodeHead : RenderLink {
-    ServerNodeHead() {
+    void Reset() {
         next = this;
         prev = this;
+    }
+
+    ServerNodeHead() {
+        Reset();
     }
 
     // Advance before the pool overwrites the link.
@@ -238,8 +242,7 @@ struct ServerNodeHead : RenderLink {
             it.Advance();
             func_0013DB18(D_002C7910, node);
         }
-        next = this;
-        prev = this;
+        Reset();
     }
 };
 
@@ -524,20 +527,107 @@ struct ServerTable {
     Class_002C0978 **servers;       // 0x0
     unsigned int count;             // 0x4
     char pad8[4];                   // 0x8
+
+    // Only the order in Slot22 shows the assert. The base of the servers is
+    // added after the new count is stored.
+    void Append(Class_002C0978 *server) {
+        GAME_ASSERT();
+        servers[count++] = server;
+    }
+};
+
+// The free slots of a table. The stack grows down and is empty at its capacity.
+struct ServerIndexStack {
+    unsigned int *entries;          // 0x0
+    unsigned int top;               // 0x4
+    unsigned int capacity;          // 0x8
+
+    bool Empty() const {
+        return top == capacity;
+    }
+
+    unsigned int Top() const {
+        return entries[top];
+    }
+
+    // Only the order in Slot22 shows the assert. The entry is loaded before
+    // the new top is computed.
+    void Pop() {
+        GAME_ASSERT();
+        top++;
+    }
+
+    // Only the order in Slot23 shows the assert. The table's slot is cleared
+    // before the top is loaded.
+    void Push(unsigned int index) {
+        GAME_ASSERT();
+        entries[--top] = index;
+    }
+};
+
+// The current servers, innermost last.
+struct ServerObjectStack {
+    Class_002C0978 *objects[32];    // 0x0
+    int top;                        // 0x80
+
+    // Only the order in Slot22 shows the assert. The top is loaded before the
+    // pool of the list nodes.
+    Class_002C0978 *Top() const {
+        GAME_ASSERT();
+        return objects[top];
+    }
 };
 
 // Class_002C07E0. Slot 20 looks up the wad server by the item's index.
 struct ServerGroup : Class_002C0978 {
     ServerTable *tables;            // 0x24
-    char pad28[0x1C];               // 0x28
+    char pad28[0xC];                // 0x28
+    ServerIndexStack freeIndices;   // 0x34
+    char pad40[4];                  // 0x40
     int index;                      // 0x44
-    Class_002C0978 *objects[32];    // 0x48
-    int top;                        // 0xC8
+    ServerObjectStack objects;      // 0x48
     char padCC[0xC];                // 0xCC
 
     ServerGroup(const ServerRecord *record);
     virtual void Slot19();
     virtual Class_002C0978 *Slot20(ServerItem *item);
+
+    ServerTable &Table() {
+        return tables[index];
+    }
+
+    // Use a free slot before extending the table. The padded target after a
+    // free slot in Slot22 shows the assert.
+    unsigned int TakeIndex(int &reuse) {
+        GAME_ASSERT();
+        if (freeIndices.Empty()) {
+            reuse = 0;
+            return Table().count;
+        }
+        unsigned int slot = freeIndices.Top();
+        freeIndices.Pop();
+        reuse = 1;
+        return slot;
+    }
+
+    unsigned int Add(Class_002C0978 *server) {
+        int reuse;
+        unsigned int slot = TakeIndex(reuse);
+        if (!reuse) {
+            Table().Append(server);
+        } else {
+            Table().servers[slot] = server;
+        }
+        return slot;
+    }
+
+    // Only the order in Slot23 shows the assert. The slot is loaded before the
+    // group's address.
+    void Remove(unsigned int slot) {
+        GAME_ASSERT();
+        Table().servers[slot] = 0;
+        freeIndices.Push(slot);
+    }
 
     Class_002C0978 *Lookup(ServerItem *item) {
         ServerTable *table = &tables[index];

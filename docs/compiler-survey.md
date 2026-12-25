@@ -333,6 +333,20 @@ itself is in [classes.md](classes.md#layout).
   constant, can be the argument of a recursive inline function
   (`wadContext::PoolList` in `include/game/wadContext.h`). None of the loops
   tried gives the original's code.
+- A load that ends up after a store it does not depend on can
+  show an assert at the start of the method that uses the loaded pointer
+  (`ItemServerRecord::ClearServer` in `include/game/serverManager.h`). The
+  statement after the assert is a barrier for the scheduler, and it changes the
+  order of the instructions well before it.
+- A null result set only after a call, on its own path, can come from an
+  inline function that returns `found ? found->Server() : 0`
+  (`FindServer` in `src/game/serverManager.cpp`). With the plain field in place
+  of the getter, the compiler sets the null before the call.
+- An iterator that sets its link from its own accessors stores it through a
+  pointer to the iterator and reads it straight from the stack. The end
+  pointer's type also matters: `ServerItemListIterator` in
+  `include/game/serverItem4.h` needs the list head's own type, while other
+  walks match with a plain link (`ServerNodeIterator`).
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

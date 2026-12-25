@@ -103,6 +103,7 @@ extern int D_0029C7CC;
 extern Pool *D_002C7910;
 extern PacketStateStack D_002CBB98;
 extern RenderLink D_002CBBB0;
+extern PacketContext *D_0032ED5C;
 extern unsigned int D_0032ED60;
 extern PacketContext *D_0032ED68[CONTEXT_STACK_CAPACITY];
 extern unsigned int *D_0032F168;
