@@ -202,6 +202,13 @@ Update__13SoundListener = 0x00171558; // type:func size:0x1B0
 __14Class_002BE1F0PC12ServerRecord = 0x00171708; // type:func size:0x180
 _$_14Class_002BE1F0 = 0x00171888; // type:func size:0xA0
 Slot19__14Class_002BE1F0P10ItemHeader = 0x00171928; // type:func size:0x48
+Slot22__14Class_002BE1F0P14Class_002C0978P10ItemHeader = 0x00171970; // type:func size:0x40
+Slot21__14Class_002BE1F0P14Class_002C0978 = 0x001719B0; // type:func size:0x48
+Slot25__14Class_002BE1F0P14Class_002C0978 = 0x001719F8; // type:func size:0x20
+Slot24__14Class_002BE1F0P14Class_002C0978 = 0x00171A18; // type:func size:0x20
+Slot10__14Class_002BE1F0PC8WadEntryPC10ItemHeader = 0x00171A38; // type:func size:0x50
+func_00172870 = 0x00172870; // type:func size:0x48
+func_00172B20 = 0x00172B20; // type:func size:0x70
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 func_0017AA78 = 0x0017AA78; // type:func size:0x10
@@ -489,11 +496,6 @@ Slot22__14Class_002BFC10P14Class_002C0978P10ItemHeader = 0x00240818; // type:fun
 Slot24__14Class_002BFC10P14Class_002C0978 = 0x0023CFA8; // type:func
 Slot25__14Class_002BFC10P14Class_002C0978 = 0x0023D7F8; // type:func
 Slot3__14Class_002BE1F0 = 0x00171A88; // type:func
-Slot10__14Class_002BE1F0PC8WadEntryPC10ItemHeader = 0x00171A38; // type:func
-Slot21__14Class_002BE1F0P14Class_002C0978 = 0x001719B0; // type:func
-Slot22__14Class_002BE1F0P14Class_002C0978P10ItemHeader = 0x00171970; // type:func
-Slot24__14Class_002BE1F0P14Class_002C0978 = 0x00171A18; // type:func
-Slot25__14Class_002BE1F0P14Class_002C0978 = 0x001719F8; // type:func
 
 // The ball hull's methods in assembly, in the slots of its table.
 Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func
