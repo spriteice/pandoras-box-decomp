@@ -420,11 +420,11 @@ itself is in [classes.md](classes.md#layout).
 - One order in the source can give two orders of stores. `MovieReader::Open` and
   `MovieReader::Close` both reset the counts and then set the state. A state of
   0 is stored first in one, and a state of 2 second in the other.
-- Two loops that share one early `return`, placed after the first of them, each
-  have a test of their own. The two read loops of `func_0018AC20`
-  (`src/game/moviePlayer.cpp`) need `while (!left)`, although the body leaves in
-  the same cases. With `while (1)` and a `break`, the first ends in its own
-  `return` and its head has no padding.
+- Two loops that share one early `return`, placed after the first of them, can
+  each test their condition twice. In the two read loops of `func_0018AC20`
+  (`src/game/moviePlayer.cpp`) the count is tested by `while (!left)` and again
+  in the body. With `while (1)` and only the test in the body, the first loop
+  ends in its own `return` and its head has no padding.
 - One pointer in two registers can come from an assert between two reads of the
   global that holds it (the end of `func_0018AC20`). Read once into a local or a
   parameter, it stays in one register.
