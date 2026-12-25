@@ -152,3 +152,9 @@ file = "include/game/vector.h"
 function = "MultiplyRowX"
 uses = ["asm"]
 why = "VU0 vmulx broadcasts the packed scale's x component across all four components of a matrix row, straight into a quadword. MultiplyX returns a Vector."
+
+[[allow]]
+file = "src/game/moviePlayer.cpp"
+function = "StopIpuDma"
+uses = ["asm"]
+why = "The EE sync instruction waits until the stores to the DMA registers are done before interrupts are allowed again."

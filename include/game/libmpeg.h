@@ -7,20 +7,31 @@ struct MpegDecoder {
     char pad0[0x48];                // 0x0
 };
 
-// What the demultiplexer gives a stream callback. The size is a guess. The frame
-// of func_0018AC20 allows 0x14 to 0x20 bytes.
+// What the demultiplexer gives a stream callback. sceMpegDemuxPssRing builds it
+// in a slot of 0x20 bytes.
 struct MpegPacket {
-    char pad0[8];                   // 0x0
+    int unk0;                       // 0x0
+    void *unk4;                     // 0x4
     char *data;                     // 0x8
     int size;                       // 0xC
-    char pad10[0x10];               // 0x10
+    long unk10;                     // 0x10
+    long unk18;                     // 0x18
 };
+
+typedef int (*MpegCallback)(MpegDecoder *decoder, void *data, void *user);
+typedef int (*MpegStreamCallback)(MpegDecoder *decoder, MpegPacket *packet, void *user);
 
 // Sony's MPEG library (libmpeg), placed in the library region by
 // tools/libid.py (docs/libraries.md).
 extern "C" {
 // Only returns 1. By its place in the library it probably ends the decoder's use.
 int func_0026FE50(MpegDecoder *decoder);
+void sceMpegInit(void);
+int sceMpegCreate(MpegDecoder *decoder, void *work, int size);
+int sceMpegReset(MpegDecoder *decoder);
+MpegCallback sceMpegAddCallback(MpegDecoder *decoder, int type, MpegCallback callback, void *user);
+MpegStreamCallback sceMpegAddStrCallback(MpegDecoder *decoder, int type, int channel,
+                                         MpegStreamCallback callback, void *user);
 int sceMpegDemuxPss(MpegDecoder *decoder, char *source, int count);
 }
 
