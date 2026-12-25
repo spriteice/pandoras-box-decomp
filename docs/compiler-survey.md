@@ -450,9 +450,9 @@ itself is in [classes.md](classes.md#layout).
 - A constant that reaches VU0 without passing the FPU was an argument of the
   same helper that moves variables. `PackX` in the same header has an
   alternative for it, as `PackFloats` does.
-- A class's inline `operator delete` can also exist out of line. A derived
-  destructor that calls the base destructor instead of inlining it then calls
-  the operator too (`Class_002BE810`, whose copy is at `0x23CC18`).
+- An inline `operator delete` can also have a copy out of line. The one of
+  `Class_002BE810` is at `0x23CC18`. The derived destructor at `0x257DD8` calls
+  it, and the other derived destructors have it inlined.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro
