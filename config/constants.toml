@@ -16,6 +16,10 @@
     { address = 0x002b2dc0, first = "func_00183150" },
     { address = 0x002b2f18, first = "func_00188CA0" },
     { address = 0x002b2f20, first = "func_00188F20" },
+    { address = 0x002b2f50, first = "func_00189020" },
+    { address = 0x002b2f58, first = "func_00189020" },
+    { address = 0x002b2f60, first = "func_00189020" },
+    { address = 0x002b2f80, first = "func_00189020" },
     { address = 0x002b2fb0, first = "func_001898C0" },
     { address = 0x002b6ad0, first = "func_001D8730" },
 ]

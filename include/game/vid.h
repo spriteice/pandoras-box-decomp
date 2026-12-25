@@ -1,6 +1,27 @@
 #ifndef GAME_VID_H
 #define GAME_VID_H
 
+struct DisplayMode {
+    char pad0[0x20];                // 0x0
+    int mode;                       // 0x20  number for sceGsResetGraph
+    char pad24[0x14];               // 0x24
+};
+
+const int DISPLAY_480P = 0x50;
+
+extern DisplayMode D_002FD900;      // NTSC, mode 2
+extern DisplayMode D_002FD938;      // 480p
+// GS memory of the display, in pages of 2048 words. func_00183190 lays the three
+// buffers out in the order D_0032F1AC (always 0), D_0032F1A0 and D_00331074.
+extern int D_0032F1A0;
+extern int D_00331074;
+extern int D_0032F1AC;
+extern int D_0033382C;              // the first page after them
+extern int D_00331078;              // number of the current display mode
+
+// Wait for a vblank and apply the mode.
+extern "C" void func_001830D8(DisplayMode *mode, int reset);
+
 namespace vid {
 void Flip();
 }

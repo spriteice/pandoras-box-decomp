@@ -82,6 +82,10 @@ struct MovieReader {
         }
     }
 
+    bool Full() {
+        return filledBlocks >= MOVIE_BLOCK_COUNT;
+    }
+
     // Mark all blocks as free.
     void Reset() {
         freeBlocks = MOVIE_BLOCK_COUNT;
@@ -121,6 +125,16 @@ struct MovieReader {
     }
 };
 
+// What the sound data is. func_0018A6A8 maps 1, 2 and 3 to the stream types 2, 3
+// and 4 of libmpeg, which are PCM, ADPCM and other data. An enum matches the order
+// of loads and stores at the start of func_0018A8F8, and an int does not.
+enum MovieAudioType {
+    MOVIE_AUDIO_NONE,
+    MOVIE_AUDIO_PCM,
+    MOVIE_AUDIO_ADPCM,
+    MOVIE_AUDIO_DATA
+};
+
 // The current movie. func_00189020 fills the fields 0x80 to 0x94.
 struct MovieInfo {
     char name[0x80];                // 0x0  without its extension
@@ -129,7 +143,7 @@ struct MovieInfo {
     int unk88;                      // 0x88
     int container;                  // 0x8C
     int videoType;                  // 0x90
-    int soundType;                  // 0x94
+    MovieAudioType soundType;       // 0x94
     int soundChannel;               // 0x98
     Heap *heap;                     // 0x9C
     int start;                      // 0xA0
@@ -148,16 +162,6 @@ const int MOVIE_CONTAINER_NONE = 0; // the file holds only picture data
 const int MOVIE_CONTAINER_PSS = 1;  // MPEG program stream
 
 const int MOVIE_VIDEO_MPEG = 2;     // 0 and 1 are two formats for the IPU
-
-// What the sound data is. func_0018A6A8 maps 1, 2 and 3 to the stream types 2, 3
-// and 4 of libmpeg, which are PCM, ADPCM and other data. An enum matches the order
-// of loads and stores at the start of func_0018A8F8, and an int does not.
-enum MovieAudioType {
-    MOVIE_AUDIO_NONE,
-    MOVIE_AUDIO_PCM,
-    MOVIE_AUDIO_ADPCM,
-    MOVIE_AUDIO_DATA
-};
 
 // Start of the sound data. func_0018AC20 multiplies the two known fields.
 struct MovieAudioHeader {
@@ -238,10 +242,13 @@ extern MovieReader D_002FDE10;
 extern MovieInfo D_00304D10;
 extern Heap *D_00304DB8;            // heap "mpeg" for the running movie
 extern void *D_00304DBC;            // its memory
+extern unsigned int D_00304DC0;     // upload packet of the current picture
+extern unsigned int D_00304DC4;     // and of the first one
+extern MoviePlayer D_00304DC8;
 extern MoviePlayer *D_00304F20;
 extern int D_0029C838;              // step of func_00189020, 0 without a movie
-extern int D_0029C83C;              // a button press may end the movie
-extern int D_0029C840;              // a button press ended the movie
+extern int D_0029C83C;              // releasing a button may end the movie
+extern int D_0029C840;              // releasing the triangle button ended it
 extern unsigned int D_0029C850;     // flags for opening the movie file
 extern MovieChannelMask D_0029C858[MOVIE_MASK_COUNT];
 extern int D_0029C870;              // take several steps in one call

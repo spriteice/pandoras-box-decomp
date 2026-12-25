@@ -744,6 +744,8 @@ struct ContextServerManager;
 
 // The server of each item type.
 extern Class_002C0978 *D_0032E848[SERVER_TYPE_COUNT];
+// The sound server's group, Class_002BE2D0. Its slot 3 updates the sound driver.
+extern Class_002C0978 *D_0029C4AC;
 
 // The callers match only with the assert, and it aligns the target after the
 // call in func_00130E60.
@@ -995,6 +997,15 @@ struct Class_002C2A78 : Class_002C07E0 {
     unsigned int defaultIndex;      // 0xD4
 
     Class_002C2A78(const ServerGroupRecord *record);
+};
+
+// The base of the sound server's group and of the group of type 12. Both have 0xD8
+// bytes. The field's name comes from the groups with the same layout.
+struct Class_002C2F80 : Class_002C07E0 {
+    char pad48[0x8C];               // 0x48
+    unsigned int defaultIndex;      // 0xD4
+
+    Class_002C2F80(const ServerRecord *record);
 };
 
 // The current servers and the slot of the default manager.
@@ -1472,6 +1483,7 @@ extern "C" void func_001004B8(ServerItem3 *item);
 extern "C" unsigned int func_00100AB8(ServerItem3 *item);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_00101888(ServerItem3 *item);
+extern "C" void func_0014EF60(Class_002C0978 *server, int, int);
 extern "C" void func_00111168(AttachmentNodeBase *node, ServerAttachment *attachment);
 extern "C" void func_0011F5A8(Class_002C0978 *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_0011F870(Class_002C0978 *server, ServerContext *context);

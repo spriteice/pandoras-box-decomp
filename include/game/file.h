@@ -49,7 +49,9 @@ struct FileStatus {
 struct IopStatus {
     char pad0[0x12C];               // 0x0
     FileStatus files[6];            // 0x12C
-    char pad24C[0x34];              // 0x24C
+    char pad24C[0x2C];              // 0x24C
+    int unk278;                     // 0x278  2 ends a movie
+    char pad27C[4];                 // 0x27C
 };
 
 extern IopStatus *D_0029BE50;

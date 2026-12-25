@@ -1,7 +1,10 @@
 #include "game/movie.h"
 #include "game/libkernl.h"
 #include "game/snd.h"
+#include "game/pad.h"
+#include "game/serverContext.h"
 #include "game/unknown.h"
+#include "game/vid.h"
 
 const int MOVIE_SOUND_BUFFER_SIZE = 0x4000;
 const int MOVIE_SOUND_STEP = 0x400;
@@ -270,12 +273,12 @@ int func_00188EF0(void) {
     return D_0029C838 == 0;
 }
 
-// Choose whether a button press may end the movie.
+// Choose whether releasing a button may end the movie.
 void func_00188F00(int arg) {
     D_0029C83C = arg;
 }
 
-// Whether a button press ended the movie. Clears the answer.
+// Whether releasing the triangle button ended the movie. Clears the answer.
 int func_00188F10(void) {
     int ended = D_0029C840;
     D_0029C840 = 0;
@@ -307,4 +310,177 @@ void func_00188F20(void) {
     }
     D_0029C838 = 0;
     func_0026C980(SMPD, SMPD_MOVIE, 0, 0, 0, 0, 0);
+}
+
+// Play the movie one step at a time, called after each frame flip. The first ten
+// steps open the file and fill the buffers. One that lacks data is tried again, in
+// the next call or, if D_0029C870 is set, in the same one. The last step plays until
+// the end. The first 15 pictures after the start ignore the buttons, if those may
+// end the movie at all.
+// Every assert is needed for the match. Padded labels show those after
+// the test for the extension and in steps 4, 8 and the play loop, and the one after
+// the first store of the mode. The others show in the instruction order or, after
+// the store of unk84, in the delay slots.
+void func_00189020(void) {
+    func_0013E158(D_00304DB8);
+    do {
+        D_002FDE10.Poll();
+        switch (D_0029C838) {
+        case 1:
+            if (D_002FDE10.file.handle == FILE_OPEN_PENDING) {
+                break;
+            }
+            D_0029C838 = 2;
+        case 2: {
+            char *extension = func_00289624(D_002FDE10.file.Name(), '.');
+            GAME_ASSERT();
+            if (!func_0028D2F0(extension, ".m2", 3)) {
+                D_00304D10.container = MOVIE_CONTAINER_NONE;
+                D_00304D10.soundType = MOVIE_AUDIO_NONE;
+                D_00304D10.videoType = MOVIE_VIDEO_MPEG;
+            } else if (!func_0028D2F0(extension, ".ps", 3)) {
+                D_00304D10.container = MOVIE_CONTAINER_PSS;
+                D_00304D10.soundType = MOVIE_AUDIO_PCM;
+                D_00304D10.videoType = MOVIE_VIDEO_MPEG;
+                GAME_ASSERT();
+            }
+            if (D_0029C850 & 0x80) {
+                if (extension[3] != 'W' && extension[3] != '2') {
+                    D_00304D10.unk84 = 2;
+                    GAME_ASSERT();
+                }
+            }
+            D_0029C838 = 3;
+        }
+        case 3:
+            if (!D_002FDE10.Full()) {
+                break;
+            }
+            D_0029C838 = 4;
+        case 4:
+            func_0026ECD8();
+            func_0026CAD8(D_0032F1A0, D_00331074, D_0032F1AC, D_0033382C << 5);
+            func_001898C0();
+            func_00189958(&D_00304DC8, D_00304D10.container, D_00304D10.videoType,
+                          D_00304D10.soundType, D_00304D10.soundChannel, func_00188838,
+                          func_00188848, D_00304D10.name, 0, D_0030A314, 0x100);
+            GAME_ASSERT();
+            func_0026D318(func_00188B80, &D_00304DC8);
+            func_001882E8(D_00304D10.soundType, &D_00304DC8.audioHeader);
+            D_0029C838 = 5;
+        case 5:
+            if (!D_002FDE10.Full()) {
+                break;
+            }
+            D_0029C838 = 6;
+        case 6:
+            if (!func_001899E0(&D_00304DC4, D_0030A310)) {
+                func_0028A0C8("unexpected MPEG error???");
+                goto done;
+            }
+            D_0029C838 = 7;
+            break;
+        case 7:
+            if (!D_002FDE10.Full()) {
+                break;
+            }
+            D_0029C838 = 8;
+        case 8:
+            if (!func_001899E0(&D_00304DC0, D_0030A310)) {
+                goto done;
+            }
+            GAME_ASSERT();
+            D_0029C838 = 9;
+        case 9:
+            if (!D_002FDE10.Full()) {
+                break;
+            }
+            D_0029C838 = 10;
+        case 10: {
+            if (!D_00304D10.start) {
+                break;
+            }
+            Class_002C2F80 *group = static_cast<Class_002C2F80 *>(D_0032E848[12]);
+            func_0014EF60(group->ServerAt(group->defaultIndex), 0, 0);
+            func_00175148(1, D_00304D10.channelMask);
+            D_0029C838 = 11;
+            break;
+        }
+        case 11: {
+            int countdown;
+            if (D_00331078 == DISPLAY_480P) {
+                D_00304D10.unk80 = 3;
+                GAME_ASSERT();
+            } else {
+                D_00304D10.unk80 = 1;
+            }
+            func_0026CAD8(D_0032F1A0, D_00331074, D_0032F1AC, D_0033382C << 5);
+            func_0026CB08(D_00304D10.unk80, D_00304D10.unk88);
+            func_0026CC80(D_00304DC8.width, D_00304DC8.height, D_00304D10.unk84, D_0030A310);
+            func_0026CDB8(D_00304DC4);
+            while (!func_00189B00() && !func_001883C8()) {
+                func_00189B78();
+                func_00189A88(func_00188380, 0);
+            }
+            if (D_00304D10.unk84 == 2) {
+                func_00140AB8();
+            }
+            func_0017A1D0(-1);
+            countdown = 15;
+            func_0026CB90();
+            func_0026CE30();
+            func_00188408();
+            while (!func_00189B00()) {
+                D_002FDE10.Poll();
+                if (D_0029C83C && --countdown < 0) {
+                    if (D_002FD9C0[0].Released(PAD_CROSS) || D_002FD9C0[0].Released(PAD_CIRCLE)
+                        || D_002FD9C0[0].Released(PAD_SQUARE)
+                        || D_002FD9C0[0].Released(PAD_TRIANGLE)) {
+                        if (D_002FD9C0[0].Released(PAD_TRIANGLE)) {
+                            D_0029C840 = 1;
+                        }
+                        break;
+                    }
+                }
+                if (D_0029BE50->unk278 == 2) {
+                    break;
+                }
+                func_0026CDB8(D_00304DC0);
+                func_0017C398();
+                D_0029C4AC->Slot3();
+                if (func_0021FEF8()) {
+                    break;
+                }
+                if (!func_001899E0(&D_00304DC0, D_0030A310)) {
+                    goto done;
+                }
+                func_00189A88(func_00188380, 0);
+                GAME_ASSERT();
+            }
+            func_0026CDB8(D_00304DC0);
+        done:
+            while (!func_0026CE98()) {
+                func_00189A88(func_00188380, 0);
+            }
+            func_00189B98();
+            func_00188478();
+            func_0026CEF8();
+            D_0029C870 = 0;
+            GAME_ASSERT();
+            if (D_00331078 == DISPLAY_480P) {
+                func_001830D8(&D_002FD938, 0);
+            } else {
+                func_001830D8(&D_002FD900, 0);
+            }
+            func_0017A1D0(-1);
+            func_00140C28();
+            vid::Flip();
+            func_00175148(0, D_00304D10.channelMask);
+            func_0013E180();
+            func_00188F20();
+            return;
+        }
+        }
+    } while (D_0029C870);
+    func_0013E180();
 }

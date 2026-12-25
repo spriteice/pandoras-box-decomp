@@ -11,3 +11,11 @@ rom:0x39CF0 reloc:MIPS_HI16 symbol:D_01FF8000 addend:-0x8
 rom:0x39CF8 reloc:MIPS_LO16 symbol:D_01FF8000 addend:-0x8
 rom:0x39D20 reloc:MIPS_HI16 symbol:D_01FF8000 addend:-0x4
 rom:0x39D30 reloc:MIPS_LO16 symbol:D_01FF8000 addend:-0x4
+
+// func_00189020: five low halves whose high half was set before the loop or before
+// a branch.
+rom:0x8A170 reloc:MIPS_LO16 symbol:D_002FDE10
+rom:0x8A384 reloc:MIPS_LO16 symbol:D_002FDE10
+rom:0x8A39C reloc:MIPS_LO16 symbol:D_0029C838
+rom:0x8A56C reloc:MIPS_LO16 symbol:D_002FDE10
+rom:0x8A5A8 reloc:MIPS_LO16 symbol:D_002FDE10
