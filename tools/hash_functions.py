@@ -43,8 +43,11 @@ class Record:
 
 
 def definitions(path=CONFIG / "symbol_addrs.txt"):
+    """Read `name = 0x...;` lines with splat's // or ld's /* */ comments."""
     symbols = {}
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m[0].count("\n"),
+                  path.read_text(encoding="utf-8"), flags=re.DOTALL)
+    for number, line in enumerate(text.splitlines(), 1):
         code, _, comment = line.partition("//")
         if not code.strip():
             continue

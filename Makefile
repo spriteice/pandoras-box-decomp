@@ -34,6 +34,7 @@ LDFLAGS  := -EL -nostdlib --no-check-sections \
             -T $(TARGET).ld \
             -T config/undefined_syms_auto.txt \
             -T config/undefined_funcs_auto.txt \
+            -T config/link_symbols.txt \
             -Map $(BUILD)/$(TARGET).map
 
 # Every object the splat linker script names.
@@ -98,7 +99,7 @@ $(BUILD)/%.cpp.o: %.cpp $(HEADERS)
 $(BUILD)/src/%.o: src/% $(HEADERS)
 	$(compile)
 
-$(BUILD)/$(TARGET).elf: $(O_FILES) $(TARGET).ld
+$(BUILD)/$(TARGET).elf: $(O_FILES) $(TARGET).ld config/link_symbols.txt
 	$(LD) $(LDFLAGS) -o $@
 
 $(BUILD)/$(TARGET): $(BUILD)/$(TARGET).elf

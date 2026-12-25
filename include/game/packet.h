@@ -99,8 +99,19 @@ struct RenderNode : RenderLink {
     }
 };
 
+// The pool of 12-byte list nodes. Only the instruction order in func_00138B10
+// shows the assert and that the pointer is a member.
+struct NodePool {
+    Pool *pool;                     // 0x0
+
+    void Init(unsigned int size, unsigned int count) {
+        GAME_ASSERT();
+        pool = func_0013D910(func_0013E090(), size, count, 0, 8);
+    }
+};
+
 extern int D_0029C7CC;
-extern Pool *D_002C7910;
+extern NodePool D_002C7910;
 extern PacketStateStack D_002CBB98;
 extern RenderLink D_002CBBB0;
 extern PacketContext *D_0032ED5C;

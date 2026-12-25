@@ -1,5 +1,6 @@
 #include "game/Class_002BE810.h"
 #include "game/libc.h"
+#include "game/unknown.h"
 
 // The result is ignored, so an object that finds the array full is not in it.
 Class_002BE810::Class_002BE810() {
@@ -48,4 +49,11 @@ extern "C" const char *func_001388B0(signed char index) {
 
 extern "C" void *func_001388F0(signed char index) {
     return NamedObject(index)->Slot2();
+}
+
+// Fetch the pool of the objects, unless it is there already.
+extern "C" void func_00138930(void) {
+    if (!D_0029BE10) {
+        D_0029BE10 = func_0017E9B8(4);
+    }
 }

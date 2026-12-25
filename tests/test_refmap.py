@@ -358,6 +358,22 @@ class Command(unittest.TestCase):
                 self.assertIn(f"{len(problems)} differences", log.getvalue())
 
 
+class LinkSymbols(unittest.TestCase):
+    def test_every_link_file_adds_names_and_conflicts_fail(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder)
+            for i, file in enumerate(rm.LINK_SYMBOLS):
+                (config / file).write_text(f"name{i} = {i:#x};\nshared = 0x40;\n")
+            symbols = {"shared": hf.Definition(0x40, False)}
+            result = rm.add_link_symbols(symbols, config)
+            self.assertEqual({name: s.address for name, s in result.items()},
+                             {"shared": 0x40, "name0": 0, "name1": 1, "name2": 2})
+            self.assertEqual(list(symbols), ["shared"])
+            (config / rm.LINK_SYMBOLS[-1]).write_text("shared = 0x44;\n")
+            with self.assertRaisesRegex(ValueError, "conflicting address for shared"):
+                rm.add_link_symbols(symbols, config)
+
+
 class UnitData(unittest.TestCase):
     def setUp(self):
         seg = rm.unit_layout.Segment
