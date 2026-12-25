@@ -210,7 +210,8 @@ constants for this compile. Check it with `--disc` and run `make`.
   its value is 0 or lies outside every section and nothing names it.
   `refmap.py --objects` then reports a relocation of ours that the split lacks.
   Once the bytes match, add both halves to `config/reloc_addrs.txt` and split
-  again.
+  again. Do the same when the objdiff report scores a matched function below
+  100% because the split names an address in another way.
 - **Assembler encodings.** Modern gas assembles `move` as `or`, where SN's
   assembler uses `daddu`, and encodes `break 7` differently. Assemble compiled
   code with SN's own assembler (`ee-gcc.exe -c` does).
