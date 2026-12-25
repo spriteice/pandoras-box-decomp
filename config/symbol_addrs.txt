@@ -511,7 +511,6 @@ func_0023CB20 = 0x0023CB20; // type:func
 func_0023CCD8 = 0x0023CCD8; // type:func
 func_0023CD80 = 0x0023CD80; // type:func
 func_0023CFA8 = 0x0023CFA8; // type:func
-func_0023D1F0 = 0x0023D1F0; // type:func
 func_0023D7F8 = 0x0023D7F8; // type:func
 func_0023DF98 = 0x0023DF98; // type:func
 func_0023E148 = 0x0023E148; // type:func
