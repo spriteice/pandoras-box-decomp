@@ -32,3 +32,39 @@ file = "include/game/vector.h"
 function = "MultiplyRow"
 uses = ["asm", "register"]
 why = "Compute one row with VU0 broadcast multiply and multiply-add instructions. The register names the fixed ACC they write and read. A plain variable for each row fails to compile (impossible reload). The compiler allocates all vector operands."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "Multiply"
+uses = ["asm"]
+why = "Multiply two vectors component by component with VU0's vmul."
+
+[[allow]]
+file = "include/game/vector.h"
+scope = "file"
+uses = ["asm"]
+why = "The PACK_PAIR macro joins two floats in general registers with the EE pcpyld instruction. Both pairs in PackFloats use it with the same scratch registers. As an inline function it does not match func_00130D28."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "PackFloats"
+uses = ["asm"]
+why = "Pack the low words of two register pairs into one vector with the EE ppacw instruction."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "GetX"
+uses = ["asm"]
+why = "Take the low word of a 128-bit value as a float, which C++ cannot express without a trip through memory."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "GetY"
+uses = ["asm"]
+why = "Bring the second component to the low word with the EE prot3w instruction and take it as a float."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "GetZ"
+uses = ["asm"]
+why = "Bring the third component to the low word with the EE pexew instruction and take it as a float."

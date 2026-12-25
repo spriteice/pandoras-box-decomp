@@ -405,19 +405,32 @@ def same_constant(left, right):
 
 
 def ordered(relocs):
-    """Regroup the rewritten HI16s with a matching low in this output piece."""
-    highs = defaultdict(list)
-    for r in relocs:
+    """Regroup the rewritten HI16s with a matching low in this output piece.
+
+    Each HI16 goes directly before the next matching low, or the last one if
+    none follows. objdiff reads a HI16's addend only from the entry after it.
+    """
+    def key(r):
+        return r.name, r.delta & m.HALF_MASK
+
+    last = {key(r): i for i, r in enumerate(relocs) if r.type == m.R_MIPS_LO16}
+    late = defaultdict(list)
+    for i, r in enumerate(relocs):
         if r.type == m.R_MIPS_HI16:
-            highs[r.name, r.delta & m.HALF_MASK].append(r)
-    for r in relocs:
+            if key(r) not in last:
+                raise ValueError(f"{r.name}: no matching LO16 in piece")
+            if i > last[key(r)]:
+                late[key(r)].append(r)
+    highs = defaultdict(list)
+    for i, r in enumerate(relocs):
+        if r.type == m.R_MIPS_HI16:
+            highs[key(r)].append(r)
+            continue
         if r.type == m.R_MIPS_LO16:
-            yield from highs.pop((r.name, r.delta & m.HALF_MASK), ())
-        if r.type != m.R_MIPS_HI16:
-            yield r
-    if highs:
-        name, _ = next(iter(highs))
-        raise ValueError(f"{name}: no matching LO16 in piece")
+            yield from highs.pop(key(r), ())
+            if i == last[key(r)]:
+                yield from late[key(r)]
+        yield r
 
 
 def object_file(placed, seg, symbols):

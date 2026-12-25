@@ -9,10 +9,14 @@
 // These names are ours and describe only the structure of the objects.
 const unsigned int SERVER_LIST_COUNT = 13;
 const unsigned int SERVER_RESULT_CAPACITY = 128;
+const unsigned int ATTACHMENT_FLAG_WORDS = 8;
+const unsigned int FLAG_WORD_BITS = 32;
+const unsigned int SERVER_TYPE_COUNT = 256;
 const unsigned int SERVER_ITEM_MAGIC = 0xDEADBEEF;
 
 struct ServerContext;
 struct ServerEvent;
+struct AttachmentNode;
 
 extern unsigned int D_0032EC58[];
 extern unsigned long D_0029BDF8;
@@ -24,7 +28,12 @@ struct ServerHeader : ItemHeader {
     unsigned int count;             // 0x14
     char pad18[0xE];                // 0x18
     unsigned short unk26;           // 0x26
-    char pad28[0x30];               // 0x28
+    FileRow position;               // 0x28
+    float angleX;                   // 0x38
+    float angleY;                   // 0x3C
+    float angleZ;                   // 0x40
+    float scale;                    // 0x44
+    char pad48[0x10];               // 0x48
     float time;                     // 0x58
     unsigned short index;           // 0x5C
     char pad5E[6];                  // 0x5E
@@ -123,6 +132,8 @@ struct ServerInstance : HeaderItem {
     ServerInstance(InstanceHeader *header);
     void func_001300C8(const InstanceHeader *header);
     void func_00130140(Matrix *out);
+    AttachmentNode *func_00130240();
+    int func_001302B8();
 
     void UpdateSerial() {
         unsigned long next = ++D_0029BDF8;
@@ -139,6 +150,23 @@ struct PlacedInstance : ServerInstance {
 
     PlacedInstance(ServerHeader *header);
     PlacedInstance(InstanceHeader *header);
+    bool func_001303D0(unsigned long next);
+
+    // Bring the world matrix up to date before handing it out. Without a
+    // number the instance's own matrix serves.
+    const Matrix &World() {
+        if (number == -1) {
+            return matrix;
+        }
+        if (serial != D_0029BDF8) {
+            func_001303D0(D_0029BDF8);
+        }
+        return matrix70;
+    }
+
+    void SetWorld(const Matrix &m) {
+        matrix70 = m;
+    }
 };
 
 struct ServerNodeIterator {
@@ -194,15 +222,62 @@ struct ListInstance : PlacedInstance {
     ~ListInstance();
 };
 
+// A node of the list that func_00130240 searches by id.
+struct AttachmentNode : RenderLink {
+    char pad8[0x14];                // 0x8
+    int id;                         // 0x1C
+    char pad20[0x40];               // 0x20
+    void **unk60;                   // 0x60
+    int *unk64;                     // 0x64
+};
+
+struct AttachmentNodes {
+    char pad0[0x20];                // 0x0
+    RenderLink head;                // 0x20
+};
+
+// A negative value selects a matrix of the array over the attachment's own.
+struct AttachmentSource {
+    char pad0[0x18];                // 0x0
+    int unk18;                      // 0x18
+};
+
 struct ServerAttachment {
-    char pad0[0x54];                // 0x0
+    Matrix matrix;                  // 0x0
+    unsigned long serial;           // 0x40
+    ServerContext *context;         // 0x48
+    char pad4C[4];                  // 0x4C
+    Matrix *unk50;                  // 0x50
     int *values;                    // 0x54
     char pad58[4];                  // 0x58
     unsigned short length;          // 0x5C
     unsigned short flags;           // 0x5E
+    AttachmentSource *unk60;        // 0x60
+    unsigned int numberFlags[ATTACHMENT_FLAG_WORDS]; // 0x64
+    unsigned short unk84;           // 0x84
+    unsigned short index;           // 0x86
+    AttachmentNodes *nodes;         // 0x88
+    Matrix *worlds;                 // 0x8C
 
     ServerAttachment(ServerContext *context, ServerHeader *header);
     ~ServerAttachment();
+
+    void Update();
+
+    const Matrix &Own() const {
+        if (unk60->unk18 < 0) {
+            return unk50[index];
+        }
+        return matrix;
+    }
+
+    Matrix Apply(const Matrix &m) const {
+        return Multiply(Own(), m);
+    }
+
+    int NumberFlag(unsigned int number) const {
+        return numberFlags[number / FLAG_WORD_BITS] & (1 << (number % FLAG_WORD_BITS));
+    }
 
     void *operator new(unsigned int, Pool *pool) {
         return func_0013DA10(pool);
@@ -221,9 +296,9 @@ struct ServerBase {
     virtual void Slot3();
     virtual void Slot4();
     virtual void Slot5();
-    virtual void Slot6();
+    virtual void Slot6(LinkedItem *item);
     virtual void Slot7();
-    virtual void Slot8();
+    virtual void Slot8(LinkedItem *item);
     virtual void Slot9();
     virtual void Slot10();
     virtual void Slot11();
@@ -245,7 +320,21 @@ struct Server : ServerBase {
     Pool *nodeLists;                // 0x94
 };
 
-extern Server *D_0032E84C;
+// The server of each item type. The callers match only with the assert, and it
+// aligns the target after the call in func_00130E60.
+extern ServerBase *D_0032E848[SERVER_TYPE_COUNT];
+
+inline ServerBase *ServerOf(unsigned int type) {
+    GAME_ASSERT();
+    return D_0032E848[type];
+}
+
+// The number of the context list that holds a type. Only the instruction order
+// in its callers shows the assert.
+inline unsigned int ListIndex(unsigned int type) {
+    GAME_ASSERT();
+    return D_0032EC58[type];
+}
 
 typedef void (*ServerEventCallback)(ServerContext *, ServerEvent *, void *);
 
@@ -263,7 +352,7 @@ struct ServerContext : ListInstance {
     ~ServerContext();
 
     ServerHead &List(unsigned int type) {
-        return lists[D_0032EC58[type]];
+        return lists[ListIndex(type)];
     }
 
     LinkedItem *First(unsigned int type) {
@@ -275,6 +364,11 @@ struct ServerContext : ListInstance {
     }
 
     void func_001309C0(int flag);
+    void func_00130D28();
+    void func_00130E60();
+    void func_00130F48();
+    void func_00131038();
+    void func_001310D0();
     void func_00131570(ServerInstance *instance);
 
     void operator delete(void *) {}
@@ -346,21 +440,26 @@ struct ServerItem30 : HeaderItem {
     ServerItem30(ItemHeader *header);
 };
 
-struct ServerEventQueue;
-extern ServerEventQueue *D_0032E89C;
-
 extern "C" void func_001005D0(ServerItem3 *item, float time);
 extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, ServerResult **buffer,
                                       unsigned int capacity, int arg4, int arg5);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
-extern "C" void func_0011F5A8(ServerEventQueue *queue, ServerContext *context, ServerEvent *event);
-extern "C" void func_00130D28(ServerContext *context);
+extern "C" void func_0011F5A8(ServerBase *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_00131618(ServerContext *context, int index, Matrix *out);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
 extern "C" void func_00136728(ServerAttachment *attached);
+extern "C" void func_00136990(ServerAttachment *attached, unsigned long serial);
 extern "C" void func_0013EBD0(LinkedItem *item);
 extern "C" void func_00156BD0(LinkedItem *item);
 extern "C" void func_001707B8(LinkedItem *item);
 extern "C" void func_002324D8(ServerContext *context, ServerInstance *instance);
+
+// Only the instruction order shows the assert.
+inline void ServerAttachment::Update() {
+    GAME_ASSERT();
+    if (serial != D_0029BDF8) {
+        func_00136990(this, D_0029BDF8);
+    }
+}
 
 #endif

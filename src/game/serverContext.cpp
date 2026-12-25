@@ -26,7 +26,7 @@ ServerContext::~ServerContext() {
     if (unkFC) {
         unkFC->~ServerNodeListBase();
         GAME_ASSERT();
-        func_0013DB18(D_0032E84C->Slot20(this)->nodeLists, unkFC);
+        func_0013DB18(D_0032E848[1]->Slot20(this)->nodeLists, unkFC);
     }
     if (attached) {
         delete attached;
@@ -41,7 +41,7 @@ void ServerContext::func_001309C0(int flag) {
     unk108 = 0;
     unk10C = 0;
     if (h->IsType(2)) {
-        func_00130D28(this);
+        func_00130D28();
     }
     for (unsigned int i = 0; i < 1; i++) {
         unk100[i] = 0xFFFFFFFF;
@@ -123,7 +123,7 @@ void ServerContext::func_001309C0(int flag) {
         event.unk8 = 0;
         event.unkC = 0;
         event.unk10 = 0;
-        func_0011F5A8(D_0032E89C, this, &event);
+        func_0011F5A8(D_0032E848[21], this, &event);
     }
 }
 
@@ -132,10 +132,84 @@ inline ServerHeader *HeaderItem::func_00239260() const {
     return static_cast<ServerHeader *>(header);
 }
 
-// Unlink the item from its type list. Only the instruction order at entry
-// shows the assert.
+// Build the matrix from the header's position, angles and scale.
+void ServerContext::func_00130D28() {
+    ServerHeader *h = static_cast<ServerHeader *>(header);
+    Vector position = FloatVector(h->position.x, h->position.y, h->position.z, h->position.w);
+    Vector angles = FloatVector(h->angleX, h->angleY, h->angleZ);
+    float scale = h->scale;
+    Matrix m;
+    SetRotation(m, angles);
+    Scale(m, FloatVector(scale));
+    m.w = position;
+    matrix = m;
+    UpdateSerial();
+}
+
+// Take every type 1 item out of the context. Items of other types with flag 4
+// go to slot 8 of their server. The walk advances first, because the calls
+// can unlink the item.
+void ServerContext::func_00130E60() {
+    unsigned int instances = ListIndex(1);
+    for (unsigned int i = 0; i < SERVER_LIST_COUNT; i++) {
+        ServerIterator it(lists[i]);
+        while (!it.Done()) {
+            LinkedItem *item = it.Get();
+            it.Advance();
+            if (i == instances) {
+                func_00131570(static_cast<ServerInstance *>(item));
+            } else if (item->flags & 4) {
+                ServerOf(item->type)->Slot8(item);
+            }
+        }
+    }
+}
+
+// Pass every item without flag 4 to slot 6 of its server. The type 3 items
+// take part only if bit 0 of unkF8 is set.
+void ServerContext::func_00130F48() {
+    unsigned int optional = ListIndex(3);
+    for (unsigned int i = 0; i < SERVER_LIST_COUNT; i++) {
+        if (i == optional && !(unkF8 & 1)) {
+            continue;
+        }
+        ServerIterator it(lists[i]);
+        while (!it.Done()) {
+            LinkedItem *item = it.Get();
+            it.Advance();
+            if (!(item->flags & 4)) {
+                ServerOf(item->type)->Slot6(item);
+            }
+        }
+    }
+}
+
+// The same for the type 3 items alone.
+void ServerContext::func_00131038() {
+    ServerIterator it(List(3));
+    while (!it.Done()) {
+        LinkedItem *item = it.Get();
+        it.Advance();
+        if (!(item->flags & 4)) {
+            ServerOf(item->type)->Slot6(item);
+        }
+    }
+}
+
+// Pass the type 3 items with flag 4 to slot 8 of their server.
+void ServerContext::func_001310D0() {
+    ServerIterator it(List(3));
+    while (!it.Done()) {
+        LinkedItem *item = it.Get();
+        it.Advance();
+        if (item->flags & 4) {
+            ServerOf(item->type)->Slot8(item);
+        }
+    }
+}
+
+// Unlink the item from its type list.
 extern "C" void func_00131288(ServerContext *context, LinkedItem *item) {
-    GAME_ASSERT();
     ServerLinkBase *prev = &context->List(item->type);
     ServerLink *link = item;
     while (prev->next != link) {

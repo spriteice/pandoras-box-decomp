@@ -72,12 +72,121 @@ inline Matrix Multiply(const Matrix &a, const Matrix &b) {
     GAME_ASSERT();
     Quadword bx = b.x.q, by = b.y.q, bz = b.z.q, bw = b.w.q;
     GAME_ASSERT();
-    Vector x, y, z, w;
-    x.q = MultiplyRow(ax, ay, az, aw, bx);
-    y.q = MultiplyRow(ax, ay, az, aw, by);
-    z.q = MultiplyRow(ax, ay, az, aw, bz);
-    w.q = MultiplyRow(ax, ay, az, aw, bw);
-    return Matrix(x, y, z, w);
+    Matrix product;
+    product.x.q = MultiplyRow(ax, ay, az, aw, bx);
+    product.y.q = MultiplyRow(ax, ay, az, aw, by);
+    product.z.q = MultiplyRow(ax, ay, az, aw, bz);
+    product.w.q = MultiplyRow(ax, ay, az, aw, bw);
+    return Matrix(product.x, product.y, product.z, product.w);
+}
+
+inline Vector Multiply(const Vector &a, const Vector &b) {
+    Quadword q;
+    asm("vmul.xyzw %0, %1, %2" : "=j"(q) : "j"(a.q), "j"(b.q));
+    Vector product;
+    product.q = q;
+    return product;
+}
+
+// Scale each row's components and write it back before the next one.
+inline void Scale(Matrix &m, const Vector &scale) {
+    Matrix scaled;
+    scaled.x = Multiply(m.x, scale);
+    m.x = scaled.x;
+    scaled.y = Multiply(m.y, scale);
+    m.y = scaled.y;
+    scaled.z = Multiply(m.z, scale);
+    m.z = scaled.z;
+    scaled.w = Multiply(m.w, scale);
+    m.w = scaled.w;
+}
+
+// Join two floats in general registers. SN's compiler replaces %A<n> with 1 if
+// it chose constraint alternative n and with 0 otherwise. The last alternative
+// takes two constants and loads them here. In the others the operands are
+// already in registers. The game's packs show the split: a zero beside another
+// constant is an immediate load, a zero beside a variable a register move. That
+// the first alternative ties the operands to the scratch registers is a guess
+// the code needs.
+#define PACK_PAIR(out, high, low, scratchHigh, scratchLow) \
+    asm(".if %A2\n\t" \
+        "li.s %1, %3\n\t" \
+        "li.s %2, %4\n\t" \
+        "pcpyld %0, %1, %2\n\t" \
+        ".else\n\t" \
+        "pcpyld %0, %3, %4\n\t" \
+        ".endif" \
+        : "=r,r,r"(out), "=r,r,r"(scratchHigh), "=r,r,r"(scratchLow) \
+        : "1,r,F"(high), "2,r,F"(low))
+
+inline void PackFloats(Quadword &q, float x, float y, float z, float w) {
+    Quadword xy, zw, high, low;
+    PACK_PAIR(xy, y, x, high, low);
+    PACK_PAIR(zw, w, z, high, low);
+    asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
+}
+
+// A vector built from floats. Vector itself has no written constructor, or
+// func_00130370 would not match. Only the instruction order shows the asserts.
+struct FloatVector : Vector {
+    FloatVector(float x, float y, float z, float w) {
+        GAME_ASSERT();
+        PackFloats(q, x, y, z, w);
+    }
+
+    FloatVector(float x, float y, float z) {
+        GAME_ASSERT();
+        PackFloats(q, x, y, z, 0.0f);
+    }
+
+    FloatVector(float scale) {
+        GAME_ASSERT();
+        PackFloats(q, scale, scale, scale, 1.0f);
+    }
+};
+
+// Hand a component to wherever the compiler wants it: the FPU, a general
+// register or memory. The game's shuffles are followed by all three, always
+// directly. %A<n> is explained at PACK_PAIR.
+#define COMPONENT_OUTPUT(source) \
+    ".if %A0\n\tmtc1 " source ", %0\n\t.endif\n\t" \
+    ".if %A1\n\tmove %0, " source "\n\t.endif\n\t" \
+    ".if %A2\n\tsw " source ", %0\n\t.endif"
+
+// The first component needs no shuffle, so the text never writes the scratch
+// register. The game's code shows it all the same: reads of x, y and z leave
+// $v0 alone, where reads of w use it. Presumably all three getters were written
+// to one pattern. func_00130D28 does not match without it.
+inline float GetX(Quadword q) {
+    Quadword scratch;
+    float value;
+    asm(COMPONENT_OUTPUT("%2") : "=f,r,m"(value), "=r,r,r"(scratch) : "r,r,r"(q));
+    return value;
+}
+
+inline float GetY(Quadword q) {
+    Quadword scratch;
+    float value;
+    asm("prot3w %1, %2\n\t" COMPONENT_OUTPUT("%1")
+        : "=f,r,m"(value), "=r,r,r"(scratch) : "r,r,r"(q));
+    return value;
+}
+
+inline float GetZ(Quadword q) {
+    Quadword scratch;
+    float value;
+    asm("pexew %1, %2\n\t" COMPONENT_OUTPUT("%1")
+        : "=f,r,m"(value), "=r,r,r"(scratch) : "r,r,r"(q));
+    return value;
+}
+
+// Start at identity and rotate about X, Y and Z in that order.
+extern "C" void func_00184920(Matrix *m, float x, float y, float z);
+
+// Only the instruction order shows the assert.
+inline void SetRotation(Matrix &m, Vector angles) {
+    GAME_ASSERT();
+    func_00184920(&m, GetX(angles.q), GetY(angles.q), GetZ(angles.q));
 }
 
 #endif

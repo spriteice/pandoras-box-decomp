@@ -241,6 +241,23 @@ itself is in [classes.md](classes.md#layout).
   (`include/game/vector.h`). The compiler then makes the original's stack
   temporaries. A type with 128-bit members is copied with quadword loads and
   stores, one with plain floats with unaligned doublewords.
+- A getter for a table entry begins with an assert (`ServerOf` and `ListIndex`
+  in `include/game/serverContext.h`). Without it the index and the base swap
+  registers in every caller.
+- Pack floats into a vector with `FloatVector` in `include/game/vector.h`. SN's
+  compiler replaces `%A0`, `%A1` and so on in `asm` text with 1 for the
+  constraint alternative it chose and with 0 for the others, so the text can
+  test them with `.if`. 222 functions hold 562 packs of four floats, each two
+  `pcpyld` and a `ppacw`. In all 1,124 pairs, a zero beside another constant is
+  an immediate load, which the text makes, and a zero beside a variable is a
+  register move, which the compiler makes. `func_00243EC0` and `func_002429D0`
+  also match in trials with this helper.
+- Take a component of a packed vector with `GetX`, `GetY` or `GetZ` in the same
+  header. The shuffle and the instruction after it are never apart in the 418
+  cases, and that instruction moves the value to the FPU (363), to a general
+  register (26) or to memory (29). So one `asm` has the three as alternatives.
+  `func_001A0D10` and `func_001F5078` also match in trials with `GetX`. The
+  fourth component goes through a `vaddw` and has no helper yet.
 - An empty loop that counts down is an array of objects with an empty
   constructor (`FileBasis` in `include/game/instanceHeader.h`).
 - A conditional move to null in the wrong direction or place can come from a
