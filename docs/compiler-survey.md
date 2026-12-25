@@ -349,7 +349,7 @@ itself is in [classes.md](classes.md#layout).
 - An iterator that sets its link from its own accessors stores it through a
   pointer to the iterator and reads it straight from the stack. The end
   pointer's type also matters: `ServerItemListIterator` in
-  `include/game/serverItem4.h` needs the list head's own type, while other
+  `include/game/serverContext.h` needs the list head's own type, while other
   walks match with a plain link (`ServerNodeIterator`).
 - An argument read before a call that the constructor also makes can show which
   of the two was a default argument. In `Class_002BF448`
@@ -363,6 +363,12 @@ itself is in [classes.md](classes.md#layout).
   by name, and the compiler inlines it. `Class_002C0620::Slot24` ends with
   `InstanceServer::Slot24`, whose own copy at `0x241030` a trial also matches
   with the same source.
+- Two classes with the same code at separate addresses were probably one
+  template, so their source has one text. A copy can hide what the other shows.
+  Only `Class_002C0540::Slot23` needs the first assert and
+  `ServerItemListIterator` in the inlined slot 23 of its base, and
+  `ItemServerManager::Slot23` matches with both as well. An assert missing
+  after a call may be the first statement of the function inlined there.
 - Two passes over one list can share their loop variables.
   `Class_002C0620::Slot22` matches only if neither pass declares its own.
 - A pointer loaded only after an inlined constructor's loop came in by

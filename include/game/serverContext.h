@@ -769,7 +769,7 @@ struct ServerItemNode : RenderLink {
     }
 };
 
-// Slot23 of the script manager stores each link through a pointer to the
+// Slot23 of the server managers stores each link through a pointer to the
 // iterator but reads it from the stack, so the links come from accessors.
 struct ServerItemListIterator {
     ServerNodeHead *head;           // 0x0

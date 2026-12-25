@@ -76,7 +76,7 @@ segments:
       - [0x32AC8, cpp, game/00131AC8]
       - [0x35A78, asm, text_00134A78]
       - [0x35A88, cpp, game/00134A88]
-      - [0x365A8, asm, text_001355A8]
+      - [0x36D10, asm, text_00135D10]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -115,6 +115,8 @@ segments:
       - [0x87818, asm, text_00186818]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
+      - [0x137108, cpp, game/00236108]
+      - [0x137130, asm, text_00236130]
       - [0x137928, cpp, game/00236928]
       - [0x137950, asm, text_00236950]
       - [0x139860, cpp, game/00238860]
@@ -127,6 +129,10 @@ segments:
       - [0x13A268, asm, text_00239268]
       - [0x13A280, cpp, game/00239280]
       - [0x13A3A0, asm, text_002393A0]
+      - [0x13A3B8, cpp, game/002393B8]
+      - [0x13A468, asm, text_00239468]
+      - [0x13A4F8, cpp, game/002394F8]
+      - [0x13A568, asm, text_00239568]
       - [0x13A810, cpp, game/00239810]
       - [0x13A8B0, asm, text_002398B0]
       - [0x13C0D8, cpp, game/0023B0D8]
@@ -143,6 +149,8 @@ segments:
       - [0x13E690, asm, text_0023D690]
       - [0x142120, cpp, game/00241120]
       - [0x1421E0, asm, text_002411E0]
+      - [0x142208, cpp, game/00241208]
+      - [0x142418, asm, text_00241418]
       - [0x1429C8, cpp, game/002419C8]
       - [0x142A08, asm, text_00241A08]
       - [0x142A58, cpp, game/00241A58]
@@ -159,7 +167,11 @@ segments:
       - [0x151EA0, asm, text_00250EA0]
       - [0x151FF0, cpp, game/00250FF0]
       - [0x1529E0, asm, text_002519E0]
-      - [0x153C30, cpp, game/00252C30]
+      - [0x1538A0, cpp, game/002528A0]
+      - [0x1538A8, asm, text_002528A8]
+      - [0x153A98, cpp, game/00252A98]
+      - [0x153B30, asm, text_00252B30]
+      - [0x153C00, cpp, game/00252C00]
       - [0x153C38, asm, text_00252C38]
       - [0x153C40, cpp, game/00252C40]
       - [0x153F48, asm, text_00252F48]
@@ -204,6 +216,7 @@ segments:
       - [0x1C0460, rodata, rodata_002BF460]
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, rodata, rodata_002C03D0]
+      - [0x1C1540, .rodata, game/002C0540]  # vtable of Class_002C0540
       - [0x1C1620, .rodata, game/002C0620]  # vtable of Class_002C0620
       - [0x1C1700, rodata, rodata_002C0700]
       - [0x1C1978, .rodata, game/002C0978]  # vtable of Class_002C0978
