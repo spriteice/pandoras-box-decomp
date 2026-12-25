@@ -6,8 +6,12 @@
 
 const int FILE_PATH_CAPACITY = 0x200;
 const int FILE_HANDLE_COUNT = 32;
-const int FILE_SYNC = 0x200;
+
+// Flags of an open file.
+const unsigned int FILE_SYNC = 0x200;
 const unsigned int FILE_READ_PENDING = 0x4000;
+
+// Handles that are not open. A failed open leaves the driver's negative result.
 const int FILE_CLOSED = -1;
 const int FILE_OPEN_PENDING = -2;
 
@@ -17,13 +21,14 @@ struct FileBootArgs {
     const char *path;               // 0x4
 };
 
+// What the I/O processor needs to open a file. 0xED fills the unused bytes.
 struct FileOpenRequest {
     char name[16];                  // 0x0
-    int flags;                      // 0x10
+    unsigned int flags;             // 0x10
     int unk14;                      // 0x14
     int sync;                       // 0x18
 
-    FileOpenRequest(const char *path, int openFlags) {
+    FileOpenRequest(const char *path, unsigned int openFlags) {
         func_0028943C(this, 0xED, sizeof(*this));
         func_00289910(name, path);
         flags = openFlags;
@@ -31,6 +36,7 @@ struct FileOpenRequest {
     }
 };
 
+// One file's entry in the status block. `status` is 0 once a read has finished.
 struct FileStatus {
     int size;                       // 0x0
     int status;                     // 0x4
@@ -38,7 +44,8 @@ struct FileStatus {
     char name[16];                  // 0x20
 };
 
-// The space before the data at 0x24C suggests six file entries.
+// Status block that the I/O processor writes, 0x280 bytes. The space before
+// other data at 0x24C suggests six file entries.
 struct IopStatus {
     char pad0[0x12C];               // 0x0
     FileStatus files[6];            // 0x12C
@@ -46,32 +53,36 @@ struct IopStatus {
 };
 
 extern IopStatus *D_0029BE50;
+// Where files come from: 0 disc, 1 host, 2 the prefix in D_00304C68.
 extern int D_0029C4E4;
+// All -1 at first. Only func_0017B0C8 uses it.
 extern int D_0029C4F0[FILE_HANDLE_COUNT];
 extern char D_00304A68[FILE_PATH_CAPACITY];
 extern char D_00304C68[0x80];
 
-// The compiler puts the vptr at 0x10 after the four words.
+// A file that the sound driver opens and reads on the I/O processor. The
+// compiler puts the vptr at 0x10, after the four words.
 struct Class_002BD8E0 {
     int handle;                     // 0x0
-    int flags;                      // 0x4
-    int size;                       // 0x8
+    unsigned int flags;             // 0x4
+    int size;                       // 0x8  -1 after a failed open, -2 while pending
     int position;                   // 0xC
 
     Class_002BD8E0();
     virtual ~Class_002BD8E0();
     virtual void Close();
+    // Every caller passes a third argument, and neither version reads it.
     virtual unsigned int Read(void *dst, unsigned int count, int);
     virtual bool Done();
 
-    bool Open(const char *name, int openFlags);
+    bool Open(const char *name, unsigned int openFlags);
     const char *Name();
 };
 
-// func_0017E7A0 and func_0017EB40 fill both fields after constructing the base.
-// The implicit destructor just calls the base destructor.
+// A file in memory. func_0017E7A0 and func_0017EB40 fill both fields after
+// constructing the base. The implicit destructor just calls the base's.
 struct Class_002BD8A8 : Class_002BD8E0 {
-    int left;                       // 0x14
+    int left;                       // 0x14  bytes after `data`
     char *data;                     // 0x18
 
     virtual unsigned int Read(void *dst, unsigned int count, int);

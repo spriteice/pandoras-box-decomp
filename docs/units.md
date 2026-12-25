@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes twenty parts. Its one object supplies 57
-  `cpp` ranges, three jump tables, nine vtables, four strings and a constant
+- `src/game.cpp` includes twenty-one parts. Its one object supplies 62
+  `cpp` ranges, three jump tables, eleven vtables, nine strings and a constant
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -74,8 +74,9 @@ What follows from it:
 
 ## Leftovers of unused functions
 
-241 short runs in the game have no caller and no address use, and their last
-instruction falls through to a `nop`. Each instruction and `nop` pair is the
+242 short runs in the game have no caller and no address use, and their last
+instruction falls through to a `nop`. In one, at `0x17B0C0`, that instruction
+is a `nop` itself, which was a delay slot. Each instruction and `nop` pair is the
 end of an unused function with an odd number of instructions. The linker
 removed the function in steps of 8 bytes and left its last instruction with
 the alignment `nop`. Six libkernl objects show this for 96 functions, by
@@ -227,15 +228,16 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Nine tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
+Eleven tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
 one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
 `Class_002BD9D0` (the manager of the script servers), `Class_002C0540` (the
 manager of the context servers), `Class_002C0620` (the context server, which
-takes 11 slots from its two bases), and `Class_002BF448`
+takes 11 slots from its two bases), `Class_002BF448`
 and its base `Class_002C2E18` (an array whose only virtual is an inline
-destructor).
+destructor). The last two are `Class_002BD8E0` (a file) and `Class_002BD8A8` (a
+file in memory, derived from it).
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

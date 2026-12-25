@@ -193,7 +193,7 @@ wsl -d gow-decomp -- sh tools/limit.sh python3 tools/branch_align.py --function 
 ```
 
 It also sorts every `nop` outside a delay slot, so that another source of
-padding would show. Over the game region (5,931 functions; 6 handwritten,
+padding would show. Over the game region (5,932 functions; 6 handwritten,
 skipped) the classes are:
 
 | Class | Nops | What they are |
@@ -374,6 +374,13 @@ itself is in [classes.md](classes.md#layout).
 - A pointer loaded only after an inlined constructor's loop came in by
   reference to the object that holds it. `ServerTreeIterator` takes the
   `InstanceTree` in slots 3, 12 and 13 of the context server, not its root.
+- Two objects of one type in separate places of a frame, on paths that exclude
+  each other, can mean that one belongs to an inline function. With both
+  requests written out in `Class_002BD8E0::Open` (`src/game/file.cpp`), the
+  function is 24 bytes short.
+- How a pointer becomes a 64-bit argument shows its cast. A direct cast to
+  `long` adds no instruction. One through `unsigned int` clears the upper half
+  (`Read` and `Open` in `src/game/file.cpp`).
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

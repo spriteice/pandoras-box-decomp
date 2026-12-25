@@ -102,8 +102,8 @@ Class_002BD8E0::~Class_002BD8E0() {
     Close();
 }
 
-// Record the result of either kind of open. The failure label is padded
-// in both callers. Removing this assert loses the padding in the callback.
+// Record the result of either kind of open. The padded failure label in both
+// callers shows the assert.
 inline void SetFileHandle(Class_002BD8E0 *file, int result) {
     file->handle = result;
     int size;
@@ -122,8 +122,9 @@ void func_0017AD30(int handle, long user) {
     SetFileHandle(file, handle);
 }
 
-// Send an asynchronous open with the caller's completion routine.
-inline void QueueFileOpen(const char *name, int flags, SndCallback callback, long user) {
+// Send an asynchronous open with the caller's completion routine. The request
+// has its own place in Open's frame, and written out there it does not match.
+inline void QueueFileOpen(const char *name, unsigned int flags, SndCallback callback, long user) {
     FileOpenRequest request(name, flags);
     request.sync = 0;
     func_0026CA90(SMPD, SMPD_OPEN, sizeof(request), &request, callback, user);
@@ -131,7 +132,7 @@ inline void QueueFileOpen(const char *name, int flags, SndCallback callback, lon
 
 // Open immediately or queue the request and let the callback set the size.
 // Only the order of the register saves and the flag test shows the assert.
-bool Class_002BD8E0::Open(const char *name, int openFlags) {
+bool Class_002BD8E0::Open(const char *name, unsigned int openFlags) {
     GAME_ASSERT();
     flags = openFlags;
     position = 0;
@@ -155,13 +156,14 @@ const char *Class_002BD8E0::Name() {
     return 0;
 }
 
-// Wait for a pending open, then release the handle. The label after the
-// wait is padded separately from the loop head.
+// Wait for a pending open, then release the handle. The padded label after the
+// wait shows an assert between the loop head and there. Before or after the
+// poll, or after the loop, it gives the same code.
 void Class_002BD8E0::Close() {
     while (handle == FILE_OPEN_PENDING) {
         func_0026B918();
-        GAME_ASSERT();
     }
+    GAME_ASSERT();
     if (handle >= 0) {
         func_0017B0C8(handle);
         func_0026C980(SMPD, SMPD_CLOSE, handle, 0, 0, 0, 0);
@@ -186,16 +188,22 @@ void func_0017AFC0(int, long user) {
     file->flags &= ~FILE_READ_PENDING;
 }
 
-// Queue a read with a completion callback. Only the order of the outgoing
-// arguments, including the user value on the stack, shows the assert.
+// Read and wait. The padded label of the asynchronous path in Read shows the
+// assert.
+inline void ReadFileNow(int handle, void *dst, unsigned int count) {
+    GAME_ASSERT();
+    snd_DoExternCall(SMPD, SMPD_READ, handle, (int)dst, count, 1, 0);
+}
+
+// The same without waiting. Only the order of the outgoing arguments shows this
+// assert. Written out in Read, with or without it, the call does not match.
 inline void QueueFileRead(int handle, void *dst, unsigned int count, SndCallback callback, long user) {
     GAME_ASSERT();
     func_0026C9C8(SMPD, SMPD_READ, handle, (int)dst, count, 0, 0, callback, user);
 }
 
 // Clamp the request to the remaining bytes and advance before submitting it.
-// Only the order of the size and position loads shows the first assert.
-// The padded label on the asynchronous path shows the second.
+// Only the order of the size and position loads shows the assert.
 unsigned int Class_002BD8E0::Read(void *dst, unsigned int count, int) {
     if (!count) {
         return 0;
@@ -211,8 +219,7 @@ unsigned int Class_002BD8E0::Read(void *dst, unsigned int count, int) {
     }
     position += count;
     if (flags & FILE_SYNC) {
-        GAME_ASSERT();
-        snd_DoExternCall(SMPD, SMPD_READ, handle, (int)dst, count, 1, 0);
+        ReadFileNow(handle, dst, count);
     } else {
         flags |= FILE_READ_PENDING;
         QueueFileRead(handle, dst, count, func_0017AFC0, (long)this);
