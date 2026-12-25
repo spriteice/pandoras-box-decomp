@@ -126,6 +126,9 @@ It then runs the near-miss behaviour check.
 - **SN objects and GNU ld.** SN's symbol table undercounts local symbols.
   The cutter writes fresh tables and leaves out debug and register metadata.
   A unit linked whole still goes through `objcopy` to fix its table.
+- **Addresses the linker set.** `config/link_symbols.txt` gives ld the end of
+  the program, the stack and a heap size of 0. Source refers to them by name,
+  and no section holds them.
 - **Section alignment.** GNU as gives every MIPS `.text` section 16-byte
   alignment; the game's functions are 8-aligned, so assembly objects are set
   back to 8.
