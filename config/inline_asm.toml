@@ -29,9 +29,21 @@ why = "Rotate the four VU0 components by one lane with vmr32."
 
 [[allow]]
 file = "include/game/vector.h"
-function = "MultiplyRow"
+function = "AccumulateRows"
 uses = ["asm", "register"]
-why = "Compute one row with VU0 broadcast multiply and multiply-add instructions. The register names the fixed ACC they write and read. A plain variable for each row fails to compile (impossible reload). The compiler allocates all vector operands."
+why = "VU0 broadcast multiplication and multiply-adds write the fixed ACC. A plain int for this accumulator gives an impossible reload in func_00136BD8. The compiler allocates all vector operands."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyVector"
+uses = ["asm"]
+why = "Finish the weighted sum in VU0's ACC with vmaddw into a Vector for the matrix constructor. The four Vector temporaries are stored on loop exit in func_00136BD8."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyRow"
+uses = ["asm"]
+why = "Finish the weighted sum in VU0's ACC with vmaddw into a quadword. The attachment walks store each result directly in the world matrix, with no Vector temporary."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -86,3 +98,57 @@ file = "include/game/vector.h"
 function = "GetZ"
 uses = ["asm"]
 why = "Bring the third component to the low word with the EE pexew instruction and take it as a float."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "ZeroVector"
+uses = ["asm"]
+why = "Subtract VU0's constant register vf0 from itself with vsub to get the zero vector."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "PackX"
+uses = ["asm"]
+why = "Move a float's bits from a general register to a VU0 register with qmtc2. C++ has no conversion from a float to a 128-bit value that keeps the bits."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddToX"
+uses = ["asm"]
+why = "VU0 vaddx with the x destination mask adds a broadcast component to x alone."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddToY"
+uses = ["asm"]
+why = "VU0 vaddx with the y destination mask adds a broadcast component to y alone."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddToZ"
+uses = ["asm"]
+why = "VU0 vaddx with the z destination mask adds a broadcast component to z alone."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquaredLength"
+uses = ["asm"]
+why = "Square a vector with VU0's vmul and sum its first three components with vaddy and vaddz."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquareRoot"
+uses = ["asm"]
+why = "The EE FPU's sqrt.s. With build 136, __builtin_sqrtf adds a branch to a library call and __builtin_fsqrt is a call, and the original has the bare instruction."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "Cross"
+uses = ["asm", "register"]
+why = "VU0's outer product, vopmula and vopmsub, and a masked vsub that clears w. The register names the fixed ACC between the two, as in AccumulateRows."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyRowX"
+uses = ["asm"]
+why = "VU0 vmulx broadcasts the packed scale's x component across all four components of a matrix row, straight into a quadword. MultiplyX returns a Vector."
