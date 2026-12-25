@@ -31,6 +31,7 @@ ACCESS = {
 SLOT_HEADER = Struct("<hh")
 SYMBOL = r"[a-zA-Z_.$][\w.$]*"
 NUMBER = r"(?:0[xX][a-fA-F0-9]+|[0-9]+)"
+LINK_SYMBOLS = ("undefined_funcs_auto.txt", "undefined_syms_auto.txt", "link_symbols.txt")
 EXPRESSION = re.compile(rf"({SYMBOL})(?:\s*([+-])\s*({NUMBER}))?")
 RELOCATION = re.compile(r"%(\w+)\(([^()]+)\)")
 ROW = re.compile(r"/\* +(?:[\da-fA-F]+ +)?([\da-fA-F]{8})(?: +[\da-fA-F]{8})? +\*/"
@@ -634,6 +635,17 @@ def counts(items):
     return ", ".join(f"{k} {v}" for k, v in sorted(by_kind.items())) or "none"
 
 
+def add_link_symbols(symbols, config):
+    """Return the symbols with those that ld gets from files of their own."""
+    definitions = symbols.copy()
+    for file in LINK_SYMBOLS:
+        for name, entry in hf.definitions(config / file).items():
+            if name in definitions and definitions[name].address != entry.address:
+                raise ValueError(f"{file}: conflicting address for {name}")
+            definitions[name] = entry
+    return definitions
+
+
 def load(*, instructions=None):
     """Build the map, optionally retaining the complete instruction streams."""
     elf, sha1 = hf.original_elf()
@@ -651,12 +663,7 @@ def load(*, instructions=None):
         raise ValueError(f"{error}, {RERUN}") from error
     regions = tomllib.loads((hf.CONFIG / "regions.toml").read_text(encoding="utf-8"))
     symbols = hf.definitions()
-    definitions = symbols.copy()
-    for file in ("undefined_funcs_auto.txt", "undefined_syms_auto.txt"):
-        for name, entry in hf.definitions(hf.CONFIG / file).items():
-            if name in definitions and definitions[name].address != entry.address:
-                raise ValueError(f"{file}: conflicting address for {name}")
-            definitions[name] = entry
+    definitions = add_link_symbols(symbols, hf.CONFIG)
     asm = ROOT / "asm"
     blocks = []
     for path in sorted(asm.rglob("*.s")):

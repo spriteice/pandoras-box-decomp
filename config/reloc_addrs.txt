@@ -1,0 +1,8 @@
+// Address pairs that splat reads as plain numbers, by the file offset of each
+// half. The names are in config/link_symbols.txt.
+
+// func_00138CB0: the heap size of 0 and the last word below the stack.
+rom:0x39CC4 reloc:MIPS_HI16 symbol:D_00000000
+rom:0x39CD0 reloc:MIPS_LO16 symbol:D_00000000
+rom:0x39D20 reloc:MIPS_HI16 symbol:D_01FF8000 addend:-0x4
+rom:0x39D30 reloc:MIPS_LO16 symbol:D_01FF8000 addend:-0x4

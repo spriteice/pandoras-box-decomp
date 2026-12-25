@@ -53,8 +53,9 @@ If starts or sizes disagree, check for stale files in the split and run
 - `config/data/*.toml` gives the required data subsegment starts and sizes.
 - `config/functions/*.toml` supplies the required starts and sizes, including
   alignment. `config/regions.toml` assigns regions by function start.
-- `config/symbol_addrs.txt`, `config/undefined_funcs_auto.txt` and
-  `config/undefined_syms_auto.txt` supply additional symbol addresses.
+- `config/symbol_addrs.txt`, `config/undefined_funcs_auto.txt`,
+  `config/undefined_syms_auto.txt` and `config/link_symbols.txt` supply
+  additional symbol addresses.
 
 ## Files and JSON schema
 

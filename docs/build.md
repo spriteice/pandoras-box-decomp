@@ -206,6 +206,11 @@ constants for this compile. Check it with `--disc` and run `make`.
   before it, and `hash_functions.py --check` reports the changed records.
   Pin the start in `config/symbol_addrs.txt` with a comment, re-split and
   check again; never regenerate the records to fit.
+- **Address pairs read as numbers.** splat takes a pair for a plain number when
+  its value is 0 or lies outside every section and nothing names it.
+  `refmap.py --objects` then reports a relocation of ours that the split lacks.
+  Once the bytes match, add both halves to `config/reloc_addrs.txt` and split
+  again.
 - **Assembler encodings.** Modern gas assembles `move` as `or`, where SN's
   assembler uses `daddu`, and encodes `break 7` differently. Assemble compiled
   code with SN's own assembler (`ee-gcc.exe -c` does).
