@@ -68,3 +68,13 @@ Class_002BDC50::Class_002BDC50(BallHullHeader *header, LinkedItem *owner) : Clas
         unk8C = 0;
     }
 }
+
+// Free the working arrays. The file's data stays with the header.
+Class_002BDC50::~Class_002BDC50() {
+    if (unk8C) {
+        func_0013DB98(unk8C);
+    }
+    if (unk88) {
+        func_0013DB98(unk88);
+    }
+}

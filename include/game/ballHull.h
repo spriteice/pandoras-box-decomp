@@ -7,7 +7,7 @@ const unsigned int BALL_HULL_TYPE = 0x11;
 const unsigned int BALL_HULL_SERVER = 0x1B;
 
 // The kind of shape a file holds. Slot 2 of the sibling class with the table at
-// 0x2BDB90 returns 4, and func_0013AF60 tests for that value.
+// 0x2BDB90 returns 4, and the hull's slot 9 tests for that value.
 enum CollisionShapeType {
     SHAPE_002BDB90 = 4
 };
@@ -59,20 +59,55 @@ struct BallHullHeader : ItemRecord {
     void func_00138F78(const BallHullDebug *file);
 };
 
-// The base of two shapes. All three tables have 22 slots. Only the destructors
-// are known.
+struct BallHullState;
+
+// The base of two shapes. The methods that are empty here take what their
+// overrides in the sibling class and the callers show. Slot 3 fills in a sphere
+// with its radius in w and returns whether there is one. Slot 5 tests a segment,
+// 6 a sphere, 7 a moving sphere with its radius in w, 8 a point and 9 another
+// shape. They return 0 for no hit, 1 for a hit or a callback's result of 12.
+// Slot 9 can return a count, and slot 10 counts the parts that a sphere hits.
 struct Class_002BDD10 {
     LinkedItem *item;               // 0x0
 
     Class_002BDD10(LinkedItem *owner) : item(owner) {}
-    virtual ~Class_002BDD10();
+    virtual ~Class_002BDD10() {}
+    virtual CollisionShapeType Slot2() = 0;
+    virtual int Slot3(Vector *sphere) { return 0; }
+    virtual int Slot4() { return 0; }
+    virtual int Slot5(Vector start, Vector end) = 0;
+    virtual int Slot6(Vector centre, float radius) = 0;
+    virtual int Slot7(Vector sphere, Vector displacement) = 0;
+    virtual int Slot8(Vector point) = 0;
+    virtual int Slot9(Class_002BDD10 *other, BallHullState *state, BallHullState *otherState) = 0;
+    virtual int Slot10(Vector centre, float radius) = 0;
+    virtual void Slot11(Vector, float) {}
+    virtual void Slot12() {}
+    virtual void Slot13() {}
+    virtual void Slot14() {}
+    virtual int Slot15(Vector *, Vector *) { return 0; }
+    virtual void Slot16(void *callback) {}
+    virtual void Slot17() {}
+    virtual void Slot18() {}
+    virtual void Slot19() {}
+    virtual void Slot20(unsigned int) {}
+    virtual void Slot21(unsigned int) {}
+    virtual void Slot22(Vector, unsigned int) {}
+
+    void *operator new(unsigned int size) {
+        return AllocateAligned(size, sizeof(Vector));
+    }
+
+    void operator delete(void *p) {
+        func_0013DB98(p);
+    }
 };
 
 struct Class_002BDC50 : Class_002BDD10 {
     char pad8[8];                   // 0x8
     Vector unk10;                   // 0x10
     char pad20[0x10];               // 0x20
-    unsigned int unk30;             // 0x30
+    unsigned int unk30;             // 0x30  a matrix index
     BallHullDebug *unk34;           // 0x34
     CollisionShapeType shapeType;   // 0x38
     unsigned int unk3C;             // 0x3C
@@ -100,10 +135,15 @@ struct Class_002BDC50 : Class_002BDD10 {
 
     Class_002BDC50(BallHullHeader *header, LinkedItem *owner);
     virtual ~Class_002BDC50();
-
-    void *operator new(unsigned int size) {
-        return AllocateAligned(size, sizeof(Vector));
-    }
+    virtual CollisionShapeType Slot2() { return shapeType; }
+    virtual int Slot3(Vector *sphere);
+    virtual int Slot4() { return unk30; }
+    virtual int Slot5(Vector start, Vector end);
+    virtual int Slot6(Vector centre, float radius);
+    virtual int Slot7(Vector sphere, Vector displacement);
+    virtual int Slot8(Vector point);
+    virtual int Slot9(Class_002BDD10 *other, BallHullState *state, BallHullState *otherState);
+    virtual int Slot10(Vector centre, float radius);
 };
 
 struct BallHullState {
