@@ -196,6 +196,10 @@ struct SoundEmitterHeader : InstanceHeader {
     SoundEmitterHeader(int type, float value28, float value2C);
     SoundEmitterHeader();
 
+    void *operator new(unsigned int size) {
+        return AllocateAligned(size, sizeof(Vector));
+    }
+
     // Start at unit scale with no flags.
     void Init(int soundType, float value28, float value2C) {
         params.type = soundType;
@@ -253,6 +257,15 @@ struct SoundListener : RenderLink {
 
     SoundListener(PlacedInstance *instance);
     void Update();
+};
+
+// Walks the list of all listeners.
+struct SoundListenerIterator : ServerNodeIterator {
+    SoundListenerIterator(RenderLink *list) : ServerNodeIterator(list) {}
+
+    SoundListener *Get() const {
+        return static_cast<SoundListener *>(current);
+    }
 };
 
 struct SoundEmitter : ServerInstance {
@@ -324,7 +337,13 @@ struct SoundRegion {
     unsigned char endVolume[2];     // 0x3E  at depth 1
 };
 
+extern ServerNodeHead D_002FD8C0;   // the listeners
+extern float D_0029C370;            // weighted sum of func_00172870
+extern float D_0029C374;            // sum of the weights
+extern float D_00334ED4;
+
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);
+extern "C" void func_00172870(int value, float weight);
 
 #endif

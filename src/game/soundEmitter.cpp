@@ -516,6 +516,11 @@ void SoundListener::Update() {
     D_0029BCF8->tree = D_0029BCF8->trees[0];
 }
 
+// ServerManager's slots have the type of its own items, the servers.
+static inline SoundEmitter *EmitterOf(Class_002C0978 *item) {
+    return static_cast<SoundEmitter *>(static_cast<ServerItem *>(item));
+}
+
 // The first server sets up the pool in the current wad. Later ones find it on
 // the wad's pool list.
 Class_002BE1F0::Class_002BE1F0(const ServerRecord *record) : Class_002BFC10(record) {
@@ -535,4 +540,52 @@ Class_002BE1F0::~Class_002BE1F0() {}
 // Make the emitter in the wad's pool.
 ServerItem *Class_002BE1F0::Slot19(ItemHeader *header) {
     return new (pool) SoundEmitter(static_cast<SoundEmitterHeader *>(header), this);
+}
+
+// Record the server index. As in ItemServer::Slot22, the original loads the whole
+// word and stores its low half.
+int Class_002BE1F0::Slot22(Class_002C0978 *item, ItemHeader *header) {
+    func_00172B20(EmitterOf(item));
+    unsigned int index = unk1C;
+    item->unk6 = index;
+    return 1;
+}
+
+// Destroy the emitter in place before returning its storage.
+void Class_002BE1F0::Slot21(Class_002C0978 *item) {
+    EmitterOf(item)->~SoundEmitter();
+    func_0013DB18(pool, item);
+}
+
+int Class_002BE1F0::Slot25(Class_002C0978 *item) {
+    EmitterOf(item)->ActivateSounds();
+    return 1;
+}
+
+int Class_002BE1F0::Slot24(Class_002C0978 *item) {
+    EmitterOf(item)->DeactivateSounds();
+    return 1;
+}
+
+// Make the header on the current heap. The record starts with the same tag as an
+// ItemHeader.
+ItemHeader *Class_002BE1F0::Slot10(const WadEntry *entry, const ItemHeader *data) {
+    return new SoundEmitterHeader(reinterpret_cast<const SoundEmitterRecord *>(data), entry);
+}
+
+// Add a value, relative to the whole part of D_00334ED4, to a weighted sum.
+void func_00172870(int value, float weight) {
+    D_0029C370 += (value - (int)D_00334ED4) * weight;
+    D_0029C374 += weight;
+}
+
+// Every listener replaces the one before it, so the emitter ends up with the last.
+void func_00172B20(SoundEmitter *emitter) {
+    if (emitter->params.type == 0) {
+        emitter->SetListener(0);
+    } else {
+        for (SoundListenerIterator it(&D_002FD8C0); !it.Done(); it.Advance()) {
+            emitter->SetListener(it.Get());
+        }
+    }
 }
