@@ -74,8 +74,6 @@ segments:
       - [0x32A58, cpp, game/00131A58]
       - [0x32AB8, asm, text_00131AB8]
       - [0x32AC8, cpp, game/00131AC8]
-      - [0x347A0, asm, text_001337A0]
-      - [0x34AC0, cpp, game/00133AC0]
       - [0x34C58, asm, text_00133C58]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
@@ -115,6 +113,8 @@ segments:
       - [0x87818, asm, text_00186818]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
+      - [0x137928, cpp, game/00236928]
+      - [0x137950, asm, text_00236950]
       - [0x139860, cpp, game/00238860]
       - [0x139978, asm, text_00238978]
       - [0x13A0E8, cpp, game/002390E8]
@@ -135,13 +135,23 @@ segments:
       - [0x13DB10, asm, text_0023CB10]
       - [0x13E338, cpp, game/0023D338]
       - [0x13E550, asm, text_0023D550]
+      - [0x13E558, cpp, game/0023D558]
+      - [0x13E690, asm, text_0023D690]
+      - [0x1429C8, cpp, game/002419C8]
+      - [0x142A08, asm, text_00241A08]
+      - [0x142A58, cpp, game/00241A58]
+      - [0x142A90, asm, text_00241A90]
       - [0x146858, cpp, game/00245858]
       - [0x146910, asm, text_00245910]
       - [0x146938, cpp, game/00245938]
       - [0x146940, asm, text_00245940]
-      - [0x152098, cpp, game/00251098]
-      - [0x152188, asm, text_00251188]
-      - [0x1526C0, cpp, game/002516C0]
+      - [0x150AA0, cpp, game/0024FAA0]
+      - [0x150AB0, asm, text_0024FAB0]
+      - [0x151BC0, cpp, game/00250BC0]
+      - [0x151BC8, asm, text_00250BC8]
+      - [0x151E08, cpp, game/00250E08]
+      - [0x151EA0, asm, text_00250EA0]
+      - [0x151FF0, cpp, game/00250FF0]
       - [0x1529E0, asm, text_002519E0]
       - [0x159D90, cpp, game/00258D90]
       - [0x159DD8, asm, text_00258DD8]
@@ -169,6 +179,9 @@ segments:
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
+      - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string
+      - [0x1BBFE8, rodata, rodata_002BAFE8]
+      - [0x1BE9D0, .rodata, game/002BD9D0]  # vtable of Class_002BD9D0
       - [0x1BEAB0, .rodata, game/002BDAB0]  # vtable of Class_002BDAB0
       - [0x1BEB90, rodata, rodata_002BDB90]
       - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8

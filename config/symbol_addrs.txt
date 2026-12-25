@@ -71,6 +71,7 @@ Slot3__14Class_002BDAB0 = 0x00132FD0; // type:func size:0x288
 Slot10__14Class_002BDAB0PC8WadEntryPC10ItemHeader = 0x00133258; // type:func size:0x1F8
 func_00133450 = 0x00133450; // type:func size:0x1A8
 func_001335F8 = 0x001335F8; // type:func size:0x1A8
+Slot3__14Class_002BD9D0 = 0x001337A0; // type:func size:0x320
 Slot25__14Class_002BD9D0P14Class_002C0978 = 0x00133AC0; // type:func size:0xB8
 Slot24__14Class_002BD9D0P14Class_002C0978 = 0x00133B78; // type:func size:0xE0
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
@@ -101,6 +102,7 @@ FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
 func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
+_$_14Class_002BD9D0 = 0x00236928; // type:func size:0x28
 _$_10ServerItem = 0x00238860; // type:func size:0x28
 Record__14Class_002C0978PC12ServerRecord = 0x00238888; // type:func size:0x8
 _$_14Class_002C0978 = 0x00238890; // type:func size:0x28
@@ -127,9 +129,21 @@ _$_14Class_002BDAB0 = 0x0023D338; // type:func size:0x90
 Slot19__14Class_002BDAB0P10ItemHeader = 0x0023D3C8; // type:func size:0xC8
 Slot21__14Class_002BDAB0P10LinkedItem = 0x0023D490; // type:func size:0x48
 Slot14__14Class_002BDAB0i = 0x0023D4D8; // type:func size:0x78
+Slot19__14Class_002BD9D0P10ItemHeader = 0x0023D558; // type:func size:0x100
+Slot21__14Class_002BD9D0P14Class_002C0978 = 0x0023D658; // type:func size:0x38
+Slot12__13ServerManager = 0x002419C8; // type:func size:0x40
+Slot13__13ServerManager = 0x00241A58; // type:func size:0x38
 func_00245858 = 0x00245858; // type:func size:0xB8
 Slot23__10ItemServerP10LinkedItem = 0x00245938; // type:func size:0x8
+Slot11__13ServerManager = 0x0024FAA0; // type:func size:0x8
+Slot20__13ServerManager = 0x0024FAA8; // type:func size:0x8
+Slot2__17ItemServerManager = 0x00250BC0; // type:func size:0x8
+Slot14__17ItemServerManageri = 0x00250E08; // type:func size:0x98
+Slot10__17ItemServerManagerPC8WadEntryPC10ItemHeader = 0x00250FF0; // type:func size:0xA8
 Slot2__10ItemServer = 0x00251098; // type:func size:0xF0
+Slot22__17ItemServerManagerP14Class_002C0978P10ItemHeader = 0x00251188; // type:func size:0x358
+Slot23__17ItemServerManagerP14Class_002C0978 = 0x002514E0; // type:func size:0x1B0
+Slot26__17ItemServerManagerP10ItemHeader = 0x00251690; // type:func size:0x30
 Slot26__10ItemServerP10ItemHeader = 0x002516C0; // type:func size:0x8
 Slot11__10ItemServer = 0x002516C8; // type:func size:0x8
 Slot12__10ItemServer = 0x002516D0; // type:func size:0x180
@@ -143,6 +157,7 @@ func_0025B6B0 = 0x0025B6B0; // type:func size:0x20
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
+_vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
 _vt$14Class_002BDAB0 = 0x002BDAB0; // size:0xE0
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
 _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
@@ -181,24 +196,7 @@ Slot8__14Class_002C2B38P10ServerItem = 0x002327A8; // type:func
 Slot9__14Class_002C2B38P10ServerItem = 0x00232748; // type:func
 _vt$14Class_002C2B38 = 0x002C2B38; // size:0xE0
 
-// Script manager update and inline functions still linked from assembly.
-Slot3__14Class_002BD9D0 = 0x001337A0; // type:func size:0x320
-_$_14Class_002BD9D0 = 0x00236928; // type:func size:0x28
-Slot19__14Class_002BD9D0P10ItemHeader = 0x0023D558; // type:func size:0x100
-Slot21__14Class_002BD9D0P14Class_002C0978 = 0x0023D658; // type:func size:0x38
-Slot12__13ServerManager = 0x002419C8; // type:func size:0x40
-Slot13__13ServerManager = 0x00241A58; // type:func size:0x38
-Slot11__13ServerManager = 0x0024FAA0; // type:func size:0x8
-Slot20__13ServerManager = 0x0024FAA8; // type:func size:0x8
-Slot2__17ItemServerManager = 0x00250BC0; // type:func size:0x8
-Slot14__17ItemServerManageri = 0x00250E08; // type:func size:0x98
-Slot10__17ItemServerManagerPC8WadEntryPC10ItemHeader = 0x00250FF0; // type:func size:0xA8
-Slot22__17ItemServerManagerP14Class_002C0978P10ItemHeader = 0x00251188; // type:func size:0x358
-Slot23__17ItemServerManagerP14Class_002C0978 = 0x002514E0; // type:func size:0x1B0
-Slot26__17ItemServerManagerP10ItemHeader = 0x00251690; // type:func size:0x30
-
-// The script manager table and the shared methods remain in assembly.
-_vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
+// The script manager inherits five methods from ServerManager in assembly.
 Slot4__13ServerManager = 0x00232EC8; // type:func
 Slot5__13ServerManagerP10ItemHeader = 0x002309D8; // type:func
 Slot6__13ServerManagerP10ServerItem = 0x00230A68; // type:func

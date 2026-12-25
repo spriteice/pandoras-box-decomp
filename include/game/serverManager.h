@@ -3,13 +3,6 @@
 
 #include "game/serverItem4.h"
 
-// Only slots 24 and 25 of the script manager build from source. The other
-// bodies here match in a separate compile. The game links them from assembly
-// until slots 22 and 23 match too and the manager's table can be placed.
-
-// The shared empty string stays in assembly with the manager's table.
-extern const char D_002BAFE0[];
-
 const unsigned int SERVER_RECORD_FLAG = 0x8000;
 
 // The file contains the parent's name. The wad entry supplies the other name.
@@ -24,11 +17,22 @@ struct ItemServerRecord : ServerRecord {
     char parentName[24];            // 0x1C
     char name[24];                  // 0x34
 
+    Class_002C2B38 *Server() const {
+        return server;
+    }
+
+    // Only the order in Slot23 shows the assert. The new top of the free slots
+    // is stored before the record is loaded.
+    void ClearServer() {
+        GAME_ASSERT();
+        server = 0;
+    }
+
     // Both kinds of record start without a list or a server.
     ItemServerRecord(unsigned int type, unsigned int id, unsigned int value8,
                      unsigned int valueC, unsigned int value10 = 0,
-                     unsigned int separate = 0, const char *parent = D_002BAFE0,
-                     const char *own = D_002BAFE0) {
+                     unsigned int separate = 0, const char *parent = "",
+                     const char *own = "") {
         tag = ((id | SERVER_RECORD_FLAG) << 16) | type;
         headers = 0;
         unk8 = value8;
@@ -146,7 +150,6 @@ struct ItemServerManager : ServerManager {
 // Manager of the script servers, one per loaded wad.
 struct Class_002BD9D0 : ItemServerManager {
     Class_002BD9D0(const ServerRecord *record);
-    // Defining this method emits the table, including slots 22 and 23.
     virtual void Slot3();
     // Allocate a script server from its record.
     virtual Class_002C0978 *Slot19(ItemHeader *header) {
