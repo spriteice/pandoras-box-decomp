@@ -386,6 +386,18 @@ itself is in [classes.md](classes.md#layout).
   vector. They are defined after `SetRotationRows` in `include/game/vector.h`,
   which calls them, and so stay out of line. `func_0010C310`, `func_0010D950`
   and `func_00111010` call them the same way.
+- Stores of a matrix's temporaries that come once, after a loop, although each
+  pass computes them, show rows returned as vectors and passed by value to the
+  matrix constructor (`MultiplyVector` in `include/game/vector.h`). With the
+  rows written into a local matrix, `func_00136BD8` stores them in every pass.
+- A float moves to a VU0 register through `PackX` in the same header. The `asm`
+  takes the float in a general register, so the compiler makes the move out of
+  the FPU, and it has a scratch register like the getters. With both moves in
+  the text, or with the scratch register left out, `func_00136870` differs. It
+  also needs the conversion written at each use.
+- An unscaled copy of a row on the stack beside each scaled one can be a
+  by-value argument passed on by reference to a function that begins with an
+  assert (`ScaleRow` in the same header).
 - Two passes over one list can share their loop variables.
   `Class_002C0620::Slot22` matches only if neither pass declares its own.
 - A pointer loaded only after an inlined constructor's loop came in by
@@ -398,6 +410,14 @@ itself is in [classes.md](classes.md#layout).
 - How a pointer becomes a 64-bit argument shows its cast. A direct cast to
   `long` adds no instruction. One through `unsigned int` clears the upper half
   (`Read` and `Open` in `src/game/file.cpp`).
+- A copy with a run-time test of both addresses for 8-byte alignment and two
+  loops of 32 bytes a pass is the assignment of a struct that holds only `char`
+  data (`MovieBlock` in `include/game/movie.h`). The compiler writes both loops,
+  so their heads have no padding.
+- One getter with an assert can explain padded labels in several places:
+  `MovieReader::At` in `include/game/movie.h` gives one in the poll and one
+  after the block is taken. With the asserts written out in place of the
+  getter, `func_00188848` does not match.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

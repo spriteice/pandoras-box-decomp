@@ -225,8 +225,9 @@ void ServerAttachment::func_00136E48(Matrix *out, const Matrix &root, float limi
     Matrix world;
     int count = length;
     for (; i < count; i++) {
-        int parent = table[i].unk8;
-        if (!NumberFlag(parent) || limit < table[i].unkC) {
+        const AttachmentElement &element = table[i];
+        int parent = element.unk8;
+        if (!NumberFlag(parent) || limit < element.unkC) {
             continue;
         }
         if (parent != last) {
@@ -246,7 +247,7 @@ void ServerAttachment::func_00136E48(Matrix *out, const Matrix &root, float limi
 
         BuildWorld(world, base[i], px, py, pz, pw);
         computed = i;
-        AdjustWorld(world, table[i].unk0);
+        AdjustWorld(world, element.unk0);
         out[i] = world;
         SetNumberFlag(i);
     }

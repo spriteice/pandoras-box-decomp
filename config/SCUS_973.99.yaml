@@ -123,6 +123,10 @@ segments:
       - [0x847D8, asm, text_001837D8]
       - [0x87710, cpp, game/00186710]  # 0x186710 FindData
       - [0x87818, asm, text_00186818]
+      - [0x892E8, cpp, game/001882E8]
+      - [0x89688, asm, text_00188688]
+      - [0x89838, cpp, game/00188838]
+      - [0x89B80, asm, text_00188B80]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
       - [0x137108, cpp, game/00236108]

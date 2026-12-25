@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 255 / 5,932 | 3 | 46,040 / 1,488,080 | 3.09% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 264 / 5,932 | 4 | 47,808 / 1,488,080 | 3.21% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 255 / 6,836 | 3 | 46,040 / 1,686,436 | 2.73% |
+| All of `.text` |  | 264 / 6,836 | 4 | 47,808 / 1,686,436 | 2.83% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -79,6 +79,12 @@ Functions marked `FAKEMATCH`: 0.
   one pointer reused for the addresses of `unk38` and `unk3C` brings the 50
   differing words down to 42, and integer links between the entries to 17.
   Nothing else shows such a type, so the source does not use it.
+- A fourth near miss, `func_00188688` in `src/game/movie.cpp`, differs in 18 of
+  108 words, all where it computes the free space from the play position. An
+  assert between the remainder and the rounding brings the end of that part
+  into order. The best of about 122,000 shapes still differs in 14 words, and
+  its extra asserts and variables have no other evidence, so the source leaves
+  them out.
 - Reach every path of `func_0013FE10` in the behaviour check. It walks a
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft

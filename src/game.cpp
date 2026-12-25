@@ -21,4 +21,5 @@
 #include "game/func_00183150.cpp"
 #include "game/vid.cpp"
 #include "game/wadContext.cpp"
+#include "game/movie.cpp"
 #include "game/func_001D8730.cpp"
