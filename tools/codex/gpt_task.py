@@ -5,7 +5,8 @@ Runs inside the gow-decomp WSL distro, under tools/limit.sh, so the subagent
 and every check it runs stay on this project's processors and hold the
 one-check-at-a-time lock for the whole run:
 
-    wsl -d gow-decomp --cd <worktree> -- env GOW_CPUS=0-3 sh tools/limit.sh \\
+    wsl -d gow-decomp --cd <worktree> -- env GOW_CPUS=0-3 \\
+        GOW_WIN32_RUNNER=/opt/wibo/1.2.0-gow/wibo-x86_64 sh tools/limit.sh \\
         python3 -I tools/codex/gpt_task.py --cd <worktree> --task <brief.md> --out <new folder> [--read-only]
 
 The run uses the person's ChatGPT sign-in, never an API key: API-key variables
