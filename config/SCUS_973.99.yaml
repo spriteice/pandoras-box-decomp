@@ -135,8 +135,7 @@ segments:
       - [0x73298, cpp, game/00172298]
       - [0x734B8, asm, text_001724B8]  # end of an unused function
       - [0x734C0, cpp, game/001724C0]
-      - [0x73750, asm, text_00172750]
-      - [0x73870, cpp, game/00172870]
+      - [0x73750, cpp, game/00172750]
       - [0x738B8, asm, text_001728B8]
       - [0x73A60, cpp, game/00172A60]
       - [0x73B90, asm, text_00172B90]
@@ -168,6 +167,8 @@ segments:
       - [0xD9788, asm, text_001D8788]
       - [0x137108, cpp, game/00236108]
       - [0x137158, asm, text_00236158]
+      - [0x137860, cpp, game/00236860]
+      - [0x137900, asm, text_00236900]
       - [0x137928, cpp, game/00236928]
       - [0x137950, asm, text_00236950]
       - [0x139860, cpp, game/00238860]
@@ -186,12 +187,15 @@ segments:
       - [0x13A8B0, asm, text_002398B0]
       - [0x13BBB0, cpp, game/0023ABB0]
       - [0x13BC50, asm, text_0023AC50]
+      - [0x13BD08, cpp, game/0023AD08]
+      - [0x13BD30, asm, text_0023AD30]
       - [0x13C0D8, cpp, game/0023B0D8]
       - [0x13C108, asm, text_0023B108]
       - [0x13C870, cpp, game/0023B870]
       - [0x13C8E8, asm, text_0023B8E8]
       - [0x13D850, cpp, game/0023C850]
       - [0x13D8B0, asm, text_0023C8B0]
+      - [0x13DAB8, cpp, game/0023CAB8]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
       - [0x13DC18, cpp, game/0023CC18]  # Class_002BE810, operator delete
@@ -213,17 +217,19 @@ segments:
       - [0x142120, cpp, game/00241120]
       - [0x142418, asm, text_00241418]
       - [0x1429C8, cpp, game/002419C8]
-      - [0x142A08, asm, text_00241A08]
-      - [0x142A58, cpp, game/00241A58]
-      - [0x142A90, asm, text_00241A90]
+      - [0x142AE0, asm, text_00241AE0]  # end of an unused function
       - [0x142AE8, cpp, game/00241AE8]
-      - [0x142C10, asm, text_00241C10]
+      - [0x142C70, asm, text_00241C70]
       - [0x146808, cpp, game/00245808]
       - [0x146810, asm, text_00245810]
       - [0x146858, cpp, game/00245858]
       - [0x146910, asm, text_00245910]
       - [0x146938, cpp, game/00245938]
       - [0x146940, asm, text_00245940]
+      - [0x150720, cpp, game/0024F720]
+      - [0x150870, asm, text_0024F870]
+      - [0x150908, cpp, game/0024F908]
+      - [0x1509F8, asm, text_0024F9F8]
       - [0x150AA0, cpp, game/0024FAA0]
       - [0x150AB8, asm, text_0024FAB8]
       - [0x151BC0, cpp, game/00250BC0]
@@ -271,7 +277,8 @@ segments:
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix
-      - [0x1B35E8, rodata, rodata_002B25E8]
+      - [0x1B35E8, .rodata, game/002B25E8]  # names of the sound settings
+      - [0x1B3648, rodata, rodata_002B2648]
       - [0x1B3948, .rodata, game/002B2948]  # file path strings
       - [0x1B3980, rodata, rodata_002B2980]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
@@ -293,6 +300,8 @@ segments:
       - [0x1BEC50, .rodata, game/002BDC50]  # vtable of Class_002BDC50
       - [0x1BED10, .rodata, game/002BDD10]  # vtable of Class_002BDD10
       - [0x1BEDD0, rodata, rodata_002BDDD0]
+      - [0x1BF050, .rodata, game/002BE050]  # vtable of Class_002BE050
+      - [0x1BF110, .rodata, game/002BE110]  # vtable of Class_002BE110
       - [0x1BF1F0, .rodata, game/002BE1F0]  # vtable of Class_002BE1F0
       - [0x1BF2D0, rodata, rodata_002BE2D0]
       - [0x1BF7D8, .rodata, game/002BE7D8]  # vtable of Class_002BE7D8
@@ -320,6 +329,8 @@ segments:
       - [0x1C3C78, rodata, rodata_002C2C78]
       - [0x1C3E18, .rodata, game/002C2E18]  # vtable of Class_002C2E18
       - [0x1C3E30, rodata, rodata_002C2E30]
+      - [0x1C3F80, .rodata, game/002C2F80]  # vtable of Class_002C2F80
+      - [0x1C4040, rodata, rodata_002C3040]
       - [0x1C4120, .rodata, game/002C3120]  # vtable of Class_002C3120
       - [0x1C41E0, rodata, rodata_002C31E0]
       # .bss 0x2C7080 (align 0x40), size 0x95128

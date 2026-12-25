@@ -30,3 +30,5 @@
 #include "game/moviePlayer.cpp"
 #include "game/Class_002BA1B0.cpp"
 #include "game/func_001D8730.cpp"
+// These bodies come after everything that uses them.
+#include "game/serverGroup.cpp"

@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 31 parts. Its one object supplies 88
-  `cpp` ranges, six jump tables, 23 vtables, seventeen strings and a constant
+- `src/game.cpp` includes 32 parts. Its one object supplies 95
+  `cpp` ranges, six jump tables, 26 vtables, 23 strings and a constant
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -38,7 +38,7 @@ the layout shows it.
   code, with 14 steps back.
 - **One block of inline functions.** The compiler emits the inline functions
   it could not inline, implicit destructors and template code at the end of
-  the unit, between the initialiser and its stub. The 1,955 functions there
+  the unit, between the initialiser and its stub. The 1,956 functions there
   include methods of 280 vtables whose other methods lie across the whole
   range, from `0x1063D8` on. The stub is the last function of the game.
 - **One block of vtables** after all the game's constants. Several units
@@ -74,9 +74,9 @@ What follows from it:
 
 ## Leftovers of unused functions
 
-242 short runs in the game have no caller and no address use, and their last
-instruction falls through to a `nop`. In one, at `0x17B0C0`, that instruction
-is a `nop` itself, which was a delay slot. Each instruction and `nop` pair is the
+243 short runs in the game have no caller and no address use, and their last
+instruction falls through to a `nop`. In two, at `0x17B0C0` and `0x241AE0`, that
+instruction is a `nop` itself, which was a delay slot. Each instruction and `nop` pair is the
 end of an unused function with an odd number of instructions. The linker
 removed the function in steps of 8 bytes and left its last instruction with
 the alignment `nop`. Six libkernl objects show this for 96 functions, by
@@ -234,7 +234,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Twenty-three tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
+Twenty-six tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
 one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -251,7 +251,10 @@ base `Class_002BDD10`, whose own virtuals are all inline or pure. Then
 come `Class_002BE7D8` (the owner of a growing array), the array `Class_002BE7F0`
 with its bases `Class_002C2C48` and `Class_002C2C60`, and the emitter server
 `Class_002BE1F0` with its base `Class_002BFC10`. Most slots of the last two are
-still in assembly.
+still in assembly. The last are `Class_002BE110` (the manager of the
+emitter servers, which takes seven slots still in assembly from its base),
+`Class_002BE050` (the emitters' group) and its base `Class_002C2F80`, whose own
+virtuals are all inline or pure.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`
