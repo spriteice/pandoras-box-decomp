@@ -11,6 +11,8 @@ extern "C" int strncmp(const char *left, const char *right, unsigned int count);
 extern "C" char *func_00289D38(char *dest, const char *src, unsigned int count);
 // sprintf
 extern "C" int func_0028A2B0(char *dest, const char *format, ...);
+// strcasecmp
+extern "C" int func_0028D270(const char *left, const char *right);
 // strncasecmp
 extern "C" int func_0028D2F0(const char *left, const char *right, unsigned int count);
 // strupr

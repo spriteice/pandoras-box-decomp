@@ -1,6 +1,7 @@
 #include "game/movie.h"
 #include "game/libkernl.h"
 #include "game/snd.h"
+#include "game/unknown.h"
 
 const int MOVIE_SOUND_BUFFER_SIZE = 0x4000;
 const int MOVIE_SOUND_STEP = 0x400;
@@ -197,4 +198,109 @@ int func_00188848(void *dst, int size, const char *) {
         return sizeof(MovieBlock);
     }
     return 0;
+}
+
+const int MOVIE_COMMAND = 0x1C;
+const unsigned int MOVIE_HEAP_SIZE = 0x31E418;
+
+// Keep the reader and the player's input going.
+void func_00188B80(void *) {
+    D_002FDE10.Poll();
+    func_00189B78();
+}
+
+// Prepare a movie: stop the last one, make its heap, open the file and install
+// the movie thread.
+void func_00188CA0(const char *name, Heap *heap, int channelMask, int arg4) {
+    if (D_0029C838) {
+        func_00188F20();
+    }
+    func_00289910(D_00304D10.name, name);
+    char *dot = func_00289624(D_00304D10.name, '.');
+    GAME_ASSERT();
+    if (dot) {
+        *dot = 0;
+    }
+    for (unsigned int i = 0; i < 3; i++) {
+        if (!func_0028D270(D_00304D10.name, D_0029C858[i].name)) {
+            channelMask = D_0029C858[i].mask;
+            GAME_ASSERT();
+            break;
+        }
+    }
+    D_00304D10.channelMask = channelMask;
+    D_00304D10.unk88 = 1;
+    D_00304D10.unk84 = 0;
+    D_00304D10.unk98 = 0;
+    D_00304D10.heap = heap;
+    D_00304D10.start = 0;
+    func_0013E158(heap);
+    D_00304DBC = AllocateAligned(MOVIE_HEAP_SIZE, 8);
+    D_00304DB8 = func_0013D710(D_00304DBC, MOVIE_HEAP_SIZE, "mpeg", 0x40);
+    func_0013E158(D_00304DB8);
+    D_0029C850 = 0x20;
+    if (arg4) {
+        D_0029C850 = 0xA0;
+    }
+    D_002FDE10.Open(D_00304D10.name, D_0029C850);
+    func_0013E180();
+    func_0013E180();
+    func_00179EF0(func_00189020);
+    D_0029C838 = 1;
+}
+
+// Start playback of the prepared movie.
+void func_00188E80(int arg) {
+    D_0029C870 = arg;
+    D_00304D10.start = 1;
+    D_0029C840 = 0;
+    func_0026C980(SMPD, MOVIE_COMMAND, 1, 0, 0, 0, 0);
+}
+
+// Whether the movie is ready and waits for func_00188E80.
+int func_00188ED8(void) {
+    return D_0029C838 == 10;
+}
+
+// Whether no movie is running.
+int func_00188EF0(void) {
+    return D_0029C838 == 0;
+}
+
+void func_00188F00(int arg) {
+    D_0029C83C = arg;
+}
+
+// Return and clear D_0029C840.
+int func_00188F10(void) {
+    int old = D_0029C840;
+    D_0029C840 = 0;
+    return old;
+}
+
+// Stop the movie, undoing the steps that were done.
+void func_00188F20(void) {
+    switch (D_0029C838) {
+    case 11:
+        func_00175148(0, D_00304D10.channelMask);
+    case 10:
+    case 9:
+    case 8:
+    case 7:
+    case 6:
+    case 5:
+        func_00189B98();
+        func_00188478();
+        func_0026CEF8();
+    case 4:
+    case 3:
+    case 2:
+    case 1:
+        D_002FDE10.Close();
+        func_0013D8A0(D_00304DB8);
+        func_0013DB98(D_00304DBC);
+        func_00179EF0(0);
+    }
+    D_0029C838 = 0;
+    func_0026C980(SMPD, MOVIE_COMMAND, 0, 0, 0, 0, 0);
 }

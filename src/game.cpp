@@ -22,4 +22,5 @@
 #include "game/vid.cpp"
 #include "game/wadContext.cpp"
 #include "game/movie.cpp"
+#include "game/moviePlayer.cpp"
 #include "game/func_001D8730.cpp"

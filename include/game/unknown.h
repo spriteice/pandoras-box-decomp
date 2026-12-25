@@ -1,6 +1,8 @@
 #ifndef GAME_UNKNOWN_H
 #define GAME_UNKNOWN_H
 
+typedef void (*FrameCallback)(void);
+
 extern "C" {
 unsigned int func_00175780(const char *name, unsigned int seed);
 void func_00175978(void);
@@ -17,6 +19,11 @@ void func_00183360(void);
 char *func_0016D148(char *p, unsigned short type, unsigned short n);
 int func_00183150(unsigned int id);
 int func_001D8730(void *self, int kind);
+// Fade out the sound channels in the mask, or all others if fadeOut is 0, and
+// bring the rest back.
+void func_00175148(int fadeOut, int channelMask);
+// Set the function called after each frame flip and return the previous one.
+FrameCallback func_00179EF0(FrameCallback callback);
 }
 
 extern int D_00302924;

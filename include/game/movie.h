@@ -3,6 +3,8 @@
 
 #include "game/assert.h"
 #include "game/file.h"
+#include "game/heap.h"
+#include "game/libmpeg.h"
 #include "game/snd.h"
 
 const int MOVIE_SOUND_OFF = 0;
@@ -79,6 +81,30 @@ struct MovieReader {
         }
     }
 
+    // Mark all blocks as free.
+    void Reset() {
+        freeBlocks = MOVIE_BLOCK_COUNT;
+        writeIndex = 0;
+        readIndex = 0;
+        filledBlocks = 0;
+    }
+
+    // Allocate the ring and start to open the file.
+    void Open(const char *name, unsigned int flags) {
+        buffer = (MovieBlock *)AllocateAligned(MOVIE_BLOCK_COUNT * sizeof(MovieBlock), 0x40);
+        file.Open(name, flags);
+        Reset();
+        state = MOVIE_OPENING;
+    }
+
+    void Close() {
+        func_0013DB98(buffer);
+        buffer = 0;
+        file.Close();
+        Reset();
+        state = MOVIE_IDLE;
+    }
+
     // Poll, then release the oldest filled block, or return null. With the poll
     // in the caller, func_00188848 does not match.
     MovieBlock *Take() {
@@ -94,7 +120,81 @@ struct MovieReader {
     }
 };
 
+// The current movie. func_00189020 fills the fields 0x80 to 0x94.
+struct MovieInfo {
+    char name[0x80];                // 0x0  without its extension
+    int unk80;                      // 0x80
+    int unk84;                      // 0x84
+    int unk88;                      // 0x88
+    int container;                  // 0x8C
+    int videoType;                  // 0x90
+    int soundType;                  // 0x94
+    int unk98;                      // 0x98
+    Heap *heap;                     // 0x9C
+    int start;                      // 0xA0
+    int channelMask;                // 0xA4  sound channels to silence
+};
+
+struct MovieChannelMask {
+    const char *name;               // 0x0
+    int mask;                       // 0x4
+};
+
+const int MOVIE_CONTAINER_NONE = 0;
+const int MOVIE_CONTAINER_PSS = 1;
+
+struct MovieAudioHeader {
+    char pad0[0x10];                // 0x0
+    int unk10;                      // 0x10
+    int unk14;                      // 0x14
+    char pad18[0x10];               // 0x18
+};
+
+struct MoviePlayer {
+    MpegDecoder decoder;            // 0x0
+    char *input;                    // 0x48
+    int inputLeft;                  // 0x4C
+    int frameCount;                 // 0x50
+    int framesDecoded;              // 0x54
+    unsigned int width;             // 0x58
+    unsigned int height;            // 0x5C
+    int (*read)(void *dst, int size, const char *path);     // 0x60
+    void (*open)(const char *path);                         // 0x64
+    const char *path;               // 0x68
+    char pad6C[0x7C];               // 0x6C
+    char *videoRing;                // 0xE8
+    int videoRingSize;              // 0xEC
+    char *videoWrite;               // 0xF0
+    char *videoUsed;                // 0xF4
+    char *videoSend;                // 0xF8
+    char *audioRing;                // 0xFC
+    int audioRingSize;              // 0x100
+    int audioRead;                  // 0x104
+    int audioHeld;                  // 0x108
+    MovieAudioHeader audioHeader;   // 0x10C
+    int audioFull;                  // 0x134
+    int audioHeaderHeld;            // 0x138
+    int container;                  // 0x13C
+    int videoType;                  // 0x140
+    int audioType;                  // 0x144
+    int unk148;                     // 0x148
+    int unk14C;                     // 0x14C
+    int unk150;                     // 0x150
+    int readError;                  // 0x154
+
+};
+
 extern MovieReader D_002FDE10;
+extern MovieInfo D_00304D10;
+extern Heap *D_00304DB8;            // heap "mpeg" for the running movie
+extern void *D_00304DBC;            // its memory
+extern MoviePlayer *D_00304F20;
+extern int D_0029C838;              // step of the movie thread, 0 to 11
+extern int D_0029C83C;
+extern int D_0029C840;
+extern unsigned int D_0029C850;     // flags for opening the movie file
+extern MovieChannelMask D_0029C858[3];
+extern int D_0029C870;
 extern int D_0029C848;              // initially 1, blocks delivery until cleared
 
 extern "C" {
@@ -108,6 +208,19 @@ void func_00188610(int dst, void *src, int size, int wait);
 int func_00188688(char *buffer, unsigned int size, unsigned int offset, unsigned int count);
 void func_00188838(const char *path);
 int func_00188848(void *dst, int size, const char *path);
+void func_00188B80(void *user);
+void func_00188CA0(const char *name, Heap *heap, int channelMask, int);
+void func_00188E80(int);
+int func_00188ED8(void);
+int func_00188EF0(void);
+void func_00188F00(int);
+int func_00188F10(void);
+void func_00188F20(void);
+void func_00189020(void);
+void func_00189B78(void);
+void func_00189B98(void);
+int func_0018A788(MpegDecoder *decoder, MpegPacket *packet, void *user);
+int func_0018AC20(int wait);
 }
 
 #endif
