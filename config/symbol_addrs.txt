@@ -99,6 +99,16 @@ func_00135CC8__14Class_002C0540P10wadContextUi = 0x00135CC8; // type:func size:0
 __14Class_002C0480PC17ServerGroupRecord = 0x00135D18; // type:func size:0x258
 Slot3__14Class_002C0480 = 0x00135F70; // type:func size:0x50
 func_00135FC0 = 0x00135FC0; // type:func size:0x28
+func_00135FE8 = 0x00135FE8; // type:func size:0x68
+func_00136050__14Class_002C0480Ui = 0x00136050; // type:func size:0x210
+func_00136260__14Class_002C0480P12ListInstance = 0x00136260; // type:func size:0x50
+func_001362B0__14Class_002C0480P12ListInstance = 0x001362B0; // type:func size:0x38
+__16ServerAttachmentP13ServerContextP13ContextHeader = 0x001362E8; // type:func size:0x1A8
+_$_16ServerAttachment = 0x00136490; // type:func size:0x60
+func_001364F0__16ServerAttachment = 0x001364F0; // type:func size:0xB8
+func_001365A8__16ServerAttachmentP11ServerItem3 = 0x001365A8; // type:func size:0x180
+func_00136728__16ServerAttachment = 0x00136728; // type:func size:0x148
+func_00136990__16ServerAttachmentUl = 0x00136990; // type:func size:0x248
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 __builtin_vec_delete = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -109,6 +119,8 @@ func_0013DB18 = 0x0013DB18; // type:func size:0x10
 func_0013DB98 = 0x0013DB98; // type:func size:0xE0
 func_0013E090 = 0x0013E090; // type:func size:0x30
 func_0013E0C0 = 0x0013E0C0; // type:func size:0x98
+func_0013E158 = 0x0013E158; // type:func size:0x28
+func_0013E180 = 0x0013E180; // type:func size:0x28
 func_0013E1C0 = 0x0013E1C0; // type:func size:0x38
 func_0013F8C8 = 0x0013F8C8; // type:func size:0x20
 func_0013F970 = 0x0013F970; // type:func size:0x58
@@ -176,6 +188,9 @@ __18ServerItemListBase = 0x002390E8; // type:func size:0x10
 __10ServerLink = 0x002390F8; // type:func size:0x8
 func_00239228__16AttachmentHeaderUi = 0x00239228; // type:func size:0x20
 func_00239260__C10HeaderItem = 0x00239260; // type:func size:0x8
+func_00239268__C6Vector = 0x00239268; // type:func size:0x8
+func_00239270__C6Vector = 0x00239270; // type:func size:0x8
+func_00239278__C6Vector = 0x00239278; // type:func size:0x8
 _$_14ServerInstance = 0x00239280; // type:func size:0x48
 _$_14PlacedInstance = 0x002392C8; // type:func size:0x48
 _$_14Class_002C0620 = 0x00239310; // type:func size:0x90
@@ -279,10 +294,6 @@ __builtin_new = 0x0013D630; // type:func
 __builtin_vec_new = 0x0013D688; // type:func
 __builtin_delete = 0x0013D668; // type:func
 __pure_virtual = 0x00283F10; // type:func
-
-// Constructor and destructor declared in serverContext.h, still in assembly.
-__16ServerAttachmentP13ServerContextP12ServerHeader = 0x001362E8; // type:func
-_$_16ServerAttachment = 0x00136490; // type:func
 
 // Methods declared in script.h and contextPool.h, still in assembly.
 __12ScriptMirrorP11ServerItem4PC10MirrorData = 0x00129820; // type:func

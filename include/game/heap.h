@@ -136,9 +136,19 @@ struct HeapStack {
         return !Empty() ? entries[top] : 0;
     }
 
-    Heap *Pop() {
+    // Only the order in func_0013E180 shows the assert. The entry is loaded
+    // before the new top is computed.
+    void Pop() {
         GAME_ASSERT();
-        return entries[top++];
+        top++;
+    }
+
+    // Only the order shows the assert. The top is loaded before the entries.
+    Heap *Take() {
+        GAME_ASSERT();
+        Heap *heap = entries[top];
+        Pop();
+        return heap;
     }
 
     void Push(Heap *heap) {
@@ -171,6 +181,14 @@ extern "C" void func_0013DB98(void *p);
 extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align);
 extern "C" Heap *func_0013E090(void);
 extern "C" Heap *func_0013E0C0(Heap *heap);
+extern "C" void func_0013E158(Heap *heap);
+extern "C" Heap *func_0013E180(void);
 extern "C" Heap *func_0013E1C0(void *p);
+
+// Allocate on the current heap. Every caller computes the size before it asks
+// for the heap, which shows an inline function.
+inline void *AllocateAligned(unsigned int size, unsigned int align) {
+    return func_0013DC78(func_0013E090(), size, align);
+}
 
 #endif

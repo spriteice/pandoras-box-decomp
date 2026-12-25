@@ -7,6 +7,10 @@ typedef unsigned int Quadword __attribute__((mode(TI)));
 
 struct Vector {
     Quadword q;                    // 0x0
+
+    Quadword func_00239268() const;
+    Quadword func_00239270() const;
+    Quadword func_00239278() const;
 };
 
 struct Matrix {
@@ -86,6 +90,34 @@ inline Vector Multiply(const Vector &a, const Vector &b) {
     Vector product;
     product.q = q;
     return product;
+}
+
+// Multiply all four components by the x component of the scale.
+inline Vector MultiplyX(const Vector &row, const Vector &scale) {
+    Vector product;
+    asm("vmulx.xyzw %0, %1, %2x" : "=j"(product.q) : "j"(row.q), "j"(scale.q));
+    return product;
+}
+
+// Multiply all four components by the y component of the scale.
+inline Vector MultiplyY(const Vector &row, const Vector &scale) {
+    Vector product;
+    asm("vmuly.xyzw %0, %1, %2y" : "=j"(product.q) : "j"(row.q), "j"(scale.q));
+    return product;
+}
+
+// Multiply all four components by the z component of the scale.
+inline Vector MultiplyZ(const Vector &row, const Vector &scale) {
+    Vector product;
+    asm("vmulz.xyzw %0, %1, %2z" : "=j"(product.q) : "j"(row.q), "j"(scale.q));
+    return product;
+}
+
+// Scale the three axes independently, leaving the translation alone.
+inline void ScaleAxes(Matrix &m, Vector scale) {
+    m.x = MultiplyX(m.x, scale);
+    m.y = MultiplyY(m.y, scale);
+    m.z = MultiplyZ(m.z, scale);
 }
 
 // Scale each row's components and write it back before the next one.
@@ -187,6 +219,30 @@ extern "C" void func_00184920(Matrix *m, float x, float y, float z);
 inline void SetRotation(Matrix &m, Vector angles) {
     GAME_ASSERT();
     func_00184920(&m, GetX(angles.q), GetY(angles.q), GetZ(angles.q));
+}
+
+// Write just the rotation rows, leaving the last row to the caller.
+extern "C" void func_001849A8(Matrix *m, float x, float y, float z);
+
+// Each component comes from a separate out-of-line read of the packed angles.
+inline void SetRotationRows(Matrix &m, Vector angles) {
+    func_001849A8(&m, GetX(angles.func_00239268()), GetY(angles.func_00239270()),
+                  GetZ(angles.func_00239278()));
+}
+
+// Return the packed vector for GetX. Defined here, it stays out of line.
+inline Quadword Vector::func_00239268() const {
+    return q;
+}
+
+// Return the packed vector for GetY.
+inline Quadword Vector::func_00239270() const {
+    return q;
+}
+
+// Return the packed vector for GetZ.
+inline Quadword Vector::func_00239278() const {
+    return q;
 }
 
 // Invert a matrix made of a rotation, a scale and a translation.

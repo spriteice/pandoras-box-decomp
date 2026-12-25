@@ -377,6 +377,15 @@ itself is in [classes.md](classes.md#layout).
   function that makes the call. `ServerIndexStack` in
   `include/game/serverContext.h` needs a constructor of its own for the stack
   that always has 16 entries.
+- A size computed before the call that gives the heap, although it is a later
+  argument of the allocation, was the argument of an inline function
+  (`AllocateAligned` in `include/game/heap.h`). Written out in place, the call
+  for the heap comes first.
+- Three identical inline functions that only return their argument's quadword,
+  each followed by a different shuffle, are getters for the components of a
+  vector. They are defined after `SetRotationRows` in `include/game/vector.h`,
+  which calls them, and so stay out of line. `func_0010C310`, `func_0010D950`
+  and `func_00111010` call them the same way.
 - Two passes over one list can share their loop variables.
   `Class_002C0620::Slot22` matches only if neither pass declares its own.
 - A pointer loaded only after an inlined constructor's loop came in by

@@ -111,7 +111,7 @@ struct Class_002BFA28 : RenderLink {
     char pad8[0x50];                // 0x8
 
     virtual ~Class_002BFA28();
-    virtual void Slot2();
+    virtual void Slot2(float a, float b);
     virtual void Slot3();
     virtual void Slot4() = 0;
     virtual void Slot5() = 0;

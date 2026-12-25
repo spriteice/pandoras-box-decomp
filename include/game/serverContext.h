@@ -26,10 +26,13 @@ struct ServerContext;
 struct ListInstance;
 struct ServerEvent;
 struct AttachmentNode;
+struct AttachmentRecord;
+struct AttachmentElement;
 
 extern unsigned int D_0029BE08;
 extern unsigned int D_0032EC58[CONTEXT_LIST_INDEX_COUNT];
 extern "C" void func_00135FC0(unsigned int type);
+extern "C" ServerContext *func_00135FE8(const char *name);
 extern unsigned long D_0029BDF8;
 extern float D_0029C658; // Seconds per frame
 
@@ -321,7 +324,7 @@ struct ListInstance : PlacedInstance {
 
     // Align the root's matrices on the current heap.
     void *operator new(unsigned int size) {
-        return func_0013DC78(func_0013E090(), size, sizeof(Vector));
+        return AllocateAligned(size, sizeof(Vector));
     }
 };
 
@@ -439,15 +442,23 @@ struct ServerTreeIterator : TreeIteratorBase {
     }
 };
 
+// Each group in a node has its own circular list of objects.
+struct AttachmentGroup : RenderLink {
+    RenderLink head;                // 0x8
+};
+
 // Class_002BF990. The nodes created in func_00100EA8 have this base,
 // with the vtable pointer at 0x5C and the value pointers following it.
 struct AttachmentNodeBase : RenderLink {
     AttachmentHeader *header;       // 0x8
-    char padC[0x10];                // 0xC
+    unsigned int groupCount;        // 0xC
+    char pad10[4];                  // 0x10
+    RenderLink groups;              // 0x14
     int id;                         // 0x1C
     char pad20[4];                  // 0x20
     unsigned int unk24;             // 0x24
-    char pad28[0x34];               // 0x28
+    unsigned int kind;              // 0x28
+    char pad2C[0x30];               // 0x2C
 
     virtual ~AttachmentNodeBase();
     virtual void Slot2();
@@ -470,7 +481,7 @@ struct AttachmentNode : AttachmentNodeBase {
     void **unk60;                   // 0x60
     int *unk64;                     // 0x64
 
-    void Bind(void *value);
+    void Bind(void *value, int count = 1);
 };
 
 struct ServerItem3;
@@ -491,6 +502,26 @@ struct AttachmentSource {
     unsigned int offset28;          // 0x28
     unsigned int offset2C;          // 0x2C
     Matrix matrices[1];             // 0x30
+
+    // All four offsets are relative to the start of the pose.
+    Vector *Positions() {
+        return (Vector *)((char *)this + offset20);
+    }
+
+    // One rotation vector per element.
+    Vector *Angles() {
+        return (Vector *)((char *)this + offset24);
+    }
+
+    // The three scale factors share one vector per element.
+    Vector *Scales() {
+        return (Vector *)((char *)this + offset28);
+    }
+
+    // The attachment also keeps a pointer to this fourth vector array.
+    Vector *Array2C() {
+        return (Vector *)((char *)this + offset2C);
+    }
 
     // Clear the whole variable-length block before laying out its arrays.
     AttachmentSource(unsigned int a, unsigned int b, unsigned int c) {
@@ -520,7 +551,7 @@ struct AttachmentSource {
     }
 
     void *operator new(unsigned int, unsigned int size) {
-        return func_0013DC78(func_0013E090(), size, sizeof(Vector));
+        return AllocateAligned(size, sizeof(Vector));
     }
 };
 
@@ -528,35 +559,39 @@ struct ServerAttachment {
     Matrix matrix;                  // 0x0
     unsigned long serial;           // 0x40
     ServerContext *context;         // 0x48
-    char pad4C[4];                  // 0x4C
-    Matrix *unk50;                  // 0x50
+    AttachmentRecord *record;       // 0x4C
+    Matrix *matrices;               // 0x50
     int *values;                    // 0x54
-    char pad58[4];                  // 0x58
+    AttachmentElement *elements;    // 0x58
     unsigned short length;          // 0x5C
     unsigned short flags;           // 0x5E
-    AttachmentSource *unk60;        // 0x60
+    AttachmentSource *pose;         // 0x60
     unsigned int numberFlags[ATTACHMENT_FLAG_WORDS]; // 0x64
-    unsigned short unk84;           // 0x84
+    unsigned short flagWords;       // 0x84
     unsigned short index;           // 0x86
     ServerItem3 *nodes;             // 0x88
     Matrix *worlds;                 // 0x8C
-    unsigned int unk90;             // 0x90
-    unsigned int unk94;             // 0x94
-    unsigned int unk98;             // 0x98
-    unsigned int unk9C;             // 0x9C
+    Vector *angles;                 // 0x90
+    Vector *position;               // 0x94
+    Vector *scale;                  // 0x98
+    Vector *unk9C;                  // 0x9C
 
-    ServerAttachment(ServerContext *context, ServerHeader *header);
+    ServerAttachment(ServerContext *context, ContextHeader *header);
     ~ServerAttachment();
+    void func_001364F0();
+    void func_001365A8(ServerItem3 *item);
+    void func_00136728();
+    void func_00136990(unsigned long next);
 
     void Update();
 
     const Matrix &World(int number);
 
     const Matrix &Own() const {
-        if (unk60->unk18 >= 0) {
+        if (pose->unk18 >= 0) {
             return matrix;
         }
-        return unk50[index];
+        return matrices[index];
     }
 
     Matrix Apply(const Matrix &m) const {
@@ -565,6 +600,10 @@ struct ServerAttachment {
 
     int NumberFlag(unsigned int number) const {
         return numberFlags[number / FLAG_WORD_BITS] & (1 << (number % FLAG_WORD_BITS));
+    }
+
+    void SetNumberFlag(unsigned int number) {
+        numberFlags[number / FLAG_WORD_BITS] |= 1 << (number % FLAG_WORD_BITS);
     }
 
     void *operator new(unsigned int, Pool *pool) {
@@ -971,6 +1010,10 @@ struct Class_002C0480 : Class_002C3120 {
     ServerContext *current;         // 0xD8
 
     Class_002C0480(const ServerGroupRecord *record);
+    ListInstance *func_00136050(unsigned int index);
+    void func_00136260(ListInstance *item);
+    void func_001362B0(ListInstance *item);
+
     // Install the context group table before the base destructor runs.
     virtual ~Class_002C0480() {}
     virtual void Slot3();
@@ -1075,6 +1118,13 @@ struct InstanceStack {
     void Push(ListInstance *instance) {
         GAME_ASSERT();
         entries[++top] = instance;
+    }
+
+    // Only the order in func_001362B0 shows the assert. The decrement
+    // precedes the restore of the return address.
+    void Pop() {
+        GAME_ASSERT();
+        top--;
     }
 };
 
@@ -1375,13 +1425,10 @@ extern "C" void func_001004B8(ServerItem3 *item);
 extern "C" unsigned int func_00100AB8(ServerItem3 *item);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_00101888(ServerItem3 *item);
+extern "C" void func_00111168(AttachmentNodeBase *node, ServerAttachment *attachment);
 extern "C" void func_0011F5A8(Class_002C0978 *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_0011F870(Class_002C0978 *server, ServerContext *context);
-extern "C" void func_00136260(Class_002C07E0 *server, LinkedItem *item);
-extern "C" void func_001362B0(Class_002C07E0 *server, LinkedItem *item);
-extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
-extern "C" void func_00136728(ServerAttachment *attached);
-extern "C" void func_00136990(ServerAttachment *attached, unsigned long serial);
+extern "C" void func_00138108(ServerAttachment *attachment, Matrix *worlds, const Matrix *product);
 extern "C" void func_0013EBD0(LinkedItem *item);
 extern "C" void func_00156B00(LinkedItem *item);
 extern "C" void func_00156BD0(LinkedItem *item);
@@ -1397,7 +1444,7 @@ inline void ServerAttachment::Update() {
     // func_00134C20 reads the global before the attachment's serial.
     unsigned long current = D_0029BDF8;
     if (serial != current) {
-        func_00136990(this, current);
+        func_00136990(current);
     }
 }
 

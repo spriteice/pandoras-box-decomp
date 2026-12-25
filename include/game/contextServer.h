@@ -126,7 +126,7 @@ struct Class_002BF448 : Class_002C2E18 {
     }
 };
 
-// The type 4 record. ServerContext still sees it as a ServerHeader.
+// The type 4 record holds the elements and their initial pose.
 struct AttachmentRecord : ContextHeader {
     Class_002BF448 elements;        // 0x24
     unsigned int *hashes;           // 0x34
