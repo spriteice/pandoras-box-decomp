@@ -454,7 +454,25 @@ struct ServerAttachment {
 
 struct Server;
 struct wadContext;
-struct ServerRecord;
+struct ItemServerRecord;
+
+struct WadEntry {
+    unsigned int unk0;              // 0x0
+    unsigned int size;              // 0x4
+    char name[24];                  // 0x8
+};
+
+// A server record can own a circular list of headers for its initial items.
+struct ItemHeaderNode : RenderLink {
+    ItemHeader *header;             // 0x8
+};
+
+struct ServerRecord : ItemHeader {
+    RenderLink *headers;            // 0x4
+    unsigned int unk8;              // 0x8
+    unsigned int unkC;              // 0xC
+    unsigned int magic;             // 0x10
+};
 
 // The root class of all servers, including wadContext. Slots 16 to 18
 // push, pop and return the current server in classes with a stack.
@@ -463,21 +481,29 @@ struct Class_002C0978 : ServerItem {
     unsigned int unk18;             // 0x18
     unsigned int unk1C;             // 0x1C
 
-    Class_002C0978(const ServerRecord *record);
+    // Read both values through the record accessor before setting the index.
+    Class_002C0978(const ServerRecord *record)
+        : ServerItem(record->tag), unk14(Record(record)->unkC),
+          unk18(Record(record)->unk8), unk1C(~0U) {
+    }
+
+    // Defined after its caller, this stays out of line at both uses.
+    const ServerRecord *Record(const ServerRecord *record) {
+        return record;
+    }
 
     // Install the root table before destroying the item.
     virtual ~Class_002C0978() {}
     virtual void Slot2() = 0;
     virtual void Slot3() = 0;
     virtual void Slot4() = 0;
-    virtual LinkedItem *Slot5(ItemHeader *header) = 0;
-    virtual int Slot6(LinkedItem *item) = 0;
+    virtual ServerItem *Slot5(ItemHeader *header) = 0;
+    virtual int Slot6(ServerItem *item) = 0;
     // Slot3 passes the current item here for its update.
     virtual void Slot7(ServerItem *item) {}
-    virtual int Slot8(LinkedItem *item) = 0;
-    virtual void Slot9(LinkedItem *item) = 0;
-    // The types of the two parameters are unknown.
-    virtual ItemHeader *Slot10(void *header, void *data) = 0;
+    virtual int Slot8(ServerItem *item) = 0;
+    virtual void Slot9(ServerItem *item) = 0;
+    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) = 0;
     virtual void Slot11() = 0;
     virtual void Slot12() = 0;
     virtual void Slot13() = 0;
@@ -487,7 +513,7 @@ struct Class_002C0978 : ServerItem {
     // No default action.
     virtual void Slot15() {}
     // Ignore pushes without a stack.
-    virtual void Slot16(Class_002C0978 *object) {}
+    virtual void Slot16(ServerItem *object) {}
     // No server to pop.
     virtual Class_002C0978 *Slot17() { return 0; }
     // No current server.
@@ -496,7 +522,8 @@ struct Class_002C0978 : ServerItem {
 
 struct ServerTable {
     Class_002C0978 **servers;       // 0x0
-    char pad4[8];                   // 0x4
+    unsigned int count;             // 0x4
+    char pad8[4];                   // 0x8
 };
 
 // Class_002C07E0. Slot 20 looks up the wad server by the item's index.

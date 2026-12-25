@@ -230,6 +230,53 @@ void Class_002BDAB0::Slot3() {
     }
 }
 
+// Resolve the script by name and copy its payload. With an offset table,
+// the script's private data starts after the count and all its entries.
+ItemHeader *Class_002BDAB0::Slot10(const WadEntry *entry, const ItemHeader *data) {
+    const ScriptFile *file = static_cast<const ScriptFile *>(data);
+    ServerItemCallback create = (ServerItemCallback)func_0017A658(file->name);
+    if (!create) {
+        create = func_00131AB0;
+    }
+    if (!(file->flags & SCRIPT_OFFSET_TABLE)) {
+        unsigned int size = entry->size - sizeof(ScriptFile);
+        const void *payload = size ? file + 1 : 0;
+        return new ScriptRecord(create, file->value, file->interval, file->flags,
+                                file->arg, payload, size);
+    } else {
+        unsigned int size = entry->size - sizeof(ScriptFile);
+        const ScriptData *payload = size ? reinterpret_cast<const ScriptData *>(file + 1) : 0;
+        unsigned int tableSize;
+        if (size) {
+            tableSize = sizeof(payload->count) + payload->count * sizeof(unsigned int);
+        } else {
+            tableSize = 0;
+        }
+        return new ScriptRecord(create, file->value, file->interval, file->flags,
+                                file->arg, payload, size, tableSize);
+    }
+}
+
+// Notify each script when its server starts.
+extern "C" void func_00133450(Class_002BDAB0 *server) {
+    for (ItemTreeIterator it(server->tree); it.More(); it.Advance()) {
+        ServerItem4 *item = static_cast<ServerItem4 *>(it.Get());
+        if (item->unk34) {
+            item->unk34(item);
+        }
+    }
+}
+
+// Notify each script when its server stops.
+extern "C" void func_001335F8(Class_002BDAB0 *server) {
+    for (ItemTreeIterator it(server->tree); it.More(); it.Advance()) {
+        ServerItem4 *item = static_cast<ServerItem4 *>(it.Get());
+        if (item->unk38) {
+            item->unk38(item);
+        }
+    }
+}
+
 // The entries follow the table of part offsets.
 inline AttachmentEntry *AttachmentHeader::func_00239228(unsigned int index) {
     return reinterpret_cast<AttachmentEntry *>(&offsets[partCount]) + index;

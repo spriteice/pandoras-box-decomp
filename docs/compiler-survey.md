@@ -314,6 +314,16 @@ itself is in [classes.md](classes.md#layout).
   and gets the caller's flag. So two identical destructors for one table show a
   class without a table of its own (`ItemServer` in
   `include/game/serverItem4.h`).
+- An accessor called out of line although it only returns its argument can be
+  a method defined after its caller in the class body
+  (`Class_002C0978::Record` in `include/game/serverContext.h`).
+- The compiler writes out an inline constructor that nothing calls when the
+  unit defines the class's first ordinary virtual. The game has no intact copy
+  of such a constructor for `Class_002BDAB0`, so `include/game/serverItem4.h`
+  only declares it. Probably the original's linker dropped the copy.
+- A table store missing from a chain of inlined constructors need not mean a
+  missing class. The compiler drops a store that the next constructor repeats
+  with no call in between (`ItemServer` in `include/game/serverItem4.h`).
 - A 32-bit flag can be a `bool`, which has 4 bytes in this compiler. The
   compiler can move a `bool` store past an `int` access, probably because the
   types differ, so an `int` flag can leave the code in another order.

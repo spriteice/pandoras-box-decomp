@@ -39,7 +39,7 @@ inline wadContext *CurrentWad() {
     return static_cast<wadContext *>(ServerOf(27)->Slot18());
 }
 
-extern "C" ServerHeader *func_0017A658(const char *name);
+extern "C" void *func_0017A658(const char *name);
 extern "C" ServerHeader *func_0017A700(unsigned int key);
 extern "C" Pool *func_00187868(wadContext *wad, unsigned int index, unsigned int itemSize,
                                int count, int grow, unsigned int alignment);
