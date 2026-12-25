@@ -100,6 +100,15 @@ Functions marked `FAKEMATCH`: 0.
   helpers probably expand to more code there. Splitting the vector arithmetic
   into one helper for each instruction adds 16, and all the shapes tried that
   keep `func_00137508` matched add at most 28.
+- Match slot 5 of the ball hull, the segment test at `0x00139220`. Its draft has
+  the right size and differs in 7 of 642 words, all vector registers of one
+  four-component dot product, in the check of a hit point against the other
+  planes. The recorded hash confirms that nothing else differs. The original's
+  sum is a variable of its own there, and the compiler gives it a VU0 register.
+  Ours gets one only when it shares the variable of the product. About 8,000
+  shapes gave no match. The behaviour check reaches 149 of the draft's 639
+  instructions, so the function stays in assembly. Slot 6, at `0x00139C28`,
+  has most of the same code and may show the helper's form.
 - Teach `tools/cxx_scan.py` templates. `Class_002C2B38` and `Class_002C0700`
   have a base each with the same methods over different items, probably one
   template. The tools refuse templates, so the source writes the two bases as

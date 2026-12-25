@@ -33,8 +33,12 @@ of it to Windows for every compiler start.
 From the worktree, in the distro, under `tools/limit.sh` on four processors:
 
 ```bat
-wsl -d gow-decomp --cd <worktree> -- env GOW_CPUS=0-3 sh tools/limit.sh python3 -I tools/codex/gpt_task.py --cd <worktree> --task <brief.md> --out <new run folder> [--read-only]
+wsl -d gow-decomp --cd <worktree> -- env GOW_CPUS=0-3 GOW_WIN32_RUNNER=/opt/wibo/1.2.0-gow/wibo-x86_64 sh tools/limit.sh python3 -I tools/codex/gpt_task.py --cd <worktree> --task <brief.md> --out <new run folder> [--read-only]
 ```
+
+`GOW_WIN32_RUNNER` names the patched wibo (`patched_dir` in
+`config/toolchain.toml`). The wrapper does not set it, and without it the
+tools start Wine, which the sandbox kills.
 
 - Holds the check lock for the whole run, so no other local check runs at
   the same time; the checks the subagent runs through `limit.sh` share it.
