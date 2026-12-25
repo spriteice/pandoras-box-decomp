@@ -8,6 +8,12 @@ extern "C" {
 // Poll for completion and run callbacks. Returns 1 while busy.
 int func_0026B918(void);
 
+// Set up, close, start and query the movie sound stream.
+int func_0026C848(int size, int, int step, int, int, int kind);
+int func_0026C8A0(void);
+int func_0026C8C8(int buffer, int size, int start, int, int);
+int func_0026C900(void);
+
 // Send five argument words and wait for the result.
 int snd_DoExternCall(unsigned int id, int command, int a, int b, int c, int d, int e);
 // Queue the same call without waiting.

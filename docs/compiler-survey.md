@@ -398,6 +398,14 @@ itself is in [classes.md](classes.md#layout).
 - How a pointer becomes a 64-bit argument shows its cast. A direct cast to
   `long` adds no instruction. One through `unsigned int` clears the upper half
   (`Read` and `Open` in `src/game/file.cpp`).
+- A copy with a run-time test of both addresses for 8-byte alignment and two
+  loops of 32 bytes a pass is the assignment of a struct that holds only `char`
+  data (`MovieBlock` in `include/game/movie.h`). The compiler writes both loops,
+  so their heads have no padding.
+- One getter with an assert can explain padded labels in several places:
+  `MovieReader::At` in `include/game/movie.h` gives one in the poll and one
+  after the block is taken. With the asserts written out in place of the
+  getter, `func_00188848` does not match.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro
