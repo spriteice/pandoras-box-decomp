@@ -291,6 +291,22 @@ itself is in [classes.md](classes.md#layout).
   out.
 - A conditional move to null in the wrong direction or place can come from a
   missing assert at the start. `func_00131288` differs in 24 words without it.
+- Swapped operands in an addition can mean a getter that returns a reference.
+  In the constructor of `ServerItem4`, `ScriptData::Offset` in
+  `include/game/serverItem4.h` must return the table entry by reference. By
+  value, or indexed directly, the offset and the base trade places.
+- A field read again on every pass of a search shows whose method the search
+  is. `AttachmentNodeBase::PartData` in `src/game/serverItem4.cpp` reads
+  through its `header` each time. As a method of the header, the compiler
+  keeps the part's count in a register.
+- The bodies of a `switch` keep their source order, and equal ones share only
+  their ends. The constructor of `ServerItem4` needs three equal bodies in the
+  order 5, 3, 4. One body for two of the cases is 30 instructions short.
+- A null test before a link becomes an item, with the item 8 bytes lower, is a
+  `static_cast` from a second base (`ServerItemLink` in
+  `include/game/serverContext.h`).
+- A destructor that never tests its flag belongs to a class with an empty
+  `operator delete`, as in `ServerContext` and `ServerItem4`.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

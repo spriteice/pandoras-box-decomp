@@ -136,7 +136,7 @@ AttachmentNode *ServerInstance::func_00130240() {
     if (context) {
         ServerAttachment *attachment = context->attached;
         if (attachment) {
-            AttachmentNodes *nodes = attachment->nodes;
+            ServerItem3 *nodes = attachment->nodes;
             if (nodes) {
                 int id = unk62;
                 if (id >= 0) {

@@ -74,7 +74,8 @@ ServerContext *ContextMap::func_00131C18(ServerHeader *header, int flag) {
         context->func_001309C0(0);
         ServerOf(context->type)->Slot6(context);
     } else if (entry->total < entry->limit) {
-        ServerContext *created = ServerOf(header->tag & 0xFFFF)->Slot5(header);
+        ServerContext *created =
+            static_cast<ServerContext *>(ServerOf(header->tag & 0xFFFF)->Slot5(header));
         ServerOf(created->type)->Slot6(created);
         entry->total++;
         result = created;
@@ -95,7 +96,8 @@ void ContextMap::func_00131F40(ServerHeader *header, int count) {
     }
     entry->limit += count;
     for (int i = 0; i < count; i++) {
-        ServerContext *context = ServerOf(header->tag & 0xFFFF)->Slot5(header);
+        ServerContext *context =
+            static_cast<ServerContext *>(ServerOf(header->tag & 0xFFFF)->Slot5(header));
         context->unkF8 |= 2;
         context->func_00130E60();
         entry->contexts.PushFront(context);
@@ -232,7 +234,7 @@ extern "C" bool func_00132728(const char *name) {
 
 // Return a context to the wad selected by its server.
 extern "C" void func_00132768(ServerContext *context) {
-    ContextServer()->Slot20(context)->unk88->m_contexts.func_00132088(context);
+    ContextServer()->ForItem(context)->unk88->m_contexts.func_00132088(context);
 }
 
 // Add unused contexts to the current wad by name.

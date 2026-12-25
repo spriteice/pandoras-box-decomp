@@ -1,7 +1,7 @@
 #ifndef GAME_SCRIPT_H
 #define GAME_SCRIPT_H
 
-#include "game/serverContext.h"
+#include "game/serverItem4.h"
 
 // These names are ours. The script registry calls a function by its name.
 struct ScriptRegistry;
