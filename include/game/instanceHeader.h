@@ -52,6 +52,14 @@ extern "C" void func_0012FD28(unsigned int packed, Matrix *out);
 
 struct ItemHeader {
     unsigned int tag;              // 0x0
+
+    unsigned int Type() const {
+        return (tag & 0x0FFFFFFF) >> 16;
+    }
+
+    bool IsType(unsigned int type) const {
+        return Type() == type;
+    }
 };
 
 struct InstanceHeader : ItemHeader {

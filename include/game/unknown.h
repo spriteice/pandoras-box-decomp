@@ -2,6 +2,7 @@
 #define GAME_UNKNOWN_H
 
 extern "C" {
+unsigned int func_00175780(const char *name, unsigned int seed);
 void func_00175978(void);
 void func_00175CD0(void);
 void func_0017E530(void);

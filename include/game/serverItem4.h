@@ -291,78 +291,6 @@ struct ItemServer : Class_002C0978 {
     virtual LinkedItem *Slot26(ItemHeader *header) { return 0; }
 };
 
-// This list owns its nodes, unlike the tree that links the items directly.
-struct ServerItemNode : RenderLink {
-    ServerItem *item;               // 0x8
-
-    // The padded shared store in Slot22 of the script manager shows the assert.
-    void InsertAfter(RenderLink *pos) {
-        RenderLink *after = pos->next;
-        GAME_ASSERT();
-        pos->next = this;
-        prev = pos;
-        next = after;
-        after->prev = this;
-    }
-};
-
-// Slot23 of the script manager stores each link through a pointer to the
-// iterator but reads it from the stack, so the links come from accessors.
-struct ServerItemListIterator {
-    ServerNodeHead *head;           // 0x0
-    RenderLink *current;            // 0x4
-
-    RenderLink *First() const {
-        return head->next;
-    }
-
-    RenderLink *Next() const {
-        return current->next;
-    }
-
-    ServerItemListIterator(ServerNodeHead *list) {
-        head = list;
-        current = First();
-    }
-
-    bool Done() const {
-        return current == head;
-    }
-
-    void Advance() {
-        current = Next();
-    }
-};
-
-struct ServerItemListBase {
-    ServerNodeHead head;            // 0x0
-
-    // Advance before the pool overwrites the link.
-    void Clear() {
-        ServerItemListIterator it(&head);
-        while (!it.Done()) {
-            RenderLink *node = it.current;
-            it.Advance();
-            func_0013DB18(D_002C7910, node);
-        }
-        head.Reset();
-    }
-
-    // The padded shared tail in Slot22 of the script manager shows the assert.
-    void PushFront(ServerItem *item) {
-        ServerItemNode *node = static_cast<ServerItemNode *>(func_0013DA10(D_002C7910));
-        node->next = 0;
-        node->prev = 0;
-        node->item = item;
-        node->InsertAfter(&head);
-        GAME_ASSERT();
-    }
-
-    ~ServerItemListBase() {
-        Clear();
-    }
-};
-
 // The server for a tree of items in one wad.
 struct Class_002C2B38 : ItemServer {
     unsigned int references;        // 0x74
@@ -373,8 +301,8 @@ struct Class_002C2B38 : ItemServer {
 
     // The group assigns the index when it links this server.
     Class_002C2B38(const ServerRecord *record) : ItemServer(record) {
-        unk6 = 0xFFFF;
         id = record->tag;
+        unk6 = 0xFFFF;
         references = 1;
         starts = 0;
     }

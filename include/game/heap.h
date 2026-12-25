@@ -112,6 +112,7 @@ struct Pool {
 };
 
 extern Heap *D_0029BEB0;
+extern Heap *D_0032F198;
 extern Heap *D_00304728[HEAP_STACK_CAPACITY];
 
 struct HeapStack {
@@ -159,7 +160,7 @@ struct HeapStack {
 
 extern HeapStack D_002CB940;
 
-extern "C" void func_0013D6C0(void *p);
+extern "C" void __builtin_vec_delete(void *p);
 extern "C" void func_0013D6E0(void);
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count);
 extern "C" void func_0013D8A0(Heap *heap);
