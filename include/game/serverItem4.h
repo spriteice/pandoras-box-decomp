@@ -9,6 +9,7 @@ typedef void (*ServerItemCallback)(ServerItem4 *);
 
 extern ServerItem4 *D_0029BE04;
 
+const unsigned int SCRIPT_SERVER_TYPE = 4;
 const unsigned int SCRIPT_WORD_COUNT = 4;
 const unsigned int SCRIPT_BYTECODE = 1;
 const unsigned int SCRIPT_RUN_ON_CREATE = 0x10;
@@ -53,6 +54,26 @@ struct ScriptRecord : ItemHeader {
     char *unk24;                    // 0x24
     unsigned int unk28;             // 0x28
     unsigned int unk2C;             // 0x2C
+
+    // The root uses the defaults. Slot10 also supplies an entry and
+    // the four halfwords from the script file.
+    ScriptRecord(ServerItemCallback create = 0, unsigned short value = 0,
+                 unsigned short interval = 0, unsigned short flags = 0,
+                 unsigned short arg = 0) {
+        unk4 = 0;
+        tag = SCRIPT_SERVER_TYPE;
+        unk8 = value;
+        unkA = interval;
+        options = flags;
+        unk20 = arg;
+        entry.create = create;
+        for (unsigned int i = 0; i < SCRIPT_WORD_COUNT; i++) {
+            unkC[i] = 0;
+        }
+        unk24 = 0;
+        unk28 = 0;
+        unk2C = 0;
+    }
 };
 
 struct AttachmentPart {
@@ -81,12 +102,24 @@ struct Class_002BFA28 : RenderLink {
 
 extern "C" Class_002BFA28 *func_00107598(AttachmentNodeBase *node, void *data, int arg2);
 
+// Items supply their own links. Slot8 moves the cursor off a removed item.
+struct ItemList : RenderLink {
+    RenderLink *cursor;             // 0x8
+
+    // An empty list points all three links at the head.
+    ItemList() {
+        next = this;
+        prev = this;
+        cursor = this;
+    }
+};
+
 // The list head belongs to the item. The links belong to the entries.
 struct ItemWithList : HeaderItem {
-    unsigned int unk20;             // 0x20
-    ServerNodeHead *nodes;          // 0x24
+    ItemWithList *parent;           // 0x20
+    ItemList *nodes;                // 0x24
 
-    ItemWithList(ItemHeader *h) : HeaderItem(h), unk20(0), nodes(0) {}
+    ItemWithList(ItemHeader *h) : HeaderItem(h), parent(0), nodes(0) {}
     ~ItemWithList();
 };
 
@@ -112,38 +145,158 @@ struct ServerItem4 : ItemWithList {
     ServerItem4(ScriptRecord *record);
     ~ServerItem4();
     void *DataAt(unsigned int index);
+    void Run();
+
+    // The server owns the pool and returns the storage in Slot21.
+    void *operator new(unsigned int, Pool *pool) {
+        return func_0013DA10(pool);
+    }
 
     void operator delete(void *) {}
 };
 
-// The server for the scripts of one wad.
-struct Class_002C2B38 : ServerBase {
-    char pad24[0x5C];               // 0x24
+struct ItemStack {
+    ItemWithList *entries[SERVER_NODE_STACK_CAPACITY]; // 0x0
+    int top;                        // 0x40
+
+    // Only the order shows the assert. Slot2 finishes setting up the
+    // list before loading the stack index.
+    void Push(ItemWithList *item) {
+        GAME_ASSERT();
+        entries[++top] = item;
+    }
+};
+
+struct ItemTree {
+    ItemHeader *record;             // 0x0
+    ItemWithList *root;             // 0x4
+    ItemStack stack;                // 0x8
+    unsigned int count;             // 0x4C
+
+    // The root has a list even before any children are added.
+    void Init(ItemHeader *header) {
+        record = header;
+        root = new ItemWithList(record);
+        root->nodes = new ItemList;
+        stack.Push(root);
+    }
+};
+
+// The entries are the items themselves, linked through their second base.
+struct ItemTreeIterator : TreeIteratorBase {
+    // Visit the root's children without visiting the root itself.
+    ItemTreeIterator(ItemTree &tree) {
+        Start(tree.root->nodes);
+    }
+
+    // Recover the enclosing item from its link.
+    ItemWithList *Get() {
+        return static_cast<ItemWithList *>(stack.Top().current);
+    }
+
+    // The same steps as in ServerTreeIterator. No version tried with one
+    // shared body gives the original code. Only the order shows the assert.
+    // Slots 12 and 13 store the item flags before reading skipChildren.
+    void Advance() {
+        GAME_ASSERT();
+        ServerNodeIterator *it = &stack.Top();
+        ItemList *list = Get()->nodes;
+        if (!skipChildren && list && list->next != list) {
+            PushList(list);
+        } else {
+            it->Advance();
+            while (it->Done()) {
+                stack.Pop();
+                if (!More()) {
+                    break;
+                }
+                it = &stack.Top();
+                it->Advance();
+            }
+        }
+        skipChildren = false;
+    }
+};
+
+// The item counterpart of the base beneath Class_002C0700. Its implicit
+// destructor inlines the root destructor without installing another table.
+struct ItemServer : Class_002C0978 {
+    ItemTree tree;                  // 0x24
+
+    ItemServer(const ServerRecord *record);
+
+    // Create the initial parent from the server's default record.
+    virtual void Slot2() { tree.Init(Slot14(0)); }
+    // The script server overrides the inline defaults left in assembly.
+    virtual inline ItemHeader *Slot10(void *header, void *data);
+    // No default action.
+    virtual void Slot11() {}
+    // Transfer bit 0x20 into the skip flag without clearing an existing skip.
+    virtual void Slot12() {
+        for (ItemTreeIterator it(tree); it.More(); it.Advance()) {
+            ItemWithList *item = it.Get();
+            item->flags |= (item->flags >> 1) & SERVER_ITEM_SKIP_UPDATE;
+        }
+    }
+    // Resume updates for every item.
+    virtual void Slot13() {
+        for (ItemTreeIterator it(tree); it.More(); it.Advance()) {
+            it.Get()->flags &= ~SERVER_ITEM_SKIP_UPDATE;
+        }
+    }
+    virtual inline LinkedItem *Slot19(ItemHeader *header);
+    // No item by default.
+    virtual LinkedItem *Slot20() { return 0; }
+    virtual inline void Slot21(LinkedItem *item);
+    // Record the server index. The original loads the whole word and
+    // stores its low half.
+    virtual int Slot22(LinkedItem *item, ItemHeader *header) {
+        unsigned int index = unk1C;
+        item->unk6 = index;
+        return 1;
+    }
+    // Allow destruction.
+    virtual int Slot23(LinkedItem *item) { return 1; }
+    virtual inline int Slot24(LinkedItem *item);
+    virtual inline int Slot25(LinkedItem *item);
+    // Slot5 tries this before creating a new item.
+    virtual LinkedItem *Slot26(ItemHeader *header) { return 0; }
+};
+
+// The server for a tree of items in one wad.
+struct Class_002C2B38 : ItemServer {
+    unsigned int unk74;             // 0x74
+    unsigned int unk78;             // 0x78
+    char pad7C[4];                  // 0x7C
     ServerNodeListBase list;        // 0x80
     wadContext *wad;                // 0x88
 
     Class_002C2B38(const ServerRecord *record);
-    virtual ~Class_002C2B38();
-    virtual LinkedItem *Slot19(ItemHeader *header);
-    virtual void Slot20();
-    virtual void Slot21(LinkedItem *item);
-    virtual void Slot22();
-    virtual void Slot23();
-    virtual int Slot24(LinkedItem *item);
-    virtual int Slot25(LinkedItem *item);
-    virtual void Slot26();
+    // Clear the list before passing the deletion flag to ItemServer.
+    virtual ~Class_002C2B38() {}
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual LinkedItem *Slot5(ItemHeader *header);
+    virtual int Slot6(LinkedItem *item);
+    virtual int Slot8(LinkedItem *item);
+    virtual void Slot9(LinkedItem *item);
 };
 
+// The script server uses the implicit destructor, inlining its base's.
 struct Class_002BDAB0 : Class_002C2B38 {
     Pool *items;                    // 0x8C
 
     Class_002BDAB0(const ServerRecord *record);
-    virtual ~Class_002BDAB0();
     virtual void Slot3();
-    virtual void Slot10();
-    virtual void Slot14();
+    virtual ItemHeader *Slot10(void *header, void *data);
+    // The root script has no entry point.
+    virtual ItemHeader *Slot14(int) { return new ScriptRecord; }
     virtual LinkedItem *Slot19(ItemHeader *header);
-    virtual void Slot21(LinkedItem *item);
+    // Destroy the item in place before returning its storage.
+    virtual void Slot21(LinkedItem *item) {
+        static_cast<ServerItem4 *>(item)->~ServerItem4();
+        func_0013DB18(items, item);
+    }
     virtual int Slot24(LinkedItem *item);
     virtual int Slot25(LinkedItem *item);
 };

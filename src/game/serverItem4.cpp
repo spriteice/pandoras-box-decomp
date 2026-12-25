@@ -1,4 +1,5 @@
 #include "game/serverItem4.h"
+#include "game/wadContext.h"
 
 // Part offsets are relative to the start of the header.
 inline AttachmentPart *AttachmentHeader::Part(unsigned int index) {
@@ -141,7 +142,7 @@ ServerItem4::~ServerItem4() {
 
 // Return the wad of the script's server.
 extern "C" wadContext *func_00132E38(ServerItem4 *item) {
-    ServerGroup *group = static_cast<ServerGroup *>(ServerOf(4));
+    ServerGroup *group = static_cast<ServerGroup *>(ServerOf(SCRIPT_SERVER_TYPE));
     return static_cast<Class_002BDAB0 *>(group->Slot20(item))->wad;
 }
 
@@ -182,6 +183,53 @@ int Class_002BDAB0::Slot24(LinkedItem *entry) {
     return 1;
 }
 
+// Count down between runs. The callback can change the interval or owner.
+inline void ServerItem4::Run() {
+    int pushed = 0;
+    if (unk2A || !unk48) {
+        if (unk2A > 0) {
+            unk2A--;
+        }
+    } else {
+        D_0029BE04 = this;
+        if (owner && owner->nodes) {
+            pushed = 1;
+            func_00136260(ContextServer(), owner);
+        }
+        if (options & SCRIPT_BYTECODE) {
+            func_0016F1D8(script, 0, 4);
+        } else if (unk2C) {
+            unk2C(this);
+        }
+        if (unk28) {
+            unk2A = unk28;
+        }
+        if (pushed) {
+            func_001362B0(ContextServer(), owner);
+        }
+        D_0029BE04 = 0;
+    }
+}
+
+// Advance before the current script can be unlinked or run.
+void Class_002BDAB0::Slot3() {
+    ItemTreeIterator it(tree);
+    while (it.More()) {
+        ServerItem4 *item = static_cast<ServerItem4 *>(it.Get());
+        it.Advance();
+        // The padded run path and the descent reset before the item flag
+        // load show an assert after advancing.
+        GAME_ASSERT();
+        if (!(item->flags & SERVER_ITEM_SKIP_UPDATE)) {
+            if (item->flags & 3) {
+                Slot8(item);
+            } else {
+                item->Run();
+            }
+        }
+    }
+}
+
 // The entries follow the table of part offsets.
 inline AttachmentEntry *AttachmentHeader::func_00239228(unsigned int index) {
     return reinterpret_cast<AttachmentEntry *>(&offsets[partCount]) + index;
@@ -192,4 +240,20 @@ inline ItemWithList::~ItemWithList() {
     if (nodes) {
         delete nodes;
     }
+}
+
+// Reuse the first script pool or create one on the first allocation.
+inline LinkedItem *Class_002BDAB0::Slot19(ItemHeader *header) {
+    if (!items) {
+        wadContext *first = CurrentWad();
+        ServerNodeHead *list = first->PoolList(SCRIPT_SERVER_TYPE);
+        if (!list) {
+            items = func_00187868(first, SCRIPT_SERVER_TYPE, sizeof(ServerItem4),
+                                  32, 32, POOL_ALLOCATION_ALIGNMENT);
+        } else {
+            ServerNodeIterator it(list);
+            items = static_cast<WadPoolNode *>(it.current)->pool;
+        }
+    }
+    return new (items) ServerItem4(static_cast<ScriptRecord *>(header));
 }
