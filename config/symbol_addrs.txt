@@ -31,8 +31,19 @@ func_00130E60__13ServerContext = 0x00130E60; // type:func size:0xE8
 func_00130F48__13ServerContext = 0x00130F48; // type:func size:0xF0
 func_00131038__13ServerContext = 0x00131038; // type:func size:0x98
 func_001310D0__13ServerContext = 0x001310D0; // type:func size:0x98
+func_00131168__13ServerContextUi = 0x00131168; // type:func size:0x78
+func_001311E0__13ServerContext = 0x001311E0; // type:func size:0x68
+func_00131248__13ServerContextP10LinkedItem = 0x00131248; // type:func size:0x40
 func_00131288 = 0x00131288; // type:func size:0x78
+func_00131300__13ServerContextUi = 0x00131300; // type:func size:0xB0
+func_001313B0__13ServerContextUi = 0x001313B0; // type:func size:0xB0
+func_00131460__13ServerContextP14ServerInstancei = 0x00131460; // type:func size:0x110
 func_00131570__13ServerContextP14ServerInstance = 0x00131570; // type:func size:0x58
+func_001315C8__13ServerContextPFP13ServerContextP11ServerEventPv_vPv = 0x001315C8; // type:func size:0x10
+func_001315D8__13ServerContextPPv = 0x001315D8; // type:func size:0x18
+func_001315F0__13ServerContextP11ServerEvent = 0x001315F0; // type:func size:0x28
+func_00131618__13ServerContextiP6Matrix = 0x00131618; // type:func size:0x230
+func_00131848__13ServerContext = 0x00131848; // type:func size:0x118
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -62,6 +73,7 @@ func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
 _$_10ServerItem = 0x00238860; // type:func size:0x28
+__18ServerNodeListBase = 0x002388E8; // type:func size:0x10
 _$_14ServerNodeList = 0x002388F8; // type:func size:0x80
 __10ServerLink = 0x002390F8; // type:func size:0x8
 func_00239260__C10HeaderItem = 0x00239260; // type:func size:0x8
@@ -82,7 +94,8 @@ D_0032E848 = 0x0032E848; // size:0x400
 D_0032EC58 = 0x0032EC58; // size:0x100
 
 // Functions the compiler calls or stores by name. Class_002C03A8's destructor
-// and vtable show both.
+// and vtable show the last two, func_00131460 the first.
+__builtin_new = 0x0013D630; // type:func
 __builtin_delete = 0x0013D668; // type:func
 __pure_virtual = 0x00283F10; // type:func
 

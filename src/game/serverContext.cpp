@@ -208,6 +208,36 @@ void ServerContext::func_001310D0() {
     }
 }
 
+// Pass every item of one list to slot 9 of its server.
+void ServerContext::func_00131168(unsigned int list) {
+    ServerIterator it(lists[list]);
+    while (!it.Done()) {
+        LinkedItem *item = it.Get();
+        it.Advance();
+        ServerOf(item->type)->Slot9(item);
+    }
+}
+
+// Do that for all lists, starting with those of types 23 and 4.
+void ServerContext::func_001311E0() {
+    func_00131168(ListIndex(23));
+    func_00131168(ListIndex(4));
+    for (unsigned int i = 0; i < SERVER_LIST_COUNT; i++) {
+        func_00131168(i);
+    }
+}
+
+// Link the item at the front of its type list. Only the instruction order shows
+// the assert.
+void ServerContext::func_00131248(LinkedItem *item) {
+    GAME_ASSERT();
+    item->owner = this;
+    ServerLinkBase *head = &List(item->type);
+    ServerLink *link = item;
+    link->next = head->next;
+    head->next = link;
+}
+
 // Unlink the item from its type list.
 extern "C" void func_00131288(ServerContext *context, LinkedItem *item) {
     ServerLinkBase *prev = &context->List(item->type);
@@ -219,10 +249,105 @@ extern "C" void func_00131288(ServerContext *context, LinkedItem *item) {
     prev->next = link->next;
 }
 
+// Pass the items of one type with flag 4 to slot 8 of their server. The
+// original tests for an empty list twice.
+void ServerContext::func_00131300(unsigned int type) {
+    if (List(type).next) {
+        ServerIterator it(List(type));
+        while (!it.Done()) {
+            LinkedItem *item = it.Get();
+            it.Advance();
+            if (item->flags & 4) {
+                ServerOf(item->type)->Slot8(item);
+            }
+        }
+    }
+}
+
+// Pass those without flag 4 to slot 6, with the same two tests.
+void ServerContext::func_001313B0(unsigned int type) {
+    if (List(type).next) {
+        ServerIterator it(List(type));
+        while (!it.Done()) {
+            LinkedItem *item = it.Get();
+            it.Advance();
+            if (!(item->flags & 4)) {
+                ServerOf(item->type)->Slot6(item);
+            }
+        }
+    }
+}
+
+// Take the instance into the context under a number. The first one also creates
+// the node list. Slots 16 and 17 of a server enclose the allocation and look
+// like the push and pop of a current object.
+void ServerContext::func_00131460(ServerInstance *instance, int n) {
+    instance->number = n;
+    instance->UpdateSerial();
+    func_00131248(instance);
+    if (!nodes) {
+        ServerItem *item = ServerOf(1)->Slot20(this)->unk88;
+        ServerOf(item->type)->Slot16(item);
+        nodes = new ServerNodeList;
+        ServerOf(27)->Slot17();
+    }
+    func_002323F8(this, instance);
+}
+
 // Assign a fresh serial before taking the instance out of the context.
 void ServerContext::func_00131570(ServerInstance *instance) {
     instance->number = -1;
     instance->UpdateSerial();
     func_002324D8(this, instance);
     func_00131288(this, instance);
+}
+
+// Set the function that receives this context's events, and its argument.
+void ServerContext::func_001315C8(ServerEventCallback callback, void *data) {
+    unk108 = callback;
+    unk10C = data;
+}
+
+// Return that function, and its argument if the caller wants it.
+ServerEventCallback ServerContext::func_001315D8(void **data) {
+    if (data) {
+        *data = unk10C;
+    }
+    return unk108;
+}
+
+// Hand an event to that function.
+void ServerContext::func_001315F0(ServerEvent *event) {
+    if (unk108) {
+        unk108(this, event, unk10C);
+    }
+}
+
+// Write the matrix a number selects: one of the attachment's, identity (-1),
+// the attachment as a whole (-2) or the context's own world matrix (-3). Any
+// other negative number writes nothing.
+void ServerContext::func_00131618(int index, Matrix *out) {
+    if (index >= 0) {
+        *out = attached->World(index);
+    } else {
+        switch (index) {
+        case -1:
+            SetIdentity(*out);
+            break;
+        case -2: {
+            const Matrix &own = attached->Own();
+            *out = Multiply(World(), own);
+            break;
+        }
+        case -3:
+            *out = World();
+            break;
+        }
+    }
+}
+
+// Return the world matrix of the attachment as a whole.
+Matrix ServerContext::func_00131848() {
+    const Matrix &own = attached->Own();
+    return Multiply(World(), own);
 }

@@ -123,7 +123,7 @@ void ServerInstance::func_00130140(Matrix *out) {
         *out = matrix;
     } else {
         Matrix transform;
-        func_00131618(context, number, &transform);
+        context->func_00131618(number, &transform);
         *out = Multiply(transform, matrix);
     }
 }
@@ -220,8 +220,7 @@ bool PlacedInstance::func_001303D0(unsigned long next) {
     }
     default: {
         ServerAttachment *attachment = context->attached;
-        attachment->Update();
-        const Matrix &world = attachment->worlds[index];
+        const Matrix &world = attachment->World(index);
         if (!attachment->serial || attachment->serial > serial) {
             matrix70 = Multiply(world, matrix);
             changed = true;

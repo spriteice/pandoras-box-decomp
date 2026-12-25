@@ -258,6 +258,10 @@ itself is in [classes.md](classes.md#layout).
   register (26) or to memory (29). So one `asm` has the three as alternatives.
   `func_001A0D10` and `func_001F5078` also match in trials with `GetX`. The
   fourth component goes through a `vaddw` and has no helper yet.
+- A constructor call whose result is ignored, with the pointer kept in a saved
+  register, is a base or member constructor inside a written one. `new` alone
+  uses the result. `func_00131460` needs this for `ServerNodeList` in
+  `include/game/serverContext.h`.
 - An empty loop that counts down is an array of objects with an empty
   constructor (`FileBasis` in `include/game/instanceHeader.h`).
 - A conditional move to null in the wrong direction or place can come from a
