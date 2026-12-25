@@ -393,8 +393,7 @@ itself is in [classes.md](classes.md#layout).
 - A float moves to a VU0 register through `PackX` in the same header. The `asm`
   takes the float in a general register, so the compiler makes the move out of
   the FPU, and it has a scratch register like the getters. With both moves in
-  the text, or with the scratch register left out, `func_00136870` differs. It
-  also needs the conversion written at each use.
+  the text, or with the scratch register left out, `func_00136870` differs.
 - An unscaled copy of a row on the stack beside each scaled one can be a
   by-value argument passed on by reference to a function that begins with an
   assert (`ScaleRow` in the same header).

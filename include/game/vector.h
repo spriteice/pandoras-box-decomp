@@ -349,9 +349,9 @@ inline Quadword MultiplyRowX(const Vector &row, Quadword scale) {
     return product;
 }
 
-// Scale a copy of a row by a float.
-inline Quadword ScaleRow(Vector row, float scale) {
-    return MultiplyRowX(row, PackX(scale));
+// Scale a copy of a row.
+inline Quadword ScaleRow(Vector row, Quadword scale) {
+    return MultiplyRowX(row, scale);
 }
 
 #endif

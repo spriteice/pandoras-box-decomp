@@ -136,9 +136,10 @@ extern "C" void func_00136870(Vector *x, Vector *y, Vector *z, Vector *w, unsign
         side.q = Cross(*y, *w);
         Matrix m(side, *y, *z, *w);
         m = func_00185270(m);
-        x->q = ScaleRow(m.x, scale);
-        y->q = ScaleRow(m.y, scale);
-        z->q = ScaleRow(m.z, scale);
+        Quadword factor = PackX(scale);
+        x->q = ScaleRow(m.x, factor);
+        y->q = ScaleRow(m.y, factor);
+        z->q = ScaleRow(m.z, factor);
     }
 }
 
