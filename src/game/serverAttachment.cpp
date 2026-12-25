@@ -452,15 +452,20 @@ void ServerAttachment::func_00137508(Matrix *out, Matrix *out2, const Matrix &ro
 }
 
 #ifdef NONMATCHING
+// The reference and the assert keep the array pointer on the stack and index it
+// for each element, as the original does. With a plain copy the compiler steps
+// a pointer through the array, which adds instructions.
+static inline int ValueOf(int *const &values, int i) {
+    GAME_ASSERT();
+    return values[i];
+}
+
 // func_00137508 for an attachment with values. Elements whose value is zero are
-// skipped too. The original copies the values pointer to the stack at the start
-// and computes each value's address from it. With a plain copy of the pointer
-// the compiler steps it through the array, which adds five instructions and
-// changes most registers. The reference reads the pointer from this again for
-// each element. That differs in the load of the value, its two registers, and
-// the order of the register saves at the start.
+// skipped too. 39 of 388 words differ from the original, in registers, order
+// and one branch target: the saves and first loads, the setup of the loop, the
+// test of the parent's bit, the read of the value and the skip after it.
 void ServerAttachment::func_00137AF8(Matrix *out, Matrix *out2, const Matrix &root, float limit) {
-    int *const &enabled = values;
+    int *enabled = values;
     AttachmentSource *source = pose;
     unsigned int extraCount = source->count10;
     const Matrix *extra = source->MatricesC();
@@ -501,7 +506,7 @@ void ServerAttachment::func_00137AF8(Matrix *out, Matrix *out2, const Matrix &ro
     for (; i < count; i++) {
         const AttachmentElement &element = table[i];
         int parent = element.unk8;
-        if (!NumberFlag(parent) || !enabled[i] || limit < element.unkC) {
+        if (!NumberFlag(parent) || !ValueOf(enabled, i) || limit < element.unkC) {
             // The walk passes the matrix of a skipped element.
             if (i == next) {
                 k++;
