@@ -272,7 +272,7 @@ struct SoundEmitter : ServerInstance {
     Class_002BE1F0 *server;         // 0x70
     SoundEmitterList list;          // 0x74
     SoundListener *listener;        // 0x7C
-    float unk80;                    // 0x80  the update takes the larger of this and its own level
+    float unk80;                    // 0x80  minimum level, or a gate with flag 8
     int unk84;                      // 0x84  added to the volume in the next update
     int unk88;                      // 0x88  volume factor, SOUND_SCALE_ONE is one
     Sound *sounds[EMITTER_SOUND_COUNT]; // 0x8C
@@ -346,10 +346,10 @@ extern ServerNodeHead D_002FD8C0;   // the listeners
 extern float D_0029C370;            // weighted sum of func_00172870
 extern float D_0029C374;            // sum of the weights
 extern float D_00334ED4;
-extern int D_0032EC50;              // nonzero keeps the emitters from changing sounds
-extern float D_0029C308;            // how much type 1 sinks behind the listener, 0 to 1
-extern int D_0029C320;              // added to the offset of all groups but 1 and 11
-extern int D_0029C350[8];           // the values that unk25 selects
+extern int D_0032EC50;              // nonzero blocks sound selection in the update
+extern float D_0029C308;            // directionality of type 1 emitters
+extern int D_0029C320;              // slow-motion offset, except for groups 1 and 11
+extern int D_0029C350[8];           // reverb presets 1 to 7, index 0 uses unk20
 
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);

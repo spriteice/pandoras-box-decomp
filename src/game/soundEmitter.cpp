@@ -573,30 +573,53 @@ ItemHeader *Class_002BE1F0::Slot10(const WadEntry *entry, const ItemHeader *data
     return new SoundEmitterHeader(reinterpret_cast<const SoundEmitterRecord *>(data), entry);
 }
 
+#ifdef NONMATCHING
+// Clamp the driver values. The last clamp pads the start of the byte loop.
+// In both volume clamps the upper bound is loaded first.
 static inline int Clamp(int value, int low, int high) {
-    return (value >? low) <? high;
+    GAME_ASSERT();
+    value = value >? low;
+    return value <? high;
 }
 
+// Each volume has its own channel bit in addition to the volume bit.
+static inline void SetVolume(PlayingSound *playing, int i, int volume) {
+    volume = Clamp(volume, 0, SOUND_SCALE_ONE);
+    if (playing->params.volume[i] != volume) {
+        playing->params.volume[i] = volume;
+        playing->params.dirty |= i ? 0x401 : 0x801;
+    }
+}
+
+// Wrap to a full turn. Negative multiples of a turn stay at zero.
 static inline int WrapAngle(int angle, int full) {
-    angle %= full;
-    if (angle < 0) {
-        angle += full;
+    int result = angle % full;
+    if (!result || angle > 0) {
+        angle = result;
+    } else {
+        angle = result + full;
     }
     return angle;
 }
 
-// Scale to length 1 with VU0's reciprocal square root.
-static inline Quadword Normalized(Quadword v) {
-    Quadword result;
-    Quadword length = SquaredLength(v);
-    asm("vrsqrt Q, $vf0w, %0x" : : "j"(length));
-    asm("vwaitq");
-    asm("vmulq.xyz %0, %1, Q" : "=j"(result) : "j"(v));
-    return result;
+// The padded join after wrapping the first angle shows the assert.
+static inline void SetAngle(PlayingSound *playing, int i, int angle) {
+    GAME_ASSERT();
+    angle = WrapAngle(angle, 360);
+    if (playing->params.angle[i] != angle) {
+        playing->params.angle[i] = angle;
+        playing->params.dirty |= i ? 0x404 : 0x804;
+    }
 }
 
-// Update every emitter: choose its sound, compute volume and angle from the
-// listener, and pass changed values to the driver.
+// Cap the sum before applying the emitter's volume factor.
+static inline int LimitVolume(int value, int high) {
+    return value <? high;
+}
+
+// Select sounds, update their driver parameters and unlink finished sounds.
+// The original passes the negated z component through a different general
+// register on its way to the FPU. The two transfers differ.
 void Class_002BE1F0::Slot3() {
     ManagerIterator it(first);
     while (!it.Done()) {
@@ -616,6 +639,8 @@ void Class_002BE1F0::Slot3() {
         int requested = emitter->params.settings.requestedSound;
         if ((emitter->params.flags & 0xC010) && emitter->func_00170EA8()) {
             requested = 0;
+            // The join before the two lookups is padded.
+            GAME_ASSERT();
         }
         Sound *playingNow = emitter->SoundAt(emitter->currentSound);
         Sound *wanted = emitter->SoundAt(requested);
@@ -631,74 +656,89 @@ void Class_002BE1F0::Slot3() {
         int added = emitter->unk84;
         float least = emitter->unk80;
         int factor = emitter->unk88;
+        emitter->playingCount = 0;
         emitter->unk84 = 0;
         emitter->unk80 = 0.0f;
         emitter->unk88 = SOUND_SCALE_ONE;
-        emitter->playingCount = 0;
-        float level = emitter->unk80;
+
         if (emitter->list.Empty()) {
             continue;
         }
 
-        int volume[2];
-        int angle[2];
+        int volume = emitter->params.settings.scale & 0xFFFF;
+        int angle = emitter->params.settings.unk8 & 0xFFFF;
+        int secondVolume = 0;
+        int secondAngle = 0;
+        float level = emitter->unk80;
         switch (emitter->params.type) {
+        case 0:
+        default:
+            secondVolume = (unsigned int)emitter->params.settings.scale >> 16;
+            secondAngle = (unsigned int)emitter->params.settings.unk8 >> 16;
+            break;
         case 1:
         case 2:
         case 3: {
-            SoundListener *listener = emitter->listener;
             Matrix world;
             emitter->func_00130140(&world);
-            Quadword offset = Subtract(world.w.q, listener->world.w.q);
-            float distance = SquareRoot(Dot(offset, offset));
+            Quadword position = world.w.q;
+            // The position precedes the listener load. The second distance
+            // test is padded, also consistent with the assert in Dot.
+            GAME_ASSERT();
+            SoundListener *listener = emitter->listener;
+            Quadword delta = Subtract(position, listener->world.w.q);
+            float distance = SquareRoot(Dot(delta, delta));
             float inner = emitter->params.unk28 * 16.0f;
-            float fade = emitter->params.unk2C * 16.0f;
-            if (distance <= inner) {
+            float outer = inner + emitter->params.unk2C * 16.0f;
+            if (distance < inner) {
                 level = 1.0f;
-            } else if (distance < inner + fade) {
-                level = 1.0f - (distance - inner) / fade;
+            } else if (distance < outer) {
+                level = (outer - distance) / (outer - inner);
             }
-            volume[1] = 0;
-            volume[0] = (int)(level * (emitter->params.settings.scale & 0xFFFF) * listener->unk8) >> 10;
+            volume = (int)(level * volume * listener->unk8) >> 10;
             if (emitter->params.flags & 8) {
                 if (least <= 0.0f) {
                     level = 0.0f;
-                    volume[0] = 0;
+                    volume = 0;
                 }
             } else {
                 level = level >? least;
             }
-            volume[0] = ((volume[0] + added) <? SOUND_SCALE_ONE) * factor >> 10;
-            angle[0] = 0;
-            angle[1] = 0;
-            if (volume[0] > 0) {
-                if (emitter->params.type == 2) {
-                    angle[0] = angle[1] = (short)emitter->params.settings.unk8;
-                } else {
+            volume = LimitVolume(volume + added, SOUND_SCALE_ONE);
+            volume = volume * factor >> 10;
+            if (volume > 0) {
+                if (emitter->params.type == 1 || emitter->params.type == 3) {
+                    const Matrix &inverse = listener->inverse;
                     Vector local;
-                    local.q = MultiplyRow(listener->inverse.x.q, listener->inverse.y.q,
-                                          listener->inverse.z.q, listener->inverse.w.q, world.w.q);
-                    float degrees = func_00183BF0(GetX(local.q), -GetZ(local.q)) / 3.141592f * 180.0f;
+                    local.q = Transform(inverse, position);
+                    float x = GetX(local.q);
+                    float z = GetX(NegativeZ(local.q));
+                    float degrees = func_00183BF0(x, z) / 3.141592f * 180.0f;
                     if (emitter->params.type == 3) {
-                        degrees *= 1.0f - level;
+                        angle = (int)((1.0f - level) * degrees);
                     } else {
-                        Vector direction;
-                        direction.q = Normalized(local.q);
-                        volume[0] = (int)(volume[0] * ((1.0f - GetZ(direction.q)) * D_0029C308 * 0.5f
-                                                       + (1.0f - D_0029C308)));
+                        angle = (int)degrees;
+                        float k = D_0029C308;
+                        Vector direction = NormalizeDirection(local);
+                        Quadword gain = SubtractZ(PackX(1.0f), direction.q);
+                        // Only the order shows these two asserts. The multiply by k
+                        // precedes the load of 0.5, and both precede 1 - k.
+                        GAME_ASSERT();
+                        gain = ScaleX(gain, PackX(k));
+                        gain = ScaleX(gain, PackX(0.5f));
+                        GAME_ASSERT();
+                        gain = AddToX(gain, PackX(1.0f - k));
+                        // The join after the angle paths is padded. The gain
+                        // is complete before the volume is converted to float.
+                        GAME_ASSERT();
+                        float unscaled = volume;
+                        volume = (int)(unscaled * GetX(gain));
                     }
-                    angle[0] = angle[1] = (int)degrees;
                 }
+                secondAngle = angle;
             }
             break;
         }
-        default:
-            volume[0] = emitter->params.settings.scale & 0xFFFF;
-            volume[1] = emitter->params.settings.scale >> 16;
-            angle[0] = (short)emitter->params.settings.unk8;
-            angle[1] = emitter->params.settings.unk8 >> 16;
-            level = 0.0f;
-            break;
         }
 
         if (level > 0.0f && (emitter->params.flags & 1)) {
@@ -707,51 +747,44 @@ void Class_002BE1F0::Slot3() {
                 value = D_0029C350[emitter->params.unk25];
             }
             func_00172870(value, level);
+            // The join at the first load of the sound list is padded.
+            GAME_ASSERT();
         }
 
         PlayingSoundIterator walk(&emitter->list);
         while (!walk.Done()) {
             PlayingSound *playing = walk.Get();
             walk.Advance();
-            if ((playing->params.handle || playing->state == SOUND_START
-                 || (playing->soundFlags & SOUND_RESTART)) && func_00173430(&playing->id)) {
+            bool live = (playing->params.handle || playing->state == SOUND_START ||
+                         (playing->soundFlags & SOUND_RESTART)) && func_00173430(&playing->id);
+            if (live) {
                 unsigned int group = playing->id.value >> 28;
-                int scale = D_003053F0[group].scale;
+                unsigned int scale = D_003053F0[group].scale;
+                int firstScaled = volume * scale >> 10;
+                int secondScaled = secondVolume * scale >> 10;
                 int offset = D_003053F0[group].offset;
                 if (group != 1 && group != 11) {
                     offset += D_0029C320;
                 }
-                int value = Clamp(volume[0] * scale >> 10, 0, SOUND_SCALE_ONE);
-                if (playing->params.volume[0] != value) {
-                    playing->params.volume[0] = value;
-                    playing->params.dirty |= 0x801;
-                }
-                value = WrapAngle(angle[0], 360);
-                if (playing->params.angle[0] != value) {
-                    playing->params.angle[0] = value;
-                    playing->params.dirty |= 0x804;
-                }
-                value = Clamp(volume[1] * scale >> 10, 0, SOUND_SCALE_ONE);
-                if (playing->params.volume[1] != value) {
-                    playing->params.volume[1] = value;
-                    playing->params.dirty |= 0x401;
-                }
-                value = WrapAngle(angle[1], 360);
-                if (playing->params.angle[1] != value) {
-                    playing->params.angle[1] = value;
-                    playing->params.dirty |= 0x404;
-                }
+                int setting = emitter->params.settings.unkC;
+                SetVolume(playing, 0, firstScaled);
+                SetAngle(playing, 0, angle);
+                SetVolume(playing, 1, secondScaled);
+                SetAngle(playing, 1, secondAngle);
                 if (playing->params.unk10 != offset) {
                     playing->params.unk10 = offset;
                     playing->params.dirty |= 8;
                 }
-                value = Clamp(emitter->params.settings.unkC, -32768, 32767);
+                int value = Clamp(setting, -32768, 32767);
                 if (playing->params.unk12 != value) {
                     playing->params.unk12 = value;
                     playing->params.dirty |= 0x10;
                 }
+                // The padded target after the last clamp starts the byte loop.
                 for (int i = 0; i < 4; i++) {
                     signed char byte = emitter->params.settings.unk10[i];
+                    // The join at the loop increment is padded.
+                    GAME_ASSERT();
                     if (playing->params.unk4[i] != byte) {
                         playing->params.unk4[i] = byte;
                         playing->params.dirty |= 1 << (15 - i);
@@ -761,6 +794,7 @@ void Class_002BE1F0::Slot3() {
             } else {
                 static_cast<SoundLink *>(playing)->Unlink();
                 if (playing->flags & SERVER_ITEM_ACTIVE) {
+                    // The assert in ServerOf accounts for the padded join before Slot9.
                     ServerOf(playing->type)->Slot8(playing->AsItem());
                 }
                 ServerOf(playing->type)->Slot9(playing->AsItem());
@@ -768,6 +802,7 @@ void Class_002BE1F0::Slot3() {
         }
     }
 }
+#endif
 
 // Give every emitter that has a type the same listener.
 void Class_002BE1F0::func_00172230(SoundListener *listener) {
