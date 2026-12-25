@@ -24,7 +24,7 @@ void func_001898C0(void) {
 }
 
 // Set up a player for its first movie.
-int func_00189958(MoviePlayer *player, int container, int videoType, int audioType,
+int func_00189958(MoviePlayer *player, int container, int videoType, MovieAudioType audioType,
                   int soundChannel, MovieOpen open, MovieRead read, const char *path,
                   int twoBuffers, int bufferWidth, int format) {
     return func_00189BD0(1, player, container, videoType, audioType, soundChannel, open, read, path,
@@ -32,7 +32,8 @@ int func_00189958(MoviePlayer *player, int container, int videoType, int audioTy
 }
 
 // Decode the next picture and point the packet that uploads it at a frame buffer
-// of the GS. Return 0 if there is no picture.
+// of the GS. Return 0 if there is no picture. The padded label before the last
+// return shows the assert.
 int func_001899E0(unsigned int *packet, int frameBuffer) {
     if (func_0018A170()) {
         int i = 0;
@@ -87,12 +88,15 @@ void func_00189B98(void) {
     }
 }
 
-// Stop both of the IPU's channels while DMA is suspended.
-inline void StopIpuDma() {
+// Stop the channel that feeds the IPU, and the one that takes its output if
+// `output` is set, while DMA is suspended.
+inline void StopIpuDma(int output) {
     DIntr();
     *(volatile unsigned int *)DMA_ENABLE_WRITE = DMA_SUSPEND;
-    *(volatile unsigned int *)DMA3_CONTROL = 0;
-    *(volatile unsigned int *)DMA3_COUNT = 0;
+    if (output) {
+        *(volatile unsigned int *)DMA3_CONTROL = 0;
+        *(volatile unsigned int *)DMA3_COUNT = 0;
+    }
     *(volatile unsigned int *)DMA4_CONTROL = 0;
     *(volatile unsigned int *)DMA4_COUNT = 0;
     *(volatile unsigned int *)DMA_ENABLE_WRITE = 0;
@@ -125,12 +129,12 @@ inline int MovieBitsPerPixel(int format) {
 // after it. The addresses of the frames and packets are integers. As pointers
 // they lead to another order of loads and stores. The game always passes 1 for
 // first.
-int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, int audioType,
-                  int soundChannel, MovieOpen open, MovieRead read, const char *path,
-                  int twoBuffers, int bufferWidth, int format) {
+int func_00189BD0(int first, MoviePlayer *player, int container, int videoType,
+                  MovieAudioType audioType, int soundChannel, MovieOpen open, MovieRead read,
+                  const char *path, int twoBuffers, int bufferWidth, int format) {
     int bpp = 0;
     D_00304F20 = player;
-    StopIpuDma();
+    StopIpuDma(1);
     player->readError = 0;
     if (first) {
         FlushCache(0);
@@ -161,11 +165,11 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
     if (audioType) {
         if (first) {
             switch (player->audioType) {
-            case 2:
+            case MOVIE_AUDIO_ADPCM:
                 player->audioRingSize = 0x8000;
                 break;
-            case 1:
-            case 3:
+            case MOVIE_AUDIO_PCM:
+            case MOVIE_AUDIO_DATA:
                 player->audioRingSize = 0x19000;
                 break;
             default:
@@ -271,31 +275,21 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
     return 1;
 }
 
-// Bits per pixel that the IPU is told to write, or 0 for another format.
+// Bits per pixel that the IPU is told to write, or 0 for another format. The order
+// of the cases shows in a branch.
 inline int MovieDecodedBits(int format) {
     int bits = 0;
     switch (format) {
-    case 0x100:
-    case 0x101:
-        bits = 32;
-        break;
     case 0x102:
     case 0x103:
         bits = 16;
         break;
+    case 0x100:
+    case 0x101:
+        bits = 32;
+        break;
     }
     return bits;
-}
-
-// Stop the channel that feeds the IPU while DMA is suspended.
-inline void StopIpuInput() {
-    DIntr();
-    *(volatile unsigned int *)DMA_ENABLE_WRITE = DMA_SUSPEND;
-    *(volatile unsigned int *)DMA4_CONTROL = 0;
-    *(volatile unsigned int *)DMA4_COUNT = 0;
-    *(volatile unsigned int *)DMA_ENABLE_WRITE = 0;
-    asm volatile("sync");
-    EIntr();
 }
 
 // Reset the IPU and clear its input.
@@ -307,7 +301,10 @@ inline void ResetIpu() {
 }
 
 // Decode the next picture into its buffer. Return 0 at the end of the movie or
-// after an error.
+// after an error. For 16 bit formats the MPEG decoder writes raw blocks, which the
+// IPU converts in a second step. Video types 0 and 1 go through the IPU alone. The
+// address registers hold pointers: the raw path reads both addresses before it
+// writes the first one, in an order that integer stores do not give.
 int func_0018A170(void) {
     int i = 0;
     if (D_00304F20->framesDecoded & 1) {
@@ -320,7 +317,7 @@ int func_0018A170(void) {
             ResetIpu();
         }
         if (D_00304F20->framesDecoded >= D_00304F20->frameCount) {
-            StopIpuInput();
+            StopIpuDma(0);
             return 0;
         }
     }
@@ -335,12 +332,12 @@ int func_0018A170(void) {
             IpuDmaState state;
             sceIpuStopDMA(&state);
             *(volatile unsigned int *)DMA4_COUNT = blocks * 0x18;
-            unsigned int raw = D_00304F20->rawFrames[i];
-            unsigned int frame = D_00304F20->frames[i];
-            *(volatile unsigned int *)DMA4_ADDRESS = raw;
+            void *raw = (void *)D_00304F20->rawFrames[i];
+            void *frame = (void *)D_00304F20->frames[i];
+            *(void *volatile *)DMA4_ADDRESS = raw;
             *(volatile unsigned int *)DMA4_CONTROL = 0x101;
             *(volatile unsigned int *)DMA3_COUNT = blocks * 0x20;
-            *(volatile unsigned int *)DMA3_ADDRESS = frame;
+            *(void *volatile *)DMA3_ADDRESS = frame;
             *(volatile unsigned int *)DMA3_CONTROL = 0x100;
             *(volatile unsigned int *)IPU_COMMAND = 0;
             sceIpuSync(IPU_SYNC_WAIT, 0);
@@ -363,7 +360,8 @@ int func_0018A170(void) {
         if (D_00304F20->readError) {
             goto failed;
         }
-        unsigned char header = *(volatile unsigned int *)IPU_COMMAND >> 24;
+        unsigned int header = *(volatile unsigned int *)IPU_COMMAND;
+        header = header >> 24 & 0xFF;
         *(volatile unsigned int *)IPU_COMMAND = 0x40000008;
         func_0018A5E0(0);
         if (D_00304F20->readError) {
@@ -399,7 +397,8 @@ failed:
 
 // Wait until the IPU is idle or has an error, or the player has a read error. If
 // `output` is set, the end of the output transfer will do as well. An IPU that
-// stays busy without input gets more.
+// stays busy without input gets more. Only the second read of the control register
+// shows the assert: without it, the compiler forms the address again.
 void func_0018A5E0(int output) {
     while (!D_00304F20->readError) {
         if (*(volatile unsigned int *)IPU_CONTROL & IPU_ERROR) {
@@ -431,11 +430,11 @@ void func_0018A6A8(int channel) {
     } else {
         sceMpegAddStrCallback(&D_00304F20->decoder, 1, 0, func_0018A788, 0);
     }
-    if (D_00304F20->audioType == 1) {
+    if (D_00304F20->audioType == MOVIE_AUDIO_PCM) {
         sceMpegAddStrCallback(&D_00304F20->decoder, 2, channel, func_0018A8F8, 0);
-    } else if (D_00304F20->audioType == 2) {
+    } else if (D_00304F20->audioType == MOVIE_AUDIO_ADPCM) {
         sceMpegAddStrCallback(&D_00304F20->decoder, 3, channel, func_0018A8F8, 0);
-    } else if (D_00304F20->audioType == 3) {
+    } else if (D_00304F20->audioType == MOVIE_AUDIO_DATA) {
         sceMpegAddStrCallback(&D_00304F20->decoder, 4, channel, func_0018A8F8, 0);
     }
 }
@@ -483,21 +482,22 @@ inline void *UncachedAlias(char *p) {
 }
 
 // Copy a packet into the sound ring, in two pieces if it passes the end. Return 0
-// if it does not fit. Every packet begins with 4 bytes that are left out, and the
-// stream begins with a header, except for sound type 3.
+// if it does not fit. Every packet begins with 4 bytes that are left out, and a
+// PCM or ADPCM stream begins with a header, which can arrive in pieces.
 int func_0018A8F8(MpegDecoder *, MpegPacket *packet, void *) {
-    packet->data += 4;
     packet->size -= 4;
-    if (D_00304F20->audioType != 3 && D_00304F20->audioHeaderHeld < (int)sizeof(MovieAudioHeader)) {
+    packet->data += 4;
+    if (D_00304F20->audioType != MOVIE_AUDIO_DATA
+        && D_00304F20->audioHeaderHeld < (int)sizeof(MovieAudioHeader)) {
         int need = sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
         if (packet->size > need) {
-            func_00289294(&D_00304F20->audioHeaderBytes[D_00304F20->audioHeaderHeld],
+            func_00289294((char *)&D_00304F20->audioHeader + D_00304F20->audioHeaderHeld,
                           packet->data, need);
             packet->data += sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
             packet->size -= sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
             D_00304F20->audioHeaderHeld = sizeof(MovieAudioHeader);
         } else {
-            func_00289294(&D_00304F20->audioHeaderBytes[D_00304F20->audioHeaderHeld],
+            func_00289294((char *)&D_00304F20->audioHeader + D_00304F20->audioHeaderHeld,
                           packet->data, packet->size);
             D_00304F20->audioHeaderHeld += packet->size;
             packet->size = 0;
@@ -625,12 +625,12 @@ int func_0018AC20(int wait) {
         used = sceMpegDemuxPss(&D_00304F20->decoder, source, D_00304F20->inputLeft);
         if (!used && wait && D_00304F20->audioFull) {
             GAME_ASSERT();
-            if (D_00304F20->audioType == 1) {
+            if (D_00304F20->audioType == MOVIE_AUDIO_PCM) {
                 D_00304F20->audioHeld %= 1024;
-            } else if (D_00304F20->audioType == 2) {
+            } else if (D_00304F20->audioType == MOVIE_AUDIO_ADPCM) {
                 D_00304F20->audioHeld %= D_00304F20->audioHeader.unk14
                                        * D_00304F20->audioHeader.unk10;
-            } else if (D_00304F20->audioType == 3) {
+            } else if (D_00304F20->audioType == MOVIE_AUDIO_DATA) {
                 D_00304F20->audioHeld %= 512;
             }
         } else {

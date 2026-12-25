@@ -149,6 +149,16 @@ const int MOVIE_CONTAINER_PSS = 1;  // MPEG program stream
 
 const int MOVIE_VIDEO_MPEG = 2;     // 0 and 1 are two formats for the IPU
 
+// What the sound data is. The names follow the stream types that func_0018A6A8
+// passes to sceMpegAddStrCallback. The order of loads and stores at the start of
+// func_0018A8F8 shows that the player's field is not an int.
+enum MovieAudioType {
+    MOVIE_AUDIO_NONE,
+    MOVIE_AUDIO_PCM,
+    MOVIE_AUDIO_ADPCM,
+    MOVIE_AUDIO_DATA
+};
+
 // Start of the sound data. func_0018AC20 multiplies the two known fields.
 struct MovieAudioHeader {
     char pad0[0x10];                // 0x0
@@ -212,15 +222,12 @@ struct MoviePlayer {
     int audioRingSize;              // 0x100
     int audioRead;                  // 0x104
     int audioHeld;                  // 0x108
-    union {                         // the header arrives in pieces
-        MovieAudioHeader audioHeader;   // 0x10C
-        char audioHeaderBytes[sizeof(MovieAudioHeader)];
-    };
+    MovieAudioHeader audioHeader;   // 0x10C
     int audioFull;                  // 0x134  a packet did not fit
     int audioHeaderHeld;            // 0x138
     int container;                  // 0x13C
     int videoType;                  // 0x140
-    int audioType;                  // 0x144
+    MovieAudioType audioType;       // 0x144
     int soundChannel;               // 0x148
     int format;                     // 0x14C  of the pixels
     int twoBuffers;                 // 0x150
@@ -267,12 +274,12 @@ void func_00189B78(void);
 void func_00189B98(void);
 void *func_00189880(unsigned int align, unsigned int size);
 void func_001898C0(void);
-int func_00189958(MoviePlayer *player, int container, int videoType, int audioType,
+int func_00189958(MoviePlayer *player, int container, int videoType, MovieAudioType audioType,
                   int soundChannel, MovieOpen open, MovieRead read, const char *path,
                   int twoBuffers, int bufferWidth, int format);
-int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, int audioType,
-                  int soundChannel, MovieOpen open, MovieRead read, const char *path,
-                  int twoBuffers, int bufferWidth, int format);
+int func_00189BD0(int first, MoviePlayer *player, int container, int videoType,
+                  MovieAudioType audioType, int soundChannel, MovieOpen open, MovieRead read,
+                  const char *path, int twoBuffers, int bufferWidth, int format);
 int func_0018A170(void);
 void func_0018A5E0(int output);
 void func_0018A6A8(int channel);
