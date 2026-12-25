@@ -36,8 +36,8 @@ extern Class_002BEA98 *D_0029CA00;  // the Class_002BA1D0, registered as "DTre"
 extern int D_0032ED58;              // frame counter
 
 extern "C" {
-// The address stored for the key, or 0. If `load` is set, a missing key is
-// loaded first.
+// The address stored for the key with its top bit cleared, or 0. If `load` is set,
+// a missing key is loaded first.
 int func_00182BD8(Class_002BEA98 *registry, int key, int load);
 Pool *func_0018AE60(void);
 void func_0018AED0(Class_002BA1B0 *object);

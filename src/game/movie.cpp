@@ -313,9 +313,10 @@ void func_00188F20(void) {
 }
 
 // Play the movie one step at a time, called after each frame flip. The first ten
-// steps open the file and fill the buffers. One that lacks data ends the call and is
-// tried again in the next. The last step plays until the end. The first 15 pictures
-// after the start ignore the buttons, if those may end the movie at all.
+// steps open the file and fill the buffers. One that lacks data is tried again, in
+// the next call or, if D_0029C870 is set, in the same one. The last step plays until
+// the end. The first 15 pictures after the start ignore the buttons, if those may
+// end the movie at all.
 // Every assert is needed for the match. Padded labels show those after
 // the test for the extension and in steps 4, 8 and the play loop, and the one after
 // the first store of the mode. The others show in the instruction order or, after
