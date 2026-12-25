@@ -29,9 +29,21 @@ why = "Rotate the four VU0 components by one lane with vmr32."
 
 [[allow]]
 file = "include/game/vector.h"
-function = "MultiplyRow"
+function = "AccumulateRows"
 uses = ["asm", "register"]
-why = "Compute one row with VU0 broadcast multiply and multiply-add instructions. The register names the fixed ACC they write and read. A plain variable for each row fails to compile (impossible reload). The compiler allocates all vector operands."
+why = "VU0 broadcast multiplication and multiply-adds write the fixed ACC. A plain int for this accumulator gives an impossible reload in func_00136BD8. The compiler allocates all vector operands."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyVector"
+uses = ["asm"]
+why = "Finish the weighted sum in VU0's ACC with vmaddw into a Vector for the matrix constructor. The four Vector temporaries are stored on loop exit in func_00136BD8."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyRow"
+uses = ["asm"]
+why = "Finish the weighted sum in VU0's ACC with vmaddw into a quadword. The attachment walks store each result directly in the world matrix, with no Vector temporary."
 
 [[allow]]
 file = "include/game/vector.h"

@@ -22,7 +22,7 @@ struct Matrix {
     Matrix() {}
 
     // Only the order of the result stores in Multiply shows the assert.
-    Matrix(const Vector &a, const Vector &b, const Vector &c, const Vector &d) {
+    Matrix(Vector a, Vector b, Vector c, Vector d) {
         GAME_ASSERT();
         x = a;
         y = b;
@@ -56,14 +56,29 @@ inline void SetIdentity(Matrix &m) {
     m.w = w;
 }
 
-// Form one row as the weighted sum of the four input rows. The first three
-// instructions write VU0's accumulator and the last reads it.
-inline Quadword MultiplyRow(Quadword x, Quadword y, Quadword z, Quadword w, Quadword row) {
+// Accumulate the first three terms of a row product in VU0's ACC.
+inline int AccumulateRows(Quadword x, Quadword y, Quadword z, Quadword row) {
     register int acc asm("accum");
-    Quadword result;
     asm("vmulax.xyzw ACC, %1, %2x" : "=a"(acc) : "j"(x), "j"(row));
     asm("vmadday.xyzw ACC, %1, %2y" : "=a"(acc) : "j"(y), "j"(row), "0"(acc));
     asm("vmaddaz.xyzw ACC, %1, %2z" : "=a"(acc) : "j"(z), "j"(row), "0"(acc));
+    return acc;
+}
+
+// Finish the product as a Vector. In func_00136BD8 the compiler moves
+// the stores of these four temporaries out of the parent loop.
+inline Vector MultiplyVector(Quadword x, Quadword y, Quadword z, Quadword w, Quadword row) {
+    Vector result;
+    int acc = AccumulateRows(x, y, z, row);
+    asm("vmaddw.xyzw %0, %1, %2w" : "=j"(result.q) : "j"(w), "j"(row), "a"(acc));
+    return result;
+}
+
+// Finish directly in a packed register for the walks in serverAttachment.
+// A Vector here adds a stack copy for each row.
+inline Quadword MultiplyRow(Quadword x, Quadword y, Quadword z, Quadword w, Quadword row) {
+    Quadword result;
+    int acc = AccumulateRows(x, y, z, row);
     asm("vmaddw.xyzw %0, %1, %2w" : "=j"(result) : "j"(w), "j"(row), "a"(acc));
     return result;
 }
@@ -76,12 +91,11 @@ inline Matrix Multiply(const Matrix &a, const Matrix &b) {
     GAME_ASSERT();
     Quadword bx = b.x.q, by = b.y.q, bz = b.z.q, bw = b.w.q;
     GAME_ASSERT();
-    Matrix product;
-    product.x.q = MultiplyRow(ax, ay, az, aw, bx);
-    product.y.q = MultiplyRow(ax, ay, az, aw, by);
-    product.z.q = MultiplyRow(ax, ay, az, aw, bz);
-    product.w.q = MultiplyRow(ax, ay, az, aw, bw);
-    return Matrix(product.x, product.y, product.z, product.w);
+    Vector x = MultiplyVector(ax, ay, az, aw, bx);
+    Vector y = MultiplyVector(ax, ay, az, aw, by);
+    Vector z = MultiplyVector(ax, ay, az, aw, bz);
+    Vector w = MultiplyVector(ax, ay, az, aw, bw);
+    return Matrix(x, y, z, w);
 }
 
 inline Vector Multiply(const Vector &a, const Vector &b) {
@@ -244,6 +258,9 @@ inline Quadword Vector::func_00239270() const {
 inline Quadword Vector::func_00239278() const {
     return q;
 }
+
+// Rebuild the axes from the first two rows, preserving the translation.
+extern "C" Matrix func_00185270(const Matrix &m);
 
 // Invert a matrix made of a rotation, a scale and a translation.
 extern "C" Matrix func_001853D8(const Matrix &m);
