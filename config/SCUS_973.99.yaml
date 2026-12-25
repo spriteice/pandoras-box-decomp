@@ -78,9 +78,7 @@ segments:
       - [0x35A88, cpp, game/00134A88]
       - [0x36D10, asm, text_00135D10]
       - [0x36D18, cpp, game/00135D18]
-      - [0x37870, asm, text_00136870]
-      - [0x37990, cpp, game/00136990]
-      - [0x37BD8, asm, text_00136BD8]
+      - [0x38290, asm, text_00137290]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]

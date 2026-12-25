@@ -27,10 +27,12 @@ struct ContextServerRecord : ItemServerRecord {
 
 // The file stores an array of these before its table of names.
 struct AttachmentElement {
+    // 0x4000 resets the axes to a scaled identity. Then 0x2000 rebuilds
+    // them from the y and w rows. Both keep the length of the x axis.
     unsigned int unk0;              // 0x0
-    short unk4;                     // 0x4
+    short unk4;                     // 0x4 first child index
     short unk6;                     // 0x6
-    short unk8;                     // 0x8
+    short unk8;                     // 0x8 parent index
     short unkA;                     // 0xA
     float unkC;                     // 0xC
 

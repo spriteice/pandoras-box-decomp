@@ -119,9 +119,33 @@ void ServerAttachment::func_00136728() {
     serial = 0;
 }
 
+// Replace the axes of a matrix given by its four rows, scaled by the length of
+// the old x axis. Flag 0x4000 resets them to the identity. Flag 0x2000 turns x
+// at right angles to y and the translation and rebuilds the others from it.
+extern "C" void func_00136870(Vector *x, Vector *y, Vector *z, Vector *w, unsigned int flags) {
+    float scale = Length(*x);
+    if (flags & 0x4000) {
+        Quadword diagonal = PackX(scale);
+        Quadword zero = ZeroVector();
+        x->q = AddToX(zero, diagonal);
+        y->q = AddToY(zero, diagonal);
+        z->q = AddToZ(zero, diagonal);
+    }
+    if (flags & 0x2000) {
+        Vector side;
+        side.q = Cross(*y, *w);
+        Matrix m(side, *y, *z, *w);
+        m = func_00185270(m);
+        Quadword factor = PackX(scale);
+        x->q = ScaleRow(m.x, factor);
+        y->q = ScaleRow(m.y, factor);
+        z->q = ScaleRow(m.z, factor);
+    }
+}
+
 // Bring the world matrices up to date once the context's matrix has changed.
 // Start from the matrix that index selects and mark its number as current.
-// func_00138108 finishes the work if that element has a parent.
+// func_00138108 finishes the work if that element has children.
 void ServerAttachment::func_00136990(unsigned long next) {
     ServerContext *owner = context;
     if (!worlds) {
@@ -142,5 +166,134 @@ void ServerAttachment::func_00136990(unsigned long next) {
             worlds[index] = product;
         }
         serial = next;
+    }
+}
+
+// Return the world matrix of one element without the cache. Follow the parents
+// up to element 0, whose own matrix is left out, then apply the attachment and
+// its context.
+Matrix ServerAttachment::func_00136BD8(int number) {
+    ServerContext *owner = context;
+    Matrix m;
+    SetIdentity(m);
+    Matrix *base = matrices;
+    AttachmentElement *table = elements;
+    while (number > 0) {
+        m = Multiply(base[number], m);
+        number = table[number].unk8;
+    }
+    Matrix own = Apply(m);
+    return Multiply(owner->World(), own);
+}
+
+// Multiply each row by the cached parent. Only the instruction order shows
+// the assert separating the product from the read of the element flags.
+static inline void BuildWorld(Matrix &world, const Matrix &local,
+                             Quadword px, Quadword py, Quadword pz, Quadword pw) {
+    world.x.q = MultiplyRow(px, py, pz, pw, local.x.q);
+    world.y.q = MultiplyRow(px, py, pz, pw, local.y.q);
+    world.z.q = MultiplyRow(px, py, pz, pw, local.z.q);
+    world.w.q = MultiplyRow(px, py, pz, pw, local.w.q);
+    GAME_ASSERT();
+}
+
+// Both walks apply the element flags before copying the result.
+static inline void AdjustWorld(Matrix &world, unsigned int flags) {
+    if (flags & 0x6000) {
+        func_00136870(&world.x, &world.y, &world.z, &world.w, flags);
+    }
+}
+
+// Walk from the first child of the root, skipping elements over the limit
+// and those whose parents have no world matrix yet.
+void ServerAttachment::func_00136E48(Matrix *out, const Matrix &root, float limit) {
+    AttachmentElement *table = elements;
+    Matrix *base = matrices;
+    Quadword px = root.x.q, py = root.y.q, pz = root.z.q, pw = root.w.q;
+    // Only the instruction order shows the assert after loading the root.
+    GAME_ASSERT();
+    out[0].x.q = px;
+    out[0].y.q = py;
+    out[0].z.q = pz;
+    out[0].w.q = pw;
+    int i = table[0].unk4;
+    if (i < 0) {
+        return;
+    }
+
+    int last = 0;
+    int computed = -2;
+    Matrix world;
+    int count = length;
+    for (; i < count; i++) {
+        const AttachmentElement &element = table[i];
+        int parent = element.unk8;
+        if (!NumberFlag(parent) || limit < element.unkC) {
+            continue;
+        }
+        if (parent != last) {
+            if (parent == computed) {
+                px = world.x.q;
+                py = world.y.q;
+                pz = world.z.q;
+                pw = world.w.q;
+            } else {
+                px = out[parent].x.q;
+                py = out[parent].y.q;
+                pz = out[parent].z.q;
+                pw = out[parent].w.q;
+            }
+            last = parent;
+        }
+
+        BuildWorld(world, base[i], px, py, pz, pw);
+        computed = i;
+        AdjustWorld(world, element.unk0);
+        out[i] = world;
+        SetNumberFlag(i);
+    }
+}
+
+// Rebuild the subtree starting at first, stopping at end or when the
+// parent index leads back outside the subtree.
+void ServerAttachment::func_00137098(int first, int end) {
+    if (first < 0) {
+        return;
+    }
+
+    Matrix *base = matrices;
+    Matrix *all = worlds;
+    AttachmentElement *table = elements;
+    int last = table[first].unk8;
+    const Matrix &start = all[last];
+    Quadword px = start.x.q, py = start.y.q, pz = start.z.q, pw = start.w.q;
+    // Only the instruction order shows the assert after loading the parent.
+    GAME_ASSERT();
+    int count = end == -1 ? length : end;
+    Matrix world;
+    for (int i = first; i < count; i++) {
+        const AttachmentElement &element = table[i];
+        int parent = element.unk8;
+        if (parent < first && i > first) {
+            break;
+        }
+        if (parent != last) {
+            if (parent == i - 1) {
+                px = world.x.q;
+                py = world.y.q;
+                pz = world.z.q;
+                pw = world.w.q;
+            } else {
+                px = all[parent].x.q;
+                py = all[parent].y.q;
+                pz = all[parent].z.q;
+                pw = all[parent].w.q;
+            }
+        }
+
+        BuildWorld(world, base[i], px, py, pz, pw);
+        AdjustWorld(world, element.unk0);
+        all[i] = world;
+        last = parent;
     }
 }

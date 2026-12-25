@@ -22,7 +22,7 @@ struct Matrix {
     Matrix() {}
 
     // Only the order of the result stores in Multiply shows the assert.
-    Matrix(const Vector &a, const Vector &b, const Vector &c, const Vector &d) {
+    Matrix(Vector a, Vector b, Vector c, Vector d) {
         GAME_ASSERT();
         x = a;
         y = b;
@@ -56,14 +56,29 @@ inline void SetIdentity(Matrix &m) {
     m.w = w;
 }
 
-// Form one row as the weighted sum of the four input rows. The first three
-// instructions write VU0's accumulator and the last reads it.
-inline Quadword MultiplyRow(Quadword x, Quadword y, Quadword z, Quadword w, Quadword row) {
+// Accumulate the first three terms of a row product in VU0's ACC.
+inline int AccumulateRows(Quadword x, Quadword y, Quadword z, Quadword row) {
     register int acc asm("accum");
-    Quadword result;
     asm("vmulax.xyzw ACC, %1, %2x" : "=a"(acc) : "j"(x), "j"(row));
     asm("vmadday.xyzw ACC, %1, %2y" : "=a"(acc) : "j"(y), "j"(row), "0"(acc));
     asm("vmaddaz.xyzw ACC, %1, %2z" : "=a"(acc) : "j"(z), "j"(row), "0"(acc));
+    return acc;
+}
+
+// Finish the product as a Vector. In func_00136BD8 the compiler moves
+// the stores of these four temporaries out of the parent loop.
+inline Vector MultiplyVector(Quadword x, Quadword y, Quadword z, Quadword w, Quadword row) {
+    Vector result;
+    int acc = AccumulateRows(x, y, z, row);
+    asm("vmaddw.xyzw %0, %1, %2w" : "=j"(result.q) : "j"(w), "j"(row), "a"(acc));
+    return result;
+}
+
+// Finish directly in a packed register for the walks in serverAttachment.
+// A Vector here adds a stack copy for each row.
+inline Quadword MultiplyRow(Quadword x, Quadword y, Quadword z, Quadword w, Quadword row) {
+    Quadword result;
+    int acc = AccumulateRows(x, y, z, row);
     asm("vmaddw.xyzw %0, %1, %2w" : "=j"(result) : "j"(w), "j"(row), "a"(acc));
     return result;
 }
@@ -76,12 +91,11 @@ inline Matrix Multiply(const Matrix &a, const Matrix &b) {
     GAME_ASSERT();
     Quadword bx = b.x.q, by = b.y.q, bz = b.z.q, bw = b.w.q;
     GAME_ASSERT();
-    Matrix product;
-    product.x.q = MultiplyRow(ax, ay, az, aw, bx);
-    product.y.q = MultiplyRow(ax, ay, az, aw, by);
-    product.z.q = MultiplyRow(ax, ay, az, aw, bz);
-    product.w.q = MultiplyRow(ax, ay, az, aw, bw);
-    return Matrix(product.x, product.y, product.z, product.w);
+    Vector x = MultiplyVector(ax, ay, az, aw, bx);
+    Vector y = MultiplyVector(ax, ay, az, aw, by);
+    Vector z = MultiplyVector(ax, ay, az, aw, bz);
+    Vector w = MultiplyVector(ax, ay, az, aw, bw);
+    return Matrix(x, y, z, w);
 }
 
 inline Vector Multiply(const Vector &a, const Vector &b) {
@@ -245,7 +259,99 @@ inline Quadword Vector::func_00239278() const {
     return q;
 }
 
+// Rebuild the axes from the first two rows, preserving the translation.
+extern "C" Matrix func_00185270(const Matrix &m);
+
 // Invert a matrix made of a rotation, a scale and a translation.
 extern "C" Matrix func_001853D8(const Matrix &m);
+
+// The zero vector. Only the instruction order in func_00136870 shows the
+// assert. The scale reaches its vector register first.
+inline Quadword ZeroVector() {
+    GAME_ASSERT();
+    Quadword zero;
+    asm("vsub.xyzw %0, $vf0, $vf0" : "=j"(zero));
+    return zero;
+}
+
+// Move a float to the x component. The other three hold leftovers that nothing
+// reads. As in GetX, the text never writes the scratch register, but the
+// registers in func_00136870 show it.
+inline Quadword PackX(float value) {
+    Quadword q, scratch;
+    asm("qmtc2 %2, %0" : "=j"(q), "=r"(scratch) : "r"(value));
+    return q;
+}
+
+// Add the x component of b to the x component of a.
+inline Quadword AddToX(Quadword a, Quadword b) {
+    asm("vaddx.x %0, %0, %2x" : "=j"(a) : "0"(a), "j"(b));
+    return a;
+}
+
+// Add the x component of b to the y component of a. Only the instruction order
+// in func_00136870 shows the assert here and in AddToZ. Each row is stored
+// before the next is computed.
+inline Quadword AddToY(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    asm("vaddx.y %0, %0, %2x" : "=j"(a) : "0"(a), "j"(b));
+    return a;
+}
+
+// Add the x component of b to the z component of a.
+inline Quadword AddToZ(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    asm("vaddx.z %0, %0, %2x" : "=j"(a) : "0"(a), "j"(b));
+    return a;
+}
+
+// The sum of the squares of x, y and z, in the x component.
+inline Quadword SquaredLength(Quadword v) {
+    Quadword square, sum;
+    asm("vmul.xyzw %0, %1, %1" : "=j"(square) : "j"(v));
+    asm("vaddy.x %0, %1, %1y" : "=j"(sum) : "j"(square));
+    asm("vaddz.x %0, %0, %2z" : "=j"(sum) : "0"(sum), "j"(square));
+    return sum;
+}
+
+// The FPU's square root. The compiler's own versions of it call the library.
+inline float SquareRoot(float value) {
+    float root;
+    asm("sqrt.s %0, %1" : "=f"(root) : "f"(value));
+    return root;
+}
+
+// The length of x, y and z. Only the instruction order in func_00136870 shows
+// the assert. The registers are saved before the vector is loaded.
+inline float Length(const Vector &v) {
+    GAME_ASSERT();
+    return SquareRoot(GetX(SquaredLength(v.q)));
+}
+
+// The cross product of a and b, with w cleared. Only the instruction order in
+// func_00136870 shows the assert. The next row is loaded after the product.
+inline Quadword Cross(const Vector &a, const Vector &b) {
+    register int acc asm("accum");
+    Quadword product;
+    asm("vopmula.xyz ACC, %1, %2" : "=a"(acc) : "j"(a.q), "j"(b.q));
+    asm("vopmsub.xyz %0, %1, %2" : "=j"(product) : "j"(b.q), "j"(a.q), "a"(acc));
+    asm("vsub.w %0, %0, %0" : "=j"(product) : "0"(product));
+    GAME_ASSERT();
+    return product;
+}
+
+// Multiply all four components by the x component of the scale. The copy that
+// ScaleRow passes stays on the stack only with the assert.
+inline Quadword MultiplyRowX(const Vector &row, Quadword scale) {
+    GAME_ASSERT();
+    Quadword product;
+    asm("vmulx.xyzw %0, %1, %2x" : "=j"(product) : "j"(row.q), "j"(scale));
+    return product;
+}
+
+// Scale a copy of a row.
+inline Quadword ScaleRow(Vector row, Quadword scale) {
+    return MultiplyRowX(row, scale);
+}
 
 #endif
