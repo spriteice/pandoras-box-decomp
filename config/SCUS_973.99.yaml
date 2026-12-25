@@ -122,8 +122,6 @@ segments:
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
       - [0x6E1A0, asm, text_0016D1A0]
       - [0x71298, cpp, game/00170298]
-      - [0x71350, asm, text_00170350]
-      - [0x714C0, cpp, game/001704C0]
       - [0x71580, asm, text_00170580]  # end of an unused function
       - [0x71588, cpp, game/00170588]
       - [0x71820, asm, text_00170820]

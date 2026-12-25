@@ -163,6 +163,7 @@ func_001401A0 = 0x001401A0; // type:func size:0x228
 GetBytes__10ringBufferiPc = 0x0016B120; // type:func size:0xD0
 _$_14Class_002BE7D8 = 0x00170298; // type:func size:0x68
 func_00170300 = 0x00170300; // type:func size:0x50
+__18SoundEmitterHeaderPC18SoundEmitterRecordPC8WadEntry = 0x00170350; // type:func size:0x170
 __18SoundEmitterHeaderiff = 0x001704C0; // type:func size:0xC0
 __18SoundEmitterHeader = 0x00170588; // type:func size:0x98
 __12SoundEmitterP18SoundEmitterHeaderP14Class_002BE1F0 = 0x00170620; // type:func size:0x140
@@ -465,7 +466,6 @@ D_00304D10 = 0x00304D10; // size:0xA8
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
 func_0013F8E8 = 0x0013F8E8; // type:func size:0x88
-__18SoundEmitterHeaderPC18SoundEmitterRecordPC8WadEntry = 0x00170350; // type:func size:0x170
 func_00188688 = 0x00188688; // type:func size:0x1B0
 
 // Called only from later text segments. Once a cut moved their callers out

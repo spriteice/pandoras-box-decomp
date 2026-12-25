@@ -2,8 +2,7 @@
 #include "game/stdDynaStringDB.h"
 #include "game/wadContext.h"
 
-// The header constructor in assembly references both strings. Several
-// tables and another constructor also use "None".
+// Several tables and another constructor also use "None".
 const char D_002B13D8[] = "None";
 const char D_002B25E0[] = "RSE_";
 
@@ -18,24 +17,8 @@ void func_00170300(int mask, int scale, int offset) {
     }
 }
 
-#ifdef NONMATCHING
-// Copy the wad entry's name with the sound prefix over its first four
-// characters. A pointer to the prefix gives the unaligned four-byte copy.
-static inline void SetPrefix(char *name, const char *prefix) {
-    memcpy(name, prefix, sizeof(D_002B25E0) - 1);
-}
-
-static inline void SetEmitterName(char *name, const WadEntry *entry) {
-    if (entry) {
-        func_00289910(name, entry->name);
-        SetPrefix(name, D_002B25E0);
-    } else {
-        *name = 0;
-    }
-}
-
-// The original computes the address of a record's name once for each use, so
-// each use is an inline function of its own.
+// The original scales the index again for each use of a record's name, so each
+// use is an inline function of its own.
 static inline bool IsEmpty(const char *name) {
     return !name[0];
 }
@@ -48,11 +31,18 @@ static inline Sound *FindSound(const char *name) {
     return func_001752E8(name);
 }
 
-// Name the header after its wad entry and look up each sound of the record.
-// A few instructions still differ from the original.
+// Name the header after its wad entry, with the sound prefix over the first
+// four characters, and look up each sound of the record.
 SoundEmitterHeader::SoundEmitterHeader(const SoundEmitterRecord *record, const WadEntry *entry)
     : InstanceHeader(record, 0) {
-    SetEmitterName(name, entry);
+    if (entry) {
+        func_00289910(name, entry->name);
+        // A pointer to the prefix gives the unaligned four-byte copy.
+        const char *prefix = D_002B25E0;
+        memcpy(name, prefix, sizeof(D_002B25E0) - 1);
+    } else {
+        name[0] = 0;
+    }
     for (int i = 0; i < EMITTER_SOUND_COUNT; i++) {
         if (IsEmpty(record->names[i]) || IsNone(record->names[i])) {
             sounds[i] = 0;
@@ -64,17 +54,12 @@ SoundEmitterHeader::SoundEmitterHeader(const SoundEmitterRecord *record, const W
     }
 
     params.settings = record->params.settings;
-    // Only the order shows the assert. The return value is set after the
-    // store of the settings' last word.
-    GAME_ASSERT();
-    params.unk20 = record->params.unk20;
     params.type = record->params.type;
     params.unk25 = record->params.unk25;
     params.flags = record->params.flags;
     params.unk28 = record->params.unk28;
     params.unk2C = record->params.unk2C;
 }
-#endif
 
 // Make an unnamed header with caller-supplied parameters.
 SoundEmitterHeader::SoundEmitterHeader(int type, float value28, float value2C)
@@ -96,7 +81,6 @@ SoundEmitterHeader::SoundEmitterHeader() : InstanceHeader(SOUND_EMITTER_TYPE, 0)
 SoundEmitter::SoundEmitter(SoundEmitterHeader *header, Class_002BE1F0 *server)
     : ServerInstance(header), server(server) {
     params.settings = header->params.settings;
-    params.unk20 = header->params.unk20;
     params.type = header->params.type;
     params.unk25 = header->params.unk25;
     params.flags = header->params.flags;

@@ -27,7 +27,7 @@ struct Sound;
 struct Class_002BE1F0;
 extern "C" Sound *func_001752E8(const char *name);
 
-// Both copies move these eight words together, with only word alignment.
+// Each copy moves these nine words as one block.
 struct SoundSettings {
     int unk0;                       // 0x0
     int scale;                      // 0x4
@@ -37,13 +37,13 @@ struct SoundSettings {
     int unk14;                      // 0x14
     int unk18;                      // 0x18
     int unk1C;                      // 0x1C
+    int unk20;                      // 0x20
 };
 
 // A whole-block assignment copies the last 16 bytes as a group. A shared
 // Copy method forms two extra pointers in the instance constructor.
 struct SoundEmitterParams {
     SoundSettings settings;         // 0x0
-    int unk20;                      // 0x20
     unsigned char type;             // 0x24
     unsigned char unk25;            // 0x25
     unsigned short flags;           // 0x26
@@ -76,7 +76,7 @@ struct SoundEmitterHeader : InstanceHeader {
         params.settings.unk14 = 0;
         params.settings.unk18 = 0;
         params.settings.unk1C = 0;
-        params.unk20 = 0;
+        params.settings.unk20 = 0;
         params.unk25 = 0;
         params.flags = 0;
         params.unk28 = value28;
