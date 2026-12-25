@@ -545,6 +545,16 @@ itself is in [classes.md](classes.md#layout).
 - An address of a field formed before a loop, although only the loop reads the
   field, can be a reference bound before it (`SoundEmitter::HasSound` in
   `src/game/soundEmitter.cpp`).
+- An iterator whose cursor should stay in a register but goes to the stack can
+  need the items' own link type for the cursor. `SoundEmitter::func_00171008`
+  differs in 16 words with the plain link of `ServerNodeIterator`
+  (`PlayingSoundIterator` in `include/game/soundEmitter.h`).
+- A constant operand of `>?` loaded before the other operand is computed can be an
+  argument of an inline function. In `func_00170EA8` the limit written in place
+  differs in 10 words, as an argument of `AtLeast` in 4.
+- A cast from float to `int` always converts into a second FPU register. The game
+  also has conversions within one FPU register that then move to a general register.
+  No plain C++ found gives that code, so `func_00170EA8` is a near miss.
 
 ## Running the survey
 

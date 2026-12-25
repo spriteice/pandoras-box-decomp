@@ -108,7 +108,11 @@ struct AttachmentPart {
 
 // The common base of the objects linked by func_00117918.
 struct Class_002BFA28 : RenderLink {
-    char pad8[0x50];                // 0x8
+    char pad8[4];                   // 0x8
+    float unkC;                     // 0xC  copied from the data it is made from
+    char pad10[0x3C];               // 0x10
+    AttachmentNodeBase *node;       // 0x4C
+    char pad50[8];                  // 0x50
 
     virtual ~Class_002BFA28();
     virtual void Slot2(float a, float b);
@@ -119,6 +123,8 @@ struct Class_002BFA28 : RenderLink {
     virtual void Slot7();
 };
 
+// The first object of the first group that has one, or null.
+extern "C" Class_002BFA28 *func_00107440(AttachmentNodeBase *node);
 extern "C" Class_002BFA28 *func_00107598(AttachmentNodeBase *node, void *data, int arg2);
 
 // Items supply their own links. Slot8 moves the cursor off a removed item.

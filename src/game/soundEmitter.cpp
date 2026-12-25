@@ -1,5 +1,6 @@
 #include "game/soundEmitter.h"
 #include "game/Class_002BE1F0.h"
+#include "game/serverItem4.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/wadContext.h"
@@ -114,7 +115,7 @@ SoundEmitter::~SoundEmitter() {
     if (key) {
         func_00175C78(func_00175958(), key);
     }
-    func_00171100(this);
+    RemoveSounds();
 }
 
 // Give the attachment the emitter parameters once its node is available.
@@ -151,7 +152,7 @@ void SoundEmitter::DeactivateSounds() {
 
 // Empty the list and clear the current selection and pause depth.
 void SoundEmitter::Reset() {
-    func_00171100(this);
+    RemoveSounds();
     currentSound = 0;
     pauseDepth = 0;
 }
@@ -264,4 +265,141 @@ void SoundEmitter::SelectSound(int index) {
         currentSound = 0;
     }
     params.settings.requestedSound = index;
+}
+
+// Pauses nest, and only the first one reaches the sounds. Only the order shows
+// the assert. The depth is stored before it is tested.
+void SoundEmitter::Pause() {
+    pauseDepth++;
+    GAME_ASSERT();
+    if (pauseDepth == 1) {
+        for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+            func_00173848(it.Get());
+        }
+    }
+}
+
+// Only the last resume reaches the sounds, with the same assert as Pause.
+void SoundEmitter::Resume() {
+    pauseDepth--;
+    GAME_ASSERT();
+    if (pauseDepth == 0) {
+        for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+            func_00173890(it.Get());
+        }
+    }
+}
+
+bool SoundEmitter::IsPaused() const {
+    return pauseDepth > 0;
+}
+
+static inline float Abs(float value) {
+    return __builtin_fabsf(value);
+}
+
+static inline float AtLeast(float value, float low) {
+    return low >? value;
+}
+
+#ifdef NONMATCHING
+// Whether the emitter stays quiet because of the rate of the type 3 item on its
+// owner. The update then selects no sound. Flag 0x10 stops it at rate zero and
+// otherwise derives a setting from the item. Flags 0x4000 and 0x8000 stop it
+// while the rate is negative or positive. The original converts the setting to
+// an integer within one FPU register and stores it from a general register, in
+// the delay slot of the branch. The compiler converts to a second FPU register
+// and stores it from there, before the branch.
+bool SoundEmitter::func_00170EA8() {
+    ServerItem3 *item = owner ? static_cast<ServerItem3 *>(owner->First(3)) : 0;
+    if (!item) {
+        return false;
+    }
+    float rate = item->unk3C * D_0029C658;
+    if (params.flags & 0x10) {
+        if (rate == 0.0f) {
+            return true;
+        }
+        params.settings.unkC = (int)(AtLeast(Abs(func_001019E0(item) / 10.0f), 1.0f) * 32767.0f);
+    } else {
+        // The original tests the link for null, not for the end of the list.
+        AttachmentNodeBase *node = static_cast<AttachmentNodeBase *>(item->head.next);
+        if (node) {
+            Class_002BFA28 *object = func_00107440(node);
+            if (object) {
+                rate = object->unkC * (object->node->item->unk3C * D_0029C658);
+            }
+        }
+    }
+    if ((params.flags & 0x4000) && rate < 0.0f) {
+        return true;
+    }
+    if ((params.flags & 0x8000) && rate > 0.0f) {
+        return true;
+    }
+    return false;
+}
+#endif
+
+// Give the current sounds the flag that Play gives new ones.
+void SoundEmitter::func_00171008() {
+    params.flags |= 0x40;
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        it.Get()->soundFlags |= 0x800;
+    }
+}
+
+// Raise the level and the added volume for the next update.
+void SoundEmitter::func_00171060(const SoundListener *source, float level, int volume) {
+    if (listener == source) {
+        unk80 = level >? unk80;
+        unk84 = volume >? unk84;
+    }
+}
+
+// Mode 1 raises the added volume and mode 2 scales the volume.
+void SoundEmitter::func_00171090(const SoundListener *source, int volume, int mode) {
+    if (listener == source) {
+        unk80 = 1.0f;
+        switch (mode) {
+        case 1:
+            unk84 = volume >? unk84;
+            break;
+        case 2:
+            unk88 = volume * unk88 >> 10;
+            break;
+        }
+    }
+}
+
+void SoundEmitter::SetListener(SoundListener *value) {
+    listener = value;
+    unk88 = SOUND_SCALE_ONE;
+    unk84 = 0;
+}
+
+// Unlink every sound. An active one is left for its server to remove, the
+// others go at once. Only the order shows the assert. The links are cleared
+// before the flags are read.
+void SoundEmitter::RemoveSounds() {
+    while (!list.Empty()) {
+        PlayingSound *playing = list.PopFront();
+        GAME_ASSERT();
+        playing->flags |= 3;
+        if (!(playing->flags & SERVER_ITEM_ACTIVE)) {
+            ServerOf(playing->type)->Slot9(playing->AsItem());
+        }
+    }
+}
+
+void SoundEmitter::SetScale(int value) {
+    params.settings.scale = value;
+}
+
+void SoundEmitter::func_001711C0(int value) {
+    params.settings.unkC = value;
+}
+
+void SoundEmitter::func_001711C8(int index, int value) {
+    params.settings.unk10[index] = value;
 }
