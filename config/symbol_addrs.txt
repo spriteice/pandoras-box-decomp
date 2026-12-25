@@ -363,7 +363,6 @@ D_002FDE10 = 0x002FDE10; // size:0x2C
 D_00304D10 = 0x00304D10; // size:0xA8
 
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
-func_00137AF8__16ServerAttachmentP6MatrixT1RC6Matrixf = 0x00137AF8; // type:func size:0x610
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
 func_0013F8E8 = 0x0013F8E8; // type:func size:0x88

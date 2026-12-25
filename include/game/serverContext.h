@@ -624,7 +624,6 @@ struct ServerAttachment {
     void func_00137098(int first, int end);
     void func_00137290(Matrix *out, const Matrix &root, float limit);
     void func_00137508(Matrix *out, Matrix *out2, const Matrix &root, float limit);
-    void func_00137AF8(Matrix *out, Matrix *out2, const Matrix &root, float limit);
 
     void Update();
 
