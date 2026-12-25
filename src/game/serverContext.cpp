@@ -123,7 +123,7 @@ void ServerContext::func_001309C0(int flag) {
         event.unk8 = 0;
         event.unkC = 0;
         event.unk10 = 0;
-        func_0011F5A8(D_0032E89C, this, &event);
+        func_0011F5A8(D_0032E848[21], this, &event);
     }
 }
 

@@ -434,14 +434,11 @@ struct ServerItem30 : HeaderItem {
     ServerItem30(ItemHeader *header);
 };
 
-struct ServerEventQueue;
-extern ServerEventQueue *D_0032E89C;
-
 extern "C" void func_001005D0(ServerItem3 *item, float time);
 extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, ServerResult **buffer,
                                       unsigned int capacity, int arg4, int arg5);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
-extern "C" void func_0011F5A8(ServerEventQueue *queue, ServerContext *context, ServerEvent *event);
+extern "C" void func_0011F5A8(ServerBase *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_00130D28(ServerContext *context);
 extern "C" void func_00131618(ServerContext *context, int index, Matrix *out);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
