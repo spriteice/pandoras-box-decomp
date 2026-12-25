@@ -187,13 +187,17 @@ struct ServerNodeIterator {
     }
 };
 
-struct ServerNodeListBase {
-    RenderLink head;                // 0x0
-
-    ServerNodeListBase() {
-        head.next = &head;
-        head.prev = &head;
+struct ServerNodeHead : RenderLink {
+    ServerNodeHead() {
+        next = this;
+        prev = this;
     }
+};
+
+// func_00131460 calls this struct's implicit constructor and ignores the
+// result, so a written constructor must sit between the two.
+struct ServerNodeListBase {
+    ServerNodeHead head;            // 0x0
 
     // Advance before the pool overwrites the link.
     void Clear() {
@@ -212,7 +216,9 @@ struct ServerNodeListBase {
     }
 };
 
-struct ServerNodeList : ServerNodeListBase {};
+struct ServerNodeList : ServerNodeListBase {
+    ServerNodeList() {}
+};
 
 struct ListInstance : PlacedInstance {
     unsigned int unkB0;             // 0xB0
@@ -264,11 +270,13 @@ struct ServerAttachment {
 
     void Update();
 
+    const Matrix &World(int number);
+
     const Matrix &Own() const {
-        if (unk60->unk18 < 0) {
-            return unk50[index];
+        if (unk60->unk18 >= 0) {
+            return matrix;
         }
-        return matrix;
+        return unk50[index];
     }
 
     Matrix Apply(const Matrix &m) const {
@@ -299,14 +307,14 @@ struct ServerBase {
     virtual void Slot6(LinkedItem *item);
     virtual void Slot7();
     virtual void Slot8(LinkedItem *item);
-    virtual void Slot9();
+    virtual void Slot9(LinkedItem *item);
     virtual void Slot10();
     virtual void Slot11();
     virtual void Slot12();
     virtual void Slot13();
     virtual void Slot14();
     virtual void Slot15();
-    virtual void Slot16();
+    virtual void Slot16(ServerItem *item);
     virtual void Slot17();
     virtual void Slot18();
     virtual void Slot19();
@@ -314,7 +322,8 @@ struct ServerBase {
 };
 
 struct Server : ServerBase {
-    char pad24[0x68];               // 0x24
+    char pad24[0x64];               // 0x24
+    ServerItem *unk88;              // 0x88
     Pool *contexts;                 // 0x8C
     Pool *attachments;              // 0x90
     Pool *nodeLists;                // 0x94
@@ -369,7 +378,18 @@ struct ServerContext : ListInstance {
     void func_00130F48();
     void func_00131038();
     void func_001310D0();
+    void func_00131168(unsigned int list);
+    void func_001311E0();
+    void func_00131248(LinkedItem *item);
+    void func_00131300(unsigned int type);
+    void func_001313B0(unsigned int type);
+    void func_00131460(ServerInstance *instance, int number);
     void func_00131570(ServerInstance *instance);
+    void func_001315C8(ServerEventCallback callback, void *data);
+    ServerEventCallback func_001315D8(void **data);
+    void func_001315F0(ServerEvent *event);
+    void func_00131618(int index, Matrix *out);
+    Matrix func_00131848();
 
     void operator delete(void *) {}
 };
@@ -445,13 +465,13 @@ extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, Ser
                                       unsigned int capacity, int arg4, int arg5);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_0011F5A8(ServerBase *server, ServerContext *context, ServerEvent *event);
-extern "C" void func_00131618(ServerContext *context, int index, Matrix *out);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
 extern "C" void func_00136728(ServerAttachment *attached);
 extern "C" void func_00136990(ServerAttachment *attached, unsigned long serial);
 extern "C" void func_0013EBD0(LinkedItem *item);
 extern "C" void func_00156BD0(LinkedItem *item);
 extern "C" void func_001707B8(LinkedItem *item);
+extern "C" void func_002323F8(ServerContext *context, ServerInstance *instance);
 extern "C" void func_002324D8(ServerContext *context, ServerInstance *instance);
 
 // Only the instruction order shows the assert.
@@ -460,6 +480,12 @@ inline void ServerAttachment::Update() {
     if (serial != D_0029BDF8) {
         func_00136990(this, D_0029BDF8);
     }
+}
+
+// The matrix of one number, brought up to date.
+inline const Matrix &ServerAttachment::World(int number) {
+    Update();
+    return worlds[number];
 }
 
 #endif

@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 62 / 5,931 | 3 | 9,880 / 1,488,080 | 0.66% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 74 / 5,931 | 3 | 11,728 / 1,488,080 | 0.79% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 62 / 6,835 | 3 | 9,880 / 1,686,436 | 0.59% |
+| All of `.text` |  | 74 / 6,835 | 3 | 11,728 / 1,686,436 | 0.70% |
 
 Functions marked `FAKEMATCH`: 0.
 
