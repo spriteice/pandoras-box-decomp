@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 264 / 5,932 | 4 | 47,808 / 1,488,080 | 3.21% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 266 / 5,932 | 5 | 49,960 / 1,488,080 | 3.36% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 264 / 6,836 | 4 | 47,808 / 1,686,436 | 2.83% |
+| All of `.text` |  | 266 / 6,836 | 5 | 49,960 / 1,686,436 | 2.96% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -85,6 +85,13 @@ Functions marked `FAKEMATCH`: 0.
   into order. The best of about 122,000 shapes still differs in 14 words, and
   its extra asserts and variables have no other evidence, so the source leaves
   them out.
+- A fifth near miss, `func_00137AF8` in `src/game/serverAttachment.cpp`, is
+  `func_00137508` with one more test. With a plain copy of the array pointer it
+  matches in a trial once dead code that the compiler removes later lengthens
+  its main loop by about 120 instructions. 60 are too few. So the original's
+  helpers probably expand to more code there. Splitting the vector arithmetic
+  into one helper for each instruction adds 16, and all the shapes tried that
+  keep `func_00137508` matched add at most 28.
 - Reach every path of `func_0013FE10` in the behaviour check. It walks a
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft

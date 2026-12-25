@@ -423,6 +423,19 @@ itself is in [classes.md](classes.md#layout).
   ([above](#branch-target-alignment)). This is the original's shape, not
   steering: the padding shows the loop note was there. Where only the
   instruction order shows one, the comment says so.
+- A row product stored before the next row is loaded has an assert in the row
+  helper, between the arithmetic and its result (`MultiplyRow` in
+  `include/game/vector.h`). `func_00137508` needs it.
+- A matrix stored and at once loaded again for a copy can mean a copying helper
+  that takes references (`CopyMatrix` in `src/game/serverAttachment.cpp`). With
+  a plain assignment the compiler stores the rows it still has in registers.
+  Two addresses on the stack kept in registers, for members of one small
+  struct, can likewise mean a helper that takes the members by reference
+  (`ElementBitWalk` in `include/game/serverContext.h`).
+- The loop pass turns an index into a moving pointer only if that saves enough
+  for the length of the loop. An array still indexed from its start in the
+  original can mean that its loop was longer at that point, for example through
+  more layers of inline helpers (`func_00137AF8`, in [status](status.md#suggested-next-work)).
 
 ## Running the survey
 

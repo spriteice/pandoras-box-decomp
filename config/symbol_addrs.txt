@@ -113,6 +113,8 @@ func_00136990__16ServerAttachmentUl = 0x00136990; // type:func size:0x248
 func_00136BD8__16ServerAttachmenti = 0x00136BD8; // type:func size:0x270
 func_00136E48__16ServerAttachmentP6MatrixRC6Matrixf = 0x00136E48; // type:func size:0x250
 func_00137098__16ServerAttachmentii = 0x00137098; // type:func size:0x1F8
+func_00137290__16ServerAttachmentP6MatrixRC6Matrixf = 0x00137290; // type:func size:0x278
+func_00137508__16ServerAttachmentP6MatrixT1RC6Matrixf = 0x00137508; // type:func size:0x5F0
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 __builtin_vec_delete = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -346,6 +348,7 @@ D_002B14E0 = 0x002B14E0; // size:0x4
 D_002FDE10 = 0x002FDE10; // size:0x2C
 
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
+func_00137AF8__16ServerAttachmentP6MatrixT1RC6Matrixf = 0x00137AF8; // type:func size:0x610
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
 func_0013F8E8 = 0x0013F8E8; // type:func size:0x88

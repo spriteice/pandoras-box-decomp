@@ -2,6 +2,7 @@
 #define GAME_SERVERCONTEXT_H
 
 #include "game/assert.h"
+#include "game/bits.h"
 #include "game/heap.h"
 #include "game/instanceHeader.h"
 #include "game/libc.h"
@@ -523,6 +524,18 @@ struct AttachmentSource {
         return (Vector *)((char *)this + offset2C);
     }
 
+    // The count10 matrices that some elements have beside their own.
+    Matrix *MatricesC() {
+        return (Matrix *)((char *)this + offsetC);
+    }
+
+    // One bit for each element, just before those matrices. The bits that are
+    // set number the elements they belong to, in order.
+    const unsigned int *ElementBitsC() const {
+        return (const unsigned int *)((const char *)this + offsetC
+                                      - ATTACHMENT_FLAG_WORDS * sizeof(unsigned int));
+    }
+
     // Clear the whole variable-length block before laying out its arrays.
     AttachmentSource(unsigned int a, unsigned int b, unsigned int c) {
         func_0028943C(this, 0, Size(a, b, c));
@@ -552,6 +565,30 @@ struct AttachmentSource {
 
     void *operator new(unsigned int, unsigned int size) {
         return AllocateAligned(size, sizeof(Vector));
+    }
+};
+
+// Clear the lowest bit set in the current word and return its number, counted
+// from the first word. The caller knows that another bit is left.
+inline int TakeElementBit(unsigned int &bits, int &word, const AttachmentSource *source) {
+    while (!bits) {
+        bits = source->ElementBitsC()[++word];
+    }
+    unsigned int lowest = bits & -bits;
+    bits ^= lowest;
+    return word * FLAG_WORD_BITS + BitNumber(lowest);
+}
+
+// The numbers of the elements that have a matrix at the pose's offsetC, in order.
+struct ElementBitWalk {
+    unsigned int bits;              // 0x0 those left in the current word
+    int word;                       // 0x4
+
+    ElementBitWalk(const AttachmentSource *source) : bits(source->ElementBitsC()[0]), word(0) {}
+
+    // Passing the members by reference keeps both addresses in registers.
+    int Next(const AttachmentSource *source) {
+        return TakeElementBit(bits, word, source);
     }
 };
 
@@ -585,6 +622,9 @@ struct ServerAttachment {
     Matrix func_00136BD8(int number);
     void func_00136E48(Matrix *out, const Matrix &root, float limit);
     void func_00137098(int first, int end);
+    void func_00137290(Matrix *out, const Matrix &root, float limit);
+    void func_00137508(Matrix *out, Matrix *out2, const Matrix &root, float limit);
+    void func_00137AF8(Matrix *out, Matrix *out2, const Matrix &root, float limit);
 
     void Update();
 
