@@ -77,6 +77,28 @@ struct RenderEntry {
 struct RenderLink {
     RenderLink *next;              // 0x0
     RenderLink *prev;              // 0x4
+
+    // Only the order in SoundEmitter::Play and in Slot19 of the emitter servers'
+    // manager shows the assert. The old tail is read before the arguments of the
+    // next call or the list's address are copied.
+    void InsertBefore(RenderLink *pos) {
+        RenderLink *before = pos->prev;
+        GAME_ASSERT();
+        pos->prev = this;
+        prev = before;
+        next = pos;
+        before->next = this;
+    }
+
+    // Only the order shows the assert, for example in SoundEmitter::RemoveSounds
+    // and in ContextMap::func_00131AE8.
+    void Unlink() {
+        GAME_ASSERT();
+        prev->next = next;
+        next->prev = prev;
+        next = 0;
+        prev = 0;
+    }
 };
 
 struct RenderNode : RenderLink {
@@ -88,14 +110,6 @@ struct RenderNode : RenderLink {
         prev = 0;
         GAME_ASSERT();
         entry = value;
-    }
-
-    void InsertBefore(RenderLink *pos) {
-        RenderLink *before = pos->prev;
-        pos->prev = this;
-        next = pos;
-        prev = before;
-        before->next = this;
     }
 };
 
