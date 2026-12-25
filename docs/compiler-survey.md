@@ -431,15 +431,15 @@ itself is in [classes.md](classes.md#layout).
   parameter, it stays in one register.
 - Loads and stores of an address in an unexpected order can show that a field
   holds it as an integer. With `-fstrict-aliasing` the compiler may move a
-  pointer load past an integer store, but not another integer's. The buffer
-  addresses in `MoviePlayer` (`include/game/movie.h`) go to the DMA, and as
-  pointers they leave `func_00189BD0` different.
+  pointer load past an integer store, but not another integer's. With pointers
+  for the frame or packet addresses in `MoviePlayer` (`include/game/movie.h`),
+  `func_00189BD0` differs in 18 or 31 words.
 - An address formed again on one path of a loop can show an assert further along
   that path. In `func_0018AAA8` only an assert just before the `return` after a
   read error matches. At the start of the path it pads the same label.
 - A value set first and replaced under an `if` is not the same as one set in both
   arms. With the first form for the work size in `func_00189BD0`, 55 words
-  differ, many of them far from it.
+  differ, a few of them far before it.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

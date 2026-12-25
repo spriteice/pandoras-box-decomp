@@ -78,8 +78,9 @@ inline int MovieBitsPerPixel(int format) {
 
 // Set up the player, or restart it without new buffers. The padded label before
 // the sound ring's allocation shows an assert at the end of the switch or just
-// after it. The addresses given to the DMA are integers. As pointers they lead
-// to another order of loads and stores. The game always passes 1 for first.
+// after it. The addresses of the frames and packets are integers. As pointers
+// they lead to another order of loads and stores. The game always passes 1 for
+// first.
 int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, int audioType,
                   int soundChannel, MovieOpen open, MovieRead read, const char *path,
                   int twoBuffers, int bufferWidth, int format) {

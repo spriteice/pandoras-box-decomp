@@ -41,8 +41,8 @@ void func_0026ED20(int channel, int fromMemory, int tagTransfer, int tagInterrup
                    int interleave, int skipQwords, int transferQwords);
 void func_0026ED68(int channel, void *address, unsigned int qwords);
 
-// Write the packet that draws a picture, with one transfer for each block or for
-// each column of blocks. pixels is one of the GS's numbers.
+// Write the packet that uploads a picture to the GS, with one transfer for each
+// block or for each column of blocks. pixels is one of the GS's numbers.
 void func_0026EEB0(unsigned int packet, unsigned int frame, unsigned int blocksWide,
                    unsigned int blocksHigh, int pixels);
 void func_0026F080(unsigned int packet, unsigned int frame, unsigned int blocksWide,
