@@ -38,9 +38,7 @@ inline void *AttachmentNodeBase::PartData(unsigned int index) {
 
 // Each entry gives the offset of a value from the start of the script data.
 inline void *ServerItem4::DataAt(unsigned int index) {
-    ScriptData *data = reinterpret_cast<ScriptData *>(unk50);
-    unsigned int *offset = &data->offsets[index];
-    return unk50 + *offset;
+    return unk50 + reinterpret_cast<const ScriptData *>(unk50)->Offset(index);
 }
 
 // Bind one value to the node and notify the object for its first data entry.
@@ -116,9 +114,9 @@ ServerItem4::ServerItem4(ScriptRecord *record)
     }
 
     if (unk48 && (options & SCRIPT_RUN_ON_CREATE)) {
+        owner = ContextServer()->current;
         D_0029BE04 = this;
         options |= 0x8000;
-        owner = static_cast<ContextServerGroup *>(D_0032E848[1])->current;
         if (options & SCRIPT_BYTECODE) {
             func_0016F1D8(script, 0, 4);
         } else if (unk2C) {

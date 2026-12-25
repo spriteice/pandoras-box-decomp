@@ -28,6 +28,12 @@ struct ScriptCode {
 struct ScriptData {
     unsigned int unk0;              // 0x0
     unsigned int offsets[1];        // 0x4
+
+    // Only a reference gives the original's operand order where the offset is
+    // added to the base.
+    const unsigned int &Offset(unsigned int index) const {
+        return offsets[index];
+    }
 };
 
 // SCRIPT_BYTECODE selects the code pointer in place of a native callback.
