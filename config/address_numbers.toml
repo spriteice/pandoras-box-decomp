@@ -1,2 +1,8 @@
 # Each [[allow]] needs file, function (or scope = "file"), an integer value
 # and a nonempty why explaining why the number is not a program address.
+
+[[allow]]
+file = "src/game/movie.cpp"
+scope = "file"
+value = 0x31E418
+why = "MOVIE_HEAP_SIZE, the size in bytes of the movie's heap. func_00188CA0 passes it to func_0013DC78 as the size to allocate and to func_0013D710 as the size of the heap."

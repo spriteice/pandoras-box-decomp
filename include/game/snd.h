@@ -4,6 +4,9 @@
 // 989snd passes the result and the caller's 64-bit value to the callback.
 typedef void (*SndCallback)(int result, long user);
 
+// Id of the game's own sound module, passed to the calls below.
+const unsigned int SMPD = 0x534D5044;
+
 extern "C" {
 // Poll for completion and run callbacks. Returns 1 while busy.
 int func_0026B918(void);
@@ -13,6 +16,8 @@ int func_0026C848(int size, int, int step, int, int, int kind);
 int func_0026C8A0(void);
 int func_0026C8C8(int buffer, int size, int start, int, int);
 int func_0026C900(void);
+// Remove the handler held in D_0030A328 from a table of eight.
+void func_0026CEF8(void);
 
 // Send five argument words and wait for the result.
 int snd_DoExternCall(unsigned int id, int command, int a, int b, int c, int d, int e);

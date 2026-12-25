@@ -8,7 +8,6 @@ const int PATH_DISC = 0;
 const int PATH_HOST = 1;
 const int PATH_PREFIX = 2;
 
-const unsigned int SMPD = 0x534D5044;
 const int SMPD_READ = 6;
 const int SMPD_CLOSE = 7;
 const int SMPD_OPEN = 15;

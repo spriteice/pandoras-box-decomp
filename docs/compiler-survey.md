@@ -417,6 +417,17 @@ itself is in [classes.md](classes.md#layout).
   `MovieReader::At` in `include/game/movie.h` gives one in the poll and one
   after the block is taken. With the asserts written out in place of the
   getter, `func_00188848` does not match.
+- One order in the source can give two orders of stores. `MovieReader::Open` and
+  `MovieReader::Close` both reset the counts and then set the state. A state of
+  0 is stored first in one, and a state of 2 second in the other.
+- Two loops that share one early `return`, placed after the first of them, can
+  each test their condition twice. In the two read loops of `func_0018AC20`
+  (`src/game/moviePlayer.cpp`) the count is tested by `while (!left)` and again
+  in the body. With `while (1)` and only the test in the body, the first loop
+  ends in its own `return` and its head has no padding.
+- One pointer in two registers can come from an assert between two reads of the
+  global that holds it (the end of `func_0018AC20`). Read once into a local or a
+  parameter, it stays in one register.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro
