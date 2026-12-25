@@ -30,5 +30,6 @@ extern "C" int func_001387C0(const char *name);
 extern "C" void *func_00138870(signed char index);
 extern "C" const char *func_001388B0(signed char index);
 extern "C" void *func_001388F0(signed char index);
+extern "C" void func_00138930(void);
 
 #endif

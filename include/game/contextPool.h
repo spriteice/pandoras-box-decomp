@@ -45,7 +45,7 @@ struct ContextList {
     }
 
     void PushFront(ServerContext *context) {
-        ContextNode *node = static_cast<ContextNode *>(func_0013DA10(D_002C7910));
+        ContextNode *node = static_cast<ContextNode *>(func_0013DA10(D_002C7910.pool));
         node->Init(context);
         node->InsertAfter(&head);
     }
@@ -53,7 +53,7 @@ struct ContextList {
     void PopFront() {
         ContextNode *node = static_cast<ContextNode *>(head.next);
         node->Unlink();
-        func_0013DB18(D_002C7910, node);
+        func_0013DB18(D_002C7910.pool, node);
     }
 
     ~ContextList() {
