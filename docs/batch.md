@@ -59,7 +59,8 @@ Remove a block when its restriction is lifted.
   refuses COP0, so such a function stays in assembly until it matches.
 - The initialiser and its stub depend on global objects across the unit.
 - A fragment has no caller, address use or vtable entry. Its last
-  non-nop instruction falls through and is outside a delay slot.
+  non-nop instruction falls through and is outside a delay slot, or it has
+  nothing but nops.
   These are [the ends of unused functions](units.md#leftovers-of-unused-functions).
 
 ## How functions stay together

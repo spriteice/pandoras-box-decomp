@@ -126,10 +126,12 @@ class Blocks(unittest.TestCase):
             fn, = branch_align.parse(function("exit", CODE, *ops).splitlines())
             f = build(function("exit", CODE, *ops)).functions["exit"]
             self.assertFalse(b.fragment(f, fn.insns), ops)
-        insns = [SimpleNamespace(op="move"), SimpleNamespace(op="nop")]
-        self.assertTrue(b.fragment(f, insns))
-        for use in ("called_by", "tail_called_by", "address_taken_by", "pointed_to_by", "vtables"):
-            self.assertFalse(b.fragment(dict(f, **{use: ["source"]}), insns))
+        self.assertFalse(b.fragment(f, []))
+        for ops in (("move", "nop"), ("nop", "nop")):
+            insns = [SimpleNamespace(op=op) for op in ops]
+            self.assertTrue(b.fragment(f, insns), ops)
+            for use in ("called_by", "tail_called_by", "address_taken_by", "pointed_to_by", "vtables"):
+                self.assertFalse(b.fragment(dict(f, **{use: ["source"]}), insns), (ops, use))
 
     def test_inherited_inline_override_and_later_slots(self):
         code = "".join(function(n, CODE+i*8, *RETURN)

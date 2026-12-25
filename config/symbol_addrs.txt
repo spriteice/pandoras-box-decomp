@@ -121,6 +121,24 @@ func_001401A0 = 0x001401A0; // type:func size:0x228
 GetBytes__10ringBufferiPc = 0x0016B120; // type:func size:0xD0
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
+func_0017AA78 = 0x0017AA78; // type:func size:0x10
+func_0017AA88 = 0x0017AA88; // type:func size:0xA0
+func_0017AB28 = 0x0017AB28; // type:func size:0x160
+func_0017AC88 = 0x0017AC88; // type:func size:0x20
+func_0017ACB8 = 0x0017ACB8; // type:func size:0x8
+__14Class_002BD8E0 = 0x0017ACC0; // type:func size:0x20
+_$_14Class_002BD8E0 = 0x0017ACE0; // type:func size:0x50
+func_0017AD30 = 0x0017AD30; // type:func size:0x40
+Open__14Class_002BD8E0PCcUi = 0x0017AD70; // type:func size:0x148
+Name__14Class_002BD8E0 = 0x0017AEB8; // type:func size:0x30
+Close__14Class_002BD8E0 = 0x0017AEE8; // type:func size:0x90
+Done__14Class_002BD8E0 = 0x0017AF78; // type:func size:0x48
+func_0017AFC0 = 0x0017AFC0; // type:func size:0x20
+Read__14Class_002BD8E0PvUii = 0x0017AFE0; // type:func size:0xE0
+func_0017B0C8 = 0x0017B0C8; // type:func size:0x40
+Read__14Class_002BD8A8PvUii = 0x0017B110; // type:func size:0x58
+Done__14Class_002BD8A8 = 0x0017B168; // type:func size:0x10
+Write__14Class_002BD8A8PCci = 0x0017B178; // type:func size:0x58
 _$_14Class_002C03A8 = 0x0017EF30; // type:func size:0x30
 Flip__3vidv = 0x001837B8; // type:func size:0x20
 FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
@@ -181,6 +199,7 @@ Slot21__14Class_002BDAB0P10LinkedItem = 0x0023D490; // type:func size:0x48
 Slot14__14Class_002BDAB0i = 0x0023D4D8; // type:func size:0x78
 Slot19__14Class_002BD9D0P10ItemHeader = 0x0023D558; // type:func size:0x100
 Slot21__14Class_002BD9D0P14Class_002C0978 = 0x0023D658; // type:func size:0x38
+_$_14Class_002BD8A8 = 0x0023D7D0; // type:func size:0x20
 Slot2__14InstanceServer = 0x00241120; // type:func size:0xC0
 Slot18__14Class_002C3120 = 0x002411E0; // type:func size:0x28
 Slot3__14Class_002C0540 = 0x00241208; // type:func size:0x210
@@ -228,6 +247,8 @@ func_0025B6B0 = 0x0025B6B0; // type:func size:0x20
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
+_vt$14Class_002BD8A8 = 0x002BD8A8; // size:0x38
+_vt$14Class_002BD8E0 = 0x002BD8E0; // size:0x30
 _vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
 _vt$14Class_002BDAB0 = 0x002BDAB0; // size:0xE0
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
@@ -331,6 +352,10 @@ snd_DoExternCall = 0x0026C940; // type:func
 // The person's SDK 3.0.3 gives this name (libkernl, timer.o).
 cbTimerHandler = 0x00299D08; // type:func
 
+// Read already ends on an 8-byte boundary. The two nops are the end of
+// an unused function with a nop delay slot followed by its alignment nop.
+func_0017B0C0 = 0x0017B0C0; // type:func
+
 // Starts that splat merged into the leftover of an unused function before
 // them (docs/units.md#leftovers-of-unused-functions). Code takes the address of
 // each, and nothing refers to the leftovers.
@@ -349,7 +374,6 @@ func_0013EE98 = 0x0013EE98; // type:func
 func_0016C4E0 = 0x0016C4E0; // type:func
 func_00170298 = 0x00170298; // type:func
 func_001724C0 = 0x001724C0; // type:func
-func_0017B110 = 0x0017B110; // type:func
 func_001BABA8 = 0x001BABA8; // type:func
 func_00227580 = 0x00227580; // type:func
 func_00239978 = 0x00239978; // type:func

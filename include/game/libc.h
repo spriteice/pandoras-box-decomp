@@ -3,8 +3,17 @@
 
 extern "C" void *func_00289294(void *dest, const void *src, unsigned int size);
 extern "C" void *func_0028943C(void *dest, int value, unsigned int size);
+// strchr
+extern "C" char *func_00289624(const char *str, int ch);
 extern "C" char *func_00289910(char *dest, const char *src);
 extern "C" int strcmp(const char *left, const char *right);
+extern "C" int strncmp(const char *left, const char *right, unsigned int count);
 extern "C" char *func_00289D38(char *dest, const char *src, unsigned int count);
+// sprintf
+extern "C" int func_0028A2B0(char *dest, const char *format, ...);
+// strncasecmp
+extern "C" int func_0028D2F0(const char *left, const char *right, unsigned int count);
+// strupr
+extern "C" char *func_0028D4D0(char *str);
 
 #endif

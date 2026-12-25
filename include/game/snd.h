@@ -1,0 +1,26 @@
+#ifndef GAME_SND_H
+#define GAME_SND_H
+
+// 989snd passes the result and the caller's 64-bit value to the callback.
+typedef void (*SndCallback)(int result, long user);
+
+extern "C" {
+// Poll for completion and run callbacks. Returns 1 while busy.
+int func_0026B918(void);
+
+// Send five argument words and wait for the result.
+int snd_DoExternCall(unsigned int id, int command, int a, int b, int c, int d, int e);
+// Queue the same call without waiting.
+void func_0026C980(unsigned int id, int command, int a, int b, int c, int d, int e);
+// Queue the call and request a callback.
+void func_0026C9C8(unsigned int id, int command, int a, int b, int c, int d, int e,
+                   SndCallback callback, long user);
+
+// Send a block of data and wait for the result.
+int func_0026CA18(unsigned int id, int command, int size, const void *data);
+// Send the block and request a callback.
+void func_0026CA90(unsigned int id, int command, int size, const void *data,
+                   SndCallback callback, long user);
+}
+
+#endif
