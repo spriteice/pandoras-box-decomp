@@ -83,21 +83,23 @@ class Pieces(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inconsistent"):
             p.derive(original(code[:12]+words(size+8), address=size))
 
-    def test_high_goes_before_the_nearest_matching_low(self):
-        def entries(*pairs, delta=0):
-            return [m.Fixup(offset, kind, "array", None, None, delta=delta) for offset, kind in pairs]
+    def test_highs_go_where_gnu_as_puts_them(self):
+        def entries(kinds, delta=0):
+            return [m.Fixup(4*i, {"H": HI, "L": LO, "J": m.R_MIPS_26}[kind], "array", None, None, delta=delta)
+                    for i, kind in enumerate(kinds)]
 
-        def offsets(relocs):
-            return [r.offset for r in up.ordered(relocs)]
-
-        # Two functions that each load the same entry keep their own pairs.
-        self.assertEqual(offsets(entries((0, HI), (4, LO), (8, HI), (12, LO))), [0, 4, 8, 12])
-        # A high without a later low joins the last one before it.
-        self.assertEqual(offsets(entries((0, HI), (4, LO), (8, LO), (12, HI))), [0, 4, 12, 8])
-        # Several highs can share one low.
-        self.assertEqual(offsets(entries((0, HI), (4, HI), (8, LO))), [0, 4, 8])
+        # GNU as 2.42 gives these orders for the same sequences.
+        for kinds, expected in (
+                ("HLHL", [0, 1, 2, 3]),     # each keeps its own low
+                ("HHL", [1, 0, 2]),         # two highs share one low
+                ("HLLH", [0, 1, 3, 2]),     # a late high takes a free low
+                ("HLHLH", [0, 4, 1, 2, 3]),  # or joins the first
+                ("HJHJLL", [1, 3, 0, 4, 2, 5])):
+            relocs = entries(kinds)
+            for order in (relocs, relocs[::-1]):
+                self.assertEqual([r.offset // 4 for r in up.ordered(order)], expected, kinds)
         with self.assertRaisesRegex(ValueError, "no matching LO16"):
-            offsets(entries((0, HI)) + entries((4, LO), delta=4))
+            list(up.ordered(entries("H") + entries("JL", delta=4)[1:]))
 
     def test_weak_inline_and_ordinary_share_one_range_only_when_contiguous(self):
         inline = ("b", 8, 8, 2, elf32.STB_WEAK, TEXT)

@@ -139,7 +139,9 @@ unit per compiled text range. See [Diffing](matching.md#diffing) for the
 Windows GUI and the command-line report.
 
 - The bases are the linker inputs. For game code these are
-  `build/src/game/<address>.cpp.o`.
+  `build/src/game/<address>.cpp.o`. objdiff reads the offset of a `%hi` only
+  from the relocation listed right after it, so `tools/unit_pieces.py` lists
+  the relocations in the order GNU as gives the target.
 - For each target, `tools/objdiff_config.py` checks the splat labels,
   addresses and sizes against `config/symbol_addrs.txt` and includes the
   files from `asm/matchings/<piece>/` in address order. It places their data

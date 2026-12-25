@@ -405,32 +405,43 @@ def same_constant(left, right):
 
 
 def ordered(relocs):
-    """Regroup the rewritten HI16s with a matching low in this output piece.
+    """List the rewritten relocations of one output piece as GNU as would.
 
-    Each HI16 goes directly before the next matching low, or the last one if
-    none follows. objdiff reads a HI16's addend only from the entry after it.
+    GNU as assembles objdiff's target for the same code. objdiff reads a HI16's
+    addend only from the entry after it, so both lists need the same order. By
+    offset, a HI16 directly before a matching low stays. The others move, the
+    last one first, to the last matching low without a matching HI16 directly
+    before it. If every low has one, they join the first.
     """
-    def key(r):
-        return r.name, r.delta & m.HALF_MASK
-
-    last = {key(r): i for i, r in enumerate(relocs) if r.type == m.R_MIPS_LO16}
-    late = defaultdict(list)
+    relocs = sorted(relocs, key=lambda r: r.offset)
+    keys = [(r.name, r.delta & m.HALF_MASK) if r.type in (m.R_MIPS_HI16, m.R_MIPS_LO16) else None
+            for r in relocs]
+    lows = defaultdict(list)
     for i, r in enumerate(relocs):
-        if r.type == m.R_MIPS_HI16:
-            if key(r) not in last:
-                raise ValueError(f"{r.name}: no matching LO16 in piece")
-            if i > last[key(r)]:
-                late[key(r)].append(r)
-    highs = defaultdict(list)
-    for i, r in enumerate(relocs):
-        if r.type == m.R_MIPS_HI16:
-            highs[key(r)].append(r)
-            continue
         if r.type == m.R_MIPS_LO16:
-            yield from highs.pop(key(r), ())
-            if i == last[key(r)]:
-                yield from late[key(r)]
-        yield r
+            lows[keys[i]].append(i)
+    count = len(relocs)
+    # A linked list, closed by the extra entry at the end.
+    after = [*range(1, count + 1), 0]
+    before = [count, *range(count)]
+
+    def pair(i, j):
+        return (count not in (i, j) and keys[i] is not None and keys[i] == keys[j]
+                and relocs[i].type == m.R_MIPS_HI16 and relocs[j].type == m.R_MIPS_LO16)
+
+    for i in reversed(range(count)):
+        if relocs[i].type != m.R_MIPS_HI16 or pair(i, i + 1) or pair(i, after[i]):
+            continue
+        if not lows[keys[i]]:
+            raise ValueError(f"{relocs[i].name}: no matching LO16 in piece")
+        low = next((j for j in reversed(lows[keys[i]]) if not pair(before[j], j)), lows[keys[i]][0])
+        after[before[i]], before[after[i]] = after[i], before[i]
+        before[i], after[i] = before[low], low
+        after[before[low]] = before[low] = i
+    i = after[count]
+    while i != count:
+        yield relocs[i]
+        i = after[i]
 
 
 def object_file(placed, seg, symbols):
