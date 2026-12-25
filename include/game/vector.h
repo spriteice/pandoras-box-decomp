@@ -72,12 +72,12 @@ inline Matrix Multiply(const Matrix &a, const Matrix &b) {
     GAME_ASSERT();
     Quadword bx = b.x.q, by = b.y.q, bz = b.z.q, bw = b.w.q;
     GAME_ASSERT();
-    Vector x, y, z, w;
-    x.q = MultiplyRow(ax, ay, az, aw, bx);
-    y.q = MultiplyRow(ax, ay, az, aw, by);
-    z.q = MultiplyRow(ax, ay, az, aw, bz);
-    w.q = MultiplyRow(ax, ay, az, aw, bw);
-    return Matrix(x, y, z, w);
+    Matrix product;
+    product.x.q = MultiplyRow(ax, ay, az, aw, bx);
+    product.y.q = MultiplyRow(ax, ay, az, aw, by);
+    product.z.q = MultiplyRow(ax, ay, az, aw, bz);
+    product.w.q = MultiplyRow(ax, ay, az, aw, bw);
+    return Matrix(product.x, product.y, product.z, product.w);
 }
 
 #endif

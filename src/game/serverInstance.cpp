@@ -128,6 +128,51 @@ void ServerInstance::func_00130140(Matrix *out) {
     }
 }
 
+// Find the attachment's node for this instance. If no id matches, the result
+// is the last node of the list. The padded target of the return after the walk
+// shows the assert.
+AttachmentNode *ServerInstance::func_00130240() {
+    ServerContext *context = owner;
+    if (context) {
+        ServerAttachment *attachment = context->attached;
+        if (attachment) {
+            AttachmentNodes *nodes = attachment->nodes;
+            if (nodes) {
+                int id = unk62;
+                if (id >= 0) {
+                    AttachmentNode *node = 0;
+                    for (ServerNodeIterator it(&nodes->head); !it.Done(); it.Advance()) {
+                        node = static_cast<AttachmentNode *>(it.current);
+                        if (node->id == id) {
+                            break;
+                        }
+                    }
+                    GAME_ASSERT();
+                    return node;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// Test the attachment's flag for this instance's number. The flag is not
+// reduced to 1. Without a number or an attachment the answer is 1.
+int ServerInstance::func_001302B8() {
+    int index = number;
+    if (index < 0) {
+        return 1;
+    }
+    ServerContext *context = owner;
+    if (!context) {
+        return 1;
+    }
+    if (!context->attached) {
+        return 1;
+    }
+    return context->attached->NumberFlag(index);
+}
+
 // Start both matrices at identity.
 PlacedInstance::PlacedInstance(ServerHeader *h) : ServerInstance(h) {
     SetIdentity(matrix70);
@@ -136,4 +181,54 @@ PlacedInstance::PlacedInstance(ServerHeader *h) : ServerInstance(h) {
 // Keep the second matrix at identity even with a saved placement.
 PlacedInstance::PlacedInstance(InstanceHeader *h) : ServerInstance(h) {
     SetIdentity(matrix70);
+}
+
+// Bring the world matrix up to date and return whether it was recomputed. The
+// number selects what the instance's own matrix is relative to: nothing (-1),
+// the attachment as a whole (-2), the owner (-3) or one of the attachment's
+// matrices.
+bool PlacedInstance::func_001303D0(unsigned long next) {
+    bool changed = false;
+    ServerContext *context = owner;
+    int index = number;
+    if (!context) {
+        index = -1;
+    }
+    switch (index) {
+    case -1:
+        if (!serial) {
+            SetWorld(matrix);
+        }
+        break;
+    case -3: {
+        const Matrix &world = context->World();
+        if (context->serial > serial) {
+            matrix70 = Multiply(world, matrix);
+            changed = true;
+        }
+        break;
+    }
+    case -2: {
+        unsigned long attachedSerial = context->attached->serial;
+        const Matrix &world = context->World();
+        if (context->serial > serial || !attachedSerial || attachedSerial > serial) {
+            ServerAttachment *attachment = context->attached;
+            matrix70 = Multiply(world, attachment->Apply(matrix));
+            changed = true;
+        }
+        break;
+    }
+    default: {
+        ServerAttachment *attachment = context->attached;
+        attachment->Update();
+        const Matrix &world = attachment->worlds[index];
+        if (!attachment->serial || attachment->serial > serial) {
+            matrix70 = Multiply(world, matrix);
+            changed = true;
+        }
+        break;
+    }
+    }
+    serial = next;
+    return changed;
 }

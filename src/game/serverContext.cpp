@@ -26,7 +26,7 @@ ServerContext::~ServerContext() {
     if (unkFC) {
         unkFC->~ServerNodeListBase();
         GAME_ASSERT();
-        func_0013DB18(D_0032E84C->Slot20(this)->nodeLists, unkFC);
+        func_0013DB18(D_0032E848[1]->Slot20(this)->nodeLists, unkFC);
     }
     if (attached) {
         delete attached;
@@ -132,10 +132,70 @@ inline ServerHeader *HeaderItem::func_00239260() const {
     return static_cast<ServerHeader *>(header);
 }
 
-// Unlink the item from its type list. Only the instruction order at entry
-// shows the assert.
+// Take every type 1 item out of the context. Items of other types with flag 4
+// go to slot 8 of their server. The walk advances first, because the calls
+// can unlink the item.
+void ServerContext::func_00130E60() {
+    unsigned int instances = ListIndex(1);
+    for (unsigned int i = 0; i < SERVER_LIST_COUNT; i++) {
+        ServerIterator it(lists[i]);
+        while (!it.Done()) {
+            LinkedItem *item = it.Get();
+            it.Advance();
+            if (i == instances) {
+                func_00131570(static_cast<ServerInstance *>(item));
+            } else if (item->flags & 4) {
+                ServerOf(item->type)->Slot8(item);
+            }
+        }
+    }
+}
+
+// Pass every item without flag 4 to slot 6 of its server. The type 3 items
+// take part only if bit 0 of unkF8 is set.
+void ServerContext::func_00130F48() {
+    unsigned int optional = ListIndex(3);
+    for (unsigned int i = 0; i < SERVER_LIST_COUNT; i++) {
+        if (i == optional && !(unkF8 & 1)) {
+            continue;
+        }
+        ServerIterator it(lists[i]);
+        while (!it.Done()) {
+            LinkedItem *item = it.Get();
+            it.Advance();
+            if (!(item->flags & 4)) {
+                ServerOf(item->type)->Slot6(item);
+            }
+        }
+    }
+}
+
+// The same for the type 3 items alone.
+void ServerContext::func_00131038() {
+    ServerIterator it(List(3));
+    while (!it.Done()) {
+        LinkedItem *item = it.Get();
+        it.Advance();
+        if (!(item->flags & 4)) {
+            ServerOf(item->type)->Slot6(item);
+        }
+    }
+}
+
+// Pass the type 3 items with flag 4 to slot 8 of their server.
+void ServerContext::func_001310D0() {
+    ServerIterator it(List(3));
+    while (!it.Done()) {
+        LinkedItem *item = it.Get();
+        it.Advance();
+        if (item->flags & 4) {
+            ServerOf(item->type)->Slot8(item);
+        }
+    }
+}
+
+// Unlink the item from its type list.
 extern "C" void func_00131288(ServerContext *context, LinkedItem *item) {
-    GAME_ASSERT();
     ServerLinkBase *prev = &context->List(item->type);
     ServerLink *link = item;
     while (prev->next != link) {
