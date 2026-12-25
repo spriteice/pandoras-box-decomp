@@ -55,8 +55,7 @@ union ScriptEntryPoint {
     const char *code;               // 0x0
 };
 
-struct ScriptRecord : ItemHeader {
-    ServerHeader **unk4;            // 0x4
+struct ScriptRecord : ItemRecord {
     unsigned short unk8;            // 0x8
     unsigned short unkA;            // 0xA
     unsigned int unkC[SCRIPT_WORD_COUNT]; // 0xC
@@ -73,7 +72,7 @@ struct ScriptRecord : ItemHeader {
                  unsigned short interval = 0, unsigned short flags = 0,
                  unsigned short arg = 0, const void *data = 0,
                  unsigned int size = 0, unsigned int tableSize = 0) {
-        unk4 = 0;
+        headers = 0;
         tag = SCRIPT_SERVER_TYPE;
         unk8 = value;
         unkA = interval;

@@ -85,8 +85,9 @@ ServerItem4::ServerItem4(ScriptRecord *record)
         unk50 = 0;
     }
     unk48 = !(options & 4);
-    if (record->unk4) {
-        AttachmentHeader *h = static_cast<AttachmentHeader *>((*record->unk4)->sub);
+    if (record->headers) {
+        ItemHeaderNode *first = static_cast<ItemHeaderNode *>(record->headers->next);
+        AttachmentHeader *h = static_cast<AttachmentHeader *>(first->header);
         sub = static_cast<ServerItem3 *>(ServerOf(h->tag & 0xFFFF)->Slot5(h));
         unsigned int i = 0;
         for (RenderLink *link = sub->head.next; link != &sub->head; link = link->next, i++) {

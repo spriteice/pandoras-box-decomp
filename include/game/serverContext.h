@@ -11,6 +11,7 @@
 const unsigned int SERVER_LIST_COUNT = 13;
 const unsigned int SERVER_NODE_STACK_CAPACITY = 16;
 const unsigned int SERVER_RESULT_CAPACITY = 128;
+const unsigned int CONTEXT_REMOVAL_CAPACITY = 64;
 const unsigned int ATTACHMENT_FLAG_WORDS = 8;
 const unsigned int FLAG_WORD_BITS = 32;
 const unsigned int SERVER_TYPE_COUNT = 256;
@@ -18,6 +19,7 @@ const unsigned int SERVER_ITEM_SKIP_UPDATE = 0x10;
 const unsigned int SERVER_ITEM_MAGIC = 0xDEADBEEF;
 
 struct ServerContext;
+struct ListInstance;
 struct ServerEvent;
 struct AttachmentNode;
 
@@ -26,10 +28,19 @@ extern unsigned long D_0029BDF8;
 
 struct ServerFile;
 
+// An entry in the circular list of headers that a record can own.
+struct ItemHeaderNode : RenderLink {
+    ItemHeader *header;             // 0x8
+};
+
+// Context, script and server records all start with that list.
+struct ItemRecord : ItemHeader {
+    RenderLink *headers;            // 0x4
+};
+
 // The start of both records a context can be made from.
-struct ContextHeader : ItemHeader {
-    unsigned int unk4;              // 0x4
-    ItemHeader *sub;                // 0x8
+struct ContextHeader : ItemRecord {
+    ContextHeader *sub;             // 0x8
     char name[24];                  // 0xC
 
     ContextHeader(unsigned int type, const char *subName);
@@ -37,7 +48,7 @@ struct ContextHeader : ItemHeader {
 
     ContextHeader() {
         tag = 1;
-        unk4 = 0;
+        headers = 0;
         sub = 0;
     }
 };
@@ -232,6 +243,7 @@ struct ServerNodeIterator {
         current = list->next;
     }
 
+    ListInstance *Instance() const;
     ServerContext *Context() const;
 
     ServerNodeIterator() {}
@@ -289,14 +301,25 @@ struct ListInstance : PlacedInstance {
     unsigned int unkB0;             // 0xB0
     ServerNodeList *nodes;          // 0xB4
 
-    ListInstance(ServerHeader *header);
+    // Defined here so that InstanceTree::Init inlines it.
+    ListInstance(ServerHeader *header) : PlacedInstance(header), unkB0(0), nodes(0) {}
     ~ListInstance();
+
+    // Align the root's matrices on the current heap.
+    void *operator new(unsigned int size) {
+        return func_0013DC78(func_0013E090(), size, sizeof(Vector));
+    }
 };
 
 // Each level walks one circular list of instances.
 struct ServerInstanceNode : RenderLink {
     ListInstance *instance;         // 0x8
 };
+
+// Each entry links an instance through a separate node.
+inline ListInstance *ServerNodeIterator::Instance() const {
+    return static_cast<ServerInstanceNode *>(current)->instance;
+}
 
 struct ServerNodeStack {
     ServerNodeIterator entries[SERVER_NODE_STACK_CAPACITY]; // 0x0
@@ -357,15 +380,22 @@ struct TreeIteratorBase {
     }
 };
 
+struct InstanceTree;
+
 // Walks the tree of instances below a context. About 26 functions have a copy.
 struct ServerTreeIterator : TreeIteratorBase {
+    ServerTreeIterator(InstanceTree &tree);
+
     ServerTreeIterator(ListInstance *root) {
         ServerNodeList *list = root->nodes;
         Start(list ? &list->head : 0);
     }
 
+    // Only the order shows the assert. Slot3 reads the top index at
+    // the loop head and fetches the instance before advancing.
     ListInstance *Get() {
-        return static_cast<ServerInstanceNode *>(stack.Top().current)->instance;
+        GAME_ASSERT();
+        return stack.Top().Instance();
     }
 
     // Only the order shows this assert. The flag store precedes the
@@ -373,7 +403,7 @@ struct ServerTreeIterator : TreeIteratorBase {
     void Advance() {
         GAME_ASSERT();
         ServerNodeIterator *it = &stack.Top();
-        ServerNodeList *nodes = Get()->nodes;
+        ServerNodeList *nodes = it->Instance()->nodes;
         RenderLink *list = nodes ? &nodes->head : 0;
         if (!skipChildren && list && list->next != list) {
             PushList(list);
@@ -537,13 +567,7 @@ struct WadEntry {
     char name[24];                  // 0x8
 };
 
-// A server record can own a circular list of headers for its initial items.
-struct ItemHeaderNode : RenderLink {
-    ItemHeader *header;             // 0x8
-};
-
-struct ServerRecord : ItemHeader {
-    RenderLink *headers;            // 0x4
+struct ServerRecord : ItemRecord {
     unsigned int unk8;              // 0x8
     unsigned int unkC;              // 0xC
     unsigned int magic;             // 0x10
@@ -747,6 +771,14 @@ struct ServerItemListIterator {
         return current->next;
     }
 
+    // Only the order shows the assert. Slot24 of the context server stores the
+    // head before loading its first link. The other walks match only without it.
+    ServerItemListIterator(ServerNodeList *list) {
+        GAME_ASSERT();
+        head = &list->head;
+        current = First();
+    }
+
     ServerItemListIterator(ServerNodeHead *list) {
         head = list;
         current = First();
@@ -796,6 +828,13 @@ struct InstanceStack {
     int top;                        // 0x40
 
     InstanceStack() : top(-1) {}
+
+    // Only the order shows the assert. Slot2 stores the root's list
+    // before reading the stack index.
+    void Push(ListInstance *instance) {
+        GAME_ASSERT();
+        entries[++top] = instance;
+    }
 };
 
 struct InstanceTree {
@@ -805,7 +844,21 @@ struct InstanceTree {
     unsigned int count;             // 0x4C
 
     InstanceTree() {}
+
+    // The root starts with an empty child list.
+    void Init(ItemHeader *header) {
+        record = header;
+        root = new ListInstance(static_cast<ServerHeader *>(record));
+        root->nodes = new ServerNodeList;
+        stack.Push(root);
+    }
 };
+
+// Read the root after constructing the iterator stack, as in Slots 12 and 13.
+inline ServerTreeIterator::ServerTreeIterator(InstanceTree &tree) {
+    ServerNodeList *list = tree.root->nodes;
+    Start(list ? &list->head : 0);
+}
 
 // The counterpart of ItemServer for instances linked through separate nodes.
 struct InstanceServer : Class_002C0978 {
@@ -818,19 +871,39 @@ struct InstanceServer : Class_002C0978 {
         magic.value = record->magic;
     }
 
-    virtual void Slot2();
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual LinkedItem *Slot19(ItemHeader *header);
-    virtual LinkedItem *Slot20();
-    virtual void Slot21(LinkedItem *item);
-    virtual int Slot22(LinkedItem *item, ItemHeader *header);
-    virtual int Slot23(LinkedItem *item);
-    virtual int Slot24(LinkedItem *item);
-    virtual int Slot25(LinkedItem *item);
-    virtual LinkedItem *Slot26(ItemHeader *header);
+    // Create the initial parent from the server's default record.
+    virtual void Slot2() { tree.Init(Slot14(0)); }
+    virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    // No default action.
+    virtual void Slot11() {}
+    // Transfer bit 0x20 into the skip flag without clearing an existing skip.
+    virtual void Slot12() {
+        for (ServerTreeIterator it(tree); it.More(); it.Advance()) {
+            ListInstance *instance = it.Get();
+            instance->flags |= (instance->flags >> 1) & SERVER_ITEM_SKIP_UPDATE;
+        }
+    }
+    // Resume updates for every instance.
+    virtual void Slot13() {
+        for (ServerTreeIterator it(tree); it.More(); it.Advance()) {
+            it.Get()->flags &= ~SERVER_ITEM_SKIP_UPDATE;
+        }
+    }
+    virtual inline LinkedItem *Slot19(ItemHeader *header);
+    // No instance by default.
+    virtual LinkedItem *Slot20() { return 0; }
+    virtual inline void Slot21(LinkedItem *item);
+    // Record the server index, as in ItemServer.
+    virtual int Slot22(LinkedItem *item, ItemHeader *header) {
+        unsigned int index = unk1C;
+        item->unk6 = index;
+        return 1;
+    }
+    virtual inline int Slot23(LinkedItem *item);
+    virtual inline int Slot24(LinkedItem *item);
+    virtual inline int Slot25(LinkedItem *item);
+    // Slot5 tries this before creating a new instance.
+    virtual LinkedItem *Slot26(ItemHeader *header) { return 0; }
 };
 
 // The server for a tree of instances in one wad, like Class_002C2B38 for items.
@@ -967,10 +1040,6 @@ inline LinkedItem::~LinkedItem() {
     }
 }
 
-inline ListInstance::ListInstance(ServerHeader *header)
-    : PlacedInstance(header), unkB0(0), nodes(0) {
-}
-
 // Define this after LinkedItem so its destructor inlines into HeaderItem.
 inline ListInstance::~ListInstance() {
     if (nodes) {
@@ -982,7 +1051,7 @@ inline ListInstance::~ListInstance() {
 inline HeaderItem::~HeaderItem() {}
 
 inline ServerContext *ServerNodeIterator::Context() const {
-    return static_cast<ServerContext *>(static_cast<ServerInstanceNode *>(current)->instance);
+    return static_cast<ServerContext *>(Instance());
 }
 
 struct ServerEvent {
