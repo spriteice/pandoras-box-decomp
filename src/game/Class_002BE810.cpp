@@ -17,9 +17,16 @@ extern "C" int func_00138778(Class_002BE810 *object) {
     return 0;
 }
 
+// Only the instruction order shows the assert. All three slot callers
+// save the return address before loading the array address.
+static inline Class_002BE810 *NamedObject(signed char index) {
+    GAME_ASSERT();
+    return D_0032F1F8[index];
+}
+
 extern "C" int func_001387C0(const char *name) {
     for (signed char i = 0; i < D_0029BE0C; i++) {
-        if (!strncmp(name, D_0032F1F8[i]->Slot3(), 15)) {
+        if (!strncmp(name, NamedObject(i)->Slot3(), 15)) {
             return i;
         }
     }
@@ -27,16 +34,13 @@ extern "C" int func_001387C0(const char *name) {
 }
 
 extern "C" void *func_00138870(signed char index) {
-    GAME_ASSERT();
-    return D_0032F1F8[index]->Slot4();
+    return NamedObject(index)->Slot4();
 }
 
 extern "C" const char *func_001388B0(signed char index) {
-    GAME_ASSERT();
-    return D_0032F1F8[index]->Slot3();
+    return NamedObject(index)->Slot3();
 }
 
 extern "C" void *func_001388F0(signed char index) {
-    GAME_ASSERT();
-    return D_0032F1F8[index]->Slot2();
+    return NamedObject(index)->Slot2();
 }

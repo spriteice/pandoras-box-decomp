@@ -453,10 +453,11 @@ void ServerAttachment::func_00137508(Matrix *out, Matrix *out2, const Matrix &ro
 
 // World matrices of all elements after the root, for the cache.
 void ServerAttachment::func_00138108(Matrix *out, const Matrix &root) {
-    int *enabled = values;
     AttachmentElement *table = elements;
     Matrix *base = matrices;
+    int *enabled = values;
     Quadword px = root.x.q, py = root.y.q, pz = root.z.q, pw = root.w.q;
+    // Only the instruction order shows the assert after loading the root.
     GAME_ASSERT();
     out[0].x.q = px;
     out[0].y.q = py;
@@ -464,11 +465,12 @@ void ServerAttachment::func_00138108(Matrix *out, const Matrix &root) {
     out[0].w.q = pw;
     int i = table[0].unk4;
     int last = 0;
+    int count = length;
     if (i < 0) {
         return;
     }
+
     Matrix world;
-    int count = length;
     for (; i < count; i++) {
         const AttachmentElement &element = table[i];
         int parent = element.unk8;
@@ -487,7 +489,6 @@ void ServerAttachment::func_00138108(Matrix *out, const Matrix &root) {
         }
         BuildWorld(world, base[i], px, py, pz, pw);
         AdjustWorld(world, element.unk0);
-        GAME_ASSERT();
         out[i] = world;
         last = parent;
         if (!enabled || (NumberFlag(parent) && enabled[i])) {
@@ -507,24 +508,36 @@ int ServerAttachment::func_00138360(unsigned int hash) const {
     return -1;
 }
 
-// Test the bone from a parent to one element.
+// Clamp a scalar to the given interval.
+static inline float Clamp(float value, float low, float high) {
+    return (value >? low) <? high;
+}
+
+// The projection on the unit direction is clamped before multiplying by
+// the bone length. The best point carries its distance in w.
 int ServerAttachment::func_001383A8(Vector point, int number, int parent, Vector *best, Vector *direction) {
-    if (!NumberFlag(number)) {
-        return 0;
-    }
-    Quadword start = worlds[parent].w.q;
-    Vector bone;
-    bone.q = Subtract(worlds[number].w.q, start);
-    float length = Normalize(bone);
-    float along = Clamp(GetX(Dot(bone.q, Subtract(point.q, start))), 0.0f, 1.0f) * length;
-    Vector nearest;
-    nearest.q = Add(start, MultiplyRowX(bone, PackX(along)));
-    float distance = SquareRoot(GetX(SquaredLength(Subtract(nearest.q, point.q))));
-    if (distance < GetW(best->q)) {
-        *best = nearest;
-        SetW(*best, distance);
-        *direction = bone;
-        return 1;
+    if (NumberFlag(number)) {
+        Quadword start = worlds[parent].w.q;
+        Vector bone;
+        bone.q = Subtract(worlds[number].w.q, start);
+        float length = Normalize(bone);
+        // Only the instruction order shows the assert. The unit direction
+        // is stored before subtracting the parent from the point.
+        GAME_ASSERT();
+        float projection = Dot(bone.q, Subtract(point.q, start));
+        float along = Clamp(projection, 0.0f, 1.0f) * length;
+        Vector nearest;
+        nearest.q = Add(start, MultiplyRowX(bone, PackX(along)));
+
+        Quadword delta = Subtract(nearest.q, point.q);
+        float distance = SquareRoot(Dot(delta, delta));
+        int closer = distance < GetW(best->q);
+        if (closer) {
+            *best = nearest;
+            SetW(*best, distance);
+            *direction = bone;
+            return 1;
+        }
     }
     return 0;
 }
@@ -550,23 +563,29 @@ int ServerAttachment::func_001384E8(Vector point, int number, int depth, Vector 
 
 // The element whose bone to a child lies nearest to a point.
 int ServerAttachment::func_001385D8(Vector point, int number, int depth, Vector *best, Vector *direction) {
+    // Only the order of the register saves and argument copies shows this.
+    GAME_ASSERT();
     *best = point;
     SetW(*best, 1.0e32f);
-    int result = number;
+
     int current = number;
     int steps = depth;
+    int result = number;
     while (steps >= 0 && current != index) {
         int parent = elements[current].unk8;
-        if (parent == -1) {
-            steps = -1;
-        } else {
+        // The assert aligns the branch target for a missing parent.
+        GAME_ASSERT();
+        if (parent != -1) {
             if (func_001383A8(point, current, parent, best, direction)) {
                 result = parent;
             }
             steps--;
             current = parent;
+        } else {
+            steps = -1;
         }
     }
+
     int found = func_001384E8(point, number, depth, best, direction);
     if (found != -1) {
         return found;

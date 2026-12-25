@@ -247,6 +247,7 @@ _$_14Class_002BF448 = 0x0023B870; // type:func size:0x68
 __10ServerHead = 0x0023B8D8; // type:func size:0x10
 _$_12ItemWithList = 0x0023C850; // type:func size:0x60
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
+__dl__14Class_002BE810Pv = 0x0023CC18; // type:func size:0x28
 _$_14Class_002BDAB0 = 0x0023D338; // type:func size:0x90
 Slot19__14Class_002BDAB0P10ItemHeader = 0x0023D3C8; // type:func size:0xC8
 Slot21__14Class_002BDAB0P10LinkedItem = 0x0023D490; // type:func size:0x48
@@ -528,7 +529,6 @@ func_00170588 = 0x00170588; // type:func
 func_0017B200 = 0x0017B200; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
-func_0023CC18 = 0x0023CC18; // type:func
 
 // begin tools/libid.py
 // unit 0x0026f228

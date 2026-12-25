@@ -165,6 +165,8 @@ segments:
       - [0x13D8B0, asm, text_0023C8B0]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
+      - [0x13DC18, cpp, game/0023CC18]  # Class_002BE810, operator delete
+      - [0x13DC40, asm, text_0023CC40]
       - [0x13E338, cpp, game/0023D338]
       - [0x13E550, asm, text_0023D550]
       - [0x13E558, cpp, game/0023D558]
