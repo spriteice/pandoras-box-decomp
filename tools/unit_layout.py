@@ -10,6 +10,7 @@ import cxx_scan
 import progress
 
 CONFIG = Path("config/SCUS_973.99.yaml")
+UNITS = Path("config/units.toml")
 DATA = (".data", ".rodata")
 SECTIONS = (".text", *DATA, ".bss")
 HEX = r"0x[0-9a-fA-F]+"
@@ -73,6 +74,8 @@ class Cut:
     stub: int
     segments: list
     assembly: tuple = ()
+    # Names of compiled functions the original's linker removed.
+    dropped: frozenset = frozenset()
 
     def objects(self):
         for seg in self.segments:
@@ -80,15 +83,29 @@ class Cut:
             yield f"build/src/{seg.name}.{suffix}.o"
 
 
+def dropped(rows):
+    """Read the unit's functions that the finished game does not hold."""
+    names = set()
+    if not isinstance(rows, list):
+        raise ValueError("expected a list of dropped functions")
+    for row in rows:
+        if (not isinstance(row, dict) or set(row) != {"function", "why"}
+                or not all(isinstance(v, str) and v.strip() for v in row.values())
+                or row["function"] in names):
+            raise ValueError(f"invalid or duplicate dropped function {row}")
+        names.add(row["function"])
+    return frozenset(names)
+
+
 def cuts(root):
-    path = root / "config/units.toml"
+    path = root / UNITS
     if not path.exists():
         return {}
     regions = {r.name: range(r.start, r.end) for r in progress.load_regions(root / progress.REGIONS)}
     units = {}
     for name, row in tomllib.loads(path.read_text(encoding="utf-8")).items():
         if (not re.fullmatch(NAME, name) or not isinstance(row, dict)
-                or set(row) != {"region", "initialiser", "stub"}
+                or row.keys() - {"dropped"} != {"region", "initialiser", "stub"}
                 or not isinstance(row["region"], str) or row["region"] not in regions):
             raise ValueError(f"{path}: invalid cut unit {name}")
         region = regions[row["region"]]
@@ -98,7 +115,11 @@ def cuts(root):
             raise ValueError(f"{path}: invalid initialiser or stub for {name}")
         if not (root / f"src/{name}.cpp").is_file():
             raise ValueError(f"{path}: missing src/{name}.cpp")
-        units[name] = Cut(name, region, init, stub, [])
+        try:
+            names = dropped(row.get("dropped", []))
+        except ValueError as error:
+            raise ValueError(f"{path}: {name}: {error}") from error
+        units[name] = Cut(name, region, init, stub, [], dropped=names)
     return units
 
 

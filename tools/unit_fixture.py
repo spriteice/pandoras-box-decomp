@@ -109,14 +109,20 @@ def compare(compiler, folder):
     symbols.update((t.name, hf.Definition(t.value, False)) for t in tables)
     stop = text.address + text.size
     cut = unit_layout.Cut("fixture", range(text.address, stop+1), inlines[0].value-1, stop, segments)
-    try:
-        pieces.Plan(swapped, cut, symbols)
-    except ValueError as error:
-        if "out of order" not in str(error):
-            raise
-    else:
-        raise ValueError("swapped parts were accepted")
 
+    def refuse(unit, message):
+        try:
+            pieces.Plan(unit, cut, symbols)
+        except ValueError as error:
+            if message not in str(error):
+                raise
+        else:
+            raise ValueError(f"fixture accepted, expected: {message}")
+
+    unused, = partial.functions.keys() - full.functions.keys()
+    refuse(partial, f"add {unused} with address")
+    cut.dropped = frozenset([unused])
+    refuse(swapped, "out of order")
     plan = pieces.Plan(partial, cut, symbols)
     plan.derive(original)
     strings = {pieces.string_bytes(c): c for c in plan.constants}
@@ -155,5 +161,5 @@ def compare(compiler, folder):
         raise ValueError("inline function moved from its original address")
     if (folder / "rebuilt.bin").read_bytes() != (folder / "original.bin").read_bytes():
         raise ValueError("fixture image differs after cutting and relinking")
-    print(f"one unit: {len(partial.functions)} functions, {len(plan.constants)} constants, "
-          f"{len(tables)-len(kept)} vtables, shared string, 32 KB pool, inline placement, swapped order and linked image passed")
+    print(f"one unit: {len(placed.functions)} functions, {len(placed.dropped)} dropped, "
+          f"{len(plan.constants)} constants, {len(tables)-len(kept)} vtables, shared string, 32 KB pool, inline placement, swapped order and linked image passed")

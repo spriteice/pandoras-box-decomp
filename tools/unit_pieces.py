@@ -114,6 +114,7 @@ class Plan:
         self.symbols = symbols
         self.sections = {}
         self.functions = {}
+        self.dropped = {}
         self.constants = []
         self.references = []
         text = unit.obj.section(".text")
@@ -122,12 +123,19 @@ class Plan:
         previous = None
         cursor = 0
         for name, part in unit.functions.items():
-            entry = m.definition(name, symbols)
-            addr = entry.address
             start = funcs[name].value
-            if start - cursor >= m.ALIGNMENT or start % m.ALIGNMENT or addr % m.ALIGNMENT:
+            if start - cursor >= m.ALIGNMENT or start % m.ALIGNMENT:
                 raise ValueError(f"{name}: invalid text alignment or gap")
             cursor = start + len(part.code)
+            if name in cut.dropped:
+                if name in symbols:
+                    raise ValueError(f"{name}: dropped in {layout.UNITS}, but has an address "
+                                     "in config/symbol_addrs.txt")
+                self.dropped[name] = Item(".text", funcs[name], part)
+                continue
+            addr = m.definition(name, symbols).address
+            if addr % m.ALIGNMENT:
+                raise ValueError(f"{name}: invalid text alignment")
             if addr not in cut.region or addr >= cut.stub or addr == cut.initialiser:
                 raise ValueError(f"{name}: outside ordinary and inline ranges of {cut.name}")
             if previous and addr < cut.initialiser and previous.address >= addr:
@@ -136,7 +144,7 @@ class Plan:
             self.functions[name] = previous
         if text.size - cursor >= m.ALIGNMENT:
             raise ValueError(f"{cut.name}: excess trailing .text padding at {cursor:#x}")
-        self.index(".text", self.functions.values())
+        self.index(".text", [*self.functions.values(), *self.dropped.values()])
         for key in unit.data:
             items = list(constants(unit, key))
             self.index(key, items)
@@ -147,20 +155,24 @@ class Plan:
                         raise ValueError(f"{item.name}: add data address to config/symbol_addrs.txt")
                     item.address = entry.address
                 self.constants.append(item)
-        for source in [*self.functions.values(), *self.constants]:
+        for source in [*self.functions.values(), *self.dropped.values(), *self.constants]:
             for rel in source.part.relocations:
                 if rel.addend is not None:
                     raise ValueError(f"{source.name}: expected REL, got RELA")
-                if rel.section is None:
+                target, delta = self.target(rel) if rel.section is not None else (None, 0)
+                name = target.name if target else rel.name
+                if name in self.dropped:
+                    raise ValueError(f"{name}: dropped in {layout.UNITS}, but {source.name} refers to it")
+                # The game holds neither a dropped function nor its references.
+                if target is None or source.name in self.dropped:
                     continue
-                target, delta = self.target(rel)
                 if target.section != ".text":
                     if source.section == ".text":
                         target.users.append((source.name, rel.offset))
                     self.references.append((source, rel, target, delta))
 
     def index(self, key, items):
-        by_offset = {item.offset: item for item in items}
+        by_offset = {item.offset: item for item in sorted(items, key=lambda x: x.offset)}
         self.sections[key] = list(by_offset), by_offset
 
     def target(self, rel):
@@ -261,6 +273,7 @@ class Plan:
         placed.data = {}
         placed.addresses = {}
         placed.pieces = {}
+        placed.dropped = self.dropped.keys()
         groups = defaultdict(list)
         for item in [*self.functions.values(), *self.constants]:
             addr = item.address
@@ -335,7 +348,21 @@ class Plan:
                 off = next(i for i, (a, b) in enumerate(zip(actual, original)) if a != b)
                 item = next(c for c in reversed(items) if c.address <= seg.address+off)
                 raise ValueError(f"{item.name}: differs from disc at {seg.address+off:#x}")
+        self.absent(elf, placed)
         return placed
+
+    def absent(self, elf, placed):
+        """Refuse to drop a function whose exact code is in the original."""
+        text = elf.section(".text")
+        for name, item in self.dropped.items():
+            # No relocation is PC-relative, so the code is the same at any address.
+            code = m.relocate(self.rewrite(item), text.address, placed, self.symbols)
+            offset = text.data.find(code)
+            while offset >= 0 and offset % m.ALIGNMENT:
+                offset = text.data.find(code, offset + 1)
+            if offset >= 0:
+                raise ValueError(f"{name}: dropped in {layout.UNITS}, but the original has it "
+                                 f"at {text.address+offset:#x}")
 
     def near(self, normal, allocate=None):
         """A near compile can insert constants before any recorded one.
@@ -359,6 +386,7 @@ class Plan:
         result.segments = {}
         result.addresses = {}
         result.unknown = set()
+        result.dropped = self.dropped.keys()
         for item in self.constants:
             if not item.exported:
                 for site in item.users:

@@ -496,6 +496,31 @@ class FrontEnds(unittest.TestCase):
         self.assertEqual(case[2].overlays, ((12, words(BASE)),))
         self.assertEqual(case[2].rodata, (range(12, 16),))
 
+    def test_dump_sections_pair_with_dropped_functions_too(self):
+        data = object_file(words(JR, 0, JR, 0), executable=True, address=BASE,
+                           extra=[(".reginfo", 1, 0, bytes(24))])
+        self.enterContext(patch.object(hf, "original_elf", return_value=(elf32.Elf(data), "")))
+        symbols = {name: hf.Definition(BASE + i*8, True, 8) for i, name in enumerate(("first", "second"))}
+        self.enterContext(patch.object(hf, "definitions", return_value=symbols))
+        self.enterContext(patch.object(hf, "load_manifest", return_value={s.address: s for s in symbols.values()}))
+        segments = [cb.unit_layout.Segment(0, BASE, BASE + 8, "cpp", "pair/0"),
+                    cb.unit_layout.Segment(0, BASE + 8, BASE + 16, "asm", "rest")]
+        cut = cb.unit_layout.Cut("pair", range(BASE, BASE + 64), BASE + 32, BASE + 56, segments[:1],
+                                 (segments[1],), frozenset(["unused"]))
+        self.enterContext(patch.object(hf, "load_layout", return_value=(SimpleNamespace(units={"pair": cut}), {})))
+        self.enterContext(patch.object(cm, "sources", return_value=[Path("src/pair.cpp")]))
+        self.enterContext(patch.object(cb.pieces.tomllib, "loads", return_value={"pair": []}))
+        names = [("first", 0, 8, 2, 1, 1), ("unused", 8, 8, 2, 1, 1), ("second", 16, 8, 2, 1, 1)]
+        normal = cm.matches.Unit(elf32.Elf(object_file(words(JR, 0, JR, 1), names[:2])), ())
+        near = cm.matches.Unit(elf32.Elf(object_file(words(JR, 0, JR, 1, JR, add(2, 1)), names)), ())
+        compiler = Mock()
+        compiler.compile.return_value = normal, True
+        compiler.dump.return_value = near, "".join(f";; Function {name[0]}\n" for name in names)
+        case, = cb.real_cases(compiler, CFG, SimpleNamespace(all=False, function=None))
+        self.assertEqual(case[0], "second")
+        # The third section of the dump, although the plan keeps two functions.
+        self.assertEqual(case[3].line, 3)
+
     def test_fixture_identical_code_refused(self):
         unit = cm.matches.Unit(elf32.Elf(object_file(words(JR, 0), [("f", 0, 8, 2, 1, 1)])), ())
         compiler = Mock()

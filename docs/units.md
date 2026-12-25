@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes eighteen parts. Its one object supplies 41
+- `src/game.cpp` includes eighteen parts. Its one object supplies 40
   `cpp` ranges, three jump tables, four vtables, two strings and a constant
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
@@ -85,6 +85,39 @@ assembly.
 
 A run can hide the start of the function after it, because splat takes both
 as one. `config/symbol_addrs.txt` pins five such starts.
+
+## Dropped functions
+
+The compiler can write out a function that nothing uses. The original's
+linker removed such functions. GNU ld keeps every byte of an object, so the
+cutter leaves them out. Each one is listed under its unit in
+`config/units.toml`:
+
+```toml
+[[game.dropped]]
+function = "<mangled name>"
+why = "<why the compiler writes it out and what shows the game lacks it>"
+```
+
+The known cause is a class's inline constructor. Build 136 writes it out when
+the unit defines the class's first ordinary virtual, called or not.
+
+- **(checked)** `tools/unit_pieces.py` drops a listed function only if no
+  code or data in the object refers to it, itself included. It refuses every
+  function that has no address and is not listed, and a listed one that has
+  an address in `config/symbol_addrs.txt`. The byte match, the match checks
+  and the near-miss check all take their pieces from it.
+- **(checked)** `unit_pieces.py --check` refuses the entry if the original
+  has the same code anywhere in `.text`. That needs the disc, so CI cannot
+  tell. Then find who uses the function there and give it its address.
+- **(checked)** `tools/check_matches.py` refuses an entry that neither the
+  normal nor the `NONMATCHING` compile of the unit writes out.
+- Constants of a dropped function stay, as unused constants. They must match
+  the disc like any other.
+- A [leftover](#leftovers-of-unused-functions) in the game is not needed as
+  proof, because a function with an even number of instructions leaves none.
+- These checks cannot tell a wrong body from a dropped one. Before listing a
+  function, show that the code it was inlined into matches.
 
 ## Rules for cutting
 

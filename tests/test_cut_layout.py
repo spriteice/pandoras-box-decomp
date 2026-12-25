@@ -63,6 +63,19 @@ class Discovery(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing src/lib.cpp"):
             ul.read(self.root, bounds=self.bounds)
 
+    def test_dropped_functions_need_a_reason_and_no_duplicate(self):
+        units = self.config / "units.toml"
+        text = units.read_text()
+        row = '[[lib.dropped]]\nfunction="unused"\nwhy="reason"\n'
+        units.write_text(text + row)
+        self.assertEqual(ul.cuts(self.root)["lib"].dropped, {"unused"})
+        for bad in (row*2, row.replace("reason", " "), row.replace("unused", ""), row + "size=8\n",
+                    row.replace('"unused"', "1"), '[[lib.dropped]]\nfunction="unused"\n',
+                    '[lib.dropped]\nfunction="unused"\nwhy="reason"\n'):
+            units.write_text(text + bad)
+            with self.subTest(bad), self.assertRaisesRegex(ValueError, "units.toml: lib: .*dropped"):
+                ul.cuts(self.root)
+
     def test_objdiff_uses_linked_pieces(self):
         extra = "# function\n      - [0x20, cpp, lib/00000050]"
         self.yaml.write_text(self.yaml.read_text().replace("# function", extra))
