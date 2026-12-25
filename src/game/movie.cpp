@@ -7,6 +7,10 @@ const int MOVIE_SOUND_BUFFER_SIZE = 0x4000;
 const int MOVIE_SOUND_STEP = 0x400;
 const int MOVIE_SOUND_ADDRESS_MASK = 0xFFFFFF;
 
+const int SMPD_MOVIE = 0x1C;
+const unsigned int MOVIE_HEAP_SIZE = 0x31E418;
+const unsigned int MOVIE_HEAP_ENTRIES = 0x40;
+
 // Set up the sound buffer and reset both byte counters. Only the instruction
 // order shows the assert after the buffer address is stored.
 void func_001882E8(int mode, void *arg) {
@@ -200,18 +204,17 @@ int func_00188848(void *dst, int size, const char *) {
     return 0;
 }
 
-const int MOVIE_COMMAND = 0x1C;
-const unsigned int MOVIE_HEAP_SIZE = 0x31E418;
-
-// Keep the reader and the player's input going.
+// Called while the player waits: poll the reader and feed the player.
 void func_00188B80(void *) {
     D_002FDE10.Poll();
     func_00189B78();
 }
 
-// Prepare a movie: stop the last one, make its heap, open the file and install
-// the movie thread.
-void func_00188CA0(const char *name, Heap *heap, int channelMask, int arg4) {
+// Prepare a movie: end the current one, make its heap, open its file and
+// install func_00189020. Playback waits for func_00188E80. Two padded labels
+// show the asserts, the end of the test for the dot and the end of the loop's
+// body. The second assert must follow the assignment.
+void func_00188CA0(const char *name, Heap *heap, int channelMask, int arg3) {
     if (D_0029C838) {
         func_00188F20();
     }
@@ -221,7 +224,7 @@ void func_00188CA0(const char *name, Heap *heap, int channelMask, int arg4) {
     if (dot) {
         *dot = 0;
     }
-    for (unsigned int i = 0; i < 3; i++) {
+    for (unsigned int i = 0; i < MOVIE_MASK_COUNT; i++) {
         if (!func_0028D270(D_00304D10.name, D_0029C858[i].name)) {
             channelMask = D_0029C858[i].mask;
             GAME_ASSERT();
@@ -236,10 +239,10 @@ void func_00188CA0(const char *name, Heap *heap, int channelMask, int arg4) {
     D_00304D10.start = 0;
     func_0013E158(heap);
     D_00304DBC = AllocateAligned(MOVIE_HEAP_SIZE, 8);
-    D_00304DB8 = func_0013D710(D_00304DBC, MOVIE_HEAP_SIZE, "mpeg", 0x40);
+    D_00304DB8 = func_0013D710(D_00304DBC, MOVIE_HEAP_SIZE, "mpeg", MOVIE_HEAP_ENTRIES);
     func_0013E158(D_00304DB8);
     D_0029C850 = 0x20;
-    if (arg4) {
+    if (arg3) {
         D_0029C850 = 0xA0;
     }
     D_002FDE10.Open(D_00304D10.name, D_0029C850);
@@ -254,31 +257,32 @@ void func_00188E80(int arg) {
     D_0029C870 = arg;
     D_00304D10.start = 1;
     D_0029C840 = 0;
-    func_0026C980(SMPD, MOVIE_COMMAND, 1, 0, 0, 0, 0);
+    func_0026C980(SMPD, SMPD_MOVIE, 1, 0, 0, 0, 0);
 }
 
-// Whether the movie is ready and waits for func_00188E80.
+// Whether the prepared movie waits for func_00188E80.
 int func_00188ED8(void) {
     return D_0029C838 == 10;
 }
 
-// Whether no movie is running.
+// Whether there is no movie.
 int func_00188EF0(void) {
     return D_0029C838 == 0;
 }
 
+// Choose whether a button press may end the movie.
 void func_00188F00(int arg) {
     D_0029C83C = arg;
 }
 
-// Return and clear D_0029C840.
+// Whether a button press ended the movie. Clears the answer.
 int func_00188F10(void) {
-    int old = D_0029C840;
+    int ended = D_0029C840;
     D_0029C840 = 0;
-    return old;
+    return ended;
 }
 
-// Stop the movie, undoing the steps that were done.
+// End the movie, undoing the steps it has taken in reverse order.
 void func_00188F20(void) {
     switch (D_0029C838) {
     case 11:
@@ -302,5 +306,5 @@ void func_00188F20(void) {
         func_00179EF0(0);
     }
     D_0029C838 = 0;
-    func_0026C980(SMPD, MOVIE_COMMAND, 0, 0, 0, 0, 0);
+    func_0026C980(SMPD, SMPD_MOVIE, 0, 0, 0, 0, 0);
 }

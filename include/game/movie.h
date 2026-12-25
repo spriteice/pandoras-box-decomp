@@ -135,14 +135,20 @@ struct MovieInfo {
     int channelMask;                // 0xA4  sound channels to silence
 };
 
+// Sound channels for a movie that does not use the caller's.
 struct MovieChannelMask {
     const char *name;               // 0x0
     int mask;                       // 0x4
 };
 
-const int MOVIE_CONTAINER_NONE = 0;
-const int MOVIE_CONTAINER_PSS = 1;
+const int MOVIE_MASK_COUNT = 3;
 
+const int MOVIE_CONTAINER_NONE = 0; // the file holds only picture data
+const int MOVIE_CONTAINER_PSS = 1;  // MPEG program stream
+
+const int MOVIE_VIDEO_MPEG = 2;     // 0 and 1 are two formats for the IPU
+
+// Start of the sound data. func_0018AC20 multiplies the two known fields.
 struct MovieAudioHeader {
     char pad0[0x10];                // 0x0
     int unk10;                      // 0x10
@@ -150,29 +156,36 @@ struct MovieAudioHeader {
     char pad18[0x10];               // 0x18
 };
 
+// Supply up to size bytes of the movie. A negative result ends it, and 0 means
+// that no data is ready.
+typedef int (*MovieRead)(void *dst, int size, const char *path);
+typedef void (*MovieOpen)(const char *path);
+
+// Decodes a movie from its input buffer into rings for the picture and the
+// sound data. The one at 0x00304DC8 belongs to func_00189020.
 struct MoviePlayer {
     MpegDecoder decoder;            // 0x0
     char *input;                    // 0x48
-    int inputLeft;                  // 0x4C
+    int inputLeft;                  // 0x4C  bytes at the end of input not used yet
     int frameCount;                 // 0x50
     int framesDecoded;              // 0x54
     unsigned int width;             // 0x58
     unsigned int height;            // 0x5C
-    int (*read)(void *dst, int size, const char *path);     // 0x60
-    void (*open)(const char *path);                         // 0x64
-    const char *path;               // 0x68
+    MovieRead read;                 // 0x60
+    MovieOpen open;                 // 0x64  may be null
+    const char *path;               // 0x68  argument of both callbacks
     char pad6C[0x7C];               // 0x6C
     char *videoRing;                // 0xE8
     int videoRingSize;              // 0xEC
     char *videoWrite;               // 0xF0
-    char *videoUsed;                // 0xF4
-    char *videoSend;                // 0xF8
+    char *videoUsed;                // 0xF4  start of the data still in use
+    char *videoSend;                // 0xF8  next data to send
     char *audioRing;                // 0xFC
     int audioRingSize;              // 0x100
     int audioRead;                  // 0x104
     int audioHeld;                  // 0x108
     MovieAudioHeader audioHeader;   // 0x10C
-    int audioFull;                  // 0x134
+    int audioFull;                  // 0x134  a packet did not fit
     int audioHeaderHeld;            // 0x138
     int container;                  // 0x13C
     int videoType;                  // 0x140
@@ -181,7 +194,6 @@ struct MoviePlayer {
     int unk14C;                     // 0x14C
     int unk150;                     // 0x150
     int readError;                  // 0x154
-
 };
 
 extern MovieReader D_002FDE10;
@@ -189,12 +201,12 @@ extern MovieInfo D_00304D10;
 extern Heap *D_00304DB8;            // heap "mpeg" for the running movie
 extern void *D_00304DBC;            // its memory
 extern MoviePlayer *D_00304F20;
-extern int D_0029C838;              // step of the movie thread, 0 to 11
-extern int D_0029C83C;
-extern int D_0029C840;
+extern int D_0029C838;              // step of func_00189020, 0 without a movie
+extern int D_0029C83C;              // a button press may end the movie
+extern int D_0029C840;              // a button press ended the movie
 extern unsigned int D_0029C850;     // flags for opening the movie file
-extern MovieChannelMask D_0029C858[3];
-extern int D_0029C870;
+extern MovieChannelMask D_0029C858[MOVIE_MASK_COUNT];
+extern int D_0029C870;              // take several steps in one call
 extern int D_0029C848;              // initially 1, blocks delivery until cleared
 
 extern "C" {

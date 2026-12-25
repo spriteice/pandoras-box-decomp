@@ -4,7 +4,7 @@
 // 989snd passes the result and the caller's 64-bit value to the callback.
 typedef void (*SndCallback)(int result, long user);
 
-// Module that the argument-word calls below address.
+// Id of the game's own sound module, passed to the calls below.
 const unsigned int SMPD = 0x534D5044;
 
 extern "C" {
