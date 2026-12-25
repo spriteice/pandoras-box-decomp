@@ -538,6 +538,13 @@ itself is in [classes.md](classes.md#layout).
   word can be the end of the copied struct. In the same constructor the settings
   are nine words. With eight and a separate word, at best four
   instructions differ, two of them the arguments of an earlier call.
+- An append to a circular list can hold two asserts that only the order shows.
+  `SoundEmitter::Play` (`include/game/soundEmitter.h`) needs one in the link's
+  `InsertBefore`, after it reads the old tail, and one at the start of the list's
+  `PushBack`. Without the first 4 words differ, without the second 2.
+- An address of a field formed before a loop, although only the loop reads the
+  field, can be a reference bound before it (`SoundEmitter::HasSound` in
+  `src/game/soundEmitter.cpp`).
 
 ## Running the survey
 

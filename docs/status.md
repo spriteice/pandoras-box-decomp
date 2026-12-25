@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 353 / 5,932 | 4 | 66,784 / 1,488,080 | 4.49% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 365 / 5,932 | 4 | 68,224 / 1,488,080 | 4.58% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 353 / 6,836 | 4 | 66,784 / 1,686,436 | 3.96% |
+| All of `.text` |  | 365 / 6,836 | 4 | 68,224 / 1,686,436 | 4.05% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -109,6 +109,9 @@ Functions marked `FAKEMATCH`: 0.
   shapes gave no match. The behaviour check reaches 149 of the draft's 639
   instructions, so the function stays in assembly. Slot 6, at `0x00139C28`,
   has most of the same code and may show the helper's form.
+- Give `ServerItem` a base with the tag and the server's link but no magic word.
+  `PlayingSound` (`include/game/soundEmitter.h`) has only those two, so the
+  source casts it where the server slots take a `ServerItem *`.
 - Teach `tools/cxx_scan.py` templates. `Class_002C2B38` and `Class_002C0700`
   have a base each with the same methods over different items, probably one
   template. The tools refuse templates, so the source writes the two bases as

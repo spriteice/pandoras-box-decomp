@@ -25,7 +25,6 @@ extern "C" void func_00170300(int mask, int scale, int offset);
 extern "C" const char D_002B13D8[];
 extern "C" const char D_002B25E0[];
 
-const unsigned int SOUND_PAUSED = 0x1000;
 const unsigned int SOUND_RESTART = 0x2000;
 const unsigned int SOUND_PLAY_WHEN_SILENT = 0x4000;
 const unsigned int SOUND_HANDLE_PENDING = ~0U;
@@ -75,13 +74,14 @@ struct SoundLink : RenderLink {
     }
 };
 
-// Cleared and sent to the driver as one block.
+// Cleared and sent to the driver as one block. The emitter's update computes
+// the values and sets a dirty bit for each one that changes.
 struct SoundDriverParams {
     unsigned int handle;            // 0x0
     signed char unk4[4];            // 0x4
-    short volume[2];                // 0x8
-    short angle[2];                 // 0xC
-    short offset;                   // 0x10
+    short volume[2];                // 0x8  up to SOUND_SCALE_ONE
+    short angle[2];                 // 0xC  in degrees, 0 to 359
+    short unk10;                    // 0x10  includes the offset of the sound's group
     short unk12;                    // 0x12
     unsigned int dirty;             // 0x14
 };
@@ -95,8 +95,9 @@ struct PlayingSound : ServerItemTag, ServerItemLink, SoundLink {
 
     PlayingSound(const Sound *sound);
 
-    // The server slots use ServerItem pointers. The shared tag and link
-    // have no magic word. Our emitter link occupies its place at 0x10.
+    // The server slots take ServerItem pointers. The two types share the tag
+    // and the server's link, but a playing sound has its second link at 0x10,
+    // where ServerItem has the magic. So it cannot derive from ServerItem.
     static PlayingSound *FromItem(ServerItem *item) {
         return reinterpret_cast<PlayingSound *>(item);
     }
