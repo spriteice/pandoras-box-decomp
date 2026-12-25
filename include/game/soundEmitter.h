@@ -10,6 +10,8 @@ const int EMITTER_BIND_COUNT = 9;
 const int SOUND_GROUP_COUNT = 16;
 const int SOUND_SCALE_ONE = 0x400;
 const unsigned int EMITTER_REGISTER_BY_NAME = 2;
+const unsigned int EMITTER_PLAY_WHEN_SILENT = 4;
+const unsigned int EMITTER_RESTART = 0x20;
 const unsigned int EMITTER_BOUND = 0x800;
 
 struct SoundGroupSettings {
@@ -23,13 +25,113 @@ extern "C" void func_00170300(int mask, int scale, int offset);
 extern "C" const char D_002B13D8[];
 extern "C" const char D_002B25E0[];
 
-struct Sound;
+const unsigned int SOUND_RESTART = 0x2000;
+const unsigned int SOUND_PLAY_WHEN_SILENT = 0x4000;
+const unsigned int SOUND_HANDLE_PENDING = ~0U;
+
+enum SoundState {
+    SOUND_IDLE = 0,
+    SOUND_START = 1,
+    SOUND_PLAYING = 2,
+    SOUND_STOP = 3,
+    SOUND_STOPPING = 4
+};
+
+// Bits 0 to 3 select a bank slot, 4 to 15 hold its serial number and
+// 28 to 31 select the volume group.
+struct SoundId {
+    unsigned int value;             // 0x0
+
+    bool Equals(const SoundId &other) const {
+        return value == other.value;
+    }
+
+    // Bit 27 keeps the restart flag set after playback begins.
+    bool Loops() const {
+        return (value >> 27) & 1;
+    }
+};
+
+// The tag has type 0x18. Kind 1 is a sound and kind 2 is a reference
+// by name. The additional fields of kind 2 are omitted here.
+struct Sound : ItemHeader {
+    SoundId id;                     // 0x4
+};
+
+// The emitter uses a second link, separate from the server's at 0x8.
+struct SoundLink : RenderLink {
+    SoundLink();
+
+    // Only the order in Play shows the assert. Both prev stores precede
+    // the argument copies for the call that starts the sound.
+    void InsertBefore(RenderLink *pos) {
+        RenderLink *before = pos->prev;
+        GAME_ASSERT();
+        pos->prev = this;
+        prev = before;
+        next = pos;
+        before->next = this;
+    }
+};
+
+// Cleared and sent to the driver as one block. The emitter's update computes
+// the values and sets a dirty bit for each one that changes.
+struct SoundDriverParams {
+    unsigned int handle;            // 0x0
+    signed char unk4[4];            // 0x4
+    short volume[2];                // 0x8  up to SOUND_SCALE_ONE
+    short angle[2];                 // 0xC  in degrees, 0 to 359
+    short unk10;                    // 0x10  includes the offset of the sound's group
+    short unk12;                    // 0x12
+    unsigned int dirty;             // 0x14
+};
+
+struct PlayingSound : ServerItemTag, ServerItemLink, SoundLink {
+    signed char state;              // 0x18
+    unsigned char waiting;          // 0x19  cleared by the driver's callback
+    unsigned short soundFlags;      // 0x1A
+    SoundId id;                     // 0x1C
+    SoundDriverParams params;       // 0x20
+
+    PlayingSound(const Sound *sound);
+
+    // The server slots take ServerItem pointers. The two types share the tag
+    // and the server's link, but a playing sound has its second link at 0x10,
+    // where ServerItem has the magic. So it cannot derive from ServerItem.
+    static PlayingSound *FromItem(ServerItem *item) {
+        return reinterpret_cast<PlayingSound *>(item);
+    }
+
+    ServerItem *AsItem() {
+        return reinterpret_cast<ServerItem *>(this);
+    }
+
+    // Cancel any restart even if the sound is already stopping or idle.
+    void Stop() {
+        if (state != SOUND_STOPPING && state != SOUND_IDLE) {
+            state = SOUND_STOP;
+        }
+        soundFlags &= ~SOUND_RESTART;
+    }
+};
+
+struct PlayingSoundIterator : ServerNodeIterator {
+    PlayingSoundIterator(RenderLink *list) : ServerNodeIterator(list) {}
+
+    PlayingSound *Get() const {
+        return static_cast<PlayingSound *>(static_cast<SoundLink *>(current));
+    }
+};
+
+extern "C" void func_00173798(PlayingSound *playing, const Sound *sound);
+extern "C" void func_001737F8(PlayingSound *playing);
+
 struct Class_002BE1F0;
 extern "C" Sound *func_001752E8(const char *name);
 
 // Each copy moves these nine words as one block.
 struct SoundSettings {
-    int unk0;                       // 0x0
+    int requestedSound;             // 0x0  one-based, zero for none
     int scale;                      // 0x4
     int unk8;                       // 0x8
     int unkC;                       // 0xC
@@ -68,7 +170,7 @@ struct SoundEmitterHeader : InstanceHeader {
     // Start at unit scale with no flags.
     void Init(int soundType, float value28, float value2C) {
         params.type = soundType;
-        params.settings.unk0 = 0;
+        params.settings.requestedSound = 0;
         params.settings.scale = SOUND_SCALE_ONE;
         params.settings.unk8 = 0;
         params.settings.unkC = 0;
@@ -92,7 +194,14 @@ struct SoundEmitterHeader : InstanceHeader {
 };
 
 // The list has an out-of-line implicit constructor that resets both links.
-struct SoundEmitterList : ServerNodeHead {};
+struct SoundEmitterList : ServerNodeHead {
+    // Only the order in Play shows the assert. The address of the new
+    // link is formed before the address of the list head.
+    void PushBack(SoundLink *link) {
+        GAME_ASSERT();
+        link->InsertBefore(this);
+    }
+};
 
 struct SoundEmitter : ServerInstance {
     Class_002BE1F0 *server;         // 0x70
@@ -100,14 +209,26 @@ struct SoundEmitter : ServerInstance {
     char pad7C[0x10];               // 0x7C
     Sound *sounds[EMITTER_SOUND_COUNT]; // 0x8C
     SoundEmitterParams params;      // 0x9C
-    unsigned short unkCC;           // 0xCC
-    unsigned char unkCE;            // 0xCE
-    unsigned char unkCF;            // 0xCF
+    short currentSound;             // 0xCC  one-based, zero for none
+    unsigned char playingCount;     // 0xCE
+    signed char pauseDepth;         // 0xCF
     unsigned int key;               // 0xD0
 
     SoundEmitter(SoundEmitterHeader *header, Class_002BE1F0 *server);
     ~SoundEmitter();
     void Bind();
+    void ActivateSounds();
+    void DeactivateSounds();
+    void Reset();
+    int HasSound(const Sound *sound);
+    void EndLoops();
+    void Play(const Sound *sound);
+    void PlayByName(const char *name);
+    void StopSounds();
+    void StopSound(const Sound *sound);
+    void StopByName(const char *name);
+    void StopNow();
+    void SelectSound(int index);
 
     // The server returns the instance to its pool.
     void operator delete(void *) {}

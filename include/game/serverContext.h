@@ -20,6 +20,7 @@ const unsigned int CONTEXT_ATTACHMENT_CAPACITY = 32;
 const unsigned int ATTACHMENT_FLAG_WORDS = 8;
 const unsigned int FLAG_WORD_BITS = 32;
 const unsigned int SERVER_TYPE_COUNT = 256;
+const unsigned int SERVER_ITEM_ACTIVE = 4;
 const unsigned int SERVER_ITEM_SKIP_UPDATE = 0x10;
 const unsigned int SERVER_ITEM_MAGIC = 0xDEADBEEF;
 
@@ -1492,7 +1493,6 @@ extern "C" void func_0013EBD0(LinkedItem *item);
 extern "C" void func_00156B00(LinkedItem *item);
 extern "C" void func_00156BD0(LinkedItem *item);
 extern "C" void func_0015BAB8(LinkedItem *item);
-extern "C" void func_00170938(LinkedItem *item);
 extern "C" void func_002323F8(ServerContext *context, ServerInstance *instance);
 extern "C" void func_002324D8(ServerContext *context, ServerInstance *instance);
 

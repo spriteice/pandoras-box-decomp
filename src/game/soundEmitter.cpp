@@ -1,4 +1,6 @@
 #include "game/soundEmitter.h"
+#include "game/Class_002BE1F0.h"
+#include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/wadContext.h"
 
@@ -86,9 +88,9 @@ SoundEmitter::SoundEmitter(SoundEmitterHeader *header, Class_002BE1F0 *server)
     params.flags = header->params.flags;
     params.unk28 = header->params.unk28;
     params.unk2C = header->params.unk2C;
-    unkCC = 0;
-    unkCE = 0;
-    unkCF = 0;
+    currentSound = 0;
+    playingCount = 0;
+    pauseDepth = 0;
 
     // Only the order shows the assert. The loop index is cleared after
     // the parameter stores.
@@ -125,4 +127,141 @@ void SoundEmitter::Bind() {
             params.flags |= EMITTER_BOUND;
         }
     }
+}
+
+// Ask each inactive sound's server to activate it.
+void SoundEmitter::ActivateSounds() {
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        PlayingSound *playing = it.Get();
+        if (!(playing->flags & SERVER_ITEM_ACTIVE)) {
+            ServerOf(playing->type)->Slot6(playing->AsItem());
+        }
+    }
+}
+
+// Only active sounds need to leave the server's active list.
+void SoundEmitter::DeactivateSounds() {
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        PlayingSound *playing = it.Get();
+        if (playing->flags & SERVER_ITEM_ACTIVE) {
+            ServerOf(playing->type)->Slot8(playing->AsItem());
+        }
+    }
+}
+
+// Empty the list and clear the current selection and pause depth.
+void SoundEmitter::Reset() {
+    func_00171100(this);
+    currentSound = 0;
+    pauseDepth = 0;
+}
+
+// Look for the first matching id. Its address in the header is taken before the loop.
+int SoundEmitter::HasSound(const Sound *sound) {
+    const SoundId &id = sound->id;
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        if (id.Equals(it.Get()->id)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// Stop looping sounds and cancel every restart, including the ones
+// already cancelled by Stop.
+void SoundEmitter::EndLoops() {
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        PlayingSound *playing = it.Get();
+        if (playing->id.Loops()) {
+            playing->Stop();
+        }
+        playing->soundFlags &= ~SOUND_RESTART;
+    }
+}
+
+// Activate and link a new sound before starting it. A null selection ends loops.
+void SoundEmitter::Play(const Sound *sound) {
+    if (sound) {
+        Class_002C0978 *soundServer = server->soundServer;
+        PlayingSound *playing =
+            PlayingSound::FromItem(soundServer->Slot5(const_cast<Sound *>(sound)));
+        if (playing) {
+            soundServer->Slot6(playing->AsItem());
+            list.PushBack(playing);
+            func_00173798(playing, sound);
+            if (params.flags & EMITTER_PLAY_WHEN_SILENT) {
+                playing->soundFlags |= SOUND_PLAY_WHEN_SILENT;
+            }
+            if (params.flags & EMITTER_RESTART) {
+                playing->soundFlags |= SOUND_RESTART;
+            }
+            // This becomes bit 0 of the driver's start flags.
+            if (params.flags & 0x40) {
+                playing->soundFlags |= 0x800;
+            }
+            playingCount++;
+        }
+    } else {
+        EndLoops();
+    }
+}
+
+// A missing name leaves any current loops alone.
+void SoundEmitter::PlayByName(const char *name) {
+    Sound *sound = static_cast<Sound *>(func_0017A658(name));
+    if (sound) {
+        Play(sound);
+    }
+}
+
+// Request a stop for every sound on the emitter.
+void SoundEmitter::StopSounds() {
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        it.Get()->Stop();
+    }
+}
+
+// Stop all instances of the requested id, taking its address before the loop.
+void SoundEmitter::StopSound(const Sound *sound) {
+    const SoundId &id = sound->id;
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        PlayingSound *playing = it.Get();
+        if (id.Equals(playing->id)) {
+            playing->Stop();
+        }
+    }
+}
+
+// Resolve the registered name before stopping its instances.
+void SoundEmitter::StopByName(const char *name) {
+    Sound *sound = static_cast<Sound *>(func_0017A658(name));
+    if (sound) {
+        StopSound(sound);
+    }
+}
+
+// Stop immediately unless the handle is still pending. Recheck both fields
+// after polling since the callback can change them. A bool helper adds six
+// instructions.
+void SoundEmitter::StopNow() {
+    for (PlayingSoundIterator it(&list); !it.Done(); it.Advance()) {
+        PlayingSound *playing = it.Get();
+        if (playing->waiting || playing->params.handle == SOUND_HANDLE_PENDING) {
+            func_0026B918();
+        }
+        if (playing->waiting || playing->params.handle == SOUND_HANDLE_PENDING) {
+            snd_DoExternCall(SMPD, 0x1A, 0x22B, 0, 0, 0, 0);
+        }
+        if (playing->params.handle != SOUND_HANDLE_PENDING) {
+            func_001737F8(playing);
+        }
+    }
+}
+
+// Requesting the same nonzero entry again makes it start over.
+void SoundEmitter::SelectSound(int index) {
+    if (params.settings.requestedSound == index && index) {
+        currentSound = 0;
+    }
+    params.settings.requestedSound = index;
 }
