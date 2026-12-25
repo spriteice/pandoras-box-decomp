@@ -73,6 +73,10 @@ git config core.hooksPath .githooks
   `tools/check_sources.py` refuses an empty reason, a misplaced marker or
   one on a near miss. [Progress](status.md#progress) counts each marked
   definition once.
+- A compiled function that the finished game does not hold is listed in
+  `config/units.toml` with a `why`, and nothing in the object may refer to it.
+  Never list one because its address is unknown.
+  **(checked** as described in [units.md](units.md#dropped-functions)**)**
 - Compiler warnings fail the build unless `config/compiler_warnings.toml`
   allows them, each with a `why`. Unused entries fail too. **(checked** by
   `tools/check_matches.py`**)**

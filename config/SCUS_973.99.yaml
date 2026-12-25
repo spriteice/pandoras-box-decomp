@@ -116,10 +116,8 @@ segments:
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
       - [0x139860, cpp, game/00238860]
-      - [0x139888, asm, text_00238888]
-      - [0x139890, cpp, game/00238890]
       - [0x139978, asm, text_00238978]
-      - [0x13A0F8, cpp, game/002390F8]
+      - [0x13A0E8, cpp, game/002390E8]
       - [0x13A100, asm, text_00239100]
       - [0x13A228, cpp, game/00239228]
       - [0x13A248, asm, text_00239248]

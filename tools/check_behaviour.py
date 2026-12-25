@@ -114,15 +114,16 @@ def real_cases(compiler, cfg, args):
             names = cm.added_functions(normal, unit) if near else unit.functions
             unit_name = source.relative_to("src").with_suffix("").as_posix()
             spec = layout.units.get(unit_name, {})
+            # The dump also holds the functions that the plan drops.
+            try:
+                conventions = behaviour_rtl.read(dump, unit.functions)
+            except ValueError as error:
+                raise ValueError(f"{source}: {error}") from error
             if near and isinstance(spec, unit_layout.Cut):
                 base = pieces.bind(normal, unit_name, spec, symbols)
                 unit = pieces.Plan(unit, spec, symbols).near(base, Storage(elf, cfg))
             else:
                 unit = pieces.bind(unit, unit_name, spec, symbols)
-            try:
-                conventions = behaviour_rtl.read(dump, unit.functions)
-            except ValueError as error:
-                raise ValueError(f"{source}: {error}") from error
             for name in names:
                 if args.function and name != args.function:
                     continue

@@ -312,8 +312,14 @@ class Check:
                                               self.symbols)
             except (OSError, ValueError) as error:
                 problems.extend(f"{source}: {line}" for line in str(error).splitlines())
-            else:
-                check_functions(extra, names, True)
+                return problems
+            check_functions(extra, names, True)
+        if isinstance(segments, unit_layout.Cut):
+            # A near miss can be what makes the compiler write the function
+            # out, so only the two compiles together show an unused entry.
+            used = {*normal.dropped, *(extra.dropped if has_near else ())}
+            problems.extend(f"{source}: {name}: unused dropped entry in {unit_layout.UNITS}"
+                            for name in sorted(segments.dropped - used))
         return problems
 
 

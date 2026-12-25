@@ -272,6 +272,72 @@ class Pieces(unittest.TestCase):
                 up.Plan(unit(words(1, 2), [A, *symbols], rodata=words(1)), cut(), SYMBOLS)
 
 
+class Dropped(unittest.TestCase):
+    """b is a compiled function that the original's linker removed."""
+    def setUp(self):
+        self.spec = replace(cut(seg(BASE)), dropped=frozenset("b"))
+        self.symbols = {"a": SYMBOLS["a"]}
+
+    def plan(self, relocations=(), spec=None, symbols=None, extra=(), **data):
+        # Symbol 3 is the .text section.
+        obj = unit(words(1, 2, 3, 4), [A, B, ("", 0, 0, 3, 0, TEXT), *extra], relocations, **data)
+        return up.Plan(obj, spec or self.spec, symbols or self.symbols)
+
+    def test_listed_function_leaves_no_trace_in_the_pieces(self):
+        # Its own call and constant stay behind with it. The constant has no other user.
+        obj = unit(words(1, 2, 0, 0), [A, B, SECTION, LITERAL], [(8, 1, m.R_MIPS_26), (12, 4, m.R_MIPS_32)],
+                   rodata=b"abc\0")
+        spec = replace(self.spec, segments=[seg(BASE), seg(CONST, 4, ".rodata")])
+        p = up.Plan(obj, spec, self.symbols)
+        self.assertEqual([(c.name, c.users) for c in p.constants], [("$LC1", [])])
+        p.recorded([dict(address=CONST, first="")])
+        placed = p.place()
+        self.assertEqual(list(placed.functions), ["a"])
+        self.assertEqual(set(placed.dropped), {"b"})
+        names = [s.name for s in elf32.Elf(up.object_file(placed, spec.segments[0], self.symbols)).symbols]
+        self.assertNotIn("b", names)
+
+    def test_unlisted_function_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "add b with address"):
+            self.plan(spec=cut(seg(BASE)))
+
+    def test_any_reference_is_refused(self):
+        jump, word = m.R_MIPS_26, m.R_MIPS_32
+        table = ("table", 0, 4, 1, 1, RODATA)
+        symbols = dict(self.symbols, table=hf.Definition(CONST, False))
+        for name, args in [
+                ("a", dict(relocations=[(0, 2, jump)])),
+                ("b", dict(relocations=[(8, 2, jump)])),
+                ("table", dict(extra=[table], rodata=words(0), rodata_rel=[(0, 2, word)])),
+                # Through the section, even into the middle of the function.
+                ("table", dict(extra=[table], rodata=words(12), rodata_rel=[(0, 3, word)]))]:
+            with self.subTest(args), self.assertRaisesRegex(ValueError, f"b: dropped.* but {name} refers"):
+                self.plan(symbols=symbols, **args)
+
+    def test_function_with_an_address_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "b: dropped.*has an address"):
+            self.plan(symbols=SYMBOLS)
+
+    def test_code_found_in_the_original_is_refused(self):
+        self.plan().verified(original(words(1, 2, 3, 5, 0, 3, 4, 0)))
+        with self.assertRaisesRegex(ValueError, f"b: dropped.*original has it at {BASE+16:#x}"):
+            self.plan().verified(original(words(1, 2, 0, 0, 3, 4)))
+
+    def test_match_check_drops_it_and_reports_an_unused_entry(self):
+        records = {BASE: hf.Record(BASE, 8, hashlib.sha256(words(1, 2)).hexdigest())}
+        without = unit(words(1, 2), [A])
+        held = unit(words(1, 2, 3, 4), [A, B])
+        for normal, near, problems in [(held, None, 0), (held, held, 0), (without, held, 0),
+                                       (without, None, 1), (without, without, 1)]:
+            check = cm.Check(self.symbols, records, units={"test": self.spec})
+            compiler = Mock()
+            compiler.compile.side_effect = [(normal, near is not None), (near, False)]
+            with self.subTest(problems=problems), patch.object(up.tomllib, "loads", return_value={"test": []}):
+                self.assertEqual(check.unit("src/test.cpp", compiler),
+                                 ["src/test.cpp: b: unused dropped entry in config/units.toml"]*problems)
+            self.assertEqual((check.totals.matched, check.totals.near), (1, 0))
+
+
 class Near(unittest.TestCase):
     def setUp(self):
         self.normal = unit(words(1, 2), [A])

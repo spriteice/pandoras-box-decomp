@@ -19,6 +19,18 @@ struct Square : Shape, Label {
     virtual int Tag();
 };
 
+// PARTIAL makes the compiler write out a constructor that nothing calls. The
+// full build stands for the game, whose linker removed it.
+struct Stamp {
+    int ink;
+#ifdef PARTIAL
+    Stamp() { ink = 2; }
+#else
+    Stamp();
+#endif
+    virtual int Ink();
+};
+
 extern "C" int __pure_virtual() { return 0; }
 extern "C" void __builtin_delete(void *) {}
 
@@ -48,4 +60,8 @@ int Square::Width() {
 
 int Square::Tag() {
     return width;
+}
+
+int Stamp::Ink() {
+    return ink;
 }

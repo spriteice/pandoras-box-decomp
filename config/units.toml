@@ -4,3 +4,9 @@
 region = "game_code"
 initialiser = 0x2345E0
 stub = 0x26B6B0
+
+# Compiled functions that the finished game does not hold, because the
+# original's linker removed them (docs/units.md, "Dropped functions").
+[[game.dropped]]
+function = "__14Class_002BDAB0PC12ServerRecord"
+why = "Build 136 writes this inline constructor out because the unit defines Slot3, the class's first ordinary virtual. Nothing calls the copy, and its code is nowhere in the original. Slot 19 of the manager Class_002BD9D0 has the constructor inlined."

@@ -22,7 +22,8 @@ processors. Local checks run one after another, never at the same time
 The `matches` job also runs `tools/unit_pieces.py --fixtures`. GNU ld links
 a complete test unit and then a partial compile beside the missing ranges.
 The images must agree. The fixture checks the shared string and inline
-function addresses and requires a swapped source order to fail.
+function addresses, drops an unused constructor that the partial compile
+writes out, and requires a swapped source order to fail.
 
 ## Merges are not tested twice
 

@@ -319,8 +319,8 @@ itself is in [classes.md](classes.md#layout).
   (`Class_002C0978::Record` in `include/game/serverContext.h`).
 - The compiler writes out an inline constructor that nothing calls when the
   unit defines the class's first ordinary virtual. The game has no intact copy
-  of such a constructor for `Class_002BDAB0`, so `include/game/serverItem4.h`
-  only declares it. Probably the original's linker dropped the copy.
+  of such a constructor for `Class_002BDAB0`. Probably the original's linker
+  dropped it, and so does [our build](units.md#dropped-functions).
 - A table store missing from a chain of inlined constructors need not mean a
   missing class. The compiler drops a store that the next constructor repeats
   with no call in between (`ItemServer` in `include/game/serverItem4.h`).

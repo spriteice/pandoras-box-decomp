@@ -333,10 +333,9 @@ struct Class_002C2B38 : ItemServer {
 struct Class_002BDAB0 : Class_002C2B38 {
     Pool *items;                    // 0x8C
 
-    // The manager's Slot19 inlines this constructor. It stays undefined here,
-    // because the compiler would also emit a copy that nothing calls, and the
-    // game has no intact one.
-    Class_002BDAB0(const ServerRecord *record);
+    // The compiler also writes out a copy of this constructor that nothing
+    // calls. config/units.toml drops it, as the original's linker did.
+    Class_002BDAB0(const ServerRecord *record) : Class_002C2B38(record), items(0) {}
     virtual void Slot3();
     virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
     // The root script has no entry point.
