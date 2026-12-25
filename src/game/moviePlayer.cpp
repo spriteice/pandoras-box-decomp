@@ -1,4 +1,5 @@
 #include "game/movie.h"
+#include "game/libkernl.h"
 
 const int MOVIE_INPUT_SIZE = 0x4000;
 const int MOVIE_VIDEO_RING_SIZE = 0x40000;
@@ -10,13 +11,16 @@ void *func_00189880(unsigned int align, unsigned int size) {
     return AllocateAligned(size, align);
 }
 
-// Set up the decoder and its two DMA channels. Nothing reads the string.
+// Set up the decoder and its two DMA channels. Nothing reads the version. The
+// original has an explicit nop after the copy, perhaps from a macro that stores
+// the version.
 void func_001898C0(void) {
     char version[] = "PsIIShlMpeg 1230";
+    asm("nop");
     sceIpuInit();
     sceMpegInit();
-    func_0026ED20(3, 0, 0, 0, 0, 0, 0);
-    func_0026ED20(4, 1, 0, 0, 0, 0, 0);
+    func_0026ED20(DMA_FROM_IPU, 0, 0, 0, 0, 0, 0);
+    func_0026ED20(DMA_TO_IPU, 1, 0, 0, 0, 0, 0);
 }
 
 // Set up a player for its first movie.
@@ -39,7 +43,7 @@ void func_00189B98(void) {
     }
 }
 
-// Stop the IPU's DMA channels.
+// Stop both of the IPU's channels while DMA is suspended.
 inline void StopIpuDma() {
     DIntr();
     *(volatile unsigned int *)DMA_ENABLE_WRITE = DMA_SUSPEND;
@@ -52,6 +56,30 @@ inline void StopIpuDma() {
     EIntr();
 }
 
+// Bits per pixel in the display buffer. Only the instruction order shows the
+// assert. The same order shows that just the 16 bit formats return at once.
+inline int MovieBitsPerPixel(int format) {
+    int bits;
+    switch (format) {
+    case 0x100:
+    case 0x101:
+        bits = 32;
+        break;
+    case 0x102:
+    case 0x103:
+        return 16;
+    default:
+        GAME_ASSERT();
+        bits = 32;
+        break;
+    }
+    return bits;
+}
+
+// Set up the player, or restart it without new buffers. The padded label before
+// the sound ring's allocation shows an assert at the end of the switch or just
+// after it. The addresses given to the DMA are integers. As pointers they lead
+// to another order of loads and stores. The game always passes 1 for first.
 int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, int audioType,
                   int soundChannel, MovieOpen open, MovieRead read, const char *path,
                   int twoBuffers, int bufferWidth, int format) {
@@ -74,8 +102,8 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
         player->soundChannel = soundChannel;
         player->videoRingSize = MOVIE_VIDEO_RING_SIZE;
         player->bufferWidth = bufferWidth;
-        player->container = container;
         player->path = path;
+        player->container = container;
         player->videoType = videoType;
         player->audioType = audioType;
         player->format = format;
@@ -83,8 +111,8 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
     }
     player->inputLeft = 0;
     player->videoUsed = player->videoRing;
-    player->videoSend = player->videoRing + 0x40;
     player->videoWrite = player->videoRing + 0x40;
+    player->videoSend = player->videoRing + 0x40;
     if (audioType) {
         if (first) {
             switch (player->audioType) {
@@ -118,6 +146,7 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
         void *work = AllocateAligned(MOVIE_WORK_SIZE, 0x80);
         sceMpegCreate(&player->decoder, work, MOVIE_WORK_SIZE);
         func_0018A6A8(player->soundChannel);
+        // A bug of the original: the first feed below still uses this decoder.
         func_0013DB98(work);
     }
     if (!func_0018AC20(1)) {
@@ -138,8 +167,10 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
     }
     if (videoType == MOVIE_VIDEO_MPEG || container == MOVIE_CONTAINER_PSS) {
         if (first) {
-            unsigned int size = MOVIE_WORK_SIZE;
-            if (videoType != 0 && videoType != 1) {
+            unsigned int size;
+            if (videoType == 0 || videoType == 1) {
+                size = MOVIE_WORK_SIZE;
+            } else {
                 size = player->width * player->height * 9 / 2 + MOVIE_WORK_SIZE;
             }
             player->decoderWork = func_00189880(0x80, size);
@@ -160,46 +191,42 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
         }
     }
     if (first) {
-        switch (format) {
-        case 0x102:
-        case 0x103:
-            bpp = 16;
-            break;
-        case 0x100:
-        case 0x101:
-        default:
-            bpp = 32;
-            break;
-        }
+        bpp = MovieBitsPerPixel(format);
     }
     for (int i = 0; first && (twoBuffers ? i < 2 : i < 1); i++) {
-        int blocks = (player->width >> 4) * (player->height >> 4);
-        player->frames[i] = func_00189880(0x40, bpp == 16 ? blocks * 0x200 : blocks * 0x400);
+        unsigned int size = (player->width >> 4) * (player->height >> 4);
+        size *= bpp == 16 ? 0x200 : 0x400;
+        player->frames[i] = (unsigned int)func_00189880(0x40, size);
         if (!player->frames[i]) {
             return 0;
         }
         if ((player->format == 0x102 || player->format == 0x103)
             && player->videoType == MOVIE_VIDEO_MPEG) {
-            player->rawFrames[i] = func_00189880(0x40, (player->width >> 4) * (player->height >> 4) * 0x180);
+            unsigned int blocks = (player->width >> 4) * (player->height >> 4);
+            player->rawFrames[i] = (unsigned int)func_00189880(0x40, blocks * 0x180);
             if (!player->rawFrames[i]) {
                 return 0;
             }
         }
+        // A packet has four quadwords of header, six for each transfer and one at
+        // the end. Its size is rounded up to 64 bytes.
         if (player->videoType == 0) {
-            player->packets[i].data = func_00189880(0x40,
-                (((player->width >> 4) * ((player->height >> 4) * 6) + 8) >> 2) << 6);
+            unsigned int qwords = 6 * (player->width >> 4) * (player->height >> 4) + 5;
+            player->packets[i].data = (unsigned int)func_00189880(0x40, ((qwords + 3) >> 2) << 6);
             func_0026EEB0(player->packets[i].data, player->frames[i], player->width >> 4,
-                          player->height >> 4, bpp == 16 ? 2 : 0);
+                          player->height >> 4, bpp == 16 ? GS_PIXELS_16 : GS_PIXELS_32);
         } else {
-            player->packets[i].data = func_00189880(0x40, (((player->width >> 4) * 6 + 8) >> 2) << 6);
+            unsigned int qwords = 6 * (player->width >> 4) + 5;
+            player->packets[i].data = (unsigned int)func_00189880(0x40, ((qwords + 3) >> 2) << 6);
             func_0026F080(player->packets[i].data, player->frames[i], player->width >> 4,
-                          player->height >> 4, bpp == 16 ? 2 : 0);
+                          player->height >> 4, bpp == 16 ? GS_PIXELS_16 : GS_PIXELS_32);
         }
     }
     sceIpuStopDMA(&player->ipuDma);
     return 1;
 }
 
+// Set the callbacks that take the picture data and one channel of the sound data.
 void func_0018A6A8(int channel) {
     if (D_00304F20->videoType == MOVIE_VIDEO_MPEG) {
         sceMpegAddStrCallback(&D_00304F20->decoder, 0, 0, func_0018A788, 0);
@@ -252,39 +279,40 @@ int func_0018A788(MpegDecoder *, MpegPacket *packet, void *) {
     return 1;
 }
 
-// The decoder has used up its data: send it more from the video ring.
+// The decoder has used up its data: send it more from the video ring. The padded
+// label after the failed feed shows an assert there, and the instruction order
+// places it on the way out after a read error.
 int func_0018AAA8(MpegDecoder *, void *, void *) {
     if (*(volatile unsigned int *)DMA4_CONTROL & DMA_BUSY) {
         return 1;
     }
     D_00304F20->videoUsed = D_00304F20->videoSend;
-    int held;
-    while (1) {
-        held = D_00304F20->videoWrite - D_00304F20->videoSend;
-        if (held < 0) {
-            held += D_00304F20->videoRingSize;
-        }
-        if (held >= MOVIE_SEND_SIZE) {
-            break;
-        }
+    int held = D_00304F20->videoWrite - D_00304F20->videoSend;
+    if (held < 0) {
+        held += D_00304F20->videoRingSize;
+    }
+    while (held < MOVIE_SEND_SIZE) {
         if (!func_0018AC20(1)) {
-            GAME_ASSERT();
             if (D_00304F20->readError) {
+                GAME_ASSERT();
                 return 1;
             }
             held += 15;
             break;
+        }
+        held = D_00304F20->videoWrite - D_00304F20->videoSend;
+        if (held < 0) {
+            held += D_00304F20->videoRingSize;
         }
     }
     unsigned int size = held & 0xFFFFFFF0;
     if (size > MOVIE_SEND_SIZE) {
         size = MOVIE_SEND_SIZE;
     }
-    char *end = D_00304F20->videoRing + D_00304F20->videoRingSize;
-    if (D_00304F20->videoUsed + size > end) {
-        size = end - D_00304F20->videoUsed;
+    if (D_00304F20->videoUsed + size > D_00304F20->videoRing + D_00304F20->videoRingSize) {
+        size = D_00304F20->videoRing + D_00304F20->videoRingSize - D_00304F20->videoUsed;
     }
-    func_0026ED68(4, D_00304F20->videoUsed, size >> 4);
+    func_0026ED68(DMA_TO_IPU, D_00304F20->videoUsed, size >> 4);
     D_00304F20->videoSend = D_00304F20->videoUsed + size;
     if (D_00304F20->videoSend >= D_00304F20->videoRing + D_00304F20->videoRingSize) {
         D_00304F20->videoSend -= D_00304F20->videoRingSize;
@@ -292,13 +320,15 @@ int func_0018AAA8(MpegDecoder *, void *, void *) {
     return 1;
 }
 
+// Wait for the IPU.
 int func_0018ABE0(MpegDecoder *, void *, void *) {
-    while (sceIpuSync(1, 0)) {
+    while (sceIpuSync(IPU_SYNC_POLL, 0)) {
         func_0026D330();
     }
     return 1;
 }
 
+// Nothing to do for this event.
 int func_0018AC18(MpegDecoder *, void *, void *) {
     return 1;
 }

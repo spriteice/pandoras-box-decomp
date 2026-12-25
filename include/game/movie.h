@@ -130,7 +130,7 @@ struct MovieInfo {
     int container;                  // 0x8C
     int videoType;                  // 0x90
     int soundType;                  // 0x94
-    int unk98;                      // 0x98
+    int soundChannel;               // 0x98
     Heap *heap;                     // 0x9C
     int start;                      // 0xA0
     int channelMask;                // 0xA4  sound channels to silence
@@ -167,7 +167,7 @@ struct MovieVideoHeader {
 
 // The display packet of one picture buffer.
 struct MoviePacket {
-    void *data;                     // 0x0
+    unsigned int data;              // 0x0  DMA address
     char pad4[0x1C];                // 0x4
 };
 
@@ -176,6 +176,7 @@ const int MOVIE_BUFFER_COUNT = 2;
 // Supply up to size bytes of the movie. A negative result ends it, and 0 means
 // that no data is ready.
 typedef int (*MovieRead)(void *dst, int size, const char *path);
+// Called once before the first read.
 typedef void (*MovieOpen)(const char *path);
 
 // Decodes a movie from its input buffer into rings for the picture and the
@@ -193,8 +194,8 @@ struct MoviePlayer {
     const char *path;               // 0x68  argument of both callbacks
     int bufferWidth;                // 0x6C  of the display
     IpuDmaState ipuDma;             // 0x70
-    void *frames[MOVIE_BUFFER_COUNT];       // 0x94
-    void *rawFrames[MOVIE_BUFFER_COUNT];    // 0x9C  for formats 0x102 and 0x103
+    unsigned int frames[MOVIE_BUFFER_COUNT];    // 0x94  DMA addresses
+    unsigned int rawFrames[MOVIE_BUFFER_COUNT]; // 0x9C  for formats 0x102 and 0x103
     void *decoderWork;              // 0xA4
     MoviePacket packets[MOVIE_BUFFER_COUNT];    // 0xA8
     char *videoRing;                // 0xE8

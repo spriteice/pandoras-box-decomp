@@ -21,16 +21,16 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 276 / 5,932 | 4 | 50,024 / 1,488,080 | 3.36% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 284 / 5,932 | 4 | 52,416 / 1,488,080 | 3.52% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 276 / 6,836 | 4 | 50,024 / 1,686,436 | 2.97% |
+| All of `.text` |  | 284 / 6,836 | 4 | 52,416 / 1,686,436 | 3.11% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 23 / 43 | 2,340 / 89,368 | 2.62% |
+| `.rodata` | 24 / 45 | 2,364 / 89,368 | 2.65% |
 
 <!-- progress: end -->
 

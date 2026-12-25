@@ -18,6 +18,7 @@ struct MpegPacket {
     long unk18;                     // 0x18
 };
 
+// Called for an event of the decoder, and for a packet of a stream.
 typedef int (*MpegCallback)(MpegDecoder *decoder, void *data, void *user);
 typedef int (*MpegStreamCallback)(MpegDecoder *decoder, MpegPacket *packet, void *user);
 
