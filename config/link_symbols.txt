@@ -1,0 +1,5 @@
+/* Addresses that the original's linker set and no section holds. src/ refers
+   to them by name, so ld needs a value for each. _start uses all three. */
+D_00000000 = 0x00000000; /* a size of 0 for the C library's heap */
+D_0035C1A8 = 0x0035C1A8; /* the end of the program */
+D_01FF8000 = 0x01FF8000; /* the stack */

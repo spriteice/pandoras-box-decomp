@@ -295,7 +295,7 @@ struct ServerNodeHead : RenderLink {
         while (!it.Done()) {
             RenderLink *node = it.current;
             it.Advance();
-            func_0013DB18(D_002C7910, node);
+            func_0013DB18(D_002C7910.pool, node);
         }
         Reset();
     }
@@ -1134,14 +1134,14 @@ struct ServerItemListBase {
         while (!it.Done()) {
             RenderLink *node = it.current;
             it.Advance();
-            func_0013DB18(D_002C7910, node);
+            func_0013DB18(D_002C7910.pool, node);
         }
         head.Reset();
     }
 
     // The padded shared tail in Slot22 of the script manager shows the assert.
     void PushFront(ServerItem *item) {
-        ServerItemNode *node = static_cast<ServerItemNode *>(func_0013DA10(D_002C7910));
+        ServerItemNode *node = static_cast<ServerItemNode *>(func_0013DA10(D_002C7910.pool));
         node->next = 0;
         node->prev = 0;
         node->item = item;

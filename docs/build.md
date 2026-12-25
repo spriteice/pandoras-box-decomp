@@ -126,6 +126,9 @@ It then runs the near-miss behaviour check.
 - **SN objects and GNU ld.** SN's symbol table undercounts local symbols.
   The cutter writes fresh tables and leaves out debug and register metadata.
   A unit linked whole still goes through `objcopy` to fix its table.
+- **Addresses the linker set.** `config/link_symbols.txt` gives ld the end of
+  the program, the stack and a heap size of 0. Source refers to them by name,
+  and no section holds them.
 - **Section alignment.** GNU as gives every MIPS `.text` section 16-byte
   alignment; the game's functions are 8-aligned, so assembly objects are set
   back to 8.
@@ -203,6 +206,12 @@ constants for this compile. Check it with `--disc` and run `make`.
   before it, and `hash_functions.py --check` reports the changed records.
   Pin the start in `config/symbol_addrs.txt` with a comment, re-split and
   check again; never regenerate the records to fit.
+- **Address pairs read as numbers.** splat takes a pair for a plain number when
+  its value is 0 or lies outside every section and nothing names it.
+  `refmap.py --objects` then reports a relocation of ours that the split lacks.
+  Once the bytes match, add both halves to `config/reloc_addrs.txt` and split
+  again. Do the same when the objdiff report scores a matched function below
+  100% because the split names an address in another way.
 - **Assembler encodings.** Modern gas assembles `move` as `or`, where SN's
   assembler uses `daddu`, and encodes `break 7` differently. Assemble compiled
   code with SN's own assembler (`ee-gcc.exe -c` does).

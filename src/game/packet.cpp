@@ -71,7 +71,7 @@ extern "C" void func_0013FAB8(RenderEntry *entry) {
         }
         pos = pos->next;
     }
-    RenderNode *node = (RenderNode *)func_0013DA10(D_002C7910);
+    RenderNode *node = (RenderNode *)func_0013DA10(D_002C7910.pool);
     node->Init(entry);
     node->InsertBefore(pos);
 }

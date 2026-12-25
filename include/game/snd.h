@@ -8,6 +8,8 @@ typedef void (*SndCallback)(int result, long user);
 const unsigned int SMPD = 0x534D5044;
 
 extern "C" {
+// Start the library.
+int func_0026B6D0(int flags);
 // Poll for completion and run callbacks. Returns 1 while busy.
 int func_0026B918(void);
 

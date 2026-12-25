@@ -74,6 +74,13 @@ class Manifest(unittest.TestCase):
             with self.subTest(spans=spans), self.assertRaises(ValueError):
                 hf.validate([hf.Record(start, size, "0"*64) for start, size in spans], 0, 16)
 
+    def test_linker_script_comments(self):
+        self.config.write_text("/* two\n   lines = 0x1; */\nzero = 0x0; /* a size */\nbad line\n")
+        with self.assertRaisesRegex(ValueError, ":4: invalid"):
+            hf.definitions(self.config)
+        self.config.write_text(self.config.read_text().replace("bad line\n", ""))
+        self.assertEqual(hf.definitions(self.config), {"zero": hf.Definition(0, False)})
+
     def test_duplicate_symbols_fail(self):
         self.config.write_text(self.config.read_text() * 2)
         with self.assertRaisesRegex(ValueError, "duplicate"):

@@ -495,6 +495,26 @@ itself is in [classes.md](classes.md#layout).
   for the length of the loop. An array still indexed from its start in the
   original can mean that its loop was longer at that point, for example through
   more layers of inline helpers (`func_00137AF8`, in [status](status.md#suggested-next-work)).
+- An unused result register after a call can mean that the function returns that
+  call's result (`func_001389D8` in `src/game/startup.cpp`). As a `void`
+  function it keeps other values in other registers near its end.
+- A check for a zero divisor where the divisor is a constant shows that the
+  division is in an inline function that takes the divisor as an argument
+  (`AllocateIopBuffer` in the same file).
+- The address of a global formed before the call whose result goes into it can
+  mean that the global is an object and an inline method makes the call
+  (`NodePool` in `include/game/packet.h`). Written as an assignment, the call
+  comes first.
+- Two addresses at small distances from one symbol, one of them stored into, can
+  be a small struct that ends there. `func_00138CB0` matches with the struct
+  before the stack (`StackGuard` in `include/game/startup.h`) for both the heap's
+  limit and the last store. With the address written as an integer sum, the
+  compiler keeps it in a saved register across the calls.
+- A field's type can also show only in the schedule of a run of copies. The
+  constructor of `Class_002BDC50` (`include/game/ballHull.h`) needs a type
+  other than an integer for the word at 0x38, where an `enum` fits its use. Its
+  vector is copied through the 128-bit member. With an assignment of the whole
+  struct, the same stores come in another order.
 
 ## Running the survey
 
