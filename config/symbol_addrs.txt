@@ -75,6 +75,11 @@ _$_10HeaderItem = 0x00258D90; // type:func size:0x48
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
 _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
 
+// Arrays with entries that code reads directly. Without a size, splat gives
+// each of those entries a label of its own.
+D_0032E848 = 0x0032E848; // size:0x400
+D_0032EC58 = 0x0032EC58; // size:0x100
+
 // Functions the compiler calls or stores by name. Class_002C03A8's destructor
 // and vtable show both.
 __builtin_delete = 0x0013D668; // type:func
