@@ -99,7 +99,8 @@ struct ServerManager : Class_002C0978 {
             it.Get()->flags &= ~SERVER_ITEM_SKIP_UPDATE;
         }
     }
-    virtual Class_002C0978 *Slot19(ItemHeader *header) = 0;
+    // A server, or an instance in the servers derived from Class_002BFC10.
+    virtual ServerItem *Slot19(ItemHeader *header) = 0;
     // No server by default.
     virtual Class_002C0978 *Slot20() { return 0; }
     virtual void Slot21(Class_002C0978 *server) = 0;
@@ -110,10 +111,44 @@ struct ServerManager : Class_002C0978 {
     virtual Class_002C0978 *Slot26(ItemHeader *header) = 0;
 };
 
-// The base of the child servers of types 15, 19, 28 and 39. Class_002BFC10 lies
-// between it and ServerManager. Their shared constructor sets unk48.
-struct Class_002BF880 : ServerManager {
-    char pad30[0x18];               // 0x30
+// A server of one wad for items in a plain list, like Class_002C0700 for
+// instances. Its constructor sets the same fields, and slots 22, 23 and 26 of the
+// manager Class_002BE110 use them the same way. The slots declared without a body
+// stay in assembly. The parameters of slots 21 to 25 have ServerManager's type,
+// although these servers hold other items.
+struct Class_002BFC10 : ServerManager {
+    unsigned int references;        // 0x30
+    unsigned int unk34;             // 0x34  where Class_002C0700 has starts
+    ItemServerRecord *record;       // 0x38
+    ServerItemListBase list;        // 0x3C  child servers
+    wadContext *wad;                // 0x44
+
+    Class_002BFC10(const ServerRecord *record) : ServerManager(record) {
+        id = record->tag;
+        unk6 = 0xFFFF;
+        references = 1;
+        unk34 = 0;
+    }
+
+    // See ServerManager's destructor.
+    virtual ~Class_002BFC10() {}
+    // No additional setup.
+    virtual void Slot2() {}
+    virtual inline void Slot3();
+    virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual inline ServerItem *Slot19(ItemHeader *header);
+    virtual inline void Slot21(Class_002C0978 *item);
+    virtual inline int Slot22(Class_002C0978 *item, ItemHeader *header);
+    virtual int Slot23(Class_002C0978 *item) { return 1; }
+    virtual inline int Slot24(Class_002C0978 *item);
+    virtual inline int Slot25(Class_002C0978 *item);
+    // Slot5 tries this before creating a new item.
+    virtual Class_002C0978 *Slot26(ItemHeader *header) { return 0; }
+};
+
+// The base of the child servers of types 15, 19, 28 and 39. Their shared
+// constructor sets unk48.
+struct Class_002BF880 : Class_002BFC10 {
     unsigned int unk48;             // 0x48
 
     Class_002BF880(const ServerRecord *record);

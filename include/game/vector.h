@@ -269,6 +269,9 @@ inline Quadword Vector::func_00239278() const {
 // Return the transpose of a matrix.
 extern "C" Matrix func_00184ED0(const Matrix &m);
 
+// Invert a matrix.
+extern "C" Matrix func_00185318(const Matrix &m);
+
 // Rebuild the axes from the first two rows, preserving the translation.
 extern "C" Matrix func_00185270(const Matrix &m);
 

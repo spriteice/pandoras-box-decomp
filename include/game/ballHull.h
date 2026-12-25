@@ -1,7 +1,7 @@
 #ifndef GAME_BALLHULL_H
 #define GAME_BALLHULL_H
 
-#include "game/serverContext.h"
+#include "game/serverManager.h"
 
 const unsigned int BALL_HULL_TYPE = 0x11;
 const unsigned int BALL_HULL_SERVER = 0x1B;
@@ -147,16 +147,19 @@ struct Class_002BDC50 : Class_002BDD10 {
     virtual int Slot10(Vector centre, float radius);
 };
 
+// Called for each hit. A result of 12 ends the query.
+typedef int (*CollisionCallback)(void);
+
 struct BallHullState {
     int unk0;                       // 0x0
     int unk4;                       // 0x4
-    int unk8;                       // 0x8
+    CollisionCallback unk8;         // 0x8
     int unkC;                       // 0xC
     int unk10;                      // 0x10
     int unk14;                      // 0x14
     int unk18;                      // 0x18
     int unk1C;                      // 0x1C
-    int unk20;                      // 0x20
+    void *unk20;                    // 0x20  for the callback
     int unk24;                      // 0x24
 
     void Reset() {
@@ -188,9 +191,49 @@ struct BallHullItem : HeaderItem {
     }
 };
 
-// The object that each hull gives its file's unk30 to.
-extern void *D_0029BCF8;
-extern "C" void func_0011EA98(void *object, unsigned int value);
+struct CollisionTree;
+
+const unsigned int COLLISION_TREE_COUNT = 4;
+const unsigned int COLLISION_SOUND_TREE = 3;
+// A bit of the query's unkC that asks a point test for the depth of the hit.
+const int COLLISION_QUERY_DEPTH = 8;
+// What a callback returns to let the query go on.
+const int COLLISION_CONTINUE = 11;
+
+// The manager of the servers for collision shapes. Queries look in the selected
+// tree. That is the first one unless a caller has chosen another.
+struct Class_002BDE90 : ServerManager {
+    char pad30[0x100C];             // 0x30
+    CollisionTree *trees[COLLISION_TREE_COUNT]; // 0x103C
+    char pad104C[8];                // 0x104C
+    CollisionTree *tree;            // 0x1054
+    char pad1058[0x10];             // 0x1058
+    unsigned int unk1068;           // 0x1068  the first nonzero unk30 of a hull's file
+    char pad106C[8];                // 0x106C
+
+    Class_002BDE90(const ServerRecord *record);
+};
+
+// The hit that a query's callback looks at.
+struct CollisionHit {
+    Vector unk0;                    // 0x0
+    Vector unk10;                   // 0x10
+    float depth;                    // 0x20  for COLLISION_QUERY_DEPTH
+    ServerContext *owner;           // 0x24
+    Class_002C0978 *server;         // 0x28  the item's, which is its wad
+    void *unk2C;                    // 0x2C  the record of the part
+    unsigned int unk30;             // 0x30
+    unsigned short unk34;           // 0x34
+    unsigned short unk36;           // 0x36
+    unsigned int unk38;             // 0x38
+};
+
+extern Class_002BDE90 *D_0029BCF8;
+extern CollisionHit D_002C7790;
+extern BallHullState D_0032F170;
+// Test the point against the selected tree.
+extern "C" int func_0011E5E8(Class_002BDE90 *manager, Vector point);
+extern "C" void func_0011EA98(Class_002BDE90 *manager, unsigned int value);
 extern "C" BallHullItem *func_00138E78(BallHullHeader *header);
 
 #endif

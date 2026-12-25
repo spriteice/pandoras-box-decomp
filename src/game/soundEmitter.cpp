@@ -1,5 +1,6 @@
 #include "game/soundEmitter.h"
 #include "game/Class_002BE1F0.h"
+#include "game/ballHull.h"
 #include "game/serverItem4.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
@@ -402,4 +403,136 @@ void SoundEmitter::func_001711C0(int value) {
 
 void SoundEmitter::func_001711C8(int index, int value) {
     params.settings.unk10[index] = value;
+}
+
+// An emitter of type 0 has no listener. A change to or from it removes the sounds,
+// and func_00172B20 clears the listener or finds one.
+void SoundEmitter::SetType(int type) {
+    if (type != params.type) {
+        if (params.type == 0 || type == 0) {
+            RemoveSounds();
+            params.type = type;
+            func_00172B20(this);
+        } else {
+            params.type = type;
+        }
+    }
+}
+
+// Replace the low or high half of the scale. The value is not masked.
+void SoundEmitter::func_00171240(unsigned int value, int index) {
+    int shift = index * 16;
+    params.settings.scale = (params.settings.scale & (0xFFFF0000 >> shift)) | (value << shift);
+}
+
+// Only the order shows the assert. The other fields are stored before the
+// address of the first matrix is formed.
+SoundListener::SoundListener(PlacedInstance *instance) {
+    next = 0;
+    prev = 0;
+    unk8 = SOUND_SCALE_ONE;
+    owner = instance;
+    GAME_ASSERT();
+    SetIdentity(local);
+    SetIdentity(world);
+    SetIdentity(inverse);
+}
+
+// Blend two volumes and scale the result from 255 to SOUND_SCALE_ONE. Equal
+// volumes come back unscaled, a bug of the original.
+int func_00171318(int start, int end, float amount) {
+    if (start == end) {
+        return start;
+    }
+    float low = start * (1024.0f / 255.0f);
+    float high = end * (1024.0f / 255.0f);
+    return (int)(amount * (high - low) + low);
+}
+
+// Called for each sound region around a listener. The shape's wad is current
+// while the emitters are looked up. The padded else label shows the first assert,
+// and the restores in the delay slots of the branches to the end show the second.
+int func_00171370() {
+    if (D_002C7790.server) {
+        SoundRegion *region = static_cast<SoundRegion *>(D_002C7790.unk2C);
+        SoundListener *listener = static_cast<SoundListener *>(D_0032F170.unk20);
+        if (region->mode) {
+            ServerOf(D_002C7790.server->type)->Slot16(D_002C7790.server);
+            SoundEmitter *first = static_cast<SoundEmitter *>(func_0017A658(region->name));
+            SoundEmitter *second = static_cast<SoundEmitter *>(func_0017A658(region->name2));
+            ServerOf(27)->Slot17();
+            float amount = D_002C7790.depth;
+            if (first) {
+                first->func_00171090(
+                    listener, func_00171318(region->startVolume[0], region->endVolume[0], amount),
+                    region->mode);
+            }
+            if (second) {
+                second->func_00171090(
+                    listener, func_00171318(region->startVolume[1], region->endVolume[1], amount),
+                    region->mode);
+            }
+            GAME_ASSERT();
+        } else {
+            ServerOf(D_002C7790.server->type)->Slot16(D_002C7790.server);
+            SoundEmitter *emitter = static_cast<SoundEmitter *>(func_0017A658(region->name));
+            ServerOf(27)->Slot17();
+            if (emitter) {
+                float depth = D_002C7790.depth;
+                float fadeDepth = region->fadeDepth * 16.0f;
+                int volume = region->volume;
+                float level = depth >= fadeDepth ? 1.0f : depth / fadeDepth;
+                emitter->func_00171060(listener, level, (int)(volume * level));
+            }
+            GAME_ASSERT();
+        }
+    }
+    return COLLISION_CONTINUE;
+}
+
+// Follow the owner and pass the regions around the listener to func_00171370.
+// The query looks in the sound tree only for this call.
+void SoundListener::Update() {
+    if (owner) {
+        world = Multiply(owner->World(), local);
+    } else {
+        world = local;
+    }
+    inverse = func_00185318(world);
+
+    D_0029BCF8->tree = D_0029BCF8->trees[COLLISION_SOUND_TREE];
+    D_0032F170.unk0 = 0;
+    D_0032F170.unk4 = 0;
+    D_0032F170.unk8 = func_00171370;
+    D_0032F170.unkC = COLLISION_QUERY_DEPTH;
+    D_0032F170.unk10 = 0;
+    D_0032F170.unk14 = 0;
+    D_0032F170.unk18 = 0;
+    D_0032F170.unk1C = 0;
+    D_0032F170.unk20 = this;
+    D_0032F170.unk24 = 0;
+    // The original passes the local position, not the world one.
+    func_0011E5E8(D_0029BCF8, local.w);
+    D_0029BCF8->tree = D_0029BCF8->trees[0];
+}
+
+// The first server sets up the pool in the current wad. Later ones find it on
+// the wad's pool list.
+Class_002BE1F0::Class_002BE1F0(const ServerRecord *record) : Class_002BFC10(record) {
+    wadContext *current = CurrentWad();
+    ServerNodeHead *list = current->PoolList(SOUND_EMITTER_TYPE);
+    if (!list) {
+        pool = func_00187868(current, SOUND_EMITTER_TYPE, sizeof(SoundEmitter), 0, 16,
+                             sizeof(Vector));
+    } else {
+        pool = static_cast<WadPoolNode *>(list->next)->pool;
+    }
+    soundServer = static_cast<Class_002C2F80 *>(ServerOf(SOUND_TYPE))->objects.Top();
+}
+
+Class_002BE1F0::~Class_002BE1F0() {}
+
+// Make the emitter in the wad's pool.
+ServerItem *Class_002BE1F0::Slot19(ItemHeader *header) {
+    return new (pool) SoundEmitter(static_cast<SoundEmitterHeader *>(header), this);
 }
