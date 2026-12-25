@@ -4,6 +4,7 @@
 #include "game/assert.h"
 #include "game/file.h"
 #include "game/heap.h"
+#include "game/ipu.h"
 #include "game/libmpeg.h"
 #include "game/snd.h"
 
@@ -129,7 +130,7 @@ struct MovieInfo {
     int container;                  // 0x8C
     int videoType;                  // 0x90
     int soundType;                  // 0x94
-    int unk98;                      // 0x98
+    int soundChannel;               // 0x98
     Heap *heap;                     // 0x9C
     int start;                      // 0xA0
     int channelMask;                // 0xA4  sound channels to silence
@@ -156,9 +157,26 @@ struct MovieAudioHeader {
     char pad18[0x10];               // 0x18
 };
 
+// Start of the picture data of video types 0 and 1.
+struct MovieVideoHeader {
+    char pad0[8];                   // 0x0
+    unsigned short width;           // 0x8
+    unsigned short height;          // 0xA
+    int frameCount;                 // 0xC
+};
+
+// The display packet of one picture buffer.
+struct MoviePacket {
+    unsigned int data;              // 0x0  DMA address
+    char pad4[0x1C];                // 0x4
+};
+
+const int MOVIE_BUFFER_COUNT = 2;
+
 // Supply up to size bytes of the movie. A negative result ends it, and 0 means
 // that no data is ready.
 typedef int (*MovieRead)(void *dst, int size, const char *path);
+// Called once before the first read.
 typedef void (*MovieOpen)(const char *path);
 
 // Decodes a movie from its input buffer into rings for the picture and the
@@ -174,7 +192,12 @@ struct MoviePlayer {
     MovieRead read;                 // 0x60
     MovieOpen open;                 // 0x64  may be null
     const char *path;               // 0x68  argument of both callbacks
-    char pad6C[0x7C];               // 0x6C
+    int bufferWidth;                // 0x6C  of the display
+    IpuDmaState ipuDma;             // 0x70
+    unsigned int frames[MOVIE_BUFFER_COUNT];    // 0x94  DMA addresses
+    unsigned int rawFrames[MOVIE_BUFFER_COUNT]; // 0x9C  for formats 0x102 and 0x103
+    void *decoderWork;              // 0xA4
+    MoviePacket packets[MOVIE_BUFFER_COUNT];    // 0xA8
     char *videoRing;                // 0xE8
     int videoRingSize;              // 0xEC
     char *videoWrite;               // 0xF0
@@ -190,9 +213,9 @@ struct MoviePlayer {
     int container;                  // 0x13C
     int videoType;                  // 0x140
     int audioType;                  // 0x144
-    int unk148;                     // 0x148
-    int unk14C;                     // 0x14C
-    int unk150;                     // 0x150
+    int soundChannel;               // 0x148
+    int format;                     // 0x14C  of the pixels
+    int twoBuffers;                 // 0x150
     int readError;                  // 0x154
 };
 
@@ -231,7 +254,20 @@ void func_00188F20(void);
 void func_00189020(void);
 void func_00189B78(void);
 void func_00189B98(void);
+void *func_00189880(unsigned int align, unsigned int size);
+void func_001898C0(void);
+int func_00189958(MoviePlayer *player, int container, int videoType, int audioType,
+                  int soundChannel, MovieOpen open, MovieRead read, const char *path,
+                  int twoBuffers, int bufferWidth, int format);
+int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, int audioType,
+                  int soundChannel, MovieOpen open, MovieRead read, const char *path,
+                  int twoBuffers, int bufferWidth, int format);
+void func_0018A6A8(int channel);
 int func_0018A788(MpegDecoder *decoder, MpegPacket *packet, void *user);
+int func_0018A8F8(MpegDecoder *decoder, MpegPacket *packet, void *user);
+int func_0018AAA8(MpegDecoder *decoder, void *data, void *user);
+int func_0018ABE0(MpegDecoder *decoder, void *data, void *user);
+int func_0018AC18(MpegDecoder *decoder, void *data, void *user);
 int func_0018AC20(int wait);
 }
 
