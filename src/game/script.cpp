@@ -40,6 +40,6 @@ extern "C" void func_00131A58(void) {
     func_00175B38(func_00175958(), "SCR_cloth", func_001061F8);
 }
 
-// The callback func_00133258 stores when it finds no other.
-extern "C" void func_00131AB0(void) {
+// The callback the script server stores when it finds no other.
+extern "C" void func_00131AB0(ServerItem4 *item) {
 }

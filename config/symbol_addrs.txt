@@ -68,6 +68,11 @@ func_00132E38 = 0x00132E38; // type:func size:0x38
 Slot25__14Class_002BDAB0P10LinkedItem = 0x00132E70; // type:func size:0x30
 Slot24__14Class_002BDAB0P10LinkedItem = 0x00132EA0; // type:func size:0x130
 Slot3__14Class_002BDAB0 = 0x00132FD0; // type:func size:0x288
+Slot10__14Class_002BDAB0PC8WadEntryPC10ItemHeader = 0x00133258; // type:func size:0x1F8
+func_00133450 = 0x00133450; // type:func size:0x1A8
+func_001335F8 = 0x001335F8; // type:func size:0x1A8
+Slot25__14Class_002BD9D0P14Class_002C0978 = 0x00133AC0; // type:func size:0xB8
+Slot24__14Class_002BD9D0P14Class_002C0978 = 0x00133B78; // type:func size:0xE0
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -101,7 +106,7 @@ _$_14Class_002C0978 = 0x00238890; // type:func size:0x28
 Slot7__14Class_002C0978P10ServerItem = 0x002388B8; // type:func size:0x8
 Slot14__14Class_002C0978i = 0x002388C0; // type:func size:0x8
 Slot15__14Class_002C0978 = 0x002388C8; // type:func size:0x8
-Slot16__14Class_002C0978P14Class_002C0978 = 0x002388D0; // type:func size:0x8
+Slot16__14Class_002C0978P10ServerItem = 0x002388D0; // type:func size:0x8
 Slot17__14Class_002C0978 = 0x002388D8; // type:func size:0x8
 Slot18__14Class_002C0978 = 0x002388E0; // type:func size:0x8
 __18ServerNodeListBase = 0x002388E8; // type:func size:0x10
@@ -147,8 +152,9 @@ D_0032E848 = 0x0032E848; // size:0x400
 D_0032EC58 = 0x0032EC58; // size:0x100
 
 // Functions the compiler calls or stores by name. Class_002C03A8's destructor
-// and vtable show the last two, func_00131460 the first.
+// and vtable show the last two. Script records use both forms of new.
 __builtin_new = 0x0013D630; // type:func
+__builtin_vec_new = 0x0013D688; // type:func
 __builtin_delete = 0x0013D668; // type:func
 __pure_virtual = 0x00283F10; // type:func
 
@@ -165,15 +171,39 @@ func_00231E30__10ContextMapi = 0x00231E30; // type:func
 func_00232170__10ContextMapRCP12ServerHeader = 0x00232170; // type:func
 func_00232658__10ContextMapRCP12ServerHeaderP12ContextEntry = 0x00232658; // type:func
 
-// The script server inherits five methods from Class_002C2B38. Its slot 10
-// and the middle class table also stay in assembly.
+// The script server inherits five methods from Class_002C2B38 in assembly.
 Slot4__14Class_002C2B38 = 0x00233B48; // type:func
 Slot5__14Class_002C2B38P10ItemHeader = 0x00233DE0; // type:func
-Slot6__14Class_002C2B38P10LinkedItem = 0x00233E70; // type:func
-Slot8__14Class_002C2B38P10LinkedItem = 0x002327A8; // type:func
-Slot9__14Class_002C2B38P10LinkedItem = 0x00232748; // type:func
-Slot10__14Class_002BDAB0PvT1 = 0x00133258; // type:func
+Slot6__14Class_002C2B38P10ServerItem = 0x00233E70; // type:func
+Slot8__14Class_002C2B38P10ServerItem = 0x002327A8; // type:func
+Slot9__14Class_002C2B38P10ServerItem = 0x00232748; // type:func
 _vt$14Class_002C2B38 = 0x002C2B38; // size:0xE0
+
+// Script manager update and inline functions still linked from assembly.
+Slot3__14Class_002BD9D0 = 0x001337A0; // type:func size:0x320
+_$_14Class_002BD9D0 = 0x00236928; // type:func size:0x28
+Record__14Class_002C0978PC12ServerRecord = 0x00238888; // type:func size:0x8
+__18ServerItemListBase = 0x002390E8; // type:func size:0x10
+Slot19__14Class_002BD9D0P10ItemHeader = 0x0023D558; // type:func size:0x100
+Slot21__14Class_002BD9D0P14Class_002C0978 = 0x0023D658; // type:func size:0x38
+Slot12__13ServerManager = 0x002419C8; // type:func size:0x40
+Slot13__13ServerManager = 0x00241A58; // type:func size:0x38
+Slot11__13ServerManager = 0x0024FAA0; // type:func size:0x8
+Slot20__13ServerManager = 0x0024FAA8; // type:func size:0x8
+Slot2__17ItemServerManager = 0x00250BC0; // type:func size:0x8
+Slot14__17ItemServerManageri = 0x00250E08; // type:func size:0x98
+Slot10__17ItemServerManagerPC8WadEntryPC10ItemHeader = 0x00250FF0; // type:func size:0xA8
+Slot22__17ItemServerManagerP14Class_002C0978P10ItemHeader = 0x00251188; // type:func size:0x358
+Slot23__17ItemServerManagerP14Class_002C0978 = 0x002514E0; // type:func size:0x1B0
+Slot26__17ItemServerManagerP10ItemHeader = 0x00251690; // type:func size:0x30
+
+// The script manager table and the shared methods remain in assembly.
+_vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
+Slot4__13ServerManager = 0x00232EC8; // type:func
+Slot5__13ServerManagerP10ItemHeader = 0x002309D8; // type:func
+Slot6__13ServerManagerP10ServerItem = 0x00230A68; // type:func
+Slot8__13ServerManagerP10ServerItem = 0x00230D68; // type:func
+Slot9__13ServerManagerP10ServerItem = 0x00230D08; // type:func
 
 // Constant that code loads. The compiler folds a plain pointer.
 D_002B14E0 = 0x002B14E0; // size:0x4
@@ -252,7 +282,6 @@ func_0023CCD8 = 0x0023CCD8; // type:func
 func_0023CD80 = 0x0023CD80; // type:func
 func_0023CFA8 = 0x0023CFA8; // type:func
 func_0023D1F0 = 0x0023D1F0; // type:func
-func_0023D558 = 0x0023D558; // type:func
 func_0023D7F8 = 0x0023D7F8; // type:func
 func_0023DF98 = 0x0023DF98; // type:func
 func_0023E148 = 0x0023E148; // type:func

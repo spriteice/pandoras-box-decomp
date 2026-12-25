@@ -161,7 +161,7 @@ void ContextMap::func_00132088(ServerContext *context) {
 
 // Follow only the first child at each level to find the entry for a name.
 extern "C" ContextEntry *func_00132480(const char *name) {
-    ServerHeader *header = func_0017A658(name);
+    ServerHeader *header = static_cast<ServerHeader *>(func_0017A658(name));
     if (header) {
         for (wadContext *wad = CurrentWad(); wad; wad = wad->m_children[0]) {
             ContextEntry *entry = wad->m_contexts.Find(header);
@@ -200,7 +200,7 @@ extern "C" ServerContext *func_00132530(ServerHeader *header) {
 // Take a context by name. The padded end of the if shows the assert.
 extern "C" ServerContext *func_00132648(const char *name) {
     ServerContext *result = 0;
-    ServerHeader *header = func_0017A658(name);
+    ServerHeader *header = static_cast<ServerHeader *>(func_0017A658(name));
     if (header) {
         result = func_00132530(header);
         GAME_ASSERT();
@@ -225,7 +225,7 @@ extern "C" bool func_00132688(ServerHeader *header) {
 // Check availability by name.
 extern "C" bool func_00132728(const char *name) {
     bool result = false;
-    ServerHeader *header = func_0017A658(name);
+    ServerHeader *header = static_cast<ServerHeader *>(func_0017A658(name));
     if (header) {
         result = func_00132688(header);
     }
@@ -239,7 +239,7 @@ extern "C" void func_00132768(ServerContext *context) {
 
 // Add unused contexts to the current wad by name.
 extern "C" void func_001327B8(const char *name, int count) {
-    ServerHeader *header = func_0017A658(name);
+    ServerHeader *header = static_cast<ServerHeader *>(func_0017A658(name));
     if (header) {
         CurrentWad()->m_contexts.func_00131F40(header, count);
     }
