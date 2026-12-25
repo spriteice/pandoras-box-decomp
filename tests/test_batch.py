@@ -43,10 +43,10 @@ def split_text(code):
     return re.sub(r"/\* [0-9a-f]+ ", lambda m: m[0].upper(), code)
 
 
-def picker(mapping, *, catalogue=EMPTY, near=(), blocked=None, limits=LIMITS, reasons=None, first=()):
+def picker(mapping, *, catalogue=EMPTY, near=(), blocked=None, limits=LIMITS, reasons=None, first=(), **kw):
     if reasons is None:
         reasons = b.validate(config()).reasons
-    return b.Picker(mapping, CUT, catalogue, set(near), blocked or {}, b.Config(limits, reasons, first))
+    return b.Picker(mapping, CUT, catalogue, set(near), blocked or {}, b.Config(limits, reasons, first, **kw))
 
 
 def methods(*names, address=CONST, delta=0):
@@ -314,6 +314,31 @@ class Selection(unittest.TestCase):
         p = picker(mapping, near={"missing"}, limits=b.Limits(1, 10, 1))
         self.assertFalse(next(p.ordered()).unresolved)
 
+    def test_within_keeps_pieces_by_their_first_open_function(self):
+        mapping = build("".join(function(n, CODE+i*8, *RETURN) for i, n in enumerate("abcd")) + END)
+        p = picker(mapping, limits=b.Limits(1, 10, 1), within=range(CODE+8, CODE+24))
+        self.assertEqual([g.start for g in p.ordered()], ["b", "c"])
+
+    def test_claimed_functions_and_those_that_need_them_wait(self):
+        mapping = build(function("run", CODE, "jal inner", "nop") + function("next", CODE+8, *RETURN)
+                        + function("last", CODE+16, *RETURN)
+                        + function("caller", CODE+24, "jal last", "nop")
+                        + function("inner", INIT+8, "jal deep", "nop")
+                        + function("deep", INIT+16, *RETURN) + END)
+        p = picker(mapping, claimed=frozenset({CODE+16, INIT+16}))
+        self.assertEqual(p.free, {"next", "caller"})
+        self.assertEqual([p.state(n) for n in ("last", "deep", "inner", "run", "next")],
+                         ["claimed", "claimed", "needs claimed deep", "needs claimed deep",
+                          "not decompiled"])
+        group = p.around("next")
+        self.assertEqual(group.names, ["next", "caller"])
+        self.assertEqual(group.unresolved, {"last"})
+        # Merged since the claim was read.
+        mapping.functions["last"]["decompiled"] = True
+        self.assertEqual(picker(mapping, claimed=frozenset({CODE+16})).state("last"), "decompiled")
+        with self.assertRaisesRegex(ValueError, "not the start of a game function"):
+            picker(mapping, claimed=frozenset({CODE+4}))
+
     def test_first_open_function_places_a_piece(self):
         mapping = build(function("other", CODE, *RETURN) + function("caller", CODE+8, "jal callee", "nop")
                         + function("callee", CODE+16, *RETURN) + END)
@@ -412,7 +437,8 @@ class Command(unittest.TestCase):
 
     def pick(self, config):
         return picker(self.mapping, catalogue=catalogue(self.item), near={"almost"},
-                      blocked={"locked": {"assembly"}}, limits=config.limits, reasons=config.reasons)
+                      blocked={"locked": {"assembly"}}, limits=config.limits, reasons=config.reasons,
+                      within=config.within, claimed=config.claimed)
 
     def command(self, *argv, status=0):
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
@@ -461,6 +487,25 @@ class Command(unittest.TestCase):
         self.assertIn("1 function, 3 instructions", out)
         self.assertEqual(self.load.call_args.args[0].limits, b.Limits(1, 4, LIMITS.span))
         self.command("--functions", "0", status=1)
+
+    def test_claim_line_feeds_claimed(self):
+        out, _ = self.command("--no-draft")
+        line = out.splitlines()[0]
+        self.assertEqual(line, f"Functions: {refmap.hexaddr(CODE+72)} {refmap.hexaddr(CODE)}")
+        self.assertIn(line, (self.folder / "map.txt").read_text())
+        addresses = line.split()[1:]
+        self.command("--claimed", addresses[0], "--no-draft")
+        self.assertIn("pop - claimed", (self.root / "build/batch" / f"{CODE:08X}" / "map.txt").read_text())
+        self.assertIn("no pickable batch", self.command("--claimed", *addresses, status=1)[1])
+
+    def test_within_range(self):
+        whole = hex(CODE), hex(CODE+80)
+        self.assertIn("--around push", self.command("--list", "--within", *whole)[0])
+        self.assertEqual(self.command("--list", "--within", hex(CODE+72), hex(CODE+80))[0], "")
+        self.assertIn("empty", self.command("--within", *reversed(whole), status=1)[1])
+        for argv in (["--around", "push", "--within", *whole], ["--claimed", "push"]):
+            with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                b.main(argv)
 
     def test_list_does_not_write(self):
         out, _ = self.command("--list")
