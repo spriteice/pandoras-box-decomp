@@ -75,9 +75,9 @@ Functions marked `FAKEMATCH`: 0.
 
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
-  23,500 shapes with the current options gave no match. `func_0013D710`
-  comes down from 50 differing words to 17 when the entries' links are
-  integers and one pointer serves for the addresses of `unk38` and `unk3C`.
+  35,000 shapes with the current options gave no match. In `func_0013D710`,
+  one pointer reused for the addresses of `unk38` and `unk3C` brings the 50
+  differing words down to 42, and integer links between the entries to 17.
   Nothing else shows such a type, so the source does not use it.
 - Reach every path of `func_0013FE10` in the behaviour check. It walks a
   circular list twice, and one align loop runs only when the first pass finds
