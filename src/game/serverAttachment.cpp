@@ -186,15 +186,13 @@ Matrix ServerAttachment::func_00136BD8(int number) {
     return Multiply(owner->World(), own);
 }
 
-// Multiply each row by the cached parent. Only the instruction order shows
-// the assert separating the product from the read of the element flags.
+// Multiply each row by the cached parent.
 static inline void BuildWorld(Matrix &world, const Matrix &local,
                              Quadword px, Quadword py, Quadword pz, Quadword pw) {
     world.x.q = MultiplyRow(px, py, pz, pw, local.x.q);
     world.y.q = MultiplyRow(px, py, pz, pw, local.y.q);
     world.z.q = MultiplyRow(px, py, pz, pw, local.z.q);
     world.w.q = MultiplyRow(px, py, pz, pw, local.w.q);
-    GAME_ASSERT();
 }
 
 // Both walks apply the element flags before copying the result.
@@ -295,5 +293,160 @@ void ServerAttachment::func_00137098(int first, int end) {
         AdjustWorld(world, element.unk0);
         all[i] = world;
         last = parent;
+    }
+}
+
+// func_00136E48 for an attachment with values. Elements whose value is zero are
+// skipped too.
+void ServerAttachment::func_00137290(Matrix *out, const Matrix &root, float limit) {
+    AttachmentElement *table = elements;
+    Matrix *base = matrices;
+    int *enabled = values;
+    Quadword px = root.x.q, py = root.y.q, pz = root.z.q, pw = root.w.q;
+    // Only the instruction order shows the assert after loading the root.
+    GAME_ASSERT();
+    out[0].x.q = px;
+    out[0].y.q = py;
+    out[0].z.q = pz;
+    out[0].w.q = pw;
+    int i = table[0].unk4;
+    if (i < 0) {
+        return;
+    }
+
+    int computed = -2;
+    int last = 0;
+    Matrix world;
+    int count = length;
+    for (; i < count; i++) {
+        const AttachmentElement &element = table[i];
+        int parent = element.unk8;
+        if (!NumberFlag(parent) || !enabled[i] || limit < element.unkC) {
+            continue;
+        }
+        if (parent != last) {
+            if (parent == computed) {
+                px = world.x.q;
+                py = world.y.q;
+                pz = world.z.q;
+                pw = world.w.q;
+            } else {
+                px = out[parent].x.q;
+                py = out[parent].y.q;
+                pz = out[parent].z.q;
+                pw = out[parent].w.q;
+            }
+            last = parent;
+        }
+
+        BuildWorld(world, base[i], px, py, pz, pw);
+        unsigned int elementFlags = element.unk0;
+        computed = i;
+        AdjustWorld(world, elementFlags);
+        out[i] = world;
+        SetNumberFlag(i);
+    }
+}
+
+// func_00137508 loads each world matrix from memory again before it stores a
+// copy. A plain assignment there reuses the rows still in registers.
+static inline void CopyMatrix(Matrix &out, const Matrix &m) {
+    out = m;
+}
+
+// Multiply one row by a matrix.
+static inline void MultiplyRowInto(Vector &out, const Matrix &m, Quadword row) {
+    out.q = MultiplyRow(m.x.q, m.y.q, m.z.q, m.w.q, row);
+}
+
+// func_00136E48 with a second array of results. There an element's world matrix
+// is multiplied by its matrix at the pose's offsetC, if it has one.
+void ServerAttachment::func_00137508(Matrix *out, Matrix *out2, const Matrix &root, float limit) {
+    AttachmentSource *source = pose;
+    unsigned int extraCount = source->count10;
+    const Matrix *extra = source->MatricesC();
+    unsigned int k = 0;
+    ElementBitWalk walk(source);
+    int next = walk.Next(source);
+    Matrix *base = matrices;
+    AttachmentElement *table = elements;
+    Matrix world;
+    Quadword px = root.x.q, py = root.y.q, pz = root.z.q, pw = root.w.q;
+    // Only the instruction order shows the assert after loading the root.
+    GAME_ASSERT();
+    out[0].x.q = px;
+    out[0].y.q = py;
+    out[0].z.q = pz;
+    out[0].w.q = pw;
+    if (next == 0) {
+        BuildWorld(world, extra[0], px, py, pz, pw);
+        k = 1;
+        out2[0] = world;
+        if (k < extraCount) {
+            next = walk.Next(source);
+        }
+    } else {
+        out2[0].x.q = px;
+        out2[0].y.q = py;
+        out2[0].z.q = pz;
+        out2[0].w.q = pw;
+    }
+    int i = table[0].unk4;
+    if (i < 0) {
+        return;
+    }
+
+    int computed = -2;
+    int last = 0;
+    int count = length;
+    for (; i < count; i++) {
+        const AttachmentElement &element = table[i];
+        int parent = element.unk8;
+        if (!NumberFlag(parent) || limit < element.unkC) {
+            // The walk passes the matrix of a skipped element.
+            if (i == next) {
+                k++;
+                if (k < extraCount) {
+                    next = walk.Next(source);
+                }
+            }
+            continue;
+        }
+        if (parent != last) {
+            if (parent == computed) {
+                px = world.x.q;
+                py = world.y.q;
+                pz = world.z.q;
+                pw = world.w.q;
+            } else {
+                px = out[parent].x.q;
+                py = out[parent].y.q;
+                pz = out[parent].z.q;
+                pw = out[parent].w.q;
+            }
+            last = parent;
+        }
+
+        world.x.q = MultiplyRow(px, py, pz, pw, base[i].x.q);
+        world.y.q = MultiplyRow(px, py, pz, pw, base[i].y.q);
+        world.z.q = MultiplyRow(px, py, pz, pw, base[i].z.q);
+        world.w.q = MultiplyRow(px, py, pz, pw, base[i].w.q);
+        unsigned int elementFlags = element.unk0;
+        computed = i;
+        AdjustWorld(world, elementFlags);
+        CopyMatrix(out[i], world);
+        SetNumberFlag(i);
+        if (i == next) {
+            MultiplyRowInto(out2[i].x, world, extra[k].x.q);
+            MultiplyRowInto(out2[i].y, world, extra[k].y.q);
+            MultiplyRowInto(out2[i].z, world, extra[k].z.q);
+            MultiplyRowInto(out2[i].w, world, extra[k].w.q);
+            k++;
+            if (k < extraCount) {
+                next = walk.Next(source);
+            }
+        } else {
+            CopyMatrix(out2[i], world);
+        }
     }
 }

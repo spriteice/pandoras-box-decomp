@@ -75,11 +75,13 @@ inline Vector MultiplyVector(Quadword x, Quadword y, Quadword z, Quadword w, Qua
 }
 
 // Finish directly in a packed register for the walks in serverAttachment.
-// A Vector here adds a stack copy for each row.
+// A Vector here adds a stack copy for each row. Only the instruction order
+// shows the assert. Each product is stored before the next row is loaded.
 inline Quadword MultiplyRow(Quadword x, Quadword y, Quadword z, Quadword w, Quadword row) {
     Quadword result;
     int acc = AccumulateRows(x, y, z, row);
     asm("vmaddw.xyzw %0, %1, %2w" : "=j"(result) : "j"(w), "j"(row), "a"(acc));
+    GAME_ASSERT();
     return result;
 }
 

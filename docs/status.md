@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 284 / 5,932 | 4 | 52,416 / 1,488,080 | 3.52% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 286 / 5,932 | 4 | 54,568 / 1,488,080 | 3.67% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 284 / 6,836 | 4 | 52,416 / 1,686,436 | 3.11% |
+| All of `.text` |  | 286 / 6,836 | 4 | 54,568 / 1,686,436 | 3.24% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -89,6 +89,17 @@ Functions marked `FAKEMATCH`: 0.
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft
   waits for that.
+- Reach every path of `func_00137AF8` too. It is `func_00137508` with one more
+  test, and its draft differs in 39 of 388 words. The check compared 1,260
+  inputs without a difference but missed 7 instructions. They need a mask word
+  with only bit 31 left, and an element whose parent was computed just before
+  it. The draft waits for that.
+- To match `func_00137AF8`, find what lengthens its main loop. With a plain copy
+  of the array pointer it matches in a trial once dead code that the compiler
+  removes later adds about 120 instructions. 60 are too few. So the original's
+  helpers probably expand to more code there. Splitting the vector arithmetic
+  into one helper for each instruction adds 16, and all the shapes tried that
+  keep `func_00137508` matched add at most 28.
 - Teach `tools/cxx_scan.py` templates. `Class_002C2B38` and `Class_002C0700`
   have a base each with the same methods over different items, probably one
   template. The tools refuse templates, so the source writes the two bases as

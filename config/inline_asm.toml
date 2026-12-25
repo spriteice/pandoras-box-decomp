@@ -4,6 +4,12 @@
 # Never to coax the compiler. Each entry carries a why.
 
 [[allow]]
+file = "include/game/bits.h"
+function = "LeadingSignBits"
+uses = ["asm"]
+why = "Count leading sign bits with the EE's plzcw. C++ has no operator for it, and the original uses the instruction for the number of a bit."
+
+[[allow]]
 file = "include/include_asm.h"
 scope = "file"
 uses = ["asm"]
