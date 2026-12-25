@@ -18,15 +18,17 @@ int func_0026C848(int size, int, int step, int, int, int kind);
 int func_0026C8A0(void);
 int func_0026C8C8(int buffer, int size, int start, int, int);
 int func_0026C900(void);
-// Set the frame buffers, the texture buffer and its width for the movie.
-void func_0026CAD8(int frame0, int frame1, int depth, int texture);
+// Set the movie's GS memory: three buffers in pages and the texture buffer in
+// blocks of 256 bytes. The texture's width is always 12.
+void func_0026CAD8(int, int, int, int texture);
 void func_0026CB08(int mode, int);
 void func_0026CB90(void);
 void func_0026CC80(unsigned int width, unsigned int height, int aspect, int texture);
 // Queue a picture's upload packet. Waits while two are queued.
 void func_0026CDB8(unsigned int packet);
 void func_0026CE30(void);
-// Whether the queue of pictures has been shown.
+// Whether the queue of pictures is empty and two more calls have passed. Always 1
+// if the mode is neither 1 nor 3.
 int func_0026CE98(void);
 // Remove the handler held in D_0030A328 from a table of eight.
 void func_0026CEF8(void);
@@ -50,7 +52,7 @@ void func_0026CA90(unsigned int id, int command, int size, const void *data,
                    SndCallback callback, long user);
 }
 
-extern int D_0030A310;              // texture buffer of the movie, a GS address
+extern int D_0030A310;              // texture buffer of the movie, in blocks of 256 bytes
 extern int D_0030A314;              // and its width, 12
 
 #endif

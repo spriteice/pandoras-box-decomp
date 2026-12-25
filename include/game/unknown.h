@@ -24,9 +24,10 @@ int func_001D8730(void *self, int kind);
 // Fade out the sound channels in the mask, or all others if fadeOut is 0, and
 // bring the rest back.
 void func_00175148(int fadeOut, int channelMask);
-// Wait until the vblank counter reaches the target, or for the next vblank if it is -1.
+// Wait until the vblank counter reaches the target, or for the next vblank if the
+// target is -1, and clear the counter.
 void func_0017A1D0(int target);
-// Kick the packets "Black Screen Kick" and "MPEG End Copy Kick".
+// Send the packets "Black Screen Kick" and "MPEG End Copy Kick" and wait for DMA.
 void func_00140AB8(void);
 void func_00140C28(void);
 // Only returns 0.

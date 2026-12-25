@@ -515,6 +515,17 @@ itself is in [classes.md](classes.md#layout).
   other than an integer for the word at 0x38, where an `enum` fits its use. Its
   vector is copied through the 128-bit member. With an assignment of the whole
   struct, the same stores come in another order.
+- An assert can show only in the delay slots. Several branches to one label, each
+  with a copy of the label's first instructions in its delay slot, although the
+  next instruction would fit there too, mean a loop note just before the label.
+  The compiler then takes the branches for likely ones. In step 2 of
+  `func_00189020` (`src/game/movie.cpp`) an assert as the last statement of the
+  innermost `if` gives it. Without it the block is 4 instructions shorter.
+- A padded `else` label can come from an assert at the end of the branch before it.
+  In step 11 of the same function, the assert after the first store of the mode
+  matches. At the start of the `else` branch it leaves the `else` label unpadded.
+- A copy of a call's result that comes before the next call's constant arguments
+  can show an assert between the two calls (step 2 of the same function).
 
 ## Running the survey
 

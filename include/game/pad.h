@@ -16,7 +16,9 @@ struct Pad {
     unsigned int previous;          // 0x2C  held at the reading before
     char pad30[0x190];              // 0x30
 
-    // The buttons of the mask that were let go since the last reading.
+    // The buttons of the mask that were let go since the last reading. The
+    // assert shows in two padded labels of func_00189020, which matches with this
+    // expression and not with `previous & ~buttons`.
     unsigned int Released(unsigned int mask) {
         GAME_ASSERT();
         return ((buttons | previous) ^ buttons) & mask;

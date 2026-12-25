@@ -82,7 +82,7 @@ struct MovieReader {
         }
     }
 
-    int Full() {
+    bool Full() {
         return filledBlocks >= MOVIE_BLOCK_COUNT;
     }
 
@@ -247,8 +247,8 @@ extern unsigned int D_00304DC4;     // and of the first one
 extern MoviePlayer D_00304DC8;
 extern MoviePlayer *D_00304F20;
 extern int D_0029C838;              // step of func_00189020, 0 without a movie
-extern int D_0029C83C;              // a button press may end the movie
-extern int D_0029C840;              // a button press ended the movie
+extern int D_0029C83C;              // releasing a button may end the movie
+extern int D_0029C840;              // releasing the triangle button ended it
 extern unsigned int D_0029C850;     // flags for opening the movie file
 extern MovieChannelMask D_0029C858[MOVIE_MASK_COUNT];
 extern int D_0029C870;              // take several steps in one call

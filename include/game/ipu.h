@@ -43,6 +43,7 @@ void sceIpuRestartDMA(IpuDmaState *state);
 // Mode 0 waits, mode 1 polls. This version ignores the second argument.
 int sceIpuSync(int mode, unsigned short);
 
+// Reset ten words to 1 and clear two more, perhaps the state of the DMA channels.
 void func_0026ECD8(void);
 // Save the channel control bits for the next transfer and set the DMA
 // controller's skip and transfer counts for interleaved mode.

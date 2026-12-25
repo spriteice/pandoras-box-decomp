@@ -273,12 +273,12 @@ int func_00188EF0(void) {
     return D_0029C838 == 0;
 }
 
-// Choose whether a button press may end the movie.
+// Choose whether releasing a button may end the movie.
 void func_00188F00(int arg) {
     D_0029C83C = arg;
 }
 
-// Whether a button press ended the movie. Clears the answer.
+// Whether releasing the triangle button ended the movie. Clears the answer.
 int func_00188F10(void) {
     int ended = D_0029C840;
     D_0029C840 = 0;
@@ -312,8 +312,14 @@ void func_00188F20(void) {
     func_0026C980(SMPD, SMPD_MOVIE, 0, 0, 0, 0, 0);
 }
 
-// Play the movie one step at a time. func_00179EF0 has it called after each
-// frame flip.
+// Play the movie one step at a time, called after each frame flip. The first ten
+// steps open the file and fill the buffers. One that lacks data ends the call and is
+// tried again in the next. The last step plays until the end. The first 15 pictures
+// after the start ignore the buttons, if those may end the movie at all.
+// Every assert is needed for the match. Padded labels show those after
+// the test for the extension and in steps 4, 8 and the play loop, and the one after
+// the first store of the mode. The others show in the instruction order or, after
+// the store of unk84, in the delay slots.
 void func_00189020(void) {
     func_0013E158(D_00304DB8);
     do {
@@ -393,7 +399,7 @@ void func_00189020(void) {
             if (!D_00304D10.start) {
                 break;
             }
-            Class_002C2A78 *group = static_cast<Class_002C2A78 *>(D_0032E848[12]);
+            Class_002C2F80 *group = static_cast<Class_002C2F80 *>(D_0032E848[12]);
             func_0014EF60(group->ServerAt(group->defaultIndex), 0, 0);
             func_00175148(1, D_00304D10.channelMask);
             D_0029C838 = 11;
