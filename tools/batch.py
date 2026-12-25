@@ -48,6 +48,8 @@ class Config:
     reasons: dict  # blocked kind -> why
     first: tuple = ()  # address ranges to finish before the rest
     compiled: frozenset = frozenset()  # starts that only look handwritten
+    within: range | None = None  # pick only pieces whose first open function lies here
+    claimed: frozenset = frozenset()  # starts another open batch has claimed
 
 
 def validate(config):
@@ -297,6 +299,7 @@ class Picker:
         self.address = mapping.symbols.__getitem__
         self.limits = limits = config.limits
         self.first = config.first
+        self.within = config.within
         self.near = near
         self.game = {n for a, n in mapping.starts.items() if a in cut.region}
         self.inline = {n for n in self.game if cut.initialiser < self.address(n) < cut.stub}
@@ -331,6 +334,13 @@ class Picker:
                 for use in d["referenced_by"]:
                     needs[use["function"]].update(d["points_to"])
         self.needs = {n: names & self.inline & self.free for n, names in needs.items()}
+        # A function waits when its group holds a claimed one: only one batch may write that.
+        if unknown := config.claimed - {self.address(n) for n in self.game}:
+            raise ValueError(f"claimed {hexaddr(min(unknown))} is not the start of a game function")
+        claimed = {mapping.starts[a] for a in config.claimed}
+        self.waiting = {n: found for n in self.free
+                        if (found := claimed.intersection(self.additions(n, set())))}
+        self.free -= self.waiting.keys()
         # Calls through an inline body also constrain its caller's writing order.
         self.dependencies = {}
         for n in self.game - self.inline:
@@ -365,6 +375,9 @@ class Picker:
             return self.mapping.functions[n]["region"] or "outside game"
         if n in self.blocked:
             return "blocked " + " ".join(f"{k} - {v}" for k, v in self.blocked[n].items())
+        if n in self.waiting:
+            others = sorted(self.waiting[n] - {n}, key=self.address)
+            return "claimed" if n in self.waiting[n] else "needs claimed " + ", ".join(others)
         return "not decompiled"
 
     def around(self, query):
@@ -458,7 +471,8 @@ class Picker:
             return not any(addr in area for area in self.first), addr
 
         for i in sorted((i for i, group in enumerate(self.available) if group), key=key):
-            yield self.grow(i)
+            if self.within is None or self.address(self.available[i][0]) in self.within:
+                yield self.grow(i)
 
 
 def load(config):
@@ -535,6 +549,11 @@ def draft(path, names, cfg):
     return header + result.stdout, [n for n in names if n in failed]
 
 
+def claim(p, batch):
+    """The line for the issue. Another thread passes these addresses to --claimed."""
+    return "Functions: " + " ".join(hexaddr(p.address(n)) for n in batch.names)
+
+
 def report(p, batch, command, labels, padded, starts, failures, warnings):
     mapping = p.mapping
     chosen = set(batch.names)
@@ -547,6 +566,7 @@ def report(p, batch, command, labels, padded, starts, failures, warnings):
         f"{len(p.ordinary & p.free)} of {len(p.ordinary)} ordinary functions available. "
         f"{sum(map(bool, p.available))} starting pieces.",
         batch.totals(),
+        claim(p, batch),
         f"Limits: {limits.functions} functions, {limits.instructions} instructions, "
         f"span {limits.span} ordinary positions.",
         "m2c skipped" if failures is None else "m2c failures: " + (", ".join(failures) or "none"),
@@ -632,16 +652,28 @@ def write(p, batch, command, no_draft):
     return folder.relative_to(ROOT), failures
 
 
+def hex_address(text):
+    if not re.fullmatch(r"0[xX][\da-fA-F]+", text):
+        raise argparse.ArgumentTypeError(f"{text} is not a 0x address")
+    return int(text, 16)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--around", metavar="NAME_OR_0xADDRESS")
     mode.add_argument("--list", action="store_true", help="list the next ten starting pieces")
+    parser.add_argument("--within", nargs=2, type=hex_address, metavar=("0xSTART", "0xEND"),
+                        help="pick only where the first open function lies in this range")
+    parser.add_argument("--claimed", nargs="+", type=hex_address, default=[], metavar="0xADDRESS",
+                        help="leave out functions another thread has claimed")
     parser.add_argument("--functions", type=int, metavar="N")
     parser.add_argument("--instructions", type=int, metavar="N")
     parser.add_argument("--no-draft", action="store_true", help="skip m2c")
     argv = sys.argv[1:] if argv is None else argv
     args = parser.parse_args(argv)
+    if args.within and args.around is not None:
+        parser.error("--around already names the place, so it takes no --within")
     start = time.monotonic()
     try:
         config = validate(tomllib.loads(CONFIG.read_text(encoding="utf-8")))
@@ -651,6 +683,11 @@ def main(argv=None):
                 if value <= 0:
                     raise ValueError(f"--{key} must be positive")
                 config = replace(config, limits=replace(config.limits, **{key: value}))
+        if args.within:
+            config = replace(config, within=range(*args.within))
+            if not config.within:
+                raise ValueError("the --within range is empty")
+        config = replace(config, claimed=frozenset(args.claimed))
         p = load(config)
         if args.around is not None:
             batch = p.around(args.around)
@@ -665,6 +702,7 @@ def main(argv=None):
         command = shlex.join(["sh", "tools/limit.sh", "python3", "tools/batch.py", *argv])
         folder, failures = write(p, batch, command, args.no_draft)
         status = "m2c skipped" if failures is None else total(len(failures), "m2c failure")
+        print(claim(p, batch))
         print(f"{batch.totals(callers=False)}, {status}, {folder}/, {time.monotonic()-start:.2f}s")
         return 0
     except (KeyError, OSError, ValueError) as error:

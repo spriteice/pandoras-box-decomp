@@ -19,6 +19,29 @@ function the command lists its callers and stops. Pick a caller instead.
 `--functions N` and `--instructions N` override the limits for one run.
 `--no-draft` skips m2c.
 
+### Beside another thread
+
+[Two threads](agents.md#two-matching-threads) may match at the same time, each
+with its own claim. Work in your own worktree and leave out what the other
+one has claimed:
+
+```sh
+sh tools/limit.sh python3 tools/batch.py --within 0xSTART 0xEND --claimed 0xADDRESS 0xADDRESS
+```
+
+- `--within` takes only pieces whose first open function lies in the range,
+  the end excluded. Growth may add neighbours just outside it. It works with
+  `--list` but not with `--around`.
+- `--claimed` takes every address on the other claim's `Functions:` line. The
+  picker leaves out those functions and any function that would bring one of
+  them in as an inline function. The map marks them `claimed` and
+  `needs claimed`. An address that is not the start of a game function is
+  refused. Functions merged since then count as done.
+
+The command prints the `Functions:` line of the new batch for your own claim.
+The picker does not compare classes or source files with the other claim. Do
+that from the map.
+
 ## What is not picked
 
 The [reference map](refmap.md) identifies functions built from source.
