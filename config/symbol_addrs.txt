@@ -108,6 +108,7 @@ _$_16ServerAttachment = 0x00136490; // type:func size:0x60
 func_001364F0__16ServerAttachment = 0x001364F0; // type:func size:0xB8
 func_001365A8__16ServerAttachmentP11ServerItem3 = 0x001365A8; // type:func size:0x180
 func_00136728__16ServerAttachment = 0x00136728; // type:func size:0x148
+func_00136870 = 0x00136870; // type:func size:0x120
 func_00136990__16ServerAttachmentUl = 0x00136990; // type:func size:0x248
 func_00136BD8__16ServerAttachmenti = 0x00136BD8; // type:func size:0x270
 func_00136E48__16ServerAttachmentP6MatrixRC6Matrixf = 0x00136E48; // type:func size:0x250

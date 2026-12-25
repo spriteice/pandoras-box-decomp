@@ -119,6 +119,29 @@ void ServerAttachment::func_00136728() {
     serial = 0;
 }
 
+// Replace the axes of a matrix given by its four rows, scaled by the length of
+// the old x axis. Flag 0x4000 resets them to the identity. Flag 0x2000 turns x
+// at right angles to y and the translation and rebuilds the others from it.
+extern "C" void func_00136870(Vector *x, Vector *y, Vector *z, Vector *w, unsigned int flags) {
+    float scale = Length(*x);
+    if (flags & 0x4000) {
+        Quadword diagonal = PackX(scale);
+        Quadword zero = ZeroVector();
+        x->q = AddToX(zero, diagonal);
+        y->q = AddToY(zero, diagonal);
+        z->q = AddToZ(zero, diagonal);
+    }
+    if (flags & 0x2000) {
+        Vector side;
+        side.q = Cross(*y, *w);
+        Matrix m(side, *y, *z, *w);
+        m = func_00185270(m);
+        x->q = ScaleRow(m.x, scale);
+        y->q = ScaleRow(m.y, scale);
+        z->q = ScaleRow(m.z, scale);
+    }
+}
+
 // Bring the world matrices up to date once the context's matrix has changed.
 // Start from the matrix that index selects and mark its number as current.
 // func_00138108 finishes the work if that element has children.
@@ -145,8 +168,9 @@ void ServerAttachment::func_00136990(unsigned long next) {
     }
 }
 
-// Follow the parent chain to the root, then apply the attachment and
-// its owner to the accumulated matrix.
+// Return the world matrix of one element without the cache. Follow the parents
+// up to element 0, whose own matrix is left out, then apply the attachment and
+// its context.
 Matrix ServerAttachment::func_00136BD8(int number) {
     ServerContext *owner = context;
     Matrix m;
