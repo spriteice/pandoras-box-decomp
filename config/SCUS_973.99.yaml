@@ -79,6 +79,10 @@ segments:
       - [0x36D10, asm, text_00135D10]
       - [0x36D18, cpp, game/00135D18]
       - [0x38AF8, asm, text_00137AF8]
+      - [0x39108, cpp, game/00138108]
+      - [0x393A0, asm, text_001383A0]
+      - [0x393A8, cpp, game/001383A8]
+      - [0x39930, asm, text_00138930]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -157,6 +161,8 @@ segments:
       - [0x13D8B0, asm, text_0023C8B0]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
+      - [0x13DC18, cpp, game/0023CC18]  # Class_002BE810, operator delete
+      - [0x13DC40, asm, text_0023CC40]
       - [0x13E338, cpp, game/0023D338]
       - [0x13E550, asm, text_0023D550]
       - [0x13E558, cpp, game/0023D558]
@@ -231,6 +237,8 @@ segments:
       - [0x1BE9D0, .rodata, game/002BD9D0]  # vtable of Class_002BD9D0
       - [0x1BEAB0, .rodata, game/002BDAB0]  # vtable of Class_002BDAB0
       - [0x1BEB90, rodata, rodata_002BDB90]
+      - [0x1BF810, .rodata, game/002BE810]  # vtable of Class_002BE810
+      - [0x1BF840, rodata, rodata_002BE840]
       - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8
       - [0x1BFA18, rodata, rodata_002BEA18]
       - [0x1C0448, .rodata, game/002BF448]  # vtable of Class_002BF448

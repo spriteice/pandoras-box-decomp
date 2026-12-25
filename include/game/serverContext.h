@@ -624,6 +624,11 @@ struct ServerAttachment {
     void func_00137098(int first, int end);
     void func_00137290(Matrix *out, const Matrix &root, float limit);
     void func_00137508(Matrix *out, Matrix *out2, const Matrix &root, float limit);
+    void func_00138108(Matrix *out, const Matrix &root);
+    int func_00138360(unsigned int hash) const;
+    int func_001383A8(Vector point, int number, int parent, Vector *best, Vector *direction);
+    int func_001384E8(Vector point, int number, int depth, Vector *best, Vector *direction);
+    int func_001385D8(Vector point, int number, int depth, Vector *best, Vector *direction);
 
     void Update();
 
@@ -1471,7 +1476,6 @@ extern "C" void func_00111168(AttachmentNodeBase *node, ServerAttachment *attach
 extern "C" void func_0011F5A8(Class_002C0978 *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_0011F870(Class_002C0978 *server, ServerContext *context);
 extern "C" void func_00136870(Vector *x, Vector *y, Vector *z, Vector *w, unsigned int flags);
-extern "C" void func_00138108(ServerAttachment *attachment, Matrix *worlds, const Matrix *product);
 extern "C" void func_0013EBD0(LinkedItem *item);
 extern "C" void func_00156B00(LinkedItem *item);
 extern "C" void func_00156BD0(LinkedItem *item);

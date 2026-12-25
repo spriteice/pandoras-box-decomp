@@ -115,6 +115,18 @@ func_00136E48__16ServerAttachmentP6MatrixRC6Matrixf = 0x00136E48; // type:func s
 func_00137098__16ServerAttachmentii = 0x00137098; // type:func size:0x1F8
 func_00137290__16ServerAttachmentP6MatrixRC6Matrixf = 0x00137290; // type:func size:0x278
 func_00137508__16ServerAttachmentP6MatrixT1RC6Matrixf = 0x00137508; // type:func size:0x5F0
+func_00138108__16ServerAttachmentP6MatrixRC6Matrix = 0x00138108; // type:func size:0x258
+func_00138360__C16ServerAttachmentUi = 0x00138360; // type:func size:0x40
+func_001383A8__16ServerAttachmentG6VectoriiP6VectorT4 = 0x001383A8; // type:func size:0x140
+func_001384E8__16ServerAttachmentG6VectoriiP6VectorT4 = 0x001384E8; // type:func size:0xF0
+func_001385D8__16ServerAttachmentG6VectoriiP6VectorT4 = 0x001385D8; // type:func size:0x130
+__14Class_002BE810 = 0x00138708; // type:func size:0x38
+_$_14Class_002BE810 = 0x00138740; // type:func size:0x38
+func_00138778 = 0x00138778; // type:func size:0x48
+func_001387C0 = 0x001387C0; // type:func size:0xB0
+func_00138870 = 0x00138870; // type:func size:0x40
+func_001388B0 = 0x001388B0; // type:func size:0x40
+func_001388F0 = 0x001388F0; // type:func size:0x40
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 __builtin_vec_delete = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -249,6 +261,7 @@ _$_14Class_002BF448 = 0x0023B870; // type:func size:0x68
 __10ServerHead = 0x0023B8D8; // type:func size:0x10
 _$_12ItemWithList = 0x0023C850; // type:func size:0x60
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
+__dl__14Class_002BE810Pv = 0x0023CC18; // type:func size:0x28
 _$_14Class_002BDAB0 = 0x0023D338; // type:func size:0x90
 Slot19__14Class_002BDAB0P10ItemHeader = 0x0023D3C8; // type:func size:0xC8
 Slot21__14Class_002BDAB0P10LinkedItem = 0x0023D490; // type:func size:0x48
@@ -307,6 +320,7 @@ _vt$14Class_002BD8A8 = 0x002BD8A8; // size:0x38
 _vt$14Class_002BD8E0 = 0x002BD8E0; // size:0x30
 _vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
 _vt$14Class_002BDAB0 = 0x002BDAB0; // size:0xE0
+_vt$14Class_002BE810 = 0x002BE810; // size:0x30
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
 _vt$14Class_002BF448 = 0x002BF448; // size:0x18
 _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
@@ -324,10 +338,15 @@ _vt$14Class_002C0700 = 0x002C0700; // size:0xE0
 // Next context list index.
 D_0029BE08 = 0x0029BE08; // size:0x4
 
+// The registry's count and its pool.
+D_0029BE0C = 0x0029BE0C; // size:0x1
+D_0029BE10 = 0x0029BE10; // size:0x4
+
 // Arrays with entries that code reads directly. Without a size, splat gives
 // each of those entries a label of its own.
 D_0032E848 = 0x0032E848; // size:0x400
 D_0032EC58 = 0x0032EC58; // size:0x100
+D_0032F1F8 = 0x0032F1F8; // size:0x200
 
 // Functions the compiler calls or stores by name. Class_002C03A8's destructor
 // and vtable show the last two. Script records use both forms of new.
@@ -524,7 +543,6 @@ func_00170588 = 0x00170588; // type:func
 func_0017B200 = 0x0017B200; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
-func_0023CC18 = 0x0023CC18; // type:func
 
 // The C library's memcpy: it copies forward and returns the destination. The next
 // function handles overlap.

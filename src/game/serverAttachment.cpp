@@ -161,7 +161,7 @@ void ServerAttachment::func_00136990(unsigned long next) {
         }
         SetNumberFlag(index);
         if (elements[index].unk4 >= 0) {
-            func_00138108(this, worlds, &product);
+            func_00138108(worlds, product);
         } else {
             worlds[index] = product;
         }
@@ -449,4 +449,152 @@ void ServerAttachment::func_00137508(Matrix *out, Matrix *out2, const Matrix &ro
             CopyMatrix(out2[i], world);
         }
     }
+}
+
+// Build the world matrices of all elements for the cache, given the root's. An
+// element's number becomes current only if its parent's is and its value is not
+// zero. Without values every number does.
+void ServerAttachment::func_00138108(Matrix *out, const Matrix &root) {
+    AttachmentElement *table = elements;
+    Matrix *base = matrices;
+    int *enabled = values;
+    Quadword px = root.x.q, py = root.y.q, pz = root.z.q, pw = root.w.q;
+    // Only the instruction order shows the assert after loading the root.
+    GAME_ASSERT();
+    out[0].x.q = px;
+    out[0].y.q = py;
+    out[0].z.q = pz;
+    out[0].w.q = pw;
+    int i = table[0].unk4;
+    int last = 0;
+    int count = length;
+    if (i < 0) {
+        return;
+    }
+
+    Matrix world;
+    for (; i < count; i++) {
+        const AttachmentElement &element = table[i];
+        int parent = element.unk8;
+        if (parent != last) {
+            if (parent == i - 1) {
+                px = world.x.q;
+                py = world.y.q;
+                pz = world.z.q;
+                pw = world.w.q;
+            } else {
+                px = out[parent].x.q;
+                py = out[parent].y.q;
+                pz = out[parent].z.q;
+                pw = out[parent].w.q;
+            }
+        }
+        BuildWorld(world, base[i], px, py, pz, pw);
+        AdjustWorld(world, element.unk0);
+        out[i] = world;
+        last = parent;
+        if (!enabled || (NumberFlag(parent) && enabled[i])) {
+            SetNumberFlag(i);
+        }
+    }
+}
+
+// The number of the element with the given name hash, or -1.
+int ServerAttachment::func_00138360(unsigned int hash) const {
+    unsigned int *hashes = record->hashes;
+    for (int i = 0; i < length; i++) {
+        if (hashes[i] == hash) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Clamp a scalar to the given interval.
+static inline float Clamp(float value, float low, float high) {
+    return (value >? low) <? high;
+}
+
+// Test the bone from a parent to one element. If it is nearer to the point than
+// the best one so far, replace the best point, which carries its distance in w,
+// and the bone's direction. The original clamps the projection to 0 and 1
+// before it multiplies by the length.
+int ServerAttachment::func_001383A8(Vector point, int number, int parent, Vector *best, Vector *direction) {
+    if (NumberFlag(number)) {
+        Quadword start = worlds[parent].w.q;
+        Vector bone;
+        bone.q = Subtract(worlds[number].w.q, start);
+        float length = Normalize(bone);
+        // Only the instruction order shows the assert. The unit direction
+        // is stored before subtracting the parent from the point.
+        GAME_ASSERT();
+        float projection = Dot(bone.q, Subtract(point.q, start));
+        float along = Clamp(projection, 0.0f, 1.0f) * length;
+        Vector nearest;
+        nearest.q = Add(start, MultiplyRowX(bone, PackX(along)));
+
+        Quadword delta = Subtract(nearest.q, point.q);
+        float distance = SquareRoot(Dot(delta, delta));
+        int closer = distance < GetW(best->q);
+        if (closer) {
+            *best = nearest;
+            SetW(*best, distance);
+            *direction = bone;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// Test the bones below one element, down to the given depth. Return the parent
+// end of the nearest, or -1 if none is nearer than the best point.
+int ServerAttachment::func_001384E8(Vector point, int number, int depth, Vector *best, Vector *direction) {
+    int result = -1;
+    int child = elements[number].unk4;
+    if (depth > 0) {
+        while (child != -1) {
+            if (func_001383A8(point, child, number, best, direction)) {
+                result = number;
+            }
+            int found = func_001384E8(point, child, depth - 1, best, direction);
+            if (found != -1) {
+                result = found;
+            }
+            child = elements[child].unk6;
+        }
+    }
+    return result;
+}
+
+// Find the bone nearest to a point, up to depth levels above and below one
+// element. Return the bone's parent end, or the element itself if there is none.
+int ServerAttachment::func_001385D8(Vector point, int number, int depth, Vector *best, Vector *direction) {
+    // Only the order of the register saves and argument copies shows the assert.
+    GAME_ASSERT();
+    *best = point;
+    SetW(*best, 1.0e32f);
+
+    int current = number;
+    int steps = depth;
+    int result = number;
+    while (steps >= 0 && current != index) {
+        int parent = elements[current].unk8;
+        // The assert aligns the branch target for a missing parent.
+        GAME_ASSERT();
+        if (parent != -1) {
+            if (func_001383A8(point, current, parent, best, direction)) {
+                result = parent;
+            }
+            steps--;
+            current = parent;
+        } else {
+            steps = -1;
+        }
+    }
+
+    int found = func_001384E8(point, number, depth, best, direction);
+    if (found != -1) {
+        return found;
+    }
+    return result;
 }
