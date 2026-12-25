@@ -573,6 +573,39 @@ ItemHeader *Class_002BE1F0::Slot10(const WadEntry *entry, const ItemHeader *data
     return new SoundEmitterHeader(reinterpret_cast<const SoundEmitterRecord *>(data), entry);
 }
 
+// Give every emitter that has a type the same listener.
+void Class_002BE1F0::func_00172230(SoundListener *listener) {
+    for (ManagerIterator it(first); !it.Done(); it.Advance()) {
+        SoundEmitter *emitter = EmitterOf(it.Get());
+        if (emitter->params.type != 0) {
+            emitter->SetListener(listener);
+        }
+    }
+}
+
+// Start the sounds of every emitter.
+void Class_002BE1F0::func_00172298() {
+    for (ManagerIterator it(first); !it.Done(); it.Advance()) {
+        EmitterOf(it.Get())->ActivateSounds();
+    }
+}
+
+// Stop the sounds of every emitter at once.
+void Class_002BE1F0::func_001722E0() {
+    for (ManagerIterator it(first); !it.Done(); it.Advance()) {
+        SoundEmitter *emitter = EmitterOf(it.Get());
+        emitter->StopNow();
+        emitter->DeactivateSounds();
+    }
+}
+
+// Make a server and add it at the end of the list.
+Class_002C0978 *Class_002BE110::Slot19(ItemHeader *header) {
+    Class_002BE1F0 *server = new Class_002BE1F0(static_cast<ServerRecord *>(header));
+    list.PushBack(server);
+    return server;
+}
+
 // Add a value, relative to the whole part of D_00334ED4, to a weighted sum.
 void func_00172870(int value, float weight) {
     D_0029C370 += (value - (int)D_00334ED4) * weight;
