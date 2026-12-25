@@ -1492,7 +1492,6 @@ extern "C" void func_0013EBD0(LinkedItem *item);
 extern "C" void func_00156B00(LinkedItem *item);
 extern "C" void func_00156BD0(LinkedItem *item);
 extern "C" void func_0015BAB8(LinkedItem *item);
-extern "C" void func_001707B8(LinkedItem *item);
 extern "C" void func_00170938(LinkedItem *item);
 extern "C" void func_002323F8(ServerContext *context, ServerInstance *instance);
 extern "C" void func_002324D8(ServerContext *context, ServerInstance *instance);

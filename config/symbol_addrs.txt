@@ -160,6 +160,13 @@ func_0013FA78 = 0x0013FA78; // type:func size:0x40
 func_0013FAB8 = 0x0013FAB8; // type:func size:0x90
 func_001401A0 = 0x001401A0; // type:func size:0x228
 GetBytes__10ringBufferiPc = 0x0016B120; // type:func size:0xD0
+_$_14Class_002BE7D8 = 0x00170298; // type:func size:0x68
+func_00170300 = 0x00170300; // type:func size:0x50
+__18SoundEmitterHeaderiff = 0x001704C0; // type:func size:0xC0
+__18SoundEmitterHeader = 0x00170588; // type:func size:0x98
+__12SoundEmitterP18SoundEmitterHeaderP14Class_002BE1F0 = 0x00170620; // type:func size:0x140
+_$_12SoundEmitter = 0x00170760; // type:func size:0x58
+Bind__12SoundEmitter = 0x001707B8; // type:func size:0x68
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 func_0017AA78 = 0x0017AA78; // type:func size:0x10
@@ -278,6 +285,8 @@ __10ServerHead = 0x0023B8D8; // type:func size:0x10
 _$_12ItemWithList = 0x0023C850; // type:func size:0x60
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
 __dl__14Class_002BE810Pv = 0x0023CC18; // type:func size:0x28
+_$_14Class_002BE7F0 = 0x0023CC48; // type:func size:0x68
+__16SoundEmitterList = 0x0023CF80; // type:func size:0x10
 _$_14Class_002BDD10 = 0x0023D1F0; // type:func size:0x30
 Slot3__14Class_002BDD10P6Vector = 0x0023D220; // type:func size:0x8
 Slot4__14Class_002BDD10 = 0x0023D228; // type:func size:0x8
@@ -307,6 +316,7 @@ Slot18__14Class_002C3120 = 0x002411E0; // type:func size:0x28
 Slot3__14Class_002C0540 = 0x00241208; // type:func size:0x210
 Slot12__13ServerManager = 0x002419C8; // type:func size:0x40
 Slot13__13ServerManager = 0x00241A58; // type:func size:0x38
+Grow__14Class_002BE7F0Ui = 0x00241AE8; // type:func size:0x128
 func_00245858 = 0x00245858; // type:func size:0xB8
 Slot23__10ItemServerP10LinkedItem = 0x00245938; // type:func size:0x8
 Slot11__13ServerManagerPC8WadEntryPC10ItemHeader = 0x0024FAA0; // type:func size:0x8
@@ -345,6 +355,8 @@ _$_10HeaderItem = 0x00258D90; // type:func size:0x48
 __dl__14Class_002BDD10Pv = 0x00259220; // type:func size:0x20
 _$_10ItemServer = 0x00259240; // type:func size:0x28
 Slot3__14Class_002C3120 = 0x00259798; // type:func size:0x50
+_$_14Class_002C2C60 = 0x002597E8; // type:func size:0x30
+_$_14Class_002C2C48 = 0x00259818; // type:func size:0x68
 func_0025B678 = 0x0025B678; // type:func size:0x38
 func_0025B6B0 = 0x0025B6B0; // type:func size:0x20
 
@@ -356,6 +368,8 @@ _vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
 _vt$14Class_002BDAB0 = 0x002BDAB0; // size:0xE0
 _vt$14Class_002BDC50 = 0x002BDC50; // size:0xC0
 _vt$14Class_002BDD10 = 0x002BDD10; // size:0xC0
+_vt$14Class_002BE7D8 = 0x002BE7D8; // size:0x18
+_vt$14Class_002BE7F0 = 0x002BE7F0; // size:0x20
 _vt$14Class_002BE810 = 0x002BE810; // size:0x30
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
 _vt$14Class_002BF448 = 0x002BF448; // size:0x18
@@ -364,6 +378,8 @@ _vt$14Class_002C0480 = 0x002C0480; // size:0xC0
 _vt$14Class_002C0540 = 0x002C0540; // size:0xE0
 _vt$14Class_002C07E0 = 0x002C07E0; // size:0xB8
 _vt$14Class_002C0978 = 0x002C0978; // size:0xA0
+_vt$14Class_002C2C48 = 0x002C2C48; // size:0x18
+_vt$14Class_002C2C60 = 0x002C2C60; // size:0x18
 _vt$14Class_002C2E18 = 0x002C2E18; // size:0x18
 _vt$14Class_002C3120 = 0x002C3120; // size:0xC0
 
@@ -431,6 +447,10 @@ Slot8__14Class_002BDC50G6Vector = 0x0013A1A0; // type:func
 Slot9__14Class_002BDC50P14Class_002BDD10P13BallHullStateT2 = 0x0013AF60; // type:func
 Slot10__14Class_002BDC50G6Vectorf = 0x0013A758; // type:func
 
+// Strings used by the sound emitter header. Several tables also use "None".
+D_002B13D8 = 0x002B13D8; // size:0x5
+D_002B25E0 = 0x002B25E0; // size:0x5
+
 // Constant that code loads. The compiler folds a plain pointer.
 D_002B14E0 = 0x002B14E0; // size:0x4
 
@@ -444,6 +464,7 @@ D_00304D10 = 0x00304D10; // size:0xA8
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
 func_0013F8E8 = 0x0013F8E8; // type:func size:0x88
+__18SoundEmitterHeaderPC18SoundEmitterRecordPC8WadEntry = 0x00170350; // type:func size:0x170
 func_00188688 = 0x00188688; // type:func size:0x1B0
 
 // Called only from later text segments. Once a cut moved their callers out
@@ -496,7 +517,6 @@ func_00117DA8 = 0x00117DA8; // type:func
 func_0012B0F0 = 0x0012B0F0; // type:func
 func_0013EE98 = 0x0013EE98; // type:func
 func_0016C4E0 = 0x0016C4E0; // type:func
-func_00170298 = 0x00170298; // type:func
 func_001724C0 = 0x001724C0; // type:func
 func_001BABA8 = 0x001BABA8; // type:func
 func_00227580 = 0x00227580; // type:func
@@ -582,7 +602,6 @@ func_0013E3E0 = 0x0013E3E0; // type:func
 func_00140DA8 = 0x00140DA8; // type:func
 func_0014A8A0 = 0x0014A8A0; // type:func
 func_0014A8D0 = 0x0014A8D0; // type:func
-func_00170588 = 0x00170588; // type:func
 func_0017B200 = 0x0017B200; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
