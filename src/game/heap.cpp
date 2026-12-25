@@ -262,7 +262,7 @@ extern "C" void func_0013E158(Heap *heap) {
 
 // Restore the previous heap and return the one removed.
 extern "C" Heap *func_0013E180(void) {
-    return D_002CB940.Pop();
+    return D_002CB940.Take();
 }
 
 // Find the first heap whose inclusive bounds contain the address.

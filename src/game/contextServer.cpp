@@ -74,8 +74,8 @@ inline ServerHeader::ServerHeader(const ServerFile *file)
 inline AttachmentRecord::AttachmentRecord(const AttachmentFile *file)
     : ContextHeader(file->Type(), file->subName), elements(file->count, file->elements) {
     if (elements.count) {
-        unsigned int size = elements.count * sizeof(unsigned int);
-        hashes = static_cast<unsigned int *>(func_0013DC78(func_0013E090(), size, 8));
+        hashes = static_cast<unsigned int *>(
+            AllocateAligned(elements.count * sizeof(unsigned int), 8));
         const AttachmentName *names = file->Names();
         unsigned int count = elements.count;
         for (unsigned int i = 0; i < count; i++) {

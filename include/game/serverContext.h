@@ -324,7 +324,7 @@ struct ListInstance : PlacedInstance {
 
     // Align the root's matrices on the current heap.
     void *operator new(unsigned int size) {
-        return func_0013DC78(func_0013E090(), size, sizeof(Vector));
+        return AllocateAligned(size, sizeof(Vector));
     }
 };
 
@@ -551,7 +551,7 @@ struct AttachmentSource {
     }
 
     void *operator new(unsigned int, unsigned int size) {
-        return func_0013DC78(func_0013E090(), size, sizeof(Vector));
+        return AllocateAligned(size, sizeof(Vector));
     }
 };
 
@@ -600,6 +600,10 @@ struct ServerAttachment {
 
     int NumberFlag(unsigned int number) const {
         return numberFlags[number / FLAG_WORD_BITS] & (1 << (number % FLAG_WORD_BITS));
+    }
+
+    void SetNumberFlag(unsigned int number) {
+        numberFlags[number / FLAG_WORD_BITS] |= 1 << (number % FLAG_WORD_BITS);
     }
 
     void *operator new(unsigned int, Pool *pool) {

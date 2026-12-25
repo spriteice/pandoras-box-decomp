@@ -115,12 +115,9 @@ inline Vector MultiplyZ(const Vector &row, const Vector &scale) {
 
 // Scale the three axes independently, leaving the translation alone.
 inline void ScaleAxes(Matrix &m, Vector scale) {
-    Vector x = MultiplyX(m.x, scale);
-    m.x = x;
-    Vector y = MultiplyY(m.y, scale);
-    m.y = y;
-    Vector z = MultiplyZ(m.z, scale);
-    m.z = z;
+    m.x = MultiplyX(m.x, scale);
+    m.y = MultiplyY(m.y, scale);
+    m.z = MultiplyZ(m.z, scale);
 }
 
 // Scale each row's components and write it back before the next one.
