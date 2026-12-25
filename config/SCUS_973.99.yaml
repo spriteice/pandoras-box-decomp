@@ -74,7 +74,7 @@ segments:
       - [0x32A58, cpp, game/00131A58]
       - [0x32AB8, asm, text_00131AB8]
       - [0x32AC8, cpp, game/00131AC8]
-      - [0x32F40, asm, text_00131F40]
+      - [0x33888, asm, text_00132888]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]

@@ -1,4 +1,5 @@
 #include "game/serverContext.h"
+#include "game/wadContext.h"
 
 // A type 2 header points back to its context and may carry a type 4 header for
 // the attachment. A type 4 header describes the attachment itself.

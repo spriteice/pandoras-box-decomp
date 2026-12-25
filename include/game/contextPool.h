@@ -10,6 +10,23 @@ extern int D_0029BE00;
 struct ContextNode : RenderLink {
     ServerContext *context;         // 0x8
 
+    void Init(ServerContext *value) {
+        next = 0;
+        prev = 0;
+        context = value;
+    }
+
+    void InsertAfter(RenderLink *pos) {
+        RenderLink *after = pos->next;
+        // Only the order shows the assert. The old first is read before
+        // the loop decrement and counter loads in func_00131F40.
+        GAME_ASSERT();
+        pos->next = this;
+        prev = pos;
+        next = after;
+        after->prev = this;
+    }
+
     // Only the instruction order shows the assert.
     void Unlink() {
         GAME_ASSERT();
@@ -25,6 +42,12 @@ struct ContextList {
 
     ServerContext *Front() const {
         return static_cast<ContextNode *>(head.next)->context;
+    }
+
+    void PushFront(ServerContext *context) {
+        ContextNode *node = static_cast<ContextNode *>(func_0013DA10(D_002C7910));
+        node->Init(context);
+        node->InsertAfter(&head);
     }
 
     void PopFront() {
@@ -48,6 +71,11 @@ struct ContextEntry {
 
     ServerContext *Front() const {
         return contexts.Front();
+    }
+
+    void PushFront(ServerContext *context) {
+        free++;
+        contexts.PushFront(context);
     }
 
     void PopFront() {
@@ -92,6 +120,8 @@ struct ContextMap {
     void func_00131AC8();
     void func_00131AE8();
     ServerContext *func_00131C18(ServerHeader *header, int flag);
+    void func_00131F40(ServerHeader *header, int count);
+    void func_00132088(ServerContext *context);
 };
 
 struct ContextMapIterator {
@@ -112,5 +142,15 @@ struct ContextMapIterator {
         node = node->Next(level);
     }
 };
+
+extern "C" ContextEntry *func_00132480(const char *name);
+extern "C" int func_00132508(const char *name);
+extern "C" ServerContext *func_00132530(ServerHeader *header);
+extern "C" ServerContext *func_00132648(const char *name);
+extern "C" bool func_00132688(ServerHeader *header);
+extern "C" bool func_00132728(const char *name);
+extern "C" void func_00132768(ServerContext *context);
+extern "C" void func_001327B8(const char *name, int count);
+extern "C" void func_00132820(unsigned int key, int count);
 
 #endif

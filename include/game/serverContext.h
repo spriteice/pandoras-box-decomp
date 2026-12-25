@@ -8,6 +8,7 @@
 
 // These names are ours and describe only the structure of the objects.
 const unsigned int SERVER_LIST_COUNT = 13;
+const unsigned int SERVER_NODE_STACK_CAPACITY = 16;
 const unsigned int SERVER_RESULT_CAPACITY = 128;
 const unsigned int ATTACHMENT_FLAG_WORDS = 8;
 const unsigned int FLAG_WORD_BITS = 32;
@@ -173,9 +174,15 @@ struct ServerNodeIterator {
     RenderLink *head;               // 0x0
     RenderLink *current;            // 0x4
 
-    ServerNodeIterator(RenderLink *list) {
+    void Init(RenderLink *list) {
         head = list;
         current = list->next;
+    }
+
+    ServerNodeIterator() {}
+
+    ServerNodeIterator(RenderLink *list) {
+        Init(list);
     }
 
     bool Done() const {
@@ -226,6 +233,93 @@ struct ListInstance : PlacedInstance {
 
     ListInstance(ServerHeader *header);
     ~ListInstance();
+};
+
+// Each level walks one circular list of instances.
+struct ServerInstanceNode : RenderLink {
+    ListInstance *instance;         // 0x8
+};
+
+struct ServerNodeStack {
+    ServerNodeIterator entries[SERVER_NODE_STACK_CAPACITY]; // 0x0
+    int top;                        // 0x80
+
+    ServerNodeStack() : top(-1) {}
+
+    // More tests the integer result for zero, both on entry and after Pop.
+    int Empty() const {
+        return top < 0;
+    }
+
+    ServerNodeIterator &Top() {
+        return entries[top];
+    }
+
+    // The padded target after the initial push shows the assert.
+    void Push(const ServerNodeIterator &it) {
+        GAME_ASSERT();
+        entries[++top] = it;
+    }
+
+    // The padded target after the loop over exhausted lists shows the assert.
+    void Pop() {
+        GAME_ASSERT();
+        top--;
+    }
+};
+
+struct ServerTreeIterator {
+    ServerNodeStack stack;          // 0x0
+    int skipChildren;               // 0x84
+
+    // Both pushes copy an empty iterator before filling in its two links.
+    void PushList(ServerNodeList *list) {
+        stack.Push(ServerNodeIterator());
+        stack.Top().Init(&list->head);
+    }
+
+    ServerTreeIterator(ListInstance *root) : skipChildren(0) {
+        ServerNodeList *list = root->nodes;
+        if (list && list->head.next != &list->head) {
+            PushList(list);
+        }
+    }
+
+    bool More() const {
+        return !stack.Empty();
+    }
+
+    ListInstance *Get() {
+        return static_cast<ServerInstanceNode *>(stack.Top().current)->instance;
+    }
+
+    // Only the order shows the assert. The instance load precedes the flag.
+    void SkipChildren() {
+        GAME_ASSERT();
+        skipChildren = 1;
+    }
+
+    // Only the order shows this assert too. The flag store precedes the
+    // copies of the stack and iterator pointers.
+    void Advance() {
+        GAME_ASSERT();
+        ServerNodeIterator *it = &stack.Top();
+        ServerNodeList *list = Get()->nodes;
+        if (!skipChildren && list && list->head.next != &list->head) {
+            PushList(list);
+        } else {
+            it->Advance();
+            while (it->Done()) {
+                stack.Pop();
+                if (!More()) {
+                    break;
+                }
+                it = &stack.Top();
+                it->Advance();
+            }
+        }
+        skipChildren = 0;
+    }
 };
 
 // A node of the list that func_00130240 searches by id.
@@ -295,11 +389,16 @@ struct ServerAttachment {
 };
 
 struct Server;
+struct wadContext;
 
-// The object that slot 18 of a server returns.
-struct ServerCurrent {
-    char pad0[0x1C];                // 0x0
+// The object that slot 18 of a server returns. Its destructor restores
+// the table at 0x20 before calling ServerItem's destructor.
+struct ServerCurrent : ServerItem {
+    char pad14[8];                  // 0x14
     unsigned int unk1C;             // 0x1C
+
+    ServerCurrent(ItemHeader *header);
+    virtual ~ServerCurrent();
 };
 
 struct ServerBase {
@@ -329,7 +428,7 @@ struct ServerBase {
 
 struct Server : ServerBase {
     char pad24[0x64];               // 0x24
-    ServerItem *unk88;              // 0x88
+    wadContext *unk88;              // 0x88
     Pool *contexts;                 // 0x8C
     Pool *attachments;              // 0x90
     Pool *nodeLists;                // 0x94
@@ -508,12 +607,16 @@ extern "C" void func_001004B8(ServerItem3 *item);
 extern "C" unsigned int func_00100AB8(ServerItem3 *item);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_0011F5A8(ServerBase *server, ServerContext *context, ServerEvent *event);
+extern "C" void func_0011F870(ServerBase *server, ServerContext *context);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
 extern "C" void func_00136728(ServerAttachment *attached);
 extern "C" void func_00136990(ServerAttachment *attached, unsigned long serial);
 extern "C" void func_0013EBD0(LinkedItem *item);
+extern "C" void func_00156B00(LinkedItem *item);
 extern "C" void func_00156BD0(LinkedItem *item);
+extern "C" void func_0015BAB8(LinkedItem *item);
 extern "C" void func_001707B8(LinkedItem *item);
+extern "C" void func_00170938(LinkedItem *item);
 extern "C" void func_002323F8(ServerContext *context, ServerInstance *instance);
 extern "C" void func_002324D8(ServerContext *context, ServerInstance *instance);
 
