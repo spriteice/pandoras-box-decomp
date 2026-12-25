@@ -149,9 +149,9 @@ const int MOVIE_CONTAINER_PSS = 1;  // MPEG program stream
 
 const int MOVIE_VIDEO_MPEG = 2;     // 0 and 1 are two formats for the IPU
 
-// func_0018A6A8 maps values 1, 2 and 3 to libmpeg stream types 2, 3 and 4.
-// An enum matches the load and store order at the start of func_0018A8F8.
-// An int field changes it.
+// What the sound data is. func_0018A6A8 maps 1, 2 and 3 to the stream types 2, 3
+// and 4 of libmpeg, which are PCM, ADPCM and other data. An enum matches the order
+// of loads and stores at the start of func_0018A8F8, and an int does not.
 enum MovieAudioType {
     MOVIE_AUDIO_NONE,
     MOVIE_AUDIO_PCM,

@@ -34,8 +34,8 @@ int func_00189958(MoviePlayer *player, int container, int videoType, MovieAudioT
 
 // Decode a picture and set the destination of its GS upload packet. Only format
 // 0x102 selects 16 bits here, even though 0x103 also decodes to 16 bits. The
-// failure return has a padded label. Moving the assert after the packet update
-// keeps the padding but changes the code before the call.
+// padded label of the failure return shows the assert. After the call of
+// func_0026EE80 it would keep the padding but change the code before the call.
 int func_001899E0(unsigned int *packet, int frameBuffer) {
     if (func_0018A170()) {
         int i = 0;
@@ -51,8 +51,8 @@ int func_001899E0(unsigned int *packet, int frameBuffer) {
     return 0;
 }
 
-// Let a callback take sound data from the ring. It returns the number of bytes
-// used.
+// Let a callback take sound data from the ring. The callback returns the number of
+// bytes used.
 void func_00189A88(MovieSound sound, int arg) {
     if (D_00304F20->audioType) {
         int used = sound(D_00304F20->audioRing, D_00304F20->audioRingSize, D_00304F20->audioRead,
@@ -397,9 +397,10 @@ failed:
     return 0;
 }
 
-// Wait for the IPU to go idle, an error, or (if requested) the end of output
-// DMA. If input DMA is idle and the IPU stays busy, ask for more input. Without
-// the assert, ee-gcc forms the control register address again for the busy test.
+// Wait until the IPU is idle or has an error, or the player has a read error. If
+// `output` is set, the end of the output transfer will do as well. If the IPU gets
+// no input and stays busy for about 1000 polls, send it more. Without the assert,
+// ee-gcc forms the control register's address again for the busy test.
 void func_0018A5E0(int output) {
     while (!D_00304F20->readError) {
         if (*(volatile unsigned int *)IPU_CONTROL & IPU_ERROR) {
@@ -485,8 +486,8 @@ inline void *UncachedAlias(char *p) {
 // Copy a packet into the sound ring, in two pieces if it passes the end. Return 0
 // if it does not fit. Every packet begins with 4 bytes that are left out, and a
 // PCM or ADPCM stream begins with a header, which can arrive in pieces.
-// Naming memcpy lets ee-gcc add the held count to the player address before
-// adding the header offset in each copy.
+// The compiler knows memcpy as a built-in function, which settles how it adds up
+// the header's address. With a placeholder name three words differ.
 int func_0018A8F8(MpegDecoder *, MpegPacket *packet, void *) {
     packet->size -= 4;
     packet->data += 4;

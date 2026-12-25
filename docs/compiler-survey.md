@@ -434,6 +434,28 @@ itself is in [classes.md](classes.md#layout).
   pointer load past an integer store, but not another integer's. With pointers
   for the frame or packet addresses in `MoviePlayer` (`include/game/movie.h`),
   `func_00189BD0` differs in 18 or 31 words.
+- An enum is its own type to `-fstrict-aliasing`, so a load that passes an
+  integer store fits a field that is one (`audioType` in `MoviePlayer`,
+  `include/game/movie.h`). `func_0018A8F8` reads it before it stores the packet's
+  size. With an `int` field the load comes after the store.
+- The type a hardware register is written with can show in the order of the
+  address calculations before the write. In the raw path of `func_0018A170`, two
+  neighbours swap if the DMA address registers are written as integers and not as
+  pointers.
+- A byte taken from a word with both the shift and `& 0xFF` left in the code can
+  be one variable changed in place. In `func_0018A170`, `header = header >> 24 &
+  0xFF` as a statement of its own keeps the word, the shift and the masked byte
+  in saved registers. A new variable for the byte loses one of them.
+- The order of a `switch`'s cases can show in one branch only. Of the forms tried
+  for `MovieDecodedBits` (`src/game/moviePlayer.cpp`), only the one with
+  the 16 bit formats first gives the branch-likely instruction.
+- A hardware register read twice through one address register can show an assert
+  between the reads. Without the one in `func_0018A5E0`, the compiler forms the
+  address again for the second read.
+- A C library function under a placeholder name can cost a match, because the
+  compiler knows the real one as a built-in function. As `func_00289294`, the
+  copy in `func_0018A8F8` adds up its destination in another order. As `memcpy`
+  it matches with the same source.
 - An address formed again on one path of a loop can show an assert further along
   that path. In `func_0018AAA8` only an assert just before the `return` after a
   read error matches. At the start of the path it pads the same label.
