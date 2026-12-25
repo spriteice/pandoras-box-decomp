@@ -296,6 +296,12 @@ struct ServerAttachment {
 
 struct Server;
 
+// The object that slot 18 of a server returns.
+struct ServerCurrent {
+    char pad0[0x1C];                // 0x0
+    unsigned int unk1C;             // 0x1C
+};
+
 struct ServerBase {
     char pad0[0x20];                // 0x0
 
@@ -303,7 +309,7 @@ struct ServerBase {
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
-    virtual void Slot5();
+    virtual ServerContext *Slot5(ServerHeader *header);
     virtual void Slot6(LinkedItem *item);
     virtual void Slot7();
     virtual void Slot8(LinkedItem *item);
@@ -316,7 +322,7 @@ struct ServerBase {
     virtual void Slot15();
     virtual void Slot16(ServerItem *item);
     virtual void Slot17();
-    virtual void Slot18();
+    virtual ServerCurrent *Slot18();
     virtual void Slot19();
     virtual Server *Slot20(ServerContext *context);
 };
@@ -390,6 +396,8 @@ struct ServerContext : ListInstance {
     void func_001315F0(ServerEvent *event);
     void func_00131618(int index, Matrix *out);
     Matrix func_00131848();
+    void func_00131960(unsigned int flags);
+    void func_001319D0(unsigned int flags);
 
     void operator delete(void *) {}
 };
@@ -442,11 +450,44 @@ struct ServerItem3 : HeaderItem {
 struct ServerItem4;
 typedef void (*ServerItemCallback)(ServerItem4 *);
 
+struct ScriptMirror;
+
+// The script's data begins at an offset from the base.
 struct ServerItem4 : HeaderItem {
-    char pad20[0x1C];               // 0x20
+    char pad20[0xA];                // 0x20
+    short unk2A;                    // 0x2A
+    ServerItemCallback unk2C;       // 0x2C
+    ServerItemCallback unk30;       // 0x30
+    char pad34[8];                  // 0x34
     ServerItemCallback callback;    // 0x3C
+    char pad40[0xC];                // 0x40
+    ScriptMirror *unk4C;            // 0x4C
+    char *unk50;                    // 0x50
+    char pad54[4];                  // 0x54
+    unsigned int unk58;             // 0x58
 
     ServerItem4(ItemHeader *header);
+};
+
+// A value that func_00131C18 resets, and the item that decides if it may.
+struct ItemEntry {
+    char pad0[0x30];                // 0x0
+    float unk30;                    // 0x30
+    float unk34;                    // 0x34
+    char pad38[0xC];                // 0x38
+    ServerItem3 *item;              // 0x44
+};
+
+struct ItemEntries {
+    int count;                      // 0x0
+    ItemEntry **entries;            // 0x4
+};
+
+struct ServerItem15 : PlacedInstance {
+    char padB0[0x20];               // 0xB0
+    ItemEntries *entries;           // 0xD0
+
+    ServerItem15(ServerHeader *header);
 };
 
 struct ServerItem30 : HeaderItem {
@@ -463,6 +504,8 @@ struct ServerItem30 : HeaderItem {
 extern "C" void func_001005D0(ServerItem3 *item, float time);
 extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, ServerResult **buffer,
                                       unsigned int capacity, int arg4, int arg5);
+extern "C" void func_001004B8(ServerItem3 *item);
+extern "C" unsigned int func_00100AB8(ServerItem3 *item);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_0011F5A8(ServerBase *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
