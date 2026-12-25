@@ -570,8 +570,8 @@ struct ServerObjectStack {
     Class_002C0978 *objects[32];    // 0x0
     int top;                        // 0x80
 
-    // Only the order in Slot22 shows the assert. The current server is loaded
-    // before the pool of the list nodes.
+    // Only the order in Slot22 shows the assert. The top is loaded before the
+    // pool of the list nodes.
     Class_002C0978 *Top() const {
         GAME_ASSERT();
         return objects[top];
