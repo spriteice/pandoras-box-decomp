@@ -339,6 +339,7 @@ void func_00189020(void) {
             if (D_0029C850 & 0x80) {
                 if (extension[3] != 'W' && extension[3] != '2') {
                     D_00304D10.unk84 = 2;
+                    GAME_ASSERT();
                 }
             }
             D_0029C838 = 3;
@@ -401,8 +402,8 @@ void func_00189020(void) {
             int countdown;
             if (D_00331078 == DISPLAY_480P) {
                 D_00304D10.unk80 = 3;
-            } else {
                 GAME_ASSERT();
+            } else {
                 D_00304D10.unk80 = 1;
             }
             func_0026CAD8(D_0032F1A0, D_00331074, D_0032F1AC, D_0033382C << 5);
