@@ -314,6 +314,16 @@ class Dropped(unittest.TestCase):
             with self.subTest(args), self.assertRaisesRegex(ValueError, f"b: dropped.* but {name} refers"):
                 self.plan(symbols=symbols, **args)
 
+    def test_references_after_a_dropped_function_find_their_target(self):
+        # a is first in the object. The table refers into b, by its section offset.
+        table = ("table", 0, 4, 1, 1, RODATA)
+        symbols = {"b": SYMBOLS["b"], "table": hf.Definition(CONST, False)}
+        spec = replace(cut(seg(BASE+8), seg(CONST, 4, ".rodata")), dropped=frozenset("a"))
+        p = self.plan(spec=spec, symbols=symbols, extra=[table], rodata=words(12),
+                      rodata_rel=[(0, 3, m.R_MIPS_32)])
+        rel, = p.place().data[spec.segments[1].name].relocations
+        self.assertEqual((rel.name, rel.delta), ("b", 4))
+
     def test_function_with_an_address_is_refused(self):
         with self.assertRaisesRegex(ValueError, "b: dropped.*has an address"):
             self.plan(symbols=SYMBOLS)

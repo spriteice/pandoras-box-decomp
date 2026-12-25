@@ -172,7 +172,7 @@ class Plan:
                     self.references.append((source, rel, target, delta))
 
     def index(self, key, items):
-        by_offset = {item.offset: item for item in items}
+        by_offset = {item.offset: item for item in sorted(items, key=lambda x: x.offset)}
         self.sections[key] = list(by_offset), by_offset
 
     def target(self, rel):
