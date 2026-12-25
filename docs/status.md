@@ -21,16 +21,16 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 104 / 5,931 | 3 | 18,000 / 1,488,080 | 1.21% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 125 / 5,931 | 3 | 20,360 / 1,488,080 | 1.37% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 104 / 6,835 | 3 | 18,000 / 1,686,436 | 1.07% |
+| All of `.text` |  | 125 / 6,835 | 3 | 20,360 / 1,686,436 | 1.21% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 7 / 15 | 428 / 89,368 | 0.48% |
+| `.rodata` | 9 / 19 | 812 / 89,368 | 0.91% |
 
 <!-- progress: end -->
 
@@ -45,7 +45,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, three switch tables and two [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, three switch tables and four [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -83,6 +83,10 @@ Functions marked `FAKEMATCH`: 0.
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft
   waits for that.
+- Teach `tools/cxx_scan.py` templates. `Class_002C2B38` and `Class_002C0700`
+  have a base each with the same methods over different items, probably one
+  template. The tools refuse templates, so the source writes the first of the
+  two bases as a plain class.
 - Add game functions that share strings or use out-of-line inline
   functions. Check their placement against the disc.
 - The library region, after the game (spriteice's choice on 2026-12-24):

@@ -281,9 +281,10 @@ itself is in [classes.md](classes.md#layout).
 - A walk over the tree of instances below a context is `ServerTreeIterator` in
   `include/game/serverContext.h`. Its signs are an empty loop that counts down
   from 15, an unaligned 8-byte copy from a stack temporary nothing writes, and
-  a top index 0x80 bytes into the iterator. About 26 functions have it. The
-  copy that never descends, as in `func_00132088`, is the same full iterator
-  with a flag the compiler knows.
+  a top index 0x80 bytes into the iterator. About 26 functions have it. A walk
+  over items that hold the links themselves is `ItemTreeIterator` in
+  `include/game/serverItem4.h`. The copy that never descends, as in
+  `func_00132088`, is the same full iterator with a flag the compiler knows.
 - A test the original first builds as 0 or 1 and then compares can come from
   the return type of an inline method. `ServerNodeStack::Empty` must return
   `int`. In other places a helper that returns the condition is itself wrong:
@@ -307,6 +308,21 @@ itself is in [classes.md](classes.md#layout).
   `include/game/serverContext.h`).
 - A destructor that never tests its flag belongs to a class with an empty
   `operator delete`, as in `ServerContext` and `ServerItem4`.
+- A destructor that stores its class's table was written out. An implicit one
+  stores only the table of the nearest base with a written one, which it
+  inlines. Called from a written destructor, an implicit one stays out of line
+  and gets the caller's flag. So two identical destructors for one table show a
+  class without a table of its own (`ItemServer` in
+  `include/game/serverItem4.h`).
+- A 32-bit flag can be a `bool`, which has 4 bytes in this compiler. The
+  compiler can move a `bool` store past an `int` access, probably because the
+  types differ, so an `int` flag can leave the code in another order.
+  `ItemServer::Slot12` differs in 42 words with an `int` in
+  `TreeIteratorBase::skipChildren`.
+- An index into a table that the code scales at run time, although it is a
+  constant, can be the argument of a recursive inline function
+  (`wadContext::PoolList` in `include/game/wadContext.h`). None of the loops
+  tried gives the original's code.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

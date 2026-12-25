@@ -67,6 +67,7 @@ _$_11ServerItem4 = 0x00132DC0; // type:func size:0x78
 func_00132E38 = 0x00132E38; // type:func size:0x38
 Slot25__14Class_002BDAB0P10LinkedItem = 0x00132E70; // type:func size:0x30
 Slot24__14Class_002BDAB0P10LinkedItem = 0x00132EA0; // type:func size:0x130
+Slot3__14Class_002BDAB0 = 0x00132FD0; // type:func size:0x288
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -96,6 +97,13 @@ func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
 _$_10ServerItem = 0x00238860; // type:func size:0x28
+_$_14Class_002C0978 = 0x00238890; // type:func size:0x28
+Slot7__14Class_002C0978P10ServerItem = 0x002388B8; // type:func size:0x8
+Slot14__14Class_002C0978i = 0x002388C0; // type:func size:0x8
+Slot15__14Class_002C0978 = 0x002388C8; // type:func size:0x8
+Slot16__14Class_002C0978P14Class_002C0978 = 0x002388D0; // type:func size:0x8
+Slot17__14Class_002C0978 = 0x002388D8; // type:func size:0x8
+Slot18__14Class_002C0978 = 0x002388E0; // type:func size:0x8
 __18ServerNodeListBase = 0x002388E8; // type:func size:0x10
 _$_14ServerNodeList = 0x002388F8; // type:func size:0x80
 __10ServerLink = 0x002390F8; // type:func size:0x8
@@ -108,15 +116,30 @@ _$_12ContextEntry = 0x00239820; // type:func size:0x90
 __10ServerHead = 0x0023B8D8; // type:func size:0x10
 _$_12ItemWithList = 0x0023C850; // type:func size:0x60
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
+_$_14Class_002BDAB0 = 0x0023D338; // type:func size:0x90
+Slot19__14Class_002BDAB0P10ItemHeader = 0x0023D3C8; // type:func size:0xC8
+Slot21__14Class_002BDAB0P10LinkedItem = 0x0023D490; // type:func size:0x48
+Slot14__14Class_002BDAB0i = 0x0023D4D8; // type:func size:0x78
 func_00245858 = 0x00245858; // type:func size:0xB8
+Slot23__10ItemServerP10LinkedItem = 0x00245938; // type:func size:0x8
+Slot2__10ItemServer = 0x00251098; // type:func size:0xF0
+Slot26__10ItemServerP10ItemHeader = 0x002516C0; // type:func size:0x8
+Slot11__10ItemServer = 0x002516C8; // type:func size:0x8
+Slot12__10ItemServer = 0x002516D0; // type:func size:0x180
+Slot13__10ItemServer = 0x00251850; // type:func size:0x178
+Slot20__10ItemServer = 0x002519C8; // type:func size:0x8
+Slot22__10ItemServerP10LinkedItemP10ItemHeader = 0x002519D0; // type:func size:0x10
 _$_10HeaderItem = 0x00258D90; // type:func size:0x48
+_$_10ItemServer = 0x00259240; // type:func size:0x28
 func_0025B678 = 0x0025B678; // type:func size:0x38
 func_0025B6B0 = 0x0025B6B0; // type:func size:0x20
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
+_vt$14Class_002BDAB0 = 0x002BDAB0; // size:0xE0
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
 _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
+_vt$14Class_002C0978 = 0x002C0978; // size:0xA0
 
 // Arrays with entries that code reads directly. Without a size, splat gives
 // each of those entries a label of its own.
@@ -141,6 +164,16 @@ func_00230B18__10ContextMap = 0x00230B18; // type:func
 func_00231E30__10ContextMapi = 0x00231E30; // type:func
 func_00232170__10ContextMapRCP12ServerHeader = 0x00232170; // type:func
 func_00232658__10ContextMapRCP12ServerHeaderP12ContextEntry = 0x00232658; // type:func
+
+// The script server inherits five methods from Class_002C2B38. Its slot 10
+// and the middle class table also stay in assembly.
+Slot4__14Class_002C2B38 = 0x00233B48; // type:func
+Slot5__14Class_002C2B38P10ItemHeader = 0x00233DE0; // type:func
+Slot6__14Class_002C2B38P10LinkedItem = 0x00233E70; // type:func
+Slot8__14Class_002C2B38P10LinkedItem = 0x002327A8; // type:func
+Slot9__14Class_002C2B38P10LinkedItem = 0x00232748; // type:func
+Slot10__14Class_002BDAB0PvT1 = 0x00133258; // type:func
+_vt$14Class_002C2B38 = 0x002C2B38; // size:0xE0
 
 // Constant that code loads. The compiler folds a plain pointer.
 D_002B14E0 = 0x002B14E0; // size:0x4

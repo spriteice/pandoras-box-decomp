@@ -13,6 +13,7 @@ const unsigned int SERVER_RESULT_CAPACITY = 128;
 const unsigned int ATTACHMENT_FLAG_WORDS = 8;
 const unsigned int FLAG_WORD_BITS = 32;
 const unsigned int SERVER_TYPE_COUNT = 256;
+const unsigned int SERVER_ITEM_SKIP_UPDATE = 0x10;
 const unsigned int SERVER_ITEM_MAGIC = 0xDEADBEEF;
 
 struct ServerContext;
@@ -297,21 +298,22 @@ struct ServerNodeStack {
     }
 };
 
-// Walks the tree of instances below a context, parents before children. About
-// 26 functions have a copy.
-struct ServerTreeIterator {
+// Both trees walk circular lists, parents before children. Only the way
+// a link leads to an object and its child list differs.
+struct TreeIteratorBase {
     ServerNodeStack stack;          // 0x0
-    int skipChildren;               // 0x84
+    bool skipChildren;              // 0x84
 
     // Both pushes copy an empty iterator before filling in its two links.
-    void PushList(ServerNodeList *list) {
+    void PushList(RenderLink *list) {
         stack.Push(ServerNodeIterator());
-        stack.Top().Init(&list->head);
+        stack.Top().Init(list);
     }
 
-    ServerTreeIterator(ListInstance *root) : skipChildren(0) {
-        ServerNodeList *list = root->nodes;
-        if (list && list->head.next != &list->head) {
+    TreeIteratorBase() : skipChildren(false) {}
+
+    void Start(RenderLink *list) {
+        if (list && list->next != list) {
             PushList(list);
         }
     }
@@ -320,23 +322,32 @@ struct ServerTreeIterator {
         return !stack.Empty();
     }
 
+    // Only the order shows the assert. The instance load precedes the flag.
+    void SkipChildren() {
+        GAME_ASSERT();
+        skipChildren = true;
+    }
+};
+
+// Walks the tree of instances below a context. About 26 functions have a copy.
+struct ServerTreeIterator : TreeIteratorBase {
+    ServerTreeIterator(ListInstance *root) {
+        ServerNodeList *list = root->nodes;
+        Start(list ? &list->head : 0);
+    }
+
     ListInstance *Get() {
         return static_cast<ServerInstanceNode *>(stack.Top().current)->instance;
     }
 
-    // Only the order shows the assert. The instance load precedes the flag.
-    void SkipChildren() {
-        GAME_ASSERT();
-        skipChildren = 1;
-    }
-
-    // Only the order shows this assert too. The flag store precedes the
+    // Only the order shows this assert. The flag store precedes the
     // copies of the stack and iterator pointers.
     void Advance() {
         GAME_ASSERT();
         ServerNodeIterator *it = &stack.Top();
-        ServerNodeList *list = Get()->nodes;
-        if (!skipChildren && list && list->head.next != &list->head) {
+        ServerNodeList *nodes = Get()->nodes;
+        RenderLink *list = nodes ? &nodes->head : 0;
+        if (!skipChildren && list && list->next != list) {
             PushList(list);
         } else {
             it->Advance();
@@ -349,7 +360,7 @@ struct ServerTreeIterator {
                 it->Advance();
             }
         }
-        skipChildren = 0;
+        skipChildren = false;
     }
 };
 
@@ -443,57 +454,65 @@ struct ServerAttachment {
 
 struct Server;
 struct wadContext;
-
-// The root class of all servers, Class_002C0978. A wadContext is one too. Slots
-// 14 to 18 have default bodies. Where a class overrides the last three, they
-// push, pop and return its current object.
 struct ServerRecord;
 
-struct ServerBase : ServerItem {
+// The root class of all servers, including wadContext. Slots 16 to 18
+// push, pop and return the current server in classes with a stack.
+struct Class_002C0978 : ServerItem {
     unsigned int unk14;             // 0x14
     unsigned int unk18;             // 0x18
     unsigned int unk1C;             // 0x1C
 
-    ServerBase(const ServerRecord *record);
-    virtual ~ServerBase();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual LinkedItem *Slot5(ItemHeader *header);
-    virtual void Slot6(LinkedItem *item);
-    virtual void Slot7();
-    virtual void Slot8(LinkedItem *item);
-    virtual void Slot9(LinkedItem *item);
-    virtual void Slot10();
-    virtual void Slot11();
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual void Slot14();
-    virtual void Slot15();
-    virtual void Slot16(ServerBase *object);
-    virtual void Slot17();
-    virtual ServerBase *Slot18();
+    Class_002C0978(const ServerRecord *record);
+
+    // Install the root table before destroying the item.
+    virtual ~Class_002C0978() {}
+    virtual void Slot2() = 0;
+    virtual void Slot3() = 0;
+    virtual void Slot4() = 0;
+    virtual LinkedItem *Slot5(ItemHeader *header) = 0;
+    virtual int Slot6(LinkedItem *item) = 0;
+    // Slot3 passes the current item here for its update.
+    virtual void Slot7(ServerItem *item) {}
+    virtual int Slot8(LinkedItem *item) = 0;
+    virtual void Slot9(LinkedItem *item) = 0;
+    // The types of the two parameters are unknown.
+    virtual ItemHeader *Slot10(void *header, void *data) = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Slot13() = 0;
+
+    // No root record by default.
+    virtual ItemHeader *Slot14(int) { return 0; }
+    // No default action.
+    virtual void Slot15() {}
+    // Ignore pushes without a stack.
+    virtual void Slot16(Class_002C0978 *object) {}
+    // No server to pop.
+    virtual Class_002C0978 *Slot17() { return 0; }
+    // No current server.
+    virtual Class_002C0978 *Slot18() { return 0; }
 };
 
 struct ServerTable {
-    ServerBase **servers;           // 0x0
+    Class_002C0978 **servers;       // 0x0
     char pad4[8];                   // 0x4
 };
 
 // Class_002C07E0. Slot 20 looks up the wad server by the item's index.
-struct ServerGroup : ServerBase {
+struct ServerGroup : Class_002C0978 {
     ServerTable *tables;            // 0x24
     char pad28[0x1C];               // 0x28
     int index;                      // 0x44
-    ServerBase *objects[32];        // 0x48
+    Class_002C0978 *objects[32];    // 0x48
     int top;                        // 0xC8
     char padCC[0xC];                // 0xCC
 
     ServerGroup(const ServerRecord *record);
     virtual void Slot19();
-    virtual ServerBase *Slot20(ServerItem *item);
+    virtual Class_002C0978 *Slot20(ServerItem *item);
 
-    ServerBase *Lookup(ServerItem *item) {
+    Class_002C0978 *Lookup(ServerItem *item) {
         ServerTable *table = &tables[index];
         // Slot24 has a padded loop tail and reads the item index only
         // after computing the address of the table.
@@ -511,7 +530,7 @@ struct ContextServerGroup : ServerGroup {
 };
 
 // The server of one wad, Class_002C0620.
-struct Server : ServerBase {
+struct Server : Class_002C0978 {
     char pad24[0x64];               // 0x24
     wadContext *unk88;              // 0x88
     Pool *contexts;                 // 0x8C
@@ -527,9 +546,9 @@ inline Server *ContextServerGroup::ForItem(ServerItem *item) {
 
 // The server of each item type. The callers match only with the assert, and it
 // aligns the target after the call in func_00130E60.
-extern ServerBase *D_0032E848[SERVER_TYPE_COUNT];
+extern Class_002C0978 *D_0032E848[SERVER_TYPE_COUNT];
 
-inline ServerBase *ServerOf(unsigned int type) {
+inline Class_002C0978 *ServerOf(unsigned int type) {
     GAME_ASSERT();
     return D_0032E848[type];
 }
@@ -683,8 +702,10 @@ extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, Ser
 extern "C" void func_001004B8(ServerItem3 *item);
 extern "C" unsigned int func_00100AB8(ServerItem3 *item);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
-extern "C" void func_0011F5A8(ServerBase *server, ServerContext *context, ServerEvent *event);
-extern "C" void func_0011F870(ServerBase *server, ServerContext *context);
+extern "C" void func_0011F5A8(Class_002C0978 *server, ServerContext *context, ServerEvent *event);
+extern "C" void func_0011F870(Class_002C0978 *server, ServerContext *context);
+extern "C" void func_00136260(ServerGroup *server, LinkedItem *item);
+extern "C" void func_001362B0(ServerGroup *server, LinkedItem *item);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
 extern "C" void func_00136728(ServerAttachment *attached);
 extern "C" void func_00136990(ServerAttachment *attached, unsigned long serial);

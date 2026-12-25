@@ -74,7 +74,7 @@ segments:
       - [0x32A58, cpp, game/00131A58]
       - [0x32AB8, asm, text_00131AB8]
       - [0x32AC8, cpp, game/00131AC8]
-      - [0x33FD0, asm, text_00132FD0]
+      - [0x34258, asm, text_00133258]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -115,7 +115,7 @@ segments:
       - [0xD9788, asm, text_001D8788]
       - [0x139860, cpp, game/00238860]
       - [0x139888, asm, text_00238888]
-      - [0x1398E8, cpp, game/002388E8]
+      - [0x139890, cpp, game/00238890]
       - [0x139978, asm, text_00238978]
       - [0x13A0F8, cpp, game/002390F8]
       - [0x13A100, asm, text_00239100]
@@ -133,10 +133,20 @@ segments:
       - [0x13D8B0, asm, text_0023C8B0]
       - [0x13DB08, cpp, game/0023CB08]  # Class_002BE9F8, slot 2, inline
       - [0x13DB10, asm, text_0023CB10]
+      - [0x13E338, cpp, game/0023D338]
+      - [0x13E550, asm, text_0023D550]
       - [0x146858, cpp, game/00245858]
       - [0x146910, asm, text_00245910]
+      - [0x146938, cpp, game/00245938]
+      - [0x146940, asm, text_00245940]
+      - [0x152098, cpp, game/00251098]
+      - [0x152188, asm, text_00251188]
+      - [0x1526C0, cpp, game/002516C0]
+      - [0x1529E0, asm, text_002519E0]
       - [0x159D90, cpp, game/00258D90]
       - [0x159DD8, asm, text_00258DD8]
+      - [0x15A240, cpp, game/00259240]
+      - [0x15A268, asm, text_00259268]
       - [0x15C678, cpp, game/0025B678]
       - [0x15C6D0, asm, text_0025B6D0]
       # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
@@ -159,10 +169,14 @@ segments:
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
+      - [0x1BEAB0, .rodata, game/002BDAB0]  # vtable of Class_002BDAB0
+      - [0x1BEB90, rodata, rodata_002BDB90]
       - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8
       - [0x1BFA18, rodata, rodata_002BEA18]
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, rodata, rodata_002C03D0]
+      - [0x1C1978, .rodata, game/002C0978]  # vtable of Class_002C0978
+      - [0x1C1A18, rodata, rodata_002C0A18]
       # .bss 0x2C7080 (align 0x40), size 0x95128
       - { type: bss, vram: 0x2C7080, name: bss }
 
