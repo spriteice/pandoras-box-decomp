@@ -278,6 +278,17 @@ itself is in [classes.md](classes.md#layout).
   to a register.
 - An empty loop that counts down is an array of objects with an empty
   constructor (`FileBasis` in `include/game/instanceHeader.h`).
+- A walk over the tree of instances below a context is `ServerTreeIterator` in
+  `include/game/serverContext.h`. Its signs are an empty loop that counts down
+  from 15, an unaligned 8-byte copy from a stack temporary nothing writes, and
+  a top index 0x80 bytes into the iterator. About 26 functions have it. The
+  copy that never descends, as in `func_00132088`, is the same full iterator
+  with a flag the compiler knows.
+- A test the original first builds as 0 or 1 and then compares can come from
+  the return type of an inline method. `ServerNodeStack::Empty` must return
+  `int`. In other places a helper that returns the condition is itself wrong:
+  `func_00132530` and `func_00132688` need `free > 0 || total < limit` written
+  out.
 - A conditional move to null in the wrong direction or place can come from a
   missing assert at the start. `func_00131288` differs in 24 words without it.
 - A padded label needs a loop statement just before it in the source, and an

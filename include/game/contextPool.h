@@ -110,8 +110,12 @@ struct ContextMap {
     ContextEntry *func_00232170(ServerHeader *const &key);
     void func_00232658(ServerHeader *const &key, ContextEntry *value);
 
+    // Only the order shows the assert. func_00132088 sets up its next loop
+    // after the call.
     ContextEntry *Find(ServerHeader *key) {
-        return func_00232170(key);
+        ContextEntry *entry = func_00232170(key);
+        GAME_ASSERT();
+        return entry;
     }
     void Insert(ServerHeader *key, ContextEntry *value) {
         func_00232658(key, value);

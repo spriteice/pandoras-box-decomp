@@ -27,7 +27,7 @@ ServerContext::~ServerContext() {
     if (unkFC) {
         unkFC->~ServerNodeListBase();
         GAME_ASSERT();
-        func_0013DB18(D_0032E848[1]->Slot20(this)->nodeLists, unkFC);
+        func_0013DB18(static_cast<ServerGroup *>(D_0032E848[1])->Slot20(this)->nodeLists, unkFC);
     }
     if (attached) {
         delete attached;
@@ -287,8 +287,8 @@ void ServerContext::func_00131460(ServerInstance *instance, int n) {
     instance->UpdateSerial();
     func_00131248(instance);
     if (!nodes) {
-        ServerItem *item = ServerOf(1)->Slot20(this)->unk88;
-        ServerOf(item->type)->Slot16(item);
+        wadContext *wad = ContextServer()->Slot20(this)->unk88;
+        ServerOf(wad->type)->Slot16(wad);
         nodes = new ServerNodeList;
         ServerOf(27)->Slot17();
     }

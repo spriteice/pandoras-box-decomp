@@ -146,8 +146,6 @@ void ContextMap::func_00132088(ServerContext *context) {
     }
 
     ContextEntry *entry = Find(static_cast<ServerHeader *>(context->header));
-    // Only the order shows the assert. The list walk is set up after Find.
-    GAME_ASSERT();
     for (unsigned int i = 0; i < SERVER_LIST_COUNT; i++) {
         for (ServerIterator it(context->lists[i]); !it.Done(); it.Advance()) {
             LinkedItem *item = it.Get();
@@ -234,7 +232,7 @@ extern "C" bool func_00132728(const char *name) {
 
 // Return a context to the wad selected by its server.
 extern "C" void func_00132768(ServerContext *context) {
-    ServerOf(1)->Slot20(context)->unk88->m_contexts.func_00132088(context);
+    ContextServer()->Slot20(context)->unk88->m_contexts.func_00132088(context);
 }
 
 // Add unused contexts to the current wad by name.

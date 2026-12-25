@@ -246,7 +246,7 @@ struct ServerNodeStack {
 
     ServerNodeStack() : top(-1) {}
 
-    // More tests the integer result for zero, both on entry and after Pop.
+    // func_00132088 matches only if the result is an int, not a bool.
     int Empty() const {
         return top < 0;
     }
@@ -268,6 +268,8 @@ struct ServerNodeStack {
     }
 };
 
+// Walks the tree of instances below a context, parents before children. About
+// 26 functions have a copy.
 struct ServerTreeIterator {
     ServerNodeStack stack;          // 0x0
     int skipChildren;               // 0x84
@@ -391,20 +393,18 @@ struct ServerAttachment {
 struct Server;
 struct wadContext;
 
-// The object that slot 18 of a server returns. Its destructor restores
-// the table at 0x20 before calling ServerItem's destructor.
-struct ServerCurrent : ServerItem {
-    char pad14[8];                  // 0x14
+// The root class of all servers, Class_002C0978. A wadContext is one too. Slots
+// 14 to 18 have default bodies. Where a class overrides the last three, they
+// push, pop and return its current object.
+struct ServerRecord;
+
+struct ServerBase : ServerItem {
+    unsigned int unk14;             // 0x14
+    unsigned int unk18;             // 0x18
     unsigned int unk1C;             // 0x1C
 
-    ServerCurrent(ItemHeader *header);
-    virtual ~ServerCurrent();
-};
-
-struct ServerBase {
-    char pad0[0x20];                // 0x0
-
-    virtual void Slot1();
+    ServerBase(const ServerRecord *record);
+    virtual ~ServerBase();
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
@@ -419,19 +419,28 @@ struct ServerBase {
     virtual void Slot13();
     virtual void Slot14();
     virtual void Slot15();
-    virtual void Slot16(ServerItem *item);
+    virtual void Slot16(ServerBase *object);
     virtual void Slot17();
-    virtual ServerCurrent *Slot18();
+    virtual ServerBase *Slot18();
+};
+
+// Class_002C07E0, a base of the type 1 server. Other classes give the slots
+// after 18 other meanings. Its fields are not described yet.
+struct ServerGroup : ServerBase {
+    ServerGroup(const ServerRecord *record);
     virtual void Slot19();
     virtual Server *Slot20(ServerContext *context);
 };
 
+// The server of one wad, Class_002C0620.
 struct Server : ServerBase {
     char pad24[0x64];               // 0x24
     wadContext *unk88;              // 0x88
     Pool *contexts;                 // 0x8C
     Pool *attachments;              // 0x90
     Pool *nodeLists;                // 0x94
+
+    Server(const ServerRecord *record);
 };
 
 // The server of each item type. The callers match only with the assert, and it
@@ -441,6 +450,11 @@ extern ServerBase *D_0032E848[SERVER_TYPE_COUNT];
 inline ServerBase *ServerOf(unsigned int type) {
     GAME_ASSERT();
     return D_0032E848[type];
+}
+
+// The type 1 server finds the server of the wad a context comes from.
+inline ServerGroup *ContextServer() {
+    return static_cast<ServerGroup *>(ServerOf(1));
 }
 
 // The number of the context list that holds a type. Only the instruction order

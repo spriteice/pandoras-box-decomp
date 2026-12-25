@@ -4,9 +4,9 @@
 #include "game/contextPool.h"
 #include "game/stdDynaStringDB.h"
 
-// The constructor installs three tables at 0x20. The intermediate base's
-// fields are still part of the unknown range before the database.
-struct wadContext : ServerCurrent {
+// Class_002BFEF0. A class between the two, Class_002BFFD0, owns the first
+// fields. Where it ends is unknown.
+struct wadContext : ServerBase {
     char pad24[0x28];               // 0x24
     stdDynaStringDB *m_db;          // 0x4C
     wadContext *m_children[6];      // 0x50
@@ -14,7 +14,7 @@ struct wadContext : ServerCurrent {
     ContextMap m_contexts;          // 0x188
     char pad19C[8];                 // 0x19C
 
-    wadContext(ItemHeader *header);
+    wadContext(const ServerRecord *record);
     void *FindData(const char *name, int *found);
 };
 
