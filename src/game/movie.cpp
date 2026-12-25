@@ -326,14 +326,15 @@ void func_00189020(void) {
             D_0029C838 = 2;
         case 2: {
             char *extension = func_00289624(D_002FDE10.file.Name(), '.');
+            GAME_ASSERT();
             if (!func_0028D2F0(extension, ".m2", 3)) {
-                D_00304D10.videoType = MOVIE_VIDEO_MPEG;
                 D_00304D10.container = MOVIE_CONTAINER_NONE;
                 D_00304D10.soundType = MOVIE_AUDIO_NONE;
-            } else if (!func_0028D2F0(extension, ".ps", 3)) {
                 D_00304D10.videoType = MOVIE_VIDEO_MPEG;
-                D_00304D10.soundType = MOVIE_AUDIO_PCM;
+            } else if (!func_0028D2F0(extension, ".ps", 3)) {
                 D_00304D10.container = MOVIE_CONTAINER_PSS;
+                D_00304D10.soundType = MOVIE_AUDIO_PCM;
+                D_00304D10.videoType = MOVIE_VIDEO_MPEG;
                 GAME_ASSERT();
             }
             if (D_0029C850 & 0x80) {
@@ -356,9 +357,9 @@ void func_00189020(void) {
             func_00189958(&D_00304DC8, D_00304D10.container, D_00304D10.videoType,
                           D_00304D10.soundType, D_00304D10.soundChannel, func_00188838,
                           func_00188848, D_00304D10.name, 0, D_0030A314, 0x100);
+            GAME_ASSERT();
             func_0026D318(func_00188B80, &D_00304DC8);
             func_001882E8(D_00304D10.soundType, &D_00304DC8.audioHeader);
-            GAME_ASSERT();
             D_0029C838 = 5;
         case 5:
             if (!D_002FDE10.Full()) {
