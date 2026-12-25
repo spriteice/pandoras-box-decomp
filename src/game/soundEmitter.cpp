@@ -833,10 +833,58 @@ Class_002C0978 *Class_002BE110::Slot19(ItemHeader *header) {
     return server;
 }
 
+// Take the server off the list and let its virtual destructor free it. Only the
+// order shows the assert. The server is saved before the list's address is formed.
+void Class_002BE110::Slot21(Class_002C0978 *server) {
+    GAME_ASSERT();
+    list.Remove(server);
+    delete server;
+}
+
+// Pass the listener on to every server.
+void Class_002BE110::func_00172458(SoundListener *listener) {
+    for (ServerItemListIterator it(&list.head); !it.Done(); it.Advance()) {
+        ServerItem *item = static_cast<ServerItemNode *>(it.current)->item;
+        static_cast<Class_002BE1F0 *>(item)->func_00172230(listener);
+    }
+}
+
+// Start the sounds of the server's emitters.
+int Class_002BE110::Slot25(Class_002C0978 *server) {
+    static_cast<Class_002BE1F0 *>(server)->func_00172298();
+    return 1;
+}
+
+// Stop them at once.
+int Class_002BE110::Slot24(Class_002C0978 *server) {
+    static_cast<Class_002BE1F0 *>(server)->func_001722E0();
+    return 1;
+}
+
+// Assign the next context list to emitters, make the listener that has no owner and
+// set every sound group to unit scale without an offset.
+Class_002BE050::Class_002BE050(const ServerGroupRecord *record) : Class_002C2F80(record) {
+    func_00135FC0(SOUND_EMITTER_TYPE);
+    D_003053EC = func_00172A60(0);
+    func_00170300(-1, SOUND_SCALE_ONE, 0);
+}
+
 // Add a value, relative to the whole part of D_00334ED4, to a weighted sum.
 void func_00172870(int value, float weight) {
     D_0029C370 += (value - (int)D_00334ED4) * weight;
     D_0029C374 += weight;
+}
+
+// Make a listener and add it to the list. One without an owner is not given to the
+// emitters.
+SoundListener *Class_002BE050::func_00172A60(PlacedInstance *instance) {
+    SoundListener *listener = new SoundListener(instance);
+    listener->InsertBefore(&D_002FD8C0);
+    if (instance) {
+        static_cast<Class_002BE110 *>(DefaultServer())->func_00172458(listener);
+    }
+    D_0029C314++;
+    return listener;
 }
 
 // Every listener replaces the one before it, so the emitter ends up with the last.

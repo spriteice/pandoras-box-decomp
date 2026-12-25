@@ -63,26 +63,6 @@ struct Sound : ItemHeader {
 // The emitter uses a second link, separate from the server's at 0x8.
 struct SoundLink : RenderLink {
     SoundLink();
-
-    // Only the order in Play shows the assert. Both prev stores precede
-    // the argument copies for the call that starts the sound.
-    void InsertBefore(RenderLink *pos) {
-        RenderLink *before = pos->prev;
-        GAME_ASSERT();
-        pos->prev = this;
-        prev = before;
-        next = pos;
-        before->next = this;
-    }
-
-    // Only the order in RemoveSounds shows the assert.
-    void Unlink() {
-        GAME_ASSERT();
-        prev->next = next;
-        next->prev = prev;
-        next = 0;
-        prev = 0;
-    }
 };
 
 // Cleared and sent to the driver as one block. The emitter's update computes
@@ -257,6 +237,10 @@ struct SoundListener : RenderLink {
 
     SoundListener(PlacedInstance *instance);
     void Update();
+
+    void *operator new(unsigned int size) {
+        return AllocateAligned(size, sizeof(Vector));
+    }
 };
 
 // Walks the list of all listeners.
@@ -343,6 +327,8 @@ struct SoundRegion {
 };
 
 extern ServerNodeHead D_002FD8C0;   // the listeners
+extern int D_0029C314;              // listeners made
+extern SoundListener *D_003053EC;   // the first listener, made without an owner
 extern float D_0029C370;            // weighted sum of func_00172870
 extern float D_0029C374;            // sum of the weights
 extern float D_00334ED4;

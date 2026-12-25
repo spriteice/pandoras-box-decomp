@@ -999,14 +999,28 @@ struct Class_002C2A78 : Class_002C07E0 {
     Class_002C2A78(const ServerGroupRecord *record);
 };
 
-// The base of the sound server's group and of the group of type 12. Both have 0xD8
-// bytes. The field's name comes from the groups with the same layout.
+// The base of the sound server's group, the emitters' group and the group of type 12.
+// It has the layout and the constructor of Class_002C3120, but its own table
+// and virtuals, which are still in assembly and not declared here.
 struct Class_002C2F80 : Class_002C07E0 {
     ServerObjectStack objects;      // 0x48
-    char padCC[8];                  // 0xCC
+    unsigned int unkCC;             // 0xCC
+    unsigned int unkD0;             // 0xD0
     unsigned int defaultIndex;      // 0xD4
 
-    Class_002C2F80(const ServerRecord *record);
+    // Save the defaults for the manager created by Slot2.
+    Class_002C2F80(const ServerGroupRecord *record)
+        : Class_002C07E0(record) {
+        unkD0 = record->unk18;
+        unkCC = record->unk14;
+        defaultIndex = 0;
+        magic.value = record->magic;
+    }
+
+    // Slot 2 installs the manager in this slot.
+    Class_002C0978 *DefaultServer() {
+        return ServerAt(defaultIndex);
+    }
 };
 
 // The current servers and the slot of the default manager.
@@ -1098,17 +1112,6 @@ struct ServerItemNode : RenderLink {
         next = after;
         after->prev = this;
     }
-
-    // Only the order in Slot19 of the emitter servers' manager shows the assert.
-    // The old tail is read before the list's address is copied.
-    void InsertBefore(RenderLink *pos) {
-        RenderLink *before = pos->prev;
-        GAME_ASSERT();
-        pos->prev = this;
-        prev = before;
-        next = pos;
-        before->next = this;
-    }
 };
 
 // Slot23 of the server managers stores each link through a pointer to the
@@ -1177,6 +1180,25 @@ struct ServerItemListBase {
         node->prev = 0;
         node->item = item;
         node->InsertBefore(&head);
+    }
+
+    // Null if the item is not in the list.
+    ServerItemNode *Find(ServerItem *item) {
+        for (RenderLink *link = head.next; link != &head; link = link->next) {
+            ServerItemNode *node = static_cast<ServerItemNode *>(link);
+            if (node->item == item) {
+                return node;
+            }
+        }
+        return 0;
+    }
+
+    // The original does not test the result of the search, so the item must be
+    // in the list.
+    void Remove(ServerItem *item) {
+        ServerItemNode *node = Find(item);
+        node->Unlink();
+        func_0013DB18(D_002C7910.pool, node);
     }
 
     ~ServerItemListBase() {

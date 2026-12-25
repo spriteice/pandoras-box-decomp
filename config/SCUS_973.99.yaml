@@ -133,10 +133,12 @@ segments:
       - [0x72A88, cpp, game/00171A88]
       - [0x73290, asm, text_00172290]  # end of an unused function
       - [0x73298, cpp, game/00172298]
-      - [0x733B8, asm, text_001723B8]
+      - [0x734B8, asm, text_001724B8]  # end of an unused function
+      - [0x734C0, cpp, game/001724C0]
+      - [0x73750, asm, text_00172750]
       - [0x73870, cpp, game/00172870]
       - [0x738B8, asm, text_001728B8]
-      - [0x73B20, cpp, game/00172B20]
+      - [0x73A60, cpp, game/00172A60]
       - [0x73B90, asm, text_00172B90]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]

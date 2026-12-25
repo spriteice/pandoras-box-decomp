@@ -26,15 +26,6 @@ struct ContextNode : RenderLink {
         next = after;
         after->prev = this;
     }
-
-    // Only the instruction order shows the assert.
-    void Unlink() {
-        GAME_ASSERT();
-        prev->next = next;
-        next->prev = prev;
-        next = 0;
-        prev = 0;
-    }
 };
 
 struct ContextList {

@@ -549,8 +549,13 @@ itself is in [classes.md](classes.md#layout).
   instructions differ, two of them the arguments of an earlier call.
 - An append to a circular list can hold two asserts that only the order shows.
   `SoundEmitter::Play` (`include/game/soundEmitter.h`) needs one in the link's
-  `InsertBefore`, after it reads the old tail, and one at the start of the list's
+  `InsertBefore` (`RenderLink` in `include/game/packet.h`), after it reads the old
+  tail, and one at the start of the list's
   `PushBack`. Without the first 4 words differ, without the second 2.
+- A member's address formed only after an argument is saved, in a method that
+  passes the member to an inline helper, can show an assert as the method's first
+  statement. In `Class_002BE110::Slot21` (`src/game/soundEmitter.cpp`) an
+  assert at the start of either helper does not give that order.
 - An address of a field formed before a loop, although only the loop reads the
   field, can be a reference bound before it (`SoundEmitter::HasSound` in
   `src/game/soundEmitter.cpp`).

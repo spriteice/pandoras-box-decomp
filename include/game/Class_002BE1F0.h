@@ -33,6 +33,20 @@ struct Class_002BE110 : ItemServerManager {
     Class_002BE110(const ServerRecord *record);
     virtual void Slot3();
     virtual Class_002C0978 *Slot19(ItemHeader *header);
+    virtual void Slot21(Class_002C0978 *server);
+    virtual int Slot24(Class_002C0978 *server);
+    virtual int Slot25(Class_002C0978 *server);
+    // Give every emitter that has a type the listener.
+    void func_00172458(SoundListener *listener);
+};
+
+// The emitters' group. Its default manager is a Class_002BE110. Its other
+// virtuals are still in assembly and not declared here.
+struct Class_002BE050 : Class_002C2F80 {
+    Class_002BE050(const ServerGroupRecord *record);
+    virtual ~Class_002BE050();
+    // Make a listener that follows the instance, or stays in place if it is null.
+    SoundListener *func_00172A60(PlacedInstance *instance);
 };
 
 #endif
