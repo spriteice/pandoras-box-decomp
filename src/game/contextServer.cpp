@@ -83,7 +83,7 @@ inline AttachmentRecord::AttachmentRecord(const AttachmentFile *file)
         }
         const AttachmentSource *source = file->Pose();
         pose = new (source->Size()) AttachmentSource(source->count, source->count8, source->count10);
-        func_00289294(pose, source, source->Size());
+        memcpy(pose, source, source->Size());
         unk3C = file->unk20;
     } else {
         hashes = 0;

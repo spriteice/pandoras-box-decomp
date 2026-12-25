@@ -149,6 +149,16 @@ const int MOVIE_CONTAINER_PSS = 1;  // MPEG program stream
 
 const int MOVIE_VIDEO_MPEG = 2;     // 0 and 1 are two formats for the IPU
 
+// What the sound data is. func_0018A6A8 maps 1, 2 and 3 to the stream types 2, 3
+// and 4 of libmpeg, which are PCM, ADPCM and other data. An enum matches the order
+// of loads and stores at the start of func_0018A8F8, and an int does not.
+enum MovieAudioType {
+    MOVIE_AUDIO_NONE,
+    MOVIE_AUDIO_PCM,
+    MOVIE_AUDIO_ADPCM,
+    MOVIE_AUDIO_DATA
+};
+
 // Start of the sound data. func_0018AC20 multiplies the two known fields.
 struct MovieAudioHeader {
     char pad0[0x10];                // 0x0
@@ -178,6 +188,11 @@ const int MOVIE_BUFFER_COUNT = 2;
 typedef int (*MovieRead)(void *dst, int size, const char *path);
 // Called once before the first read.
 typedef void (*MovieOpen)(const char *path);
+
+// Takes sound data from a ring: its start and size, the read position, the bytes
+// held and func_00189A88's own argument.
+typedef int (*MovieSound)(char *ring, unsigned int size, unsigned int position, unsigned int held,
+                          int);
 
 // Decodes a movie from its input buffer into rings for the picture and the
 // sound data. The one at 0x00304DC8 belongs to func_00189020.
@@ -212,7 +227,7 @@ struct MoviePlayer {
     int audioHeaderHeld;            // 0x138
     int container;                  // 0x13C
     int videoType;                  // 0x140
-    int audioType;                  // 0x144
+    MovieAudioType audioType;       // 0x144
     int soundChannel;               // 0x148
     int format;                     // 0x14C  of the pixels
     int twoBuffers;                 // 0x150
@@ -252,16 +267,21 @@ void func_00188F00(int);
 int func_00188F10(void);
 void func_00188F20(void);
 void func_00189020(void);
+int func_001899E0(unsigned int *packet, int frameBuffer);
+void func_00189A88(MovieSound sound, int arg);
+int func_00189B00(void);
 void func_00189B78(void);
 void func_00189B98(void);
 void *func_00189880(unsigned int align, unsigned int size);
 void func_001898C0(void);
-int func_00189958(MoviePlayer *player, int container, int videoType, int audioType,
+int func_00189958(MoviePlayer *player, int container, int videoType, MovieAudioType audioType,
                   int soundChannel, MovieOpen open, MovieRead read, const char *path,
                   int twoBuffers, int bufferWidth, int format);
-int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, int audioType,
-                  int soundChannel, MovieOpen open, MovieRead read, const char *path,
-                  int twoBuffers, int bufferWidth, int format);
+int func_00189BD0(int first, MoviePlayer *player, int container, int videoType,
+                  MovieAudioType audioType, int soundChannel, MovieOpen open, MovieRead read,
+                  const char *path, int twoBuffers, int bufferWidth, int format);
+int func_0018A170(void);
+void func_0018A5E0(int output);
 void func_0018A6A8(int channel);
 int func_0018A788(MpegDecoder *decoder, MpegPacket *packet, void *user);
 int func_0018A8F8(MpegDecoder *decoder, MpegPacket *packet, void *user);

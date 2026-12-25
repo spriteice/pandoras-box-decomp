@@ -7,7 +7,7 @@ BallHullHeader::BallHullHeader(const BallHullFile *file) {
     headers = 0;
     func_0011EA98(D_0029BCF8, file->unk30);
     hull = (BallHullFile *)AllocateAligned(file->size, sizeof(Vector));
-    func_00289294(hull, file, file->size);
+    memcpy(hull, file, file->size);
     debug = 0;
 }
 
@@ -21,7 +21,7 @@ extern "C" BallHullItem *func_00138E78(BallHullHeader *header) {
 // Copy the debug data for the hull.
 void BallHullHeader::func_00138F78(const BallHullDebug *file) {
     debug = (BallHullDebug *)AllocateAligned(file->size, sizeof(Vector));
-    func_00289294(debug, file, file->size);
+    memcpy(debug, file, file->size);
 }
 
 // Turn the file's offsets into pointers and allocate the working arrays.
