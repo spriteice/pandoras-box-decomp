@@ -12,7 +12,8 @@ void ContextMap::func_00131AE8() {
     while (!it.Done()) {
         ContextEntry *entry = it.Get();
         while (entry->free > 0) {
-            ServerContext *context = entry->Pop();
+            ServerContext *context = entry->Front();
+            entry->PopFront();
             context->func_00130E60();
             ServerOf(context->type)->Slot9(context);
         }
@@ -22,15 +23,16 @@ void ContextMap::func_00131AE8() {
     func_00230B18();
 }
 
-// Tag the item with a value of its server's current object.
+// Tag the item with a value of its server's current object. The original loads
+// a whole word, so the value passes through a variable.
 inline void SetCurrent(ServerItem *item, unsigned int type) {
-    item->unk6 = ServerOf(type)->Slot18()->unk1C;
+    unsigned int id = ServerOf(type)->Slot18()->unk1C;
+    item->unk6 = id;
 }
 
-#ifdef NONMATCHING
 // Take an unused context of the header, or create one within its limit. A used
-// one starts again from its header. The compiler keeps one copy of the context
-// where the original has two, and so keeps the loop counter in a register.
+// one starts again from its header. The padded targets at the end show the last
+// two asserts.
 ServerContext *ContextMap::func_00131C18(ServerHeader *header, int flag) {
     ContextEntry *entry = Find(header);
     if (!entry) {
@@ -39,7 +41,8 @@ ServerContext *ContextMap::func_00131C18(ServerHeader *header, int flag) {
     }
     ServerContext *result;
     if (entry->free > 0) {
-        result = entry->Pop();
+        result = entry->Front();
+        entry->PopFront();
         ServerContext *context = result;
         if (flag) {
             SetCurrent(context, 1);
@@ -69,12 +72,11 @@ ServerContext *ContextMap::func_00131C18(ServerHeader *header, int flag) {
         }
         context->func_001309C0(0);
         ServerOf(context->type)->Slot6(context);
-        return result;
-    }
-    if (entry->total < entry->limit) {
-        result = ServerOf(header->tag & 0xFFFF)->Slot5(header);
-        ServerOf(result->type)->Slot6(result);
+    } else if (entry->total < entry->limit) {
+        ServerContext *created = ServerOf(header->tag & 0xFFFF)->Slot5(header);
+        ServerOf(created->type)->Slot6(created);
         entry->total++;
+        result = created;
     } else {
         result = 0;
         GAME_ASSERT();
@@ -82,4 +84,3 @@ ServerContext *ContextMap::func_00131C18(ServerHeader *header, int flag) {
     GAME_ASSERT();
     return result;
 }
-#endif

@@ -192,6 +192,18 @@ struct ServerNodeHead : RenderLink {
         next = this;
         prev = this;
     }
+
+    // Advance before the pool overwrites the link.
+    void Clear() {
+        ServerNodeIterator it(this);
+        while (!it.Done()) {
+            RenderLink *node = it.current;
+            it.Advance();
+            func_0013DB18(D_002C7910, node);
+        }
+        next = this;
+        prev = this;
+    }
 };
 
 // func_00131460 calls this struct's implicit constructor and ignores the
@@ -199,20 +211,8 @@ struct ServerNodeHead : RenderLink {
 struct ServerNodeListBase {
     ServerNodeHead head;            // 0x0
 
-    // Advance before the pool overwrites the link.
-    void Clear() {
-        ServerNodeIterator it(&head);
-        while (!it.Done()) {
-            RenderLink *node = it.current;
-            it.Advance();
-            func_0013DB18(D_002C7910, node);
-        }
-        head.next = &head;
-        head.prev = &head;
-    }
-
     ~ServerNodeListBase() {
-        Clear();
+        head.Clear();
     }
 };
 
@@ -438,7 +438,7 @@ struct ServerResult {
 };
 
 // ee-gcc needs a constructor declared in each class derived from HeaderItem.
-// The signatures of the three below are unknown. Theirs are copied from the base.
+// The signatures of the four below are unknown. Theirs are copied from the base.
 struct ServerItem3 : HeaderItem {
     RenderLink head;                // 0x20
     char pad28[0x14];               // 0x28
@@ -469,7 +469,7 @@ struct ServerItem4 : HeaderItem {
     ServerItem4(ItemHeader *header);
 };
 
-// A value that func_00131C18 resets, and the item that decides if it may.
+// func_00131C18 sets the first value back to the second if the item allows it.
 struct ItemEntry {
     char pad0[0x30];                // 0x0
     float unk30;                    // 0x30

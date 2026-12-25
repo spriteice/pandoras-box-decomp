@@ -50,6 +50,7 @@ func_00131A58 = 0x00131A58; // type:func size:0x58
 func_00131AB0 = 0x00131AB0; // type:func size:0x8
 func_00131AC8__10ContextMap = 0x00131AC8; // type:func size:0x20
 func_00131AE8__10ContextMap = 0x00131AE8; // type:func size:0x130
+func_00131C18__10ContextMapP12ServerHeaderi = 0x00131C18; // type:func size:0x328
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
@@ -85,7 +86,7 @@ __10ServerLink = 0x002390F8; // type:func size:0x8
 func_00239260__C10HeaderItem = 0x00239260; // type:func size:0x8
 _$_14ServerInstance = 0x00239280; // type:func size:0x48
 _$_14PlacedInstance = 0x002392C8; // type:func size:0x48
-__15ContextListBase = 0x00239810; // type:func size:0x10
+__11ContextList = 0x00239810; // type:func size:0x10
 _$_12ContextEntry = 0x00239820; // type:func size:0x90
 __10ServerHead = 0x0023B8D8; // type:func size:0x10
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
@@ -127,7 +128,6 @@ func_00232658__10ContextMapRCP12ServerHeaderP12ContextEntry = 0x00232658; // typ
 D_002B14E0 = 0x002B14E0; // size:0x4
 
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
-func_00131C18__10ContextMapP12ServerHeaderi = 0x00131C18; // type:func size:0x328
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
 func_0013F8E8 = 0x0013F8E8; // type:func size:0x88
@@ -274,6 +274,7 @@ func_00170588 = 0x00170588; // type:func
 func_0017B200 = 0x0017B200; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
+func_0023CC18 = 0x0023CC18; // type:func
 
 // begin tools/libid.py
 // unit 0x0026f228

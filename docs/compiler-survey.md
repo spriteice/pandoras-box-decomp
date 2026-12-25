@@ -262,6 +262,20 @@ itself is in [classes.md](classes.md#layout).
   register, is a base or member constructor inside a written one. `new` alone
   uses the result. `func_00131460` needs this for `ServerNodeList` in
   `include/game/serverContext.h`.
+- A getter for a linked node's successor also begins with an assert
+  (`ContextMapNode::Next` in `include/game/contextPool.h`). Inlined into a
+  constructor behind a null test, it keeps the two paths apart and stores the
+  result through a copy of the stack address.
+- The compiler folds a plain constant pointer into the code. When the original
+  loads one from `.rodata`, it belongs to a constant struct or array
+  (`D_002B14E0` in `src/game/script.cpp`).
+- Storing a word field straight into a halfword narrows the load to `lhu`. An
+  `lw` before the `sh` means the value went through a variable.
+- One pointer in two saved registers can come from the shape of the returns.
+  `func_00131C18` keeps its result and a copy of it apart only with a single
+  return after an `if`/`else if`/`else` that sets the result on each path. With
+  an early return the copy disappears, and a loop counter moves from the stack
+  to a register.
 - An empty loop that counts down is an array of objects with an empty
   constructor (`FileBasis` in `include/game/instanceHeader.h`).
 - A conditional move to null in the wrong direction or place can come from a

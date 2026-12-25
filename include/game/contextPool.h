@@ -5,6 +5,8 @@
 
 extern int D_0029BE00;
 
+// These names are ours. A map takes a header to the contexts made from it. An
+// entry keeps the unused ones in a list, whose nodes come from a pool.
 struct ContextNode : RenderLink {
     ServerContext *context;         // 0x8
 
@@ -18,30 +20,21 @@ struct ContextNode : RenderLink {
     }
 };
 
-struct ContextListBase {
+struct ContextList {
     ServerNodeHead head;            // 0x0
 
-    void Clear() {
-        ServerNodeIterator it(&head);
-        while (!it.Done()) {
-            RenderLink *node = it.current;
-            it.Advance();
-            func_0013DB18(D_002C7910, node);
-        }
-        head.next = &head;
-        head.prev = &head;
+    ServerContext *Front() const {
+        return static_cast<ContextNode *>(head.next)->context;
     }
 
-    ServerContext *Pop() {
+    void PopFront() {
         ContextNode *node = static_cast<ContextNode *>(head.next);
-        ServerContext *context = node->context;
         node->Unlink();
         func_0013DB18(D_002C7910, node);
-        return context;
     }
 
-    ~ContextListBase() {
-        Clear();
+    ~ContextList() {
+        head.Clear();
     }
 };
 
@@ -49,16 +42,21 @@ struct ContextEntry {
     int total;                      // 0x0
     int free;                       // 0x4
     int limit;                      // 0x8
-    ContextListBase contexts;       // 0xC
+    ContextList contexts;       // 0xC
 
     ContextEntry() : total(0), free(0), limit(D_0029BE00) {}
 
-    ServerContext *Pop() {
+    ServerContext *Front() const {
+        return contexts.Front();
+    }
+
+    void PopFront() {
         free--;
-        return contexts.Pop();
+        contexts.PopFront();
     }
 };
 
+// A skip list sorted by the address of the header.
 struct ContextMapNode {
     ContextEntry *value;            // 0x0
     ServerHeader *key;              // 0x4
