@@ -29,13 +29,13 @@ Class_002BDC50::Class_002BDC50(BallHullHeader *header, LinkedItem *owner) : Clas
     GAME_ASSERT();
     BallHullFile *file = header->hull;
     unk30 = file->unk2C;
+    unk3C = file->unk14;
+    unk40 = file->unk18;
     Vector v;
     PackFloats(v.q, file->unk1C.x, file->unk1C.y, file->unk1C.z, file->unk1C.w);
     unk10.q = v.q;
-    unk3C = file->unk14;
     unk34 = header->debug;
-    unk40 = file->unk18;
-    unk38 = file->unk4;
+    shapeType = file->shapeType;
     unk44 = file->unk34;
     unk48 = file->unk38;
     unk4C = file->At(file->offset3C);

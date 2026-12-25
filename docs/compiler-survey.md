@@ -488,10 +488,10 @@ itself is in [classes.md](classes.md#layout).
   limit and the last store. With the address written as an integer sum, the
   compiler keeps it in a saved register across the calls.
 - A field's type can also show only in the schedule of a run of copies. The
-  constructor of `Class_002BDC50` (`include/game/ballHull.h`) needs a `void *`
-  for the word at 0x38 and an integer for the one at 0x30. Its vector is copied
-  through the 128-bit member. With an assignment of the whole struct, the same
-  stores come in another order.
+  constructor of `Class_002BDC50` (`include/game/ballHull.h`) needs a type
+  other than an integer for the word at 0x38, where an `enum` fits its use. Its
+  vector is copied through the 128-bit member. With an assignment of the whole
+  struct, the same stores come in another order.
 
 ## Running the survey
 
