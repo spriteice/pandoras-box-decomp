@@ -3,13 +3,26 @@
 
 #include "game/serverManager.h"
 
+// The context server file adds the key used to find a server within its wad.
+struct ContextServerFile : ItemServerFile {
+    unsigned int unk30;             // 0x30
+};
+
 // The context server's own record. One made by its manager without a file ends
 // before the last word, but the server reads it all the same.
 struct ContextServerRecord : ItemServerRecord {
     unsigned int unk4C;             // 0x4C
 
-    // The compiler requires a constructor declaration. Its signature is unknown.
-    ContextServerRecord();
+    // The server of a named context record is a context server.
+    Class_002C0620 *Server() const {
+        return static_cast<Class_002C0620 *>(server);
+    }
+
+    // Copy the key after the base has copied both names.
+    ContextServerRecord(const ContextServerFile *file, const char *own)
+        : ItemServerRecord(file->tag & 0xFFFF, (file->tag >> 16) & 0xFFF,
+                           file->unk8, file->unkC, file->magic, file->unshared,
+                           file->parentName, own), unk4C(file->unk30) {}
 };
 
 // The file stores an array of these before its table of names.

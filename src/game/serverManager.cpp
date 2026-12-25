@@ -55,9 +55,11 @@ inline int ItemServerManager::Slot22(Class_002C0978 *object, ItemHeader *header)
 // The last reference releases the items and gives the index back to the group.
 inline int ItemServerManager::Slot23(Class_002C0978 *object) {
     Class_002C2B38 *server = static_cast<Class_002C2B38 *>(object);
+    // Only the context servers' copy of this code shows the assert.
+    GAME_ASSERT();
     if (--server->references == 0) {
         server->Slot4();
-        ServerNodeIterator it(&server->list.head);
+        ServerItemListIterator it(&server->list.head);
         while (!it.Done()) {
             ServerItem *item = static_cast<ServerItemNode *>(it.current)->item;
             it.Advance();
@@ -80,7 +82,7 @@ inline int ItemServerManager::Slot23(Class_002C0978 *object) {
 inline int ItemServerManager::Slot24(Class_002C0978 *object) {
     Class_002C2B38 *server = static_cast<Class_002C2B38 *>(object);
     if (--server->starts == 0) {
-        ServerNodeIterator it(&server->list.head);
+        ServerItemListIterator it(&server->list.head);
         while (!it.Done()) {
             ServerItem *item = static_cast<ServerItemNode *>(it.current)->item;
             it.Advance();
@@ -103,7 +105,7 @@ inline int ItemServerManager::Slot25(Class_002C0978 *object) {
     if (server->flags & 4) {
         return 0;
     }
-    ServerNodeIterator it(&server->list.head);
+    ServerItemListIterator it(&server->list.head);
     while (!it.Done()) {
         ServerItem *item = static_cast<ServerItemNode *>(it.current)->item;
         it.Advance();
