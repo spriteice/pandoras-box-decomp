@@ -136,9 +136,14 @@ struct HeapStack {
         return !Empty() ? entries[top] : 0;
     }
 
+    // Only the order in func_0013E180 shows the second assert. The entry
+    // is loaded before advancing the top.
     Heap *Pop() {
         GAME_ASSERT();
-        return entries[top++];
+        Heap *heap = entries[top];
+        GAME_ASSERT();
+        top++;
+        return heap;
     }
 
     void Push(Heap *heap) {
@@ -171,6 +176,8 @@ extern "C" void func_0013DB98(void *p);
 extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align);
 extern "C" Heap *func_0013E090(void);
 extern "C" Heap *func_0013E0C0(Heap *heap);
+extern "C" void func_0013E158(Heap *heap);
+extern "C" Heap *func_0013E180(void);
 extern "C" Heap *func_0013E1C0(void *p);
 
 #endif

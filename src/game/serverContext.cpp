@@ -7,7 +7,7 @@
 ServerContext::ServerContext(ServerHeader *h, Class_002C0620 *server)
     : ListInstance(h), unkF8(0), attached(0) {
     if (h->IsType(2)) {
-        ServerHeader *sub = static_cast<ServerHeader *>(h->sub);
+        ContextHeader *sub = h->sub;
         unkF8 = h->params.unk2;
         h->context = this;
         if (sub && sub->IsType(4)) {
@@ -63,7 +63,7 @@ void ServerContext::func_001309C0(int flag) {
         if (attachment) {
             func_00100B78(item, 0, 0);
             item->unk3C = 1.0f;
-            func_001365A8(attachment, item);
+            attachment->func_001365A8(item);
         }
         unsigned int i = 0;
         ServerHead *head = lists;
@@ -90,7 +90,7 @@ void ServerContext::func_001309C0(int flag) {
 
     if (attachment) {
         if (!(attachment->flags & 2)) {
-            func_00136728(attachment);
+            attachment->func_00136728();
         }
         if (item) {
             unsigned int index = h->params.index;

@@ -42,10 +42,10 @@ inline void *ServerItem4::DataAt(unsigned int index) {
     return unk50 + reinterpret_cast<const ScriptData *>(unk50)->Offset(index);
 }
 
-// Bind one value to the node and notify the object for its first data entry.
-inline void AttachmentNode::Bind(void *value) {
+// Bind the values to the node and notify the object for its first data entry.
+inline void AttachmentNode::Bind(void *value, int count) {
     *unk60 = value;
-    *unk64 = 1;
+    *unk64 = count;
     func_00107598(this, PartData(0), 2)->Slot3();
 }
 
@@ -195,7 +195,7 @@ inline void ServerItem4::Run() {
         D_0029BE04 = this;
         if (owner && owner->nodes) {
             pushed = 1;
-            func_00136260(ContextServer(), owner);
+            ContextServer()->func_00136260(owner);
         }
         if (options & SCRIPT_BYTECODE) {
             func_0016F1D8(script, 0, 4);
@@ -206,7 +206,7 @@ inline void ServerItem4::Run() {
             unk2A = unk28;
         }
         if (pushed) {
-            func_001362B0(ContextServer(), owner);
+            ContextServer()->func_001362B0(owner);
         }
         D_0029BE04 = 0;
     }

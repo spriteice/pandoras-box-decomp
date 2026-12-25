@@ -255,6 +255,16 @@ extern "C" Heap *func_0013E0C0(Heap *heap) {
     return old;
 }
 
+// Make this heap current until the matching pop.
+extern "C" void func_0013E158(Heap *heap) {
+    D_002CB940.Push(heap);
+}
+
+// Restore the previous heap and return the one removed.
+extern "C" Heap *func_0013E180(void) {
+    return D_002CB940.Pop();
+}
+
 // Find the first heap whose inclusive bounds contain the address.
 extern "C" Heap *func_0013E1C0(void *p) {
     Heap *heap = D_0029BEB0;

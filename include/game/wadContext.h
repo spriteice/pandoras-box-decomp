@@ -16,7 +16,9 @@ struct wadContext : Class_002C0978 {
     char pad24[0x28];               // 0x24
     stdDynaStringDB *m_db;          // 0x4C
     wadContext *m_children[6];      // 0x50
-    char pad68[0x1C];               // 0x68
+    char pad68[0xC];                // 0x68
+    Heap *unk74;                    // 0x74
+    char pad78[0xC];                // 0x78
     ServerNodeHead *m_pools[WAD_POOL_LIST_COUNT]; // 0x84
     wadContext *m_next;             // 0x184
     ContextMap m_contexts;          // 0x188
