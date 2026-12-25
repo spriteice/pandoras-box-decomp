@@ -156,6 +156,15 @@ Flip__3vidv = 0x001837B8; // type:func size:0x20
 FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
 func_0016D148 = 0x0016D148; // type:func size:0x58
 func_00183150 = 0x00183150; // type:func size:0x40
+func_001882E8 = 0x001882E8; // type:func size:0x98
+func_00188380 = 0x00188380; // type:func size:0x48
+func_001883C8 = 0x001883C8; // type:func size:0x40
+func_00188408 = 0x00188408; // type:func size:0x70
+func_00188478 = 0x00188478; // type:func size:0x38
+func_001884B0 = 0x001884B0; // type:func size:0x160
+func_00188610 = 0x00188610; // type:func size:0x78
+func_00188838 = 0x00188838; // type:func size:0x10
+func_00188848 = 0x00188848; // type:func size:0x338
 func_001D8730 = 0x001D8730; // type:func size:0x58
 _$_14Class_002C0540 = 0x00236108; // type:func size:0x28
 _$_14Class_002C0480 = 0x00236130; // type:func size:0x28
@@ -329,16 +338,21 @@ Slot9__14Class_002C0700P10ServerItem = 0x002321B8; // type:func
 // Constant that code loads. The compiler folds a plain pointer.
 D_002B14E0 = 0x002B14E0; // size:0x4
 
+// Movie reader, including the block counts and state after its file.
+D_002FDE10 = 0x002FDE10; // size:0x2C
+
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
 func_0013D710 = 0x0013D710; // type:func size:0x190
 func_0013DC78 = 0x0013DC78; // type:func size:0x1B0
 func_0013F8E8 = 0x0013F8E8; // type:func size:0x88
+func_00188688 = 0x00188688; // type:func size:0x1B0
 
 // Called only from later text segments. Once a cut moved their callers out
 // of their segment, splat merged each start into the two words before it
 // (docs/build.md#traps).
 func_0011EF28 = 0x0011EF28; // type:func
 func_0017E040 = 0x0017E040; // type:func
+func_00187508 = 0x00187508; // type:func
 func_001B54A0 = 0x001B54A0; // type:func
 func_001CA928 = 0x001CA928; // type:func
 func_001CA970 = 0x001CA970; // type:func
