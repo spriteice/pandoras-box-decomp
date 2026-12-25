@@ -13,6 +13,7 @@ const unsigned int IOP_BUFFER_ALIGNMENT = 0x40;
 const int SMPD_SETUP = 1;
 
 const unsigned int ROOT_HEAP_ENTRIES = 0x40;
+const unsigned int STACK_GUARD_MAGIC = 0x0BADC0DE;
 
 // Start timers 0 and 1. Only the instruction order shows the assert.
 Timers::Timers() {
@@ -32,8 +33,9 @@ static inline void *AllocateIopBuffer(unsigned int size, unsigned int align) {
     return AllocateAligned((size + align - 1) / align * align, align);
 }
 
-// Set up the sound library and give the game's sound module its buffers.
-extern "C" void func_001389D8(void) {
+// Set up the sound library and give the game's sound module its buffers. Returns
+// what the module's setup call returns.
+extern "C" int func_001389D8(void) {
     func_0026B6D0(0);
     D_0029BE4C = (char *)AllocateIopBuffer(0x40, IOP_BUFFER_ALIGNMENT);
     D_0029BE50 = (IopStatus *)AllocateIopBuffer(sizeof(IopStatus), IOP_BUFFER_ALIGNMENT);
@@ -53,9 +55,10 @@ extern "C" void func_001389D8(void) {
     D_003053D0.unk8 = 0x20;
     D_003053D0.status = D_0029BE50;
     D_003053D0.statusSize = sizeof(IopStatus);
-    func_0026CA18(SMPD, SMPD_SETUP, sizeof(D_003053D0), &D_003053D0);
+    int result = func_0026CA18(SMPD, SMPD_SETUP, sizeof(D_003053D0), &D_003053D0);
     D_0029BE4C = (char *)((unsigned int)D_0029BE4C | UNCACHED);
     D_0029BE50 = (IopStatus *)((unsigned int)D_0029BE50 | UNCACHED);
+    return result;
 }
 
 // Make the pools of list nodes and skip list nodes.
@@ -68,16 +71,17 @@ extern "C" void func_00138B10(void) {
     D_00304640 = D_0029C4E0;
 }
 
-// Make the root heap from the end of the program to the stack.
+// Make the root heap from the end of the program to the stack and mark the
+// last word below the stack. Only the instruction order shows the asserts.
 extern "C" void func_00138CB0(void) {
     func_0013D6E0();
     GAME_ASSERT();
     D_0030471C = ((unsigned int)D_0035C1A8 + (unsigned int)D_00000000 + 15) & 0xFFFFFFF0;
     GAME_ASSERT();
-    D_00304720 = (unsigned int)D_01FF8000 - 8;
+    D_00304720 = (unsigned int)&D_01FF8000[-1];
     func_0013D710((void *)D_0030471C, D_00304720 - D_0030471C, "Root", ROOT_HEAP_ENTRIES);
     D_0032F198 = func_0013E090();
-    *(unsigned int *)0x01FF7FFC = 0x0BADC0DE;
+    D_01FF8000[-1].magic = STACK_GUARD_MAGIC;
 }
 
 // Keep the arguments, start each part of the game and run its main loop.
