@@ -94,6 +94,15 @@ class Rtl(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dump line 5: unterminated string"):
             rtl.read(dump.replace('") ("=r") 0[', '" "'), ["f", "g"])
 
+    def test_structure_copy_constants_are_not_registers(self):
+        # Size, alignment and variant of a movstrsi pattern.
+        body = "(parallel[ (use (const_int 48 [0x30])) (use (const_int 4 [0x4])) (use (const_int 1)) ])"
+        dump = f";; Function f\n(insn {body})\n(insn (use (reg/i:SI 2 v0)))\n"
+        self.assertEqual(rtl.read(dump, ["f"])["f"].result, "SI")
+        for bad in ("const_int 48 [0x31]", "const_int -1 [0xffffffff]", "const_double 48 [0x30]"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "dump line 2"):
+                rtl.read(dump.replace("const_int 48 [0x30]", bad), ["f"])
+
     def test_fail_closed_with_line(self):
         for old, new in [("reg:TI", "reg:DF"), ("reg:SF 44", "reg:SF 2"),
                          ("reg/i:HI", "reg/i:BLK"), ("const_int 16", "reg:SI 16"),

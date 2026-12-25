@@ -14,7 +14,13 @@ import unit_layout
 
 TARGET = Path("build/objdiff/target")
 RETURN_TAIL = 3  # return, delay slot and possible padding
+# splat writes decompiled functions for SN's assembler, which spells the VU0
+# result registers without the dollar sign GNU as wants.
 PREAMBLE = """.include "macro.inc"
+ACC = $ACC
+Q = $Q
+I = $I
+R = $R
 .set noat
 .set noreorder
 .text

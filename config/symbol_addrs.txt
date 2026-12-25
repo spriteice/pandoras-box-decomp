@@ -8,9 +8,22 @@
 _start = 0x00100008; // type:func
 
 // Decompiled (src/). Names were matched from the code they compile to.
+func_0012FA08 = 0x0012FA08; // type:func size:0x320
+func_0012FD28 = 0x0012FD28; // type:func size:0x190
+func_0012FEB8__C14InstanceHeaderP6Matrix = 0x0012FEB8; // type:func size:0x20
+func_0012FED8__14InstanceHeader = 0x0012FED8; // type:func size:0x8
+__14InstanceHeaderPC14InstanceRecordPv = 0x0012FEE0; // type:func size:0x50
+__14InstanceHeaderUiPv = 0x0012FF30; // type:func size:0x40
+__14ServerInstanceP12ServerHeader = 0x0012FF70; // type:func size:0xD8
+__14ServerInstanceP14InstanceHeader = 0x00130048; // type:func size:0x80
+func_001300C8__14ServerInstancePC14InstanceHeader = 0x001300C8; // type:func size:0x78
+func_00130140__14ServerInstanceP6Matrix = 0x00130140; // type:func size:0x100
+__14PlacedInstanceP12ServerHeader = 0x00130310; // type:func size:0x60
+__14PlacedInstanceP14InstanceHeader = 0x00130370; // type:func size:0x60
 __13ServerContextP12ServerHeaderP6Server = 0x001307C8; // type:func size:0x118
 _$_13ServerContext = 0x001308E0; // type:func size:0xE0
 func_001309C0__13ServerContexti = 0x001309C0; // type:func size:0x368
+func_00131288 = 0x00131288; // type:func size:0x78
 func_00131570__13ServerContextP14ServerInstance = 0x00131570; // type:func size:0x58
 func_00138970__14Class_002BE9F8 = 0x00138970; // type:func size:0x8
 func_0013D6C0 = 0x0013D6C0; // type:func size:0x20
@@ -42,6 +55,7 @@ func_00183150 = 0x00183150; // type:func size:0x40
 func_001D8730 = 0x001D8730; // type:func size:0x58
 _$_10ServerItem = 0x00238860; // type:func size:0x28
 _$_14ServerNodeList = 0x002388F8; // type:func size:0x80
+__10ServerLink = 0x002390F8; // type:func size:0x8
 func_00239260__C10HeaderItem = 0x00239260; // type:func size:0x8
 _$_14ServerInstance = 0x00239280; // type:func size:0x48
 _$_14PlacedInstance = 0x002392C8; // type:func size:0x48
@@ -59,8 +73,7 @@ _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
 __builtin_delete = 0x0013D668; // type:func
 __pure_virtual = 0x00283F10; // type:func
 
-// Constructors and destructor declared in serverContext.h, still in assembly.
-__14PlacedInstanceP12ServerHeader = 0x00130310; // type:func
+// Constructor and destructor declared in serverContext.h, still in assembly.
 __16ServerAttachmentP13ServerContextP12ServerHeader = 0x001362E8; // type:func
 _$_16ServerAttachment = 0x00136490; // type:func
 

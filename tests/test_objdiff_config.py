@@ -195,3 +195,19 @@ class Objdiff(unittest.TestCase):
                          [(8, od.matches.R_MIPS_32)])
         self.assertEqual([r.type for r in elf.relocations if r.section == elf.section(".text").index],
                          [od.matches.R_MIPS_HI16, od.matches.R_MIPS_LO16])
+
+    @unittest.skipUnless(shutil.which("mips-linux-gnu-as"), "needs MIPS binutils")
+    def test_assembler_takes_bare_vector_unit_registers(self):
+        import elf32
+
+        self.split("first", 16, ["vmulax.xyzw ACC, $vf1, $vf2x", "vdiv Q, $vf1x, $vf2x",
+                                 "vaddi.x $vf1, $vf2, I", "vrinit R, $vf1x"])
+        source = od.assembly(self.root, "game/unit")
+        obj = self.root / "test.o"
+        subprocess.run(["mips-linux-gnu-as", "-EL", "-march=r5900", "-mabi=eabi", "-G0",
+                        "-no-pad-sections", "-I", od.ROOT / "include", "-o", obj],
+                       cwd=self.root, input=source, text=True, check=True)
+        elf = elf32.Elf(obj.read_bytes())
+        self.assertEqual(elf.section(".text").size, 16)
+        # The aliases must not become symbols of the target.
+        self.assertFalse({"ACC", "Q", "I", "R"} & {s.name for s in elf.symbols})

@@ -3,6 +3,7 @@
 
 #include "game/assert.h"
 #include "game/heap.h"
+#include "game/instanceHeader.h"
 #include "game/packet.h"
 
 // These names are ours and describe only the structure of the objects.
@@ -16,8 +17,7 @@ struct ServerEvent;
 extern unsigned int D_0032EC58[];
 extern unsigned long D_0029BDF8;
 
-struct ServerHeader {
-    unsigned int tag;               // 0x0
+struct ServerHeader : ItemHeader {
     char pad4[4];                   // 0x4
     ServerHeader *sub;              // 0x8
     char padC[8];                   // 0xC
@@ -38,9 +38,6 @@ struct ServerHeader {
 struct ServerMagic {
     unsigned int value;             // 0x0
 
-    ServerMagic() {
-        value = SERVER_ITEM_MAGIC;
-    }
     ~ServerMagic() {}
 };
 
@@ -50,16 +47,30 @@ struct ServerItem {
     unsigned short id;              // 0x2
     unsigned short flags;           // 0x4
     unsigned short unk6;            // 0x6
-    int unk8;                       // 0x8
+    void *unk8;                     // 0x8
     int unkC;                       // 0xC
     ServerMagic magic;              // 0x10
+
+    // The original stores the magic last.
+    ServerItem(unsigned int tag) : flags(0x20), unk8(0), unkC(0) {
+        id = (tag >> 16) & 0xFFF;
+        type = tag;
+        magic.value = SERVER_ITEM_MAGIC;
+    }
 };
 
-struct ServerLink {
+struct ServerLink;
+
+// The written constructor makes the compiler emit ServerLink's implicit one.
+struct ServerLinkBase {
     ServerLink *next;               // 0x0
+
+    ServerLinkBase() {}
 };
 
-struct ServerHeadBase : ServerLink {
+struct ServerLink : ServerLinkBase {};
+
+struct ServerHeadBase : ServerLinkBase {
     ServerHeadBase() {
         next = 0;
     }
@@ -70,6 +81,7 @@ struct ServerHead : ServerHeadBase {};
 struct LinkedItem : ServerItem, ServerLink {
     ServerContext *owner;           // 0x18
 
+    LinkedItem(ItemHeader *h) : ServerItem(h->tag), owner(0) {}
     ~LinkedItem();
 };
 
@@ -94,23 +106,27 @@ struct ServerIterator {
 };
 
 struct HeaderItem : LinkedItem {
-    ServerHeader *header;           // 0x1C
+    ItemHeader *header;             // 0x1C
+
+    HeaderItem(ItemHeader *h) : LinkedItem(h), header(h) {}
 
     ServerHeader *func_00239260() const;
 };
 
-typedef float ServerMatrix[4][4] __attribute__((aligned(16)));
-
 struct ServerInstance : HeaderItem {
-    ServerMatrix matrix;            // 0x20
+    Matrix matrix;                  // 0x20
     short number;                   // 0x60
     short unk62;                    // 0x62
     unsigned long serial;           // 0x68
 
-    void SetNumber(short value) {
+    ServerInstance(ServerHeader *header);
+    ServerInstance(InstanceHeader *header);
+    void func_001300C8(const InstanceHeader *header);
+    void func_00130140(Matrix *out);
+
+    void UpdateSerial() {
         unsigned long next = ++D_0029BDF8;
-        number = value;
-        serial = value == -1 ? next : 0;
+        serial = number == -1 ? next : 0;
     }
 
     void operator delete(void *p) {
@@ -119,9 +135,10 @@ struct ServerInstance : HeaderItem {
 };
 
 struct PlacedInstance : ServerInstance {
-    ServerMatrix matrix70;          // 0x70
+    Matrix matrix70;                // 0x70
 
     PlacedInstance(ServerHeader *header);
+    PlacedInstance(InstanceHeader *header);
 };
 
 struct ServerNodeIterator {
@@ -298,10 +315,14 @@ struct ServerResult {
     unsigned int unk3C;             // 0x3C
 };
 
+// ee-gcc needs a constructor declared in each class derived from HeaderItem.
+// The signatures of the three below are unknown. Theirs are copied from the base.
 struct ServerItem3 : HeaderItem {
     RenderLink head;                // 0x20
     char pad28[0x14];               // 0x28
     float unk3C;                    // 0x3C
+
+    ServerItem3(ItemHeader *header);
 };
 
 struct ServerItem4;
@@ -310,6 +331,8 @@ typedef void (*ServerItemCallback)(ServerItem4 *);
 struct ServerItem4 : HeaderItem {
     char pad20[0x1C];               // 0x20
     ServerItemCallback callback;    // 0x3C
+
+    ServerItem4(ItemHeader *header);
 };
 
 struct ServerItem30 : HeaderItem {
@@ -319,6 +342,8 @@ struct ServerItem30 : HeaderItem {
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
+
+    ServerItem30(ItemHeader *header);
 };
 
 struct ServerEventQueue;
@@ -330,6 +355,7 @@ extern "C" unsigned int func_001007C8(ServerItem3 *item, unsigned int index, Ser
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_0011F5A8(ServerEventQueue *queue, ServerContext *context, ServerEvent *event);
 extern "C" void func_00130D28(ServerContext *context);
+extern "C" void func_00131618(ServerContext *context, int index, Matrix *out);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
 extern "C" void func_00136728(ServerAttachment *attached);
 extern "C" void func_0013EBD0(LinkedItem *item);

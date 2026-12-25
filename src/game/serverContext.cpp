@@ -36,7 +36,7 @@ ServerContext::~ServerContext() {
 // Initialise the items and attachment, then notify the context unless suppressed.
 void ServerContext::func_001309C0(int flag) {
     ServerResult *buffer[SERVER_RESULT_CAPACITY];
-    ServerHeader *h = header;
+    ServerHeader *h = static_cast<ServerHeader *>(header);
     unkF4 = 0;
     unk108 = 0;
     unk10C = 0;
@@ -129,12 +129,26 @@ void ServerContext::func_001309C0(int flag) {
 
 // Defining the inline getter after its caller leaves the original out-of-line call.
 inline ServerHeader *HeaderItem::func_00239260() const {
-    return header;
+    return static_cast<ServerHeader *>(header);
+}
+
+// Unlink the item from its type list. Only the instruction order at entry
+// shows the assert.
+extern "C" void func_00131288(ServerContext *context, LinkedItem *item) {
+    GAME_ASSERT();
+    ServerLinkBase *prev = &context->List(item->type);
+    ServerLink *link = item;
+    while (prev->next != link) {
+        prev = prev->next;
+    }
+    item->owner = 0;
+    prev->next = link->next;
 }
 
 // Assign a fresh serial before taking the instance out of the context.
 void ServerContext::func_00131570(ServerInstance *instance) {
-    instance->SetNumber(-1);
+    instance->number = -1;
+    instance->UpdateSerial();
     func_002324D8(this, instance);
     func_00131288(this, instance);
 }

@@ -3,9 +3,10 @@
 
 #include "game/assert.h"
 #include "game/heap.h"
+#include "game/vector.h"
 
 typedef unsigned long PacketHalf;
-typedef unsigned int PacketQuad __attribute__((mode(TI)));
+typedef Quadword PacketQuad;
 
 const int DMA_REF = 0x30000000;
 const int VIF_ITOP = 0x04000000;

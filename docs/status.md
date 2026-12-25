@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 40 / 5,931 | 3 | 5,144 / 1,488,080 | 0.35% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 54 / 5,931 | 3 | 7,568 / 1,488,080 | 0.51% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 40 / 6,835 | 3 | 5,144 / 1,686,436 | 0.31% |
+| All of `.text` |  | 54 / 6,835 | 3 | 7,568 / 1,686,436 | 0.45% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -45,7 +45,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Forty functions, three switch tables and two [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. Fifty-four functions, three switch tables and two [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -73,11 +73,12 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Try the older near misses again, `func_0013D710` and `func_0013DC78` in
-  `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. Most
-  attempts were made without `-fstrict-aliasing`.
-- `func_00131288`, which takes an item out of a server context's list. It
-  ends with the right size but other registers.
+- The three older near misses, `func_0013D710` and `func_0013DC78` in
+  `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
+  35,000 shapes with the current options gave no match. In `func_0013D710`,
+  one pointer reused for the addresses of `unk38` and `unk3C` brings the 50
+  differing words down to 42, and integer links between the entries to 17.
+  Nothing else shows such a type, so the source does not use it.
 - Reach every path of `func_0013FE10` in the behaviour check. It walks a
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft
@@ -88,8 +89,11 @@ Functions marked `FAKEMATCH`: 0.
   identify the SDK 3.0 and 989snd modules, cut units at
   module boundaries, and name them from the SDK.
 - Symbols: check the God of War demo discs for symbol tables or map files.
-- The 668 game functions that use VU0 macro instructions (COP2). They hold
+- The 669 game functions that use VU0 macro instructions (COP2). They hold
   35% of the game's instructions, and the near-miss check
   [runs them](matching.md#vu0). None starts a VU0 microprogram. The
   same short sequences recur (dot and cross product, normalise, matrix times
-  vector), so expect a few inline vector helpers.
+  vector). `include/game/vector.h` has the first inline helpers for them.
+- Compare VU0 scratch registers in the behaviour check only where a caller
+  or callee can see them. Until then, a near miss with VU0 code passes only
+  if the compiler picks the original's registers.

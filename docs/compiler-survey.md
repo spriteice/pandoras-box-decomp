@@ -1,8 +1,8 @@
 # Compiler survey
 
 **Game code (`0x100200` to `0x26B6D0` exclusive) was built with SN Systems ee-gcc
-2.95.3 build 136, `-Os -G0 -fno-exceptions -fstrict-aliasing`.** The library
-region mixes compilers; [its rules](#the-library-region) are per module group.
+2.95.3 build 136, `-Os -G0 -fno-exceptions -fstrict-aliasing
+-mvu0-use-vf0-vf31`.** The library region mixes compilers; [its rules](#the-library-region) are per module group.
 
 ## Evidence
 
@@ -55,6 +55,22 @@ fields covered by relocations are masked.
     the address as an integer. As a pointer it matched only without the option.
   - Against it: the near miss `func_0013D710` differs in 50 of 100 words with
     the option and in 28 without. Its source was shaped without the option.
+- **`-mvu0-use-vf0-vf31`.** The option lets the compiler allocate VU0's
+  vector registers. An `asm` operand with the constraint `"j"` is then any of
+  them, and the compiler writes the `lqc2`, `sqc2` and `vmove` for 128-bit
+  values itself. Without the option, `"j"` does not compile.
+  - `func_0012FD28`, `func_0012FF70`, `func_00130140`, `func_00130310` and
+    `func_00130370` match with it. Their VU0 stores are scheduled among the
+    register restores and their matrices pass through the stack, as values
+    the compiler handles. For `func_00130370`, the best source with fixed
+    register names and no option still differed in 2 words.
+  - Of the 669 game functions with VU0 code, about four look as if someone
+    chose their registers by hand: `func_00183948`, `func_00183A00`,
+    `func_00183AB8` and `func_00183B88`.
+  - The end of the range is open. `func_00130140` needs at least `vf8`, and
+    compiler-looking code reaches `vf13`. Ends of 13, 15 and 31 give the same
+    code so far. `vf31` covers every register the game uses.
+  - The functions matched before it compile to the same bytes with it.
 - **`-G0`.** The code makes no `$gp`-relative accesses.
 - **Not Metrowerks.** The five Metrowerks 3.0 builds that run without a
   license reach at most 51 of 177 instructions on the first five cases.
@@ -221,6 +237,14 @@ itself is in [classes.md](classes.md#layout).
 - Swapped registers can mean a missing result. `func_0013FA78` returns the
   count it stores. As a `void` function it has `$v0` and `$v1` swapped.
   Check whether a caller reads `$v0`.
+- Build a matrix from inline helpers that return a vector or a matrix by value
+  (`include/game/vector.h`). The compiler then makes the original's stack
+  temporaries. A type with 128-bit members is copied with quadword loads and
+  stores, one with plain floats with unaligned doublewords.
+- An empty loop that counts down is an array of objects with an empty
+  constructor (`FileBasis` in `include/game/instanceHeader.h`).
+- A conditional move to null in the wrong direction or place can come from a
+  missing assert at the start. `func_00131288` differs in 24 words without it.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro

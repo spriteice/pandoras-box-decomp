@@ -14,3 +14,21 @@ file = "include/game/packet.h"
 function = "PackTag"
 uses = ["asm"]
 why = "Join the VIF and DMA halves with the EE pcpyld instruction. Build 136 rejects a TI shift and OR as an unsupported wide integer operation. A union and an aligned struct use sd and lq through the stack, and an ordinary struct copy uses two sd stores."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "UnitW"
+uses = ["asm"]
+why = "Read the constant VU0 vector (0, 0, 0, 1) from vf0 with vmove."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "RotateComponents"
+uses = ["asm"]
+why = "Rotate the four VU0 components by one lane with vmr32."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyRow"
+uses = ["asm", "register"]
+why = "Compute one row with VU0 broadcast multiply and multiply-add instructions. The register names the fixed ACC they write and read. A plain variable for each row fails to compile (impossible reload). The compiler allocates all vector operands."
