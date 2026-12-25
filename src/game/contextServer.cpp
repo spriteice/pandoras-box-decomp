@@ -3,7 +3,8 @@
 #include "game/wadContext.h"
 
 // The first context server sets up all three pools in the current wad.
-// Later servers find them in the same order on its pool list.
+// Later servers find them in the same order on its pool list. The original
+// reads all three before it stores the first.
 Class_002C0620::Class_002C0620(const ServerRecord *record) : Class_002C0700(record) {
     wadContext *current = CurrentWad();
     ServerNodeHead *list = current->PoolList(1);
@@ -42,8 +43,8 @@ void Class_002C0620::Slot21(LinkedItem *item) {
     func_0013DB18(contexts, context);
 }
 
-// Resolve the attached header by name. The padded target after the lookup
-// on the attachment path shows the assert.
+// Find the attached header by name. The padded target after the lookup in
+// Slot10's attachment path shows the assert.
 inline ContextHeader::ContextHeader(unsigned int type, const char *subName) {
     tag = (type << 16) | 1;
     unk4 = 0;
@@ -54,7 +55,8 @@ inline ContextHeader::ContextHeader(unsigned int type, const char *subName) {
     }
 }
 
-// Both the second path and the shared return in Slot10 have padded labels.
+// The padded target before the name is copied, on both paths of Slot10, shows
+// the assert.
 inline void ContextHeader::SetName(const char *value) {
     GAME_ASSERT();
     func_00289910(name, value);
@@ -66,7 +68,8 @@ inline ServerHeader::ServerHeader(const ServerFile *file)
     params = file->params;
 }
 
-// Build the hash table from the names following the elements and copy the pose.
+// Hash the names that follow the elements in the file and copy the pose. An
+// empty record clears unk40 before the file supplies it.
 inline AttachmentRecord::AttachmentRecord(const AttachmentFile *file)
     : ContextHeader(file->Type(), file->subName), elements(file->count, file->elements) {
     if (elements.count) {
@@ -87,25 +90,23 @@ inline AttachmentRecord::AttachmentRecord(const AttachmentFile *file)
         unk40 = 0;
         unk3C = 0;
     }
+    unk40 = file->unk24;
 }
 
-// Only type 2 carries placement parameters. All other files use the attachment format.
+// Make the record of a file in a wad. Type 2 has placement parameters. The
+// original treats every other type as an attachment.
 ItemHeader *Class_002C0620::Slot10(const WadEntry *entry, const ItemHeader *data) {
     if (data->IsType(2)) {
         ServerHeader *header = new ServerHeader(static_cast<const ServerFile *>(data));
         header->SetName(entry->name);
         return header;
-    } else {
-        const AttachmentFile *file = static_cast<const AttachmentFile *>(data);
-        AttachmentRecord *record = new AttachmentRecord(file);
-        // The file supplies this even when the empty record cleared it.
-        record->unk40 = file->unk24;
-        record->SetName(entry->name);
-        return record;
     }
+    AttachmentRecord *record = new AttachmentRecord(static_cast<const AttachmentFile *>(data));
+    record->SetName(entry->name);
+    return record;
 }
 
-// The root needs only the common header and an empty array.
+// The root's record has only the common header and an empty array.
 ItemHeader *Class_002C0620::Slot14(int) {
     return new AttachmentRecord;
 }

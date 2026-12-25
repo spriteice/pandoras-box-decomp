@@ -3,6 +3,8 @@
 
 #include "game/serverManager.h"
 
+// The context server's own record. One made by its manager without a file ends
+// before the last word, but the server reads it all the same.
 struct ContextServerRecord : ItemServerRecord {
     unsigned int unk4C;             // 0x4C
 
@@ -19,6 +21,8 @@ struct AttachmentElement {
     short unkA;                     // 0xA
     float unkC;                     // 0xC
 
+    // The original sets the three middle halfwords, last one first, before the
+    // other fields.
     AttachmentElement() {
         unk4 = unk6 = unk8 = -1;
         unkA = -1;
@@ -56,7 +60,9 @@ struct AttachmentFile : ContextFile {
     }
 };
 
-// Remember the heap even for an empty array.
+// The original was probably a template over the element type. Several classes
+// have a destructor with the same code. The array remembers its heap even when
+// it is empty.
 struct Class_002C2E18 {
     unsigned int count;             // 0x0
     AttachmentElement *data;        // 0x4
@@ -81,7 +87,7 @@ struct Class_002C2E18 {
 
 // This array owns a copy of the entries from the file.
 struct Class_002BF448 : Class_002C2E18 {
-    // The root takes the current heap as a default argument.
+    // Slot14 matches only with the heap as a default argument.
     Class_002BF448(unsigned int length = 0, Heap *heap = func_0013E090())
         : Class_002C2E18(heap) {
         count = length;
@@ -90,7 +96,8 @@ struct Class_002BF448 : Class_002C2E18 {
         }
     }
 
-    // When copying a file the count is read before the heap is queried.
+    // Slot10 reads the count before it asks for the heap, so the heap is not a
+    // default argument here.
     Class_002BF448(unsigned int length, const AttachmentElement *source)
         : Class_002C2E18(func_0013E090()) {
         count = length;
@@ -102,12 +109,11 @@ struct Class_002BF448 : Class_002C2E18 {
 
     // Release the array before returning to the base destructor.
     virtual ~Class_002BF448() {
-        if (data) {
-            delete[] data;
-        }
+        delete[] data;
     }
 };
 
+// The type 4 record. ServerContext still sees it as a ServerHeader.
 struct AttachmentRecord : ContextHeader {
     Class_002BF448 elements;        // 0x24
     unsigned int *hashes;           // 0x34

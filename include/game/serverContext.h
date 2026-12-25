@@ -26,6 +26,7 @@ extern unsigned long D_0029BDF8;
 
 struct ServerFile;
 
+// The start of both records a context can be made from.
 struct ContextHeader : ItemHeader {
     unsigned int unk4;              // 0x4
     ItemHeader *sub;                // 0x8
@@ -58,6 +59,7 @@ struct ContextParams {
     ContextParams() {}
 };
 
+// The type 2 record places a context and can name its attachment's record.
 struct ServerHeader : ContextHeader {
     ContextParams params;           // 0x24
     ServerContext *context;         // 0x64
@@ -426,7 +428,8 @@ struct AttachmentNode : AttachmentNodeBase {
 
 struct ServerItem3;
 
-// A negative value selects a matrix of the array over the attachment's own.
+// The pose of an attachment, a block of variable length. A negative unk18
+// selects a matrix of the array over the attachment's own.
 struct AttachmentSource {
     unsigned int count;             // 0x0
     unsigned int offset4;           // 0x4
@@ -449,6 +452,7 @@ struct AttachmentSource {
         count8 = b;
         count10 = c;
         offset4 = sizeof(AttachmentSource) + (a - 1) * sizeof(Matrix);
+        // The original adds the size of the second array in one step.
         unsigned int secondSize = b * sizeof(Matrix) + 2 * sizeof(Vector);
         offsetC = offset4 + secondSize;
         offset20 = offsetC + c * sizeof(Matrix);
@@ -786,6 +790,7 @@ struct ServerItemListBase {
     }
 };
 
+// The context counterparts of ItemStack and ItemTree.
 struct InstanceStack {
     ListInstance *entries[SERVER_NODE_STACK_CAPACITY]; // 0x0
     int top;                        // 0x40
@@ -806,6 +811,7 @@ struct InstanceTree {
 struct InstanceServer : Class_002C0978 {
     InstanceTree tree;              // 0x24
 
+    // ItemServer sets the same three fields in the opposite order.
     InstanceServer(const ServerRecord *record) : Class_002C0978(record) {
         tree.count = 0;
         tree.root = 0;
@@ -827,7 +833,7 @@ struct InstanceServer : Class_002C0978 {
     virtual LinkedItem *Slot26(ItemHeader *header);
 };
 
-// One tree of instances in a wad.
+// The server for a tree of instances in one wad, like Class_002C2B38 for items.
 struct Class_002C0700 : InstanceServer {
     unsigned int references;        // 0x74
     unsigned int starts;            // 0x78
@@ -851,7 +857,7 @@ struct Class_002C0700 : InstanceServer {
     virtual void Slot9(ServerItem *item);
 };
 
-// The context server owns three pools shared through the wad.
+// The context server. The wad shares its three pools between servers.
 struct Class_002C0620 : Class_002C0700 {
     Pool *contexts;                 // 0x8C
     Pool *attachments;              // 0x90

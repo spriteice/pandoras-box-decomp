@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes eighteen parts. Its one object supplies 45
-  `cpp` ranges, three jump tables, five vtables, three strings and a constant
+- `src/game.cpp` includes nineteen parts. Its one object supplies 46
+  `cpp` ranges, three jump tables, seven vtables, three strings and a constant
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -227,11 +227,12 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Five tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
+Seven tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
 one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
-`Class_002BDAB0` (the script server, which inherits 18 of its 26 slots) and
-`Class_002BD9D0` (the manager of the script servers).
+`Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
+`Class_002BD9D0` (the manager of the script servers), and `Class_002BF448` and
+its base `Class_002C2E18` (an array whose only virtual is an inline destructor).
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

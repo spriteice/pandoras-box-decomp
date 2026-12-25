@@ -301,8 +301,8 @@ struct Class_002C2B38 : ItemServer {
 
     // The group assigns the index when it links this server.
     Class_002C2B38(const ServerRecord *record) : ItemServer(record) {
-        unk6 = 0xFFFF;
         id = record->tag;
+        unk6 = 0xFFFF;
         references = 1;
         starts = 0;
     }

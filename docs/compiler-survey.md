@@ -347,6 +347,14 @@ itself is in [classes.md](classes.md#layout).
   pointer's type also matters: `ServerItemListIterator` in
   `include/game/serverItem4.h` needs the list head's own type, while other
   walks match with a plain link (`ServerNodeIterator`).
+- An argument read before a call that the constructor also makes can show which
+  of the two was a default argument. In `Class_002BF448`
+  (`include/game/contextServer.h`), one constructor matches only with the current
+  heap as a default argument, the other only with the heap asked for in its
+  initialiser.
+- A sum whose parts are added in an unexpected order can mean that one part was
+  computed on its own first (`offsetC` in `AttachmentSource`,
+  `include/game/serverContext.h`). Parentheses do not give the same code.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro
