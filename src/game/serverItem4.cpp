@@ -217,8 +217,8 @@ void Class_002BDAB0::Slot3() {
     while (it.More()) {
         ServerItem4 *item = static_cast<ServerItem4 *>(it.Get());
         it.Advance();
-        // The padded run path and the descent reset before the item flag
-        // load show an assert after advancing.
+        // The padded run path and the reset of skipChildren before the
+        // item's flags are read show an assert after advancing.
         GAME_ASSERT();
         if (!(item->flags & SERVER_ITEM_SKIP_UPDATE)) {
             if (item->flags & 3) {

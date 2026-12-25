@@ -476,6 +476,7 @@ struct Class_002C0978 : ServerItem {
     virtual void Slot7(ServerItem *item) {}
     virtual int Slot8(LinkedItem *item) = 0;
     virtual void Slot9(LinkedItem *item) = 0;
+    // The types of the two parameters are unknown.
     virtual ItemHeader *Slot10(void *header, void *data) = 0;
     virtual void Slot11() = 0;
     virtual void Slot12() = 0;
