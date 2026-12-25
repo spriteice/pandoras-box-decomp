@@ -121,6 +121,10 @@ segments:
       - [0x6C1F0, asm, text_0016B1F0]
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
       - [0x6E1A0, asm, text_0016D1A0]
+      - [0x71298, cpp, game/00170298]
+      - [0x71580, asm, text_00170580]  # end of an unused function
+      - [0x71588, cpp, game/00170588]
+      - [0x71820, asm, text_00170820]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
@@ -175,6 +179,10 @@ segments:
       - [0x13DB10, asm, text_0023CB10]
       - [0x13DC18, cpp, game/0023CC18]  # Class_002BE810, operator delete
       - [0x13DC40, asm, text_0023CC40]
+      - [0x13DC48, cpp, game/0023CC48]
+      - [0x13DCB0, asm, text_0023CCB0]
+      - [0x13DF80, cpp, game/0023CF80]
+      - [0x13DF90, asm, text_0023CF90]
       - [0x13E1F0, cpp, game/0023D1F0]  # Class_002BDD10 and Class_002BDC50, inline
       - [0x13E2A0, asm, text_0023D2A0]
       - [0x13E338, cpp, game/0023D338]
@@ -189,6 +197,8 @@ segments:
       - [0x142A08, asm, text_00241A08]
       - [0x142A58, cpp, game/00241A58]
       - [0x142A90, asm, text_00241A90]
+      - [0x142AE8, cpp, game/00241AE8]
+      - [0x142C10, asm, text_00241C10]
       - [0x146858, cpp, game/00245858]
       - [0x146910, asm, text_00245910]
       - [0x146938, cpp, game/00245938]
@@ -212,7 +222,9 @@ segments:
       - [0x15A220, cpp, game/00259220]
       - [0x15A268, asm, text_00259268]
       - [0x15A798, cpp, game/00259798]
-      - [0x15A7E8, asm, text_002597E8]
+      - [0x15A7E8, cpp, game/002597E8]
+      - [0x15A818, cpp, game/00259818]
+      - [0x15A880, asm, text_00259880]
       - [0x15C678, cpp, game/0025B678]
       - [0x15C6D0, asm, text_0025B6D0]
       # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
@@ -225,6 +237,8 @@ segments:
       # runs to the next entry, so the zero padding that aligns the next
       # block is covered too.
       - [0x1B2300, rodata, rodata_002B1300]
+      - [0x1B23D8, .rodata, game/002B13D8]  # "None"
+      - [0x1B23E0, rodata, rodata_002B13E0]
       - [0x1B24E0, .rodata, game/002B14E0]  # 0x2B14E0 the mirror script's callback
       - [0x1B24E4, rodata, rodata_002B14E4]
       - [0x1B25C8, .rodata, game/002B15C8]  # 0x2B15C8 func_00131A58's strings
@@ -235,6 +249,8 @@ segments:
       - [0x1B2690, rodata, rodata_002B1690]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
+      - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix
+      - [0x1B35E8, rodata, rodata_002B25E8]
       - [0x1B3948, .rodata, game/002B2948]  # file path strings
       - [0x1B3980, rodata, rodata_002B2980]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
@@ -256,6 +272,8 @@ segments:
       - [0x1BEC50, .rodata, game/002BDC50]  # vtable of Class_002BDC50
       - [0x1BED10, .rodata, game/002BDD10]  # vtable of Class_002BDD10
       - [0x1BEDD0, rodata, rodata_002BDDD0]
+      - [0x1BF7D8, .rodata, game/002BE7D8]  # vtable of Class_002BE7D8
+      - [0x1BF7F0, .rodata, game/002BE7F0]  # vtable of Class_002BE7F0
       - [0x1BF810, .rodata, game/002BE810]  # vtable of Class_002BE810
       - [0x1BF840, rodata, rodata_002BE840]
       - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8
@@ -272,6 +290,9 @@ segments:
       - [0x1C1898, rodata, rodata_002C0898]
       - [0x1C1978, .rodata, game/002C0978]  # vtable of Class_002C0978
       - [0x1C1A18, rodata, rodata_002C0A18]
+      - [0x1C3C48, .rodata, game/002C2C48]  # vtable of Class_002C2C48
+      - [0x1C3C60, .rodata, game/002C2C60]  # vtable of Class_002C2C60
+      - [0x1C3C78, rodata, rodata_002C2C78]
       - [0x1C3E18, .rodata, game/002C2E18]  # vtable of Class_002C2E18
       - [0x1C3E30, rodata, rodata_002C2E30]
       - [0x1C4120, .rodata, game/002C3120]  # vtable of Class_002C3120

@@ -36,8 +36,8 @@ const ScriptType D_002B14E0 = { func_00245858 };
 
 // Register the scripts by name.
 extern "C" void func_00131A58(void) {
-    func_00175B38(func_00175958(), "SCR_Mirror", D_002B14E0.create);
-    func_00175B38(func_00175958(), "SCR_cloth", func_001061F8);
+    func_00175B38(func_00175958(), "SCR_Mirror", (void *)D_002B14E0.create);
+    func_00175B38(func_00175958(), "SCR_cloth", (void *)func_001061F8);
 }
 
 // The callback the script server stores when it finds no other.

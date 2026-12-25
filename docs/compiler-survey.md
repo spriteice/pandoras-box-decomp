@@ -530,6 +530,14 @@ itself is in [classes.md](classes.md#layout).
   that takes the pointer member by reference (`TransformSphere` in
   `src/game/ballHull.cpp`). With the pointer passed by value,
   `func_0013AA68` does not match.
+- An array index scaled again for each use of one element, in code that otherwise
+  shares common subexpressions, can mean a small inline function for each use. The
+  constructor of `SoundEmitterHeader` (`src/game/soundEmitter.cpp`) scales it three
+  times only with that shape.
+- When a block copy is followed by a word copied through its first register, the
+  word can be the end of the copied struct. In the same constructor the settings
+  are nine words. With eight and a separate word, at best four
+  instructions differ, two of them the arguments of an earlier call.
 
 ## Running the survey
 
