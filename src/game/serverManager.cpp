@@ -13,6 +13,8 @@ inline int ItemServerManager::Slot22(Class_002C0978 *object, ItemHeader *header)
     Class_002C2B38 *server = static_cast<Class_002C2B38 *>(object);
     ItemServerRecord *record = static_cast<ItemServerRecord *>(header);
     server->Slot2();
+    // The padded path for a reused slot shows the assert after setup.
+    GAME_ASSERT();
     server->unk1C = group->Add(server);
     server->wad = CurrentWad();
     server->unk6 = unk6;

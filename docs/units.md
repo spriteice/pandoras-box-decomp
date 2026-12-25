@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes twenty-one parts. Its one object supplies 62
-  `cpp` ranges, three jump tables, eleven vtables, nine strings and a constant
+- `src/game.cpp` includes 22 parts. Its one object supplies 61
+  `cpp` ranges, three jump tables, fourteen vtables, nine strings and a constant
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -101,7 +101,10 @@ why = "<why the compiler writes it out and what shows the game lacks it>"
 ```
 
 The known cause is a class's inline constructor. Build 136 writes it out when
-the unit defines the class's first ordinary virtual, called or not.
+the unit defines the class's first ordinary virtual, called or not. It does the
+same with an inline method that is not virtual. If such a method is a helper of
+ours, make it a free function instead of listing it (`ContextServerOf` in
+`include/game/serverContext.h`).
 
 - **(checked)** `tools/unit_pieces.py` drops a listed function only if no
   code or data in the object refers to it, itself included. It refuses every
@@ -228,13 +231,15 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Eleven tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
+Fourteen tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
 one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
 `Class_002BD9D0` (the manager of the script servers), `Class_002C0540` (the
 manager of the context servers), `Class_002C0620` (the context server, which
-takes 11 slots from its two bases), `Class_002BF448`
+takes 11 slots from its two bases), `Class_002C0480` (the type 1 server
+group) with its bases `Class_002C3120` and `Class_002C07E0`, whose own virtuals
+are all inline or pure, `Class_002BF448`
 and its base `Class_002C2E18` (an array whose only virtual is an inline
 destructor). The last two are `Class_002BD8E0` (a file) and `Class_002BD8A8` (a
 file in memory, derived from it).

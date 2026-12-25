@@ -257,7 +257,7 @@ struct ItemServer : Class_002C0978 {
     // The script server overrides the inline defaults left in assembly.
     virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
     // No default action.
-    virtual void Slot11() {}
+    virtual void Slot11(const WadEntry *, const ItemHeader *) {}
     // Transfer bit 0x20 into the skip flag without clearing an existing skip.
     virtual void Slot12() {
         for (ItemTreeIterator it(tree); it.More(); it.Advance()) {

@@ -8,11 +8,15 @@
 // this is not derived from it. Both were probably instances of one template
 // over the server's type. The tools refuse templates, so the code is repeated.
 struct ContextServerManager : ServerManager {
-    ServerGroup *group;             // 0x30
+    Class_002C3120 *group;          // 0x30
     unsigned int unk34;             // 0x34
     unsigned int unk38;             // 0x38
 
-    ContextServerManager(const ServerRecord *record);
+    // The two defaults reverse order between the record and the manager.
+    ContextServerManager(const ServerGroupRecord *record)
+        : ServerManager(record), unk34(record->unk18), unk38(record->unk14) {
+        flags &= ~0x20;
+    }
     // See ServerManager's destructor.
     virtual ~ContextServerManager() {}
     // No additional setup.
@@ -38,7 +42,8 @@ struct ContextServerManager : ServerManager {
 
 // Manager of the context servers. A wad may have several, distinguished by key.
 struct Class_002C0540 : ContextServerManager {
-    Class_002C0540(const ServerRecord *record);
+    // Use the context manager defaults.
+    Class_002C0540(const ServerGroupRecord *record) : ContextServerManager(record) {}
     // Keep the current wad across consecutive updates in the same wad.
     virtual void Slot3() {
         int pushedWad = 0;

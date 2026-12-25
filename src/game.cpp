@@ -7,6 +7,7 @@
 #include "game/serverManager.cpp"
 #include "game/contextServer.cpp"
 #include "game/contextServerManager.cpp"
+#include "game/contextServerGroup.cpp"
 #include "game/Class_002BE9F8.cpp"
 #include "game/heap.cpp"
 #include "game/packet.cpp"

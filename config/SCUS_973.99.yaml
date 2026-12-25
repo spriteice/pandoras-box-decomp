@@ -77,6 +77,8 @@ segments:
       - [0x35A78, asm, text_00134A78]
       - [0x35A88, cpp, game/00134A88]
       - [0x36D10, asm, text_00135D10]
+      - [0x36D18, cpp, game/00135D18]
+      - [0x36FE8, asm, text_00135FE8]
       - [0x39970, cpp, game/00138970]  # Class_002BE9F8, slot 1
       - [0x39978, asm, text_00138978]
       - [0x3E6C0, cpp, game/0013D6C0]
@@ -124,12 +126,12 @@ segments:
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
       - [0x137108, cpp, game/00236108]
-      - [0x137130, asm, text_00236130]
+      - [0x137158, asm, text_00236158]
       - [0x137928, cpp, game/00236928]
       - [0x137950, asm, text_00236950]
       - [0x139860, cpp, game/00238860]
       - [0x139978, asm, text_00238978]
-      - [0x13A0E8, cpp, game/002390E8]
+      - [0x139CC0, cpp, game/00238CC0]
       - [0x13A100, asm, text_00239100]
       - [0x13A228, cpp, game/00239228]
       - [0x13A248, asm, text_00239248]
@@ -140,8 +142,8 @@ segments:
       - [0x13A3B8, cpp, game/002393B8]
       - [0x13A468, asm, text_00239468]
       - [0x13A4F8, cpp, game/002394F8]
-      - [0x13A568, asm, text_00239568]
-      - [0x13A810, cpp, game/00239810]
+      - [0x13A590, asm, text_00239590]
+      - [0x13A5A0, cpp, game/002395A0]
       - [0x13A8B0, asm, text_002398B0]
       - [0x13C0D8, cpp, game/0023B0D8]
       - [0x13C108, asm, text_0023B108]
@@ -158,8 +160,6 @@ segments:
       - [0x13E7D0, cpp, game/0023D7D0]  # Class_002BD8A8's implicit destructor
       - [0x13E7F0, asm, text_0023D7F0]
       - [0x142120, cpp, game/00241120]
-      - [0x1421E0, asm, text_002411E0]
-      - [0x142208, cpp, game/00241208]
       - [0x142418, asm, text_00241418]
       - [0x1429C8, cpp, game/002419C8]
       - [0x142A08, asm, text_00241A08]
@@ -178,19 +178,17 @@ segments:
       - [0x151FF0, cpp, game/00250FF0]
       - [0x1529E0, asm, text_002519E0]
       - [0x1538A0, cpp, game/002528A0]
-      - [0x1538A8, asm, text_002528A8]
-      - [0x153A98, cpp, game/00252A98]
-      - [0x153B30, asm, text_00252B30]
-      - [0x153C00, cpp, game/00252C00]
       - [0x153C38, asm, text_00252C38]
       - [0x153C40, cpp, game/00252C40]
       - [0x153F48, asm, text_00252F48]
       - [0x159B18, cpp, game/00258B18]
-      - [0x159B40, asm, text_00258B40]
+      - [0x159B98, asm, text_00258B98]
       - [0x159D60, cpp, game/00258D60]
       - [0x159DD8, asm, text_00258DD8]
       - [0x15A240, cpp, game/00259240]
       - [0x15A268, asm, text_00259268]
+      - [0x15A798, cpp, game/00259798]
+      - [0x15A7E8, asm, text_002597E8]
       - [0x15C678, cpp, game/0025B678]
       - [0x15C6D0, asm, text_0025B6D0]
       # The libraries, 0x26B6D0-0x29BBA4: many objects, listed in
@@ -231,13 +229,18 @@ segments:
       - [0x1C0460, rodata, rodata_002BF460]
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, rodata, rodata_002C03D0]
+      - [0x1C1480, .rodata, game/002C0480]  # vtable of Class_002C0480
       - [0x1C1540, .rodata, game/002C0540]  # vtable of Class_002C0540
       - [0x1C1620, .rodata, game/002C0620]  # vtable of Class_002C0620
       - [0x1C1700, rodata, rodata_002C0700]
+      - [0x1C17E0, .rodata, game/002C07E0]  # vtable of Class_002C07E0
+      - [0x1C1898, rodata, rodata_002C0898]
       - [0x1C1978, .rodata, game/002C0978]  # vtable of Class_002C0978
       - [0x1C1A18, rodata, rodata_002C0A18]
       - [0x1C3E18, .rodata, game/002C2E18]  # vtable of Class_002C2E18
       - [0x1C3E30, rodata, rodata_002C2E30]
+      - [0x1C4120, .rodata, game/002C3120]  # vtable of Class_002C3120
+      - [0x1C41E0, rodata, rodata_002C31E0]
       # .bss 0x2C7080 (align 0x40), size 0x95128
       - { type: bss, vram: 0x2C7080, name: bss }
 
