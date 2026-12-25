@@ -137,7 +137,7 @@ inline int InstanceServer::Slot24(LinkedItem *item) {
         while (!it.Done()) {
             ListInstance *child = static_cast<ServerInstanceNode *>(it.current)->instance;
             it.Advance();
-            ServerGroup *group = static_cast<ServerGroup *>(ServerOf(child->type));
+            Class_002C07E0 *group = static_cast<Class_002C07E0 *>(ServerOf(child->type));
             if (group->Lookup(child)) {
                 child->flags |= 3;
                 Slot8(child);
