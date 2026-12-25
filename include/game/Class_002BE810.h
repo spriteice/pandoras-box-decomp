@@ -11,7 +11,8 @@ extern Class_002BE810 *D_0032F1F8[NAMED_OBJECT_COUNT];
 extern unsigned char D_0029BE0C; // Objects in the array
 extern Pool *D_0029BE10;         // Pool of the objects
 
-// A named object. Its constructor enters it in the array, where it stays.
+// A named object and the base of 11 classes. Its constructor enters it in the
+// array, where it stays. Slot3 returns the name.
 struct Class_002BE810 {
     Class_002BE810();
     virtual ~Class_002BE810();

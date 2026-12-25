@@ -131,11 +131,13 @@ segments:
       - [0x89688, asm, text_00188688]
       - [0x89838, cpp, game/00188838]
       - [0x8A020, asm, text_00189020]
+      - [0x8A880, cpp, game/00189880]
+      - [0x8A9E0, asm, text_001899E0]
       - [0x8AB78, cpp, game/00189B78]
-      - [0x8ABD0, asm, text_00189BD0]
-      - [0x8B788, cpp, game/0018A788]
+      - [0x8B170, asm, text_0018A170]
+      - [0x8B6A8, cpp, game/0018A6A8]
       - [0x8B8F8, asm, text_0018A8F8]
-      - [0x8BC20, cpp, game/0018AC20]
+      - [0x8BAA8, cpp, game/0018AAA8]
       - [0x8BE60, asm, text_0018AE60]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
@@ -229,6 +231,8 @@ segments:
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20
       - [0x1B3F50, rodata, rodata_002B2F50]
+      - [0x1B3FB0, .rodata, game/002B2FB0]  # func_001898C0's string
+      - [0x1B3FC8, rodata, rodata_002B2FC8]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
       - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string

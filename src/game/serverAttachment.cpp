@@ -451,7 +451,9 @@ void ServerAttachment::func_00137508(Matrix *out, Matrix *out2, const Matrix &ro
     }
 }
 
-// World matrices of all elements after the root, for the cache.
+// Build the world matrices of all elements for the cache, given the root's. An
+// element's number becomes current only if its parent's is and its value is not
+// zero. Without values every number does.
 void ServerAttachment::func_00138108(Matrix *out, const Matrix &root) {
     AttachmentElement *table = elements;
     Matrix *base = matrices;
@@ -497,7 +499,7 @@ void ServerAttachment::func_00138108(Matrix *out, const Matrix &root) {
     }
 }
 
-// The index of the element with the given name hash.
+// The number of the element with the given name hash, or -1.
 int ServerAttachment::func_00138360(unsigned int hash) const {
     unsigned int *hashes = record->hashes;
     for (int i = 0; i < length; i++) {
@@ -513,8 +515,10 @@ static inline float Clamp(float value, float low, float high) {
     return (value >? low) <? high;
 }
 
-// The projection on the unit direction is clamped before multiplying by
-// the bone length. The best point carries its distance in w.
+// Test the bone from a parent to one element. If it is nearer to the point than
+// the best one so far, replace the best point, which carries its distance in w,
+// and the bone's direction. The original clamps the projection to 0 and 1
+// before it multiplies by the length.
 int ServerAttachment::func_001383A8(Vector point, int number, int parent, Vector *best, Vector *direction) {
     if (NumberFlag(number)) {
         Quadword start = worlds[parent].w.q;
@@ -542,7 +546,8 @@ int ServerAttachment::func_001383A8(Vector point, int number, int parent, Vector
     return 0;
 }
 
-// Test the bones to the descendants of one element.
+// Test the bones below one element, down to the given depth. Return the parent
+// end of the nearest, or -1 if none is nearer than the best point.
 int ServerAttachment::func_001384E8(Vector point, int number, int depth, Vector *best, Vector *direction) {
     int result = -1;
     int child = elements[number].unk4;
@@ -561,9 +566,10 @@ int ServerAttachment::func_001384E8(Vector point, int number, int depth, Vector 
     return result;
 }
 
-// The element whose bone to a child lies nearest to a point.
+// Find the bone nearest to a point, up to depth levels above and below one
+// element. Return the bone's parent end, or the element itself if there is none.
 int ServerAttachment::func_001385D8(Vector point, int number, int depth, Vector *best, Vector *direction) {
-    // Only the order of the register saves and argument copies shows this.
+    // Only the order of the register saves and argument copies shows the assert.
     GAME_ASSERT();
     *best = point;
     SetW(*best, 1.0e32f);

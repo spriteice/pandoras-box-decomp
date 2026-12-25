@@ -234,7 +234,7 @@ void func_00188CA0(const char *name, Heap *heap, int channelMask, int arg3) {
     D_00304D10.channelMask = channelMask;
     D_00304D10.unk88 = 1;
     D_00304D10.unk84 = 0;
-    D_00304D10.unk98 = 0;
+    D_00304D10.soundChannel = 0;
     D_00304D10.heap = heap;
     D_00304D10.start = 0;
     func_0013E158(heap);

@@ -18,6 +18,8 @@ int func_0026C8C8(int buffer, int size, int start, int, int);
 int func_0026C900(void);
 // Remove the handler held in D_0030A328 from a table of eight.
 void func_0026CEF8(void);
+// Run the registered wait callback with its user argument, if there is one.
+void func_0026D330(void);
 
 // Send five argument words and wait for the result.
 int snd_DoExternCall(unsigned int id, int command, int a, int b, int c, int d, int e);
