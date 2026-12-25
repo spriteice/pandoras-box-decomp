@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 365 / 5,932 | 4 | 68,224 / 1,488,080 | 4.58% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 376 / 5,932 | 5 | 68,920 / 1,488,080 | 4.63% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 365 / 6,836 | 4 | 68,224 / 1,686,436 | 4.05% |
+| All of `.text` |  | 376 / 6,836 | 5 | 68,920 / 1,686,436 | 4.09% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -85,6 +85,8 @@ Functions marked `FAKEMATCH`: 0.
   into order. The best of about 122,000 shapes still differs in 14 words, and
   its extra asserts and variables have no other evidence, so the source leaves
   them out.
+- A fifth near miss, `func_00170EA8` in `src/game/soundEmitter.cpp`, differs in 4
+  of 87 words, all from [one conversion to an integer](compiler-survey.md#source-shapes-found-so-far).
 - Reach every path of `func_0013FE10` in the behaviour check. It walks a
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft

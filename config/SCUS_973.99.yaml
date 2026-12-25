@@ -124,7 +124,9 @@ segments:
       - [0x71298, cpp, game/00170298]
       - [0x71580, asm, text_00170580]  # end of an unused function
       - [0x71588, cpp, game/00170588]
-      - [0x71DC0, asm, text_00170DC0]
+      - [0x71EA8, asm, text_00170EA8]
+      - [0x72008, cpp, game/00171008]
+      - [0x721D8, asm, text_001711D8]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2

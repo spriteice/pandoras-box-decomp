@@ -30,6 +30,7 @@ struct ServerEvent;
 struct AttachmentNode;
 struct AttachmentRecord;
 struct AttachmentElement;
+struct ServerItem3;
 
 extern unsigned int D_0029BE08;
 extern unsigned int D_0032EC58[CONTEXT_LIST_INDEX_COUNT];
@@ -454,7 +455,7 @@ struct AttachmentGroup : RenderLink {
 struct AttachmentNodeBase : RenderLink {
     AttachmentHeader *header;       // 0x8
     unsigned int groupCount;        // 0xC
-    char pad10[4];                  // 0x10
+    ServerItem3 *item;              // 0x10
     RenderLink groups;              // 0x14
     int id;                         // 0x1C
     char pad20[4];                  // 0x20
@@ -485,8 +486,6 @@ struct AttachmentNode : AttachmentNodeBase {
 
     void Bind(void *value, int count = 1);
 };
-
-struct ServerItem3;
 
 // The pose of an attachment, a block of variable length. A negative unk18
 // selects a matrix of the array over the attachment's own.
@@ -1511,5 +1510,8 @@ inline const Matrix &ServerAttachment::World(int number) {
     Update();
     return worlds[number];
 }
+
+// The factor of the first object of the item's first node, or 1.
+extern "C" float func_001019E0(ServerItem3 *item);
 
 #endif
