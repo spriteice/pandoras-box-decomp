@@ -9,6 +9,8 @@ extern "C" char *func_00289910(char *dest, const char *src);
 extern "C" int strcmp(const char *left, const char *right);
 extern "C" int strncmp(const char *left, const char *right, unsigned int count);
 extern "C" char *func_00289D38(char *dest, const char *src, unsigned int count);
+// printf
+extern "C" int func_0028A0C8(const char *format, ...);
 // sprintf
 extern "C" int func_0028A2B0(char *dest, const char *format, ...);
 // strcasecmp

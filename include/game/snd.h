@@ -16,8 +16,20 @@ int func_0026C848(int size, int, int step, int, int, int kind);
 int func_0026C8A0(void);
 int func_0026C8C8(int buffer, int size, int start, int, int);
 int func_0026C900(void);
+// Set the frame buffers, the texture buffer and its width for the movie.
+void func_0026CAD8(int frame0, int frame1, int depth, int texture);
+void func_0026CB08(int mode, int);
+void func_0026CB90(void);
+void func_0026CC80(unsigned int width, unsigned int height, int aspect, int texture);
+// Queue a picture's upload packet. Waits while two are queued.
+void func_0026CDB8(unsigned int packet);
+void func_0026CE30(void);
+// Whether the queue of pictures has been shown.
+int func_0026CE98(void);
 // Remove the handler held in D_0030A328 from a table of eight.
 void func_0026CEF8(void);
+// Register the callback for waits.
+void func_0026D318(void (*callback)(void *user), void *user);
 // Run the registered wait callback with its user argument, if there is one.
 void func_0026D330(void);
 
@@ -35,5 +47,8 @@ int func_0026CA18(unsigned int id, int command, int size, const void *data);
 void func_0026CA90(unsigned int id, int command, int size, const void *data,
                    SndCallback callback, long user);
 }
+
+extern int D_0030A310;              // texture buffer of the movie, a GS address
+extern int D_0030A314;              // and its width, 12
 
 #endif

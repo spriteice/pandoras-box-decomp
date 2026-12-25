@@ -744,6 +744,7 @@ struct ContextServerManager;
 
 // The server of each item type.
 extern Class_002C0978 *D_0032E848[SERVER_TYPE_COUNT];
+extern Class_002C0978 *D_0029C4AC; // the Class_002BE2D0 group
 
 // The callers match only with the assert, and it aligns the target after the
 // call in func_00130E60.
@@ -1472,6 +1473,7 @@ extern "C" void func_001004B8(ServerItem3 *item);
 extern "C" unsigned int func_00100AB8(ServerItem3 *item);
 extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_00101888(ServerItem3 *item);
+extern "C" void func_0014EF60(Class_002C0978 *server, int, int);
 extern "C" void func_00111168(AttachmentNodeBase *node, ServerAttachment *attachment);
 extern "C" void func_0011F5A8(Class_002C0978 *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_0011F870(Class_002C0978 *server, ServerContext *context);

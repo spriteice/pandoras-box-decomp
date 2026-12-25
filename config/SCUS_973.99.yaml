@@ -130,9 +130,7 @@ segments:
       - [0x892E8, cpp, game/001882E8]
       - [0x89688, asm, text_00188688]
       - [0x89838, cpp, game/00188838]
-      - [0x8A020, asm, text_00189020]
-      - [0x8A880, cpp, game/00189880]
-      - [0x8BE60, asm, text_0018AE60]
+      - [0x8BF50, asm, text_0018AF50]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
       - [0x137108, cpp, game/00236108]
@@ -224,7 +222,7 @@ segments:
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20
-      - [0x1B3F50, rodata, rodata_002B2F50]
+      - [0x1B3F50, .rodata, game/002B2F50]  # func_00189020's strings and jump table
       - [0x1B3FB0, .rodata, game/002B2FB0]  # func_001898C0's string
       - [0x1B3FC8, rodata, rodata_002B2FC8]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table

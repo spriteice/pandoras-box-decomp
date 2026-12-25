@@ -24,4 +24,5 @@
 #include "game/wadContext.cpp"
 #include "game/movie.cpp"
 #include "game/moviePlayer.cpp"
+#include "game/Class_002BA1B0.cpp"
 #include "game/func_001D8730.cpp"

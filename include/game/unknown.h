@@ -22,6 +22,13 @@ int func_001D8730(void *self, int kind);
 // Fade out the sound channels in the mask, or all others if fadeOut is 0, and
 // bring the rest back.
 void func_00175148(int fadeOut, int channelMask);
+// Wait until the vblank counter reaches the target, or for the next vblank if it is -1.
+void func_0017A1D0(int target);
+// Kick the packets "Black Screen Kick" and "MPEG End Copy Kick".
+void func_00140AB8(void);
+void func_00140C28(void);
+// Only returns 0.
+int func_0021FEF8(void);
 // Set the function called after each frame flip and return the previous one.
 FrameCallback func_00179EF0(FrameCallback callback);
 }
