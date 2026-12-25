@@ -356,4 +356,57 @@ inline Quadword ScaleRow(Vector row, Quadword scale) {
     return MultiplyRowX(row, scale);
 }
 
+// Subtract all four components.
+inline Quadword Subtract(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsub.xyzw %0, %1, %2" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Add all four components.
+inline Quadword Add(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vadd.xyzw %0, %1, %2" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+// The dot product of x, y and z, in the x component.
+inline Quadword Dot(Quadword a, Quadword b) {
+    Quadword product, sum;
+    asm("vmul.xyzw %0, %1, %2" : "=j"(product) : "j"(a), "j"(b));
+    asm("vaddy.x %0, %1, %1y" : "=j"(sum) : "j"(product));
+    asm("vaddz.x %0, %0, %2z" : "=j"(sum) : "0"(sum), "j"(product));
+    return sum;
+}
+
+// Read the w component through the x component of a VU0 register.
+inline float GetW(Quadword q) {
+    Quadword x, scratch;
+    float value;
+    asm("vaddw.x %0, $vf0, %1w" : "=j"(x) : "j"(q));
+    asm("qmfc2 %1, %2\n\t" COMPONENT_OUTPUT("%1")
+        : "=f,r,m"(value), "=r,r,r"(scratch) : "j,j,j"(x));
+    return value;
+}
+
+// Replace the w component.
+inline void SetW(Vector &v, float value) {
+    Quadword w = PackX(value);
+    Quadword zero = ZeroVector();
+    Quadword q = v.q;
+    asm("vaddx.w %0, %2, %3x" : "=j"(q) : "0"(q), "j"(zero), "j"(w));
+    v.q = q;
+}
+
+// Scale a vector to length 1 and return the length it had.
+inline float Normalize(Vector &v) {
+    float length = SquareRoot(GetX(SquaredLength(v.q)));
+    v.q = MultiplyRowX(v, PackX(1.0f / length));
+    return length;
+}
+
+inline float Clamp(float value, float low, float high) {
+    return (value >? low) <? high;
+}
+
 #endif
