@@ -8,6 +8,9 @@
 #include "game/packet.h"
 
 // These names are ours and describe only the structure of the objects.
+const unsigned int SERVER_RECORD_FLAG = 0x8000;
+const unsigned int SERVER_INDEX_STACK_CAPACITY = 16;
+const unsigned int CONTEXT_LIST_INDEX_COUNT = 64;
 const unsigned int SERVER_LIST_COUNT = 13;
 const unsigned int SERVER_NODE_STACK_CAPACITY = 16;
 const unsigned int SERVER_RESULT_CAPACITY = 128;
@@ -24,7 +27,9 @@ struct ListInstance;
 struct ServerEvent;
 struct AttachmentNode;
 
-extern unsigned int D_0032EC58[];
+extern unsigned int D_0029BE08;
+extern unsigned int D_0032EC58[CONTEXT_LIST_INDEX_COUNT];
+extern "C" void func_00135FC0(unsigned int type);
 extern unsigned long D_0029BDF8;
 extern float D_0029C658; // Seconds per frame
 
@@ -585,6 +590,24 @@ struct ServerRecord : ItemRecord {
     unsigned int magic;             // 0x10
 };
 
+// Groups pass the two extra words on to the default manager.
+struct ServerGroupRecord : ServerRecord {
+    unsigned int unk14;             // 0x14
+    unsigned int unk18;             // 0x18
+
+    // The manager has the same type and id, without the server record flag.
+    ServerGroupRecord(unsigned int type, unsigned int value8, unsigned int valueC,
+                      unsigned int value14, unsigned int value18) {
+        tag = (type << 16) | type;
+        headers = 0;
+        unk8 = value8;
+        unkC = valueC;
+        magic = 0;
+        unk14 = value14;
+        unk18 = value18;
+    }
+};
+
 // The root class of all servers, including wadContext. Slots 16 to 18
 // push, pop and return the current server in classes with a stack.
 struct Class_002C0978 : ServerItem {
@@ -615,7 +638,7 @@ struct Class_002C0978 : ServerItem {
     virtual int Slot8(ServerItem *item) = 0;
     virtual void Slot9(ServerItem *item) = 0;
     virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) = 0;
-    virtual void Slot11() = 0;
+    virtual void Slot11(const WadEntry *entry, const ItemHeader *data) = 0;
     virtual void Slot12() = 0;
     virtual void Slot13() = 0;
 
@@ -631,10 +654,42 @@ struct Class_002C0978 : ServerItem {
     virtual Class_002C0978 *Slot18() { return 0; }
 };
 
+struct ContextServerManager;
+
+// The server of each item type.
+extern Class_002C0978 *D_0032E848[SERVER_TYPE_COUNT];
+
+// The callers match only with the assert, and it aligns the target after the
+// call in func_00130E60.
+inline Class_002C0978 *ServerOf(unsigned int type) {
+    GAME_ASSERT();
+    return D_0032E848[type];
+}
+
+// Only the order in slot 2 of the groups shows the assert. The type is loaded
+// before the array address is formed.
+inline void SetServerOf(unsigned int type, Class_002C0978 *server) {
+    GAME_ASSERT();
+    D_0032E848[type] = server;
+}
+
 struct ServerTable {
     Class_002C0978 **servers;       // 0x0
     unsigned int count;             // 0x4
-    char pad8[4];                   // 0x8
+    unsigned int capacity;          // 0x8
+
+    // The array construction loop runs before the tables get their storage.
+    ServerTable() {}
+
+    // Allocate and clear all slots, including the unused ones.
+    void Init(unsigned int n) {
+        servers = new Class_002C0978 *[n];
+        capacity = n;
+        count = 0;
+        for (unsigned int i = 0; i < n; i++) {
+            servers[i] = 0;
+        }
+    }
 
     // Only the order in Slot22 shows the assert. The base of the servers is
     // added after the new count is stored.
@@ -649,6 +704,27 @@ struct ServerIndexStack {
     unsigned int *entries;          // 0x0
     unsigned int top;               // 0x4
     unsigned int capacity;          // 0x8
+
+    // The first stack always has 16 entries. The original loads that number
+    // again after the allocation, so it is not an argument like the capacity
+    // of the second.
+    ServerIndexStack() {
+        entries = new unsigned int[SERVER_INDEX_STACK_CAPACITY];
+        capacity = SERVER_INDEX_STACK_CAPACITY;
+        top = SERVER_INDEX_STACK_CAPACITY;
+    }
+
+    // The free slots start empty at the record's capacity.
+    ServerIndexStack(unsigned int n) {
+        entries = new unsigned int[n];
+        capacity = n;
+        top = n;
+    }
+
+    // The group destroys its stacks in reverse order.
+    ~ServerIndexStack() {
+        delete[] entries;
+    }
 
     bool Empty() const {
         return top == capacity;
@@ -678,36 +754,115 @@ struct ServerObjectStack {
     Class_002C0978 *objects[32];    // 0x0
     int top;                        // 0x80
 
+    // Start without a current server.
+    ServerObjectStack() : top(-1) {}
+
+    // Only the order in Slot16 shows the assert. The top is loaded before
+    // the first child link.
+    void Push(Class_002C0978 *server) {
+        GAME_ASSERT();
+        objects[++top] = server;
+    }
+
     // Only the order in Slot22 shows the assert. The top is loaded before the
     // pool of the list nodes.
     Class_002C0978 *Top() const {
         GAME_ASSERT();
         return objects[top];
     }
+
+    // A read from an empty stack gives null.
+    Class_002C0978 *Current() const {
+        return top < 0 ? 0 : Top();
+    }
+
+    // Even a pop from an empty stack decrements the index.
+    Class_002C0978 *Pop() {
+        Class_002C0978 *server = Current();
+        top--;
+        return server;
+    }
 };
 
-// Class_002C07E0. Slot 20 looks up the wad server by the item's index.
-struct ServerGroup : Class_002C0978 {
+// Dispatch records and items through the current table of wad servers.
+struct Class_002C07E0 : Class_002C0978 {
     ServerTable *tables;            // 0x24
-    char pad28[0xC];                // 0x28
+    ServerIndexStack indices;       // 0x28
     ServerIndexStack freeIndices;   // 0x34
-    char pad40[4];                  // 0x40
+    unsigned int tableCount;        // 0x40
     int index;                      // 0x44
-    ServerObjectStack objects;      // 0x48
-    char padCC[0xC];                // 0xCC
 
-    ServerGroup(const ServerRecord *record);
-    virtual void Slot19();
-    virtual Class_002C0978 *Slot20(ServerItem *item);
+    // The group clears the slots again after the table's own initialisation.
+    Class_002C07E0(const ServerRecord *record)
+        : Class_002C0978(record), freeIndices(record->unk8), tableCount(1) {
+        tables = new ServerTable[tableCount];
+        index = 0;
+        for (unsigned int i = 0; i < tableCount; i++) {
+            tables[i].Init(unk14);
+            for (unsigned int j = 0; j < unk14; j++) {
+                // Only the order shows the assert. The loop limit is copied
+                // after the zero test.
+                GAME_ASSERT();
+                tables[i].servers[j] = 0;
+            }
+        }
+    }
 
     ServerTable &Table() {
         return tables[index];
     }
 
-    // Use a free slot before extending the table. The padded target after a
-    // free slot in Slot22 shows the assert.
-    unsigned int TakeIndex(int &reuse) {
+    // The padded targets in Slot14 of Class_002C3120 show the assert. Slot20
+    // reads the item's slot before computing the address of the table.
+    Class_002C0978 *ServerAt(unsigned int slot) {
         GAME_ASSERT();
+        return Table().servers[slot];
+    }
+
+    // Only the two index stacks release storage here.
+    virtual inline ~Class_002C07E0();
+    // Register the group by id.
+    virtual void Slot2() {
+        SetServerOf(id, this);
+    }
+    // No update by default.
+    virtual void Slot3() {}
+    // Release each table's array of servers.
+    virtual void Slot4() {
+        for (unsigned int i = 0; i < tableCount; i++) {
+            delete[] tables[i].servers;
+        }
+    }
+    // Create the item on the server selected by its header.
+    virtual ServerItem *Slot5(ItemHeader *header) {
+        return ServerAt(Slot19(header))->Slot5(header);
+    }
+    // Activate the item on its own server.
+    virtual int Slot6(ServerItem *item) { return Slot20(item)->Slot6(item); }
+    // Forward the update to the item's server.
+    virtual void Slot7(ServerItem *item) { Slot20(item)->Slot7(item); }
+    // Stop the item on its server.
+    virtual int Slot8(ServerItem *item) { return Slot20(item)->Slot8(item); }
+    // Release the item on its server.
+    virtual void Slot9(ServerItem *item) { Slot20(item)->Slot9(item); }
+    // The data header selects the server that makes the record.
+    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) {
+        return ServerAt(Slot19(data))->Slot10(entry, data);
+    }
+    // Forward both arguments to the same server.
+    virtual void Slot11(const WadEntry *entry, const ItemHeader *data) {
+        ServerAt(Slot19(data))->Slot11(entry, data);
+    }
+    virtual unsigned int Slot19(const ItemHeader *header) = 0;
+    // Look up the server by the item's index.
+    virtual Class_002C0978 *Slot20(ServerItem *item) {
+        return ServerAt(item->unk6);
+    }
+    // No default result.
+    virtual int Slot21() { return 0; }
+
+    // Use a free slot before extending the table.
+    unsigned int TakeIndex(int &reuse) {
         if (freeIndices.Empty()) {
             reuse = 0;
             return Table().count;
@@ -746,13 +901,87 @@ struct ServerGroup : Class_002C0978 {
     }
 };
 
-// Class_002C0480. The type 1 server keeps the current context here.
-struct ContextServerGroup : ServerGroup {
+// The script group has a separate set of stack methods.
+struct Class_002C2A78 : Class_002C07E0 {
+    ServerObjectStack objects;      // 0x48
+    unsigned int unkCC;             // 0xCC
+    unsigned int unkD0;             // 0xD0
+    unsigned int defaultIndex;      // 0xD4
+
+    Class_002C2A78(const ServerGroupRecord *record);
+};
+
+// The current servers and the slot of the default manager.
+struct Class_002C3120 : Class_002C07E0 {
+    ServerObjectStack objects;      // 0x48
+    unsigned int unkCC;             // 0xCC
+    unsigned int unkD0;             // 0xD0
+    unsigned int defaultIndex;      // 0xD4
+
+    // Save the defaults for the manager created by Slot2.
+    Class_002C3120(const ServerGroupRecord *record)
+        : Class_002C07E0(record) {
+        unkD0 = record->unk18;
+        unkCC = record->unk14;
+        defaultIndex = 0;
+        magic.value = record->magic;
+    }
+
+    // Slot2 installs the manager in this slot.
+    Class_002C0978 *DefaultServer() {
+        return ServerAt(defaultIndex);
+    }
+
+    // Install this table before calling the group destructor.
+    virtual inline ~Class_002C3120();
+    virtual inline void Slot2();
+    // Update through the default manager.
+    virtual void Slot3() { DefaultServer()->Slot3(); }
+    // Suspend through the default manager.
+    virtual void Slot12() { DefaultServer()->Slot12(); }
+    // Resume through the default manager.
+    virtual void Slot13() { DefaultServer()->Slot13(); }
+    // Ask the current server or the default manager for a record.
+    virtual ItemHeader *Slot14(int useDefault) {
+        if (useDefault) {
+            return DefaultServer()->Slot14(0);
+        }
+        return ServerAt(objects.Top()->unk1C)->Slot14(0);
+    }
+    // Make the server current.
+    virtual void Slot16(ServerItem *object) {
+        objects.Push(static_cast<Class_002C0978 *>(object));
+    }
+    // Restore the preceding server.
+    virtual Class_002C0978 *Slot17() { return objects.Pop(); }
+    // Return null when the stack is empty.
+    virtual Class_002C0978 *Slot18() { return objects.Current(); }
+    // Only server records go to the default manager.
+    virtual unsigned int Slot19(const ItemHeader *header) {
+        if (header->tag & (SERVER_RECORD_FLAG << 16)) {
+            return defaultIndex;
+        }
+        return objects.Top()->unk1C;
+    }
+    virtual ContextServerManager *Slot22() = 0;
+};
+
+// The type 1 server keeps the current context here.
+struct Class_002C0480 : Class_002C3120 {
     ServerContext *current;         // 0xD8
 
-    ContextServerGroup(const ServerRecord *record);
-    Class_002C0620 *ForItem(ServerItem *item);
+    Class_002C0480(const ServerGroupRecord *record);
+    // Install the context group table before the base destructor runs.
+    virtual ~Class_002C0480() {}
+    virtual void Slot3();
+    virtual inline void Slot16(ServerItem *object);
+    virtual inline Class_002C0978 *Slot17();
+    virtual inline ContextServerManager *Slot22();
 };
+
+// Each derived destructor calls its base out of line.
+inline Class_002C3120::~Class_002C3120() {}
+inline Class_002C07E0::~Class_002C07E0() {}
 
 // This list owns its nodes, unlike the tree that links the items directly.
 struct ServerItemNode : RenderLink {
@@ -896,7 +1125,7 @@ struct InstanceServer : Class_002C0978 {
     virtual void Slot2() { tree.Init(Slot14(0)); }
     virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
     // No default action.
-    virtual void Slot11() {}
+    virtual void Slot11(const WadEntry *, const ItemHeader *) {}
     // Transfer bit 0x20 into the skip flag without clearing an existing skip.
     virtual void Slot12() {
         for (ServerTreeIterator it(tree); it.More(); it.Advance()) {
@@ -982,22 +1211,15 @@ struct Class_002C0620 : Class_002C0700 {
     void func_00135358();
 };
 
-inline Class_002C0620 *ContextServerGroup::ForItem(ServerItem *item) {
-    return static_cast<Class_002C0620 *>(Slot20(item));
+// The type 1 server.
+inline Class_002C0480 *ContextServer() {
+    return static_cast<Class_002C0480 *>(ServerOf(1));
 }
 
-// The server of each item type. The callers match only with the assert, and it
-// aligns the target after the call in func_00130E60.
-extern Class_002C0978 *D_0032E848[SERVER_TYPE_COUNT];
-
-inline Class_002C0978 *ServerOf(unsigned int type) {
-    GAME_ASSERT();
-    return D_0032E848[type];
-}
-
-// The type 1 server finds the server of the wad a context comes from.
-inline ContextServerGroup *ContextServer() {
-    return static_cast<ContextServerGroup *>(ServerOf(1));
+// It finds the server of the wad a context comes from. As a method of the
+// group this would leave a copy that the game lacks (docs/units.md).
+inline Class_002C0620 *ContextServerOf(ServerItem *item) {
+    return static_cast<Class_002C0620 *>(ContextServer()->Slot20(item));
 }
 
 // The number of the context list that holds a type. Only the instruction order
@@ -1155,8 +1377,8 @@ extern "C" void func_00100B78(ServerItem3 *item, int arg1, int arg2);
 extern "C" void func_00101888(ServerItem3 *item);
 extern "C" void func_0011F5A8(Class_002C0978 *server, ServerContext *context, ServerEvent *event);
 extern "C" void func_0011F870(Class_002C0978 *server, ServerContext *context);
-extern "C" void func_00136260(ServerGroup *server, LinkedItem *item);
-extern "C" void func_001362B0(ServerGroup *server, LinkedItem *item);
+extern "C" void func_00136260(Class_002C07E0 *server, LinkedItem *item);
+extern "C" void func_001362B0(Class_002C07E0 *server, LinkedItem *item);
 extern "C" void func_001365A8(ServerAttachment *attached, ServerItem3 *item);
 extern "C" void func_00136728(ServerAttachment *attached);
 extern "C" void func_00136990(ServerAttachment *attached, unsigned long serial);

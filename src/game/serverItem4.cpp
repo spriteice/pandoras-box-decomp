@@ -143,7 +143,7 @@ ServerItem4::~ServerItem4() {
 
 // Return the wad of the script's server.
 extern "C" wadContext *func_00132E38(ServerItem4 *item) {
-    ServerGroup *group = static_cast<ServerGroup *>(ServerOf(SCRIPT_SERVER_TYPE));
+    Class_002C07E0 *group = static_cast<Class_002C07E0 *>(ServerOf(SCRIPT_SERVER_TYPE));
     return static_cast<Class_002BDAB0 *>(group->Slot20(item))->wad;
 }
 
@@ -164,7 +164,7 @@ int Class_002BDAB0::Slot24(LinkedItem *entry) {
         while (!it.Done()) {
             LinkedItem *child = static_cast<LinkedItem *>(it.current);
             it.Advance();
-            ServerGroup *group = static_cast<ServerGroup *>(ServerOf(child->type));
+            Class_002C07E0 *group = static_cast<Class_002C07E0 *>(ServerOf(child->type));
             if (group->Lookup(child)) {
                 child->flags |= 3;
                 Slot8(child);

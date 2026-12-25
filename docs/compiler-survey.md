@@ -369,6 +369,14 @@ itself is in [classes.md](classes.md#layout).
   `ServerItemListIterator` in the inlined slot 23 of its base, and
   `ItemServerManager::Slot23` matches with both as well. An assert missing
   after a call may be the first statement of the function inlined there.
+- A third caller can show that an assert belongs to the callers and not to the
+  helper they share. The slots 22 of both managers match with one at the start
+  of `Class_002C07E0::TakeIndex` or just before the call of `Add`. In
+  `Class_002C3120::Slot2`, which calls the same helper, only the second works.
+- A constant loaded again after a call was not an argument of the inlined
+  function that makes the call. `ServerIndexStack` in
+  `include/game/serverContext.h` needs a constructor of its own for the stack
+  that always has 16 entries.
 - Two passes over one list can share their loop variables.
   `Class_002C0620::Slot22` matches only if neither pass declares its own.
 - A pointer loaded only after an inlined constructor's loop came in by

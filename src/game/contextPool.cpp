@@ -234,7 +234,7 @@ extern "C" bool func_00132728(const char *name) {
 
 // Return a context to the wad selected by its server.
 extern "C" void func_00132768(ServerContext *context) {
-    ContextServer()->ForItem(context)->wad->m_contexts.func_00132088(context);
+    ContextServerOf(context)->wad->m_contexts.func_00132088(context);
 }
 
 // Add unused contexts to the current wad by name.

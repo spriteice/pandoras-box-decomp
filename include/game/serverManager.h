@@ -3,8 +3,6 @@
 
 #include "game/serverItem4.h"
 
-const unsigned int SERVER_RECORD_FLAG = 0x8000;
-
 // The file contains the parent's name. The wad entry supplies the other name.
 struct ItemServerFile : ServerRecord {
     unsigned int unshared;          // 0x14
@@ -70,7 +68,11 @@ struct ServerManager : Class_002C0978 {
     RenderLink *last;               // 0x28
     unsigned int count;             // 0x2C
 
-    ServerManager(const ServerRecord *record);
+    // Start with an empty list and use the record's magic.
+    ServerManager(const ServerRecord *record)
+        : Class_002C0978(record), first(0), last(0), count(0) {
+        magic.value = record->magic;
+    }
 
     // Inline both base destructors so the script manager installs only the
     // root table and calls the item destructor directly.
@@ -83,7 +85,7 @@ struct ServerManager : Class_002C0978 {
     virtual inline int Slot8(ServerItem *item);
     virtual inline void Slot9(ServerItem *item);
     // No default action.
-    virtual void Slot11() {}
+    virtual void Slot11(const WadEntry *, const ItemHeader *) {}
     // Copy bit 0x20 into the skip flag, preserving an existing skip.
     virtual void Slot12() {
         for (ManagerIterator it(first); !it.Done(); it.Advance()) {
@@ -119,7 +121,7 @@ struct Class_002BF880 : ServerManager {
 
 // A group keeps the table of servers for this item type.
 struct ItemServerManager : ServerManager {
-    ServerGroup *group;             // 0x30
+    Class_002C2A78 *group;          // 0x30
     unsigned int unk34;             // 0x34
     unsigned int unk38;             // 0x38
 
