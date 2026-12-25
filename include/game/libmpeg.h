@@ -29,6 +29,9 @@ extern "C" {
 int func_0026FE50(MpegDecoder *decoder);
 void sceMpegInit(void);
 int sceMpegCreate(MpegDecoder *decoder, void *work, int size);
+int sceMpegGetPicture(MpegDecoder *decoder, unsigned int picture, int size);
+int sceMpegGetPictureRAW8(MpegDecoder *decoder, unsigned int picture, int blocks);
+int sceMpegIsEnd(MpegDecoder *decoder);
 int sceMpegReset(MpegDecoder *decoder);
 MpegCallback sceMpegAddCallback(MpegDecoder *decoder, int type, MpegCallback callback, void *user);
 MpegStreamCallback sceMpegAddStrCallback(MpegDecoder *decoder, int type, int channel,

@@ -31,6 +31,50 @@ int func_00189958(MoviePlayer *player, int container, int videoType, int audioTy
                          twoBuffers, bufferWidth, format);
 }
 
+// Decode the next picture and point the packet that uploads it at a frame buffer
+// of the GS. Return 0 if there is no picture.
+int func_001899E0(unsigned int *packet, int frameBuffer) {
+    if (func_0018A170()) {
+        int i = 0;
+        if ((D_00304F20->framesDecoded - 1) & 1) {
+            i = D_00304F20->twoBuffers != 0;
+        }
+        *packet = D_00304F20->packets[i].data;
+        GAME_ASSERT();
+        func_0026EE80(D_00304F20->packets[i].data, frameBuffer, D_00304F20->bufferWidth,
+                      D_00304F20->format == 0x102 ? GS_PIXELS_16 : GS_PIXELS_32);
+        return 1;
+    }
+    return 0;
+}
+
+// Let a callback take sound data from the ring. It returns the number of bytes
+// used.
+void func_00189A88(MovieSound sound, int arg) {
+    if (D_00304F20->audioType) {
+        int used = sound(D_00304F20->audioRing, D_00304F20->audioRingSize, D_00304F20->audioRead,
+                         D_00304F20->audioHeld, arg);
+        D_00304F20->audioHeld -= used;
+        D_00304F20->audioRead = (D_00304F20->audioRead + used) % D_00304F20->audioRingSize;
+    }
+}
+
+// Whether the movie has ended.
+int func_00189B00(void) {
+    if (D_00304F20->readError) {
+        return 1;
+    }
+    switch (D_00304F20->videoType) {
+    case 0:
+    case 1:
+        return D_00304F20->framesDecoded >= D_00304F20->frameCount;
+    case MOVIE_VIDEO_MPEG:
+        return sceMpegIsEnd(&D_00304F20->decoder);
+    default:
+        return 0;
+    }
+}
+
 // Feed the player without waiting for data.
 void func_00189B78(void) {
     func_0018AC20(0);
@@ -227,6 +271,159 @@ int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, 
     return 1;
 }
 
+// Bits per pixel that the IPU is told to write, or 0 for another format.
+inline int MovieDecodedBits(int format) {
+    int bits = 0;
+    switch (format) {
+    case 0x100:
+    case 0x101:
+        bits = 32;
+        break;
+    case 0x102:
+    case 0x103:
+        bits = 16;
+        break;
+    }
+    return bits;
+}
+
+// Stop the channel that feeds the IPU while DMA is suspended.
+inline void StopIpuInput() {
+    DIntr();
+    *(volatile unsigned int *)DMA_ENABLE_WRITE = DMA_SUSPEND;
+    *(volatile unsigned int *)DMA4_CONTROL = 0;
+    *(volatile unsigned int *)DMA4_COUNT = 0;
+    *(volatile unsigned int *)DMA_ENABLE_WRITE = 0;
+    asm volatile("sync");
+    EIntr();
+}
+
+// Reset the IPU and clear its input.
+inline void ResetIpu() {
+    *(volatile unsigned int *)IPU_CONTROL = IPU_RESET;
+    sceIpuSync(IPU_SYNC_WAIT, 0);
+    *(volatile unsigned int *)IPU_COMMAND = 0;
+    sceIpuSync(IPU_SYNC_WAIT, 0);
+}
+
+// Decode the next picture into its buffer. Return 0 at the end of the movie or
+// after an error.
+int func_0018A170(void) {
+    int i = 0;
+    if (D_00304F20->framesDecoded & 1) {
+        i = D_00304F20->twoBuffers != 0;
+    }
+    unsigned int blocks = (D_00304F20->width >> 4) * (D_00304F20->height >> 4);
+    sceIpuRestartDMA(&D_00304F20->ipuDma);
+    if (D_00304F20->videoType == 0 || D_00304F20->videoType == 1) {
+        if (D_00304F20->framesDecoded == 0) {
+            ResetIpu();
+        }
+        if (D_00304F20->framesDecoded >= D_00304F20->frameCount) {
+            StopIpuInput();
+            return 0;
+        }
+    }
+    if (D_00304F20->videoType == MOVIE_VIDEO_MPEG) {
+        if (sceMpegIsEnd(&D_00304F20->decoder)) {
+            return 0;
+        }
+        if (D_00304F20->format == 0x102 || D_00304F20->format == 0x103) {
+            if (sceMpegGetPictureRAW8(&D_00304F20->decoder, D_00304F20->rawFrames[i], blocks) < 0) {
+                return 0;
+            }
+            IpuDmaState state;
+            sceIpuStopDMA(&state);
+            *(volatile unsigned int *)DMA4_COUNT = blocks * 0x18;
+            unsigned int raw = D_00304F20->rawFrames[i];
+            unsigned int frame = D_00304F20->frames[i];
+            *(volatile unsigned int *)DMA4_ADDRESS = raw;
+            *(volatile unsigned int *)DMA4_CONTROL = 0x101;
+            *(volatile unsigned int *)DMA3_COUNT = blocks * 0x20;
+            *(volatile unsigned int *)DMA3_ADDRESS = frame;
+            *(volatile unsigned int *)DMA3_CONTROL = 0x100;
+            *(volatile unsigned int *)IPU_COMMAND = 0;
+            sceIpuSync(IPU_SYNC_WAIT, 0);
+            *(volatile unsigned int *)IPU_COMMAND = blocks | 0x7C000000;
+            while (sceIpuSync(IPU_SYNC_POLL, 0)) {
+                func_0026D330();
+            }
+            sceIpuRestartDMA(&state);
+        } else {
+            if (sceMpegGetPicture(&D_00304F20->decoder, D_00304F20->frames[i],
+                                  D_00304F20->width * D_00304F20->height) < 0) {
+                return 0;
+            }
+        }
+    } else {
+        unsigned int frame = D_00304F20->frames[i];
+        int bits = MovieDecodedBits(D_00304F20->format);
+        *(volatile unsigned int *)IPU_COMMAND = 0x40000000;
+        func_0018A5E0(0);
+        if (D_00304F20->readError) {
+            goto failed;
+        }
+        unsigned char header = *(volatile unsigned int *)IPU_COMMAND >> 24;
+        *(volatile unsigned int *)IPU_COMMAND = 0x40000008;
+        func_0018A5E0(0);
+        if (D_00304F20->readError) {
+            goto failed;
+        }
+        *(volatile unsigned int *)IPU_CONTROL = (header & 0xFB) << 16;
+        *(volatile unsigned int *)IPU_COMMAND = (((header >> 2) & 1) << 24)
+                                     | (bits == 16 ? 0x1C010000 : 0x14010000);
+        while (blocks) {
+            unsigned int count = blocks < 0x400 ? blocks : 0x3FF;
+            func_0026ED68(DMA_FROM_IPU, (void *)frame, bits == 32 ? count * 64 : count * 32);
+            func_0018A5E0(1);
+            if (D_00304F20->readError) {
+                goto failed;
+            }
+            blocks -= count;
+            frame += count * 0x400;
+        }
+        *(volatile unsigned int *)IPU_COMMAND = 0x40000020;
+        func_0018A5E0(0);
+        if (D_00304F20->readError) {
+            goto failed;
+        }
+    }
+    sceIpuStopDMA(&D_00304F20->ipuDma);
+    D_00304F20->framesDecoded++;
+    return 1;
+failed:
+    sceIpuStopDMA(&D_00304F20->ipuDma);
+    ResetIpu();
+    return 0;
+}
+
+// Wait until the IPU is idle or has an error, or the player has a read error. If
+// `output` is set, the end of the output transfer will do as well. An IPU that
+// stays busy without input gets more.
+void func_0018A5E0(int output) {
+    while (!D_00304F20->readError) {
+        if (*(volatile unsigned int *)IPU_CONTROL & IPU_ERROR) {
+            GAME_ASSERT();
+            return;
+        }
+        if (!(*(volatile unsigned int *)IPU_CONTROL & IPU_BUSY)) {
+            return;
+        }
+        if (!(*(volatile unsigned int *)DMA4_CONTROL & DMA_BUSY)) {
+            int polls = 0;
+            while (*(volatile unsigned int *)IPU_CONTROL & IPU_BUSY) {
+                if (polls++ > 1000) {
+                    func_0018AAA8(0, 0, 0);
+                    break;
+                }
+            }
+        }
+        if (output && !(*(volatile unsigned int *)DMA3_CONTROL & DMA_BUSY)) {
+            return;
+        }
+    }
+}
+
 // Set the callbacks that take the picture data and one channel of the sound data.
 void func_0018A6A8(int channel) {
     if (D_00304F20->videoType == MOVIE_VIDEO_MPEG) {
@@ -277,6 +474,51 @@ int func_0018A788(MpegDecoder *, MpegPacket *packet, void *) {
         func_00289294(Uncached(D_00304F20->videoWrite), packet->data, packet->size);
         D_00304F20->videoWrite += packet->size;
     }
+    return 1;
+}
+
+// The uncached address of the same memory, for an address without other flags.
+inline void *UncachedAlias(char *p) {
+    return (void *)((unsigned int)p | 0x20000000);
+}
+
+// Copy a packet into the sound ring, in two pieces if it passes the end. Return 0
+// if it does not fit. Every packet begins with 4 bytes that are left out, and the
+// stream begins with a header, except for sound type 3.
+int func_0018A8F8(MpegDecoder *, MpegPacket *packet, void *) {
+    packet->data += 4;
+    packet->size -= 4;
+    if (D_00304F20->audioType != 3 && D_00304F20->audioHeaderHeld < (int)sizeof(MovieAudioHeader)) {
+        int need = sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
+        if (packet->size > need) {
+            func_00289294(&D_00304F20->audioHeaderBytes[D_00304F20->audioHeaderHeld],
+                          packet->data, need);
+            packet->data += sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
+            packet->size -= sizeof(MovieAudioHeader) - D_00304F20->audioHeaderHeld;
+            D_00304F20->audioHeaderHeld = sizeof(MovieAudioHeader);
+        } else {
+            func_00289294(&D_00304F20->audioHeaderBytes[D_00304F20->audioHeaderHeld],
+                          packet->data, packet->size);
+            D_00304F20->audioHeaderHeld += packet->size;
+            packet->size = 0;
+        }
+    }
+    if ((unsigned int)(D_00304F20->audioHeld + packet->size)
+        > (unsigned int)D_00304F20->audioRingSize) {
+        D_00304F20->audioFull = 1;
+        return 0;
+    }
+    int position = (D_00304F20->audioRead + D_00304F20->audioHeld) % D_00304F20->audioRingSize;
+    int wrap = position + packet->size - D_00304F20->audioRingSize;
+    if (wrap > 0) {
+        func_00289294(UncachedAlias(D_00304F20->audioRing + position), packet->data,
+                      packet->size - wrap);
+        func_00289294(UncachedAlias(D_00304F20->audioRing), packet->data + (packet->size - wrap),
+                      wrap);
+    } else {
+        func_00289294(UncachedAlias(D_00304F20->audioRing + position), packet->data, packet->size);
+    }
+    D_00304F20->audioHeld += packet->size;
     return 1;
 }
 

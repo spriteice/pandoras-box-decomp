@@ -179,6 +179,11 @@ typedef int (*MovieRead)(void *dst, int size, const char *path);
 // Called once before the first read.
 typedef void (*MovieOpen)(const char *path);
 
+// Takes sound data from a ring: its start and size, the read position, the bytes
+// held and func_00189A88's own argument.
+typedef int (*MovieSound)(char *ring, unsigned int size, unsigned int position, unsigned int held,
+                          int);
+
 // Decodes a movie from its input buffer into rings for the picture and the
 // sound data. The one at 0x00304DC8 belongs to func_00189020.
 struct MoviePlayer {
@@ -207,7 +212,10 @@ struct MoviePlayer {
     int audioRingSize;              // 0x100
     int audioRead;                  // 0x104
     int audioHeld;                  // 0x108
-    MovieAudioHeader audioHeader;   // 0x10C
+    union {                         // the header arrives in pieces
+        MovieAudioHeader audioHeader;   // 0x10C
+        char audioHeaderBytes[sizeof(MovieAudioHeader)];
+    };
     int audioFull;                  // 0x134  a packet did not fit
     int audioHeaderHeld;            // 0x138
     int container;                  // 0x13C
@@ -252,6 +260,9 @@ void func_00188F00(int);
 int func_00188F10(void);
 void func_00188F20(void);
 void func_00189020(void);
+int func_001899E0(unsigned int *packet, int frameBuffer);
+void func_00189A88(MovieSound sound, int arg);
+int func_00189B00(void);
 void func_00189B78(void);
 void func_00189B98(void);
 void *func_00189880(unsigned int align, unsigned int size);
@@ -262,6 +273,8 @@ int func_00189958(MoviePlayer *player, int container, int videoType, int audioTy
 int func_00189BD0(int first, MoviePlayer *player, int container, int videoType, int audioType,
                   int soundChannel, MovieOpen open, MovieRead read, const char *path,
                   int twoBuffers, int bufferWidth, int format);
+int func_0018A170(void);
+void func_0018A5E0(int output);
 void func_0018A6A8(int channel);
 int func_0018A788(MpegDecoder *decoder, MpegPacket *packet, void *user);
 int func_0018A8F8(MpegDecoder *decoder, MpegPacket *packet, void *user);
