@@ -355,6 +355,15 @@ itself is in [classes.md](classes.md#layout).
 - A sum whose parts are added in an unexpected order can mean that one part was
   computed on its own first (`offsetC` in `AttachmentSource`,
   `include/game/serverContext.h`). Parentheses do not give the same code.
+- An override that holds the whole code of the slot it overrides calls that slot
+  by name, and the compiler inlines it. `Class_002C0620::Slot24` ends with
+  `InstanceServer::Slot24`, whose own copy at `0x241030` a trial also matches
+  with the same source.
+- Two passes over one list can share their loop variables.
+  `Class_002C0620::Slot22` matches only if neither pass declares its own.
+- A pointer loaded only after an inlined constructor's loop came in by
+  reference to the object that holds it. `ServerTreeIterator` takes the
+  `InstanceTree` in slots 3, 12 and 13 of the context server, not its root.
 - A padded label needs a loop statement just before it in the source, and an
   unpadded one must not have one; where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro
