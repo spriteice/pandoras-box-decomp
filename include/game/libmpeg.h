@@ -29,6 +29,12 @@ extern "C" {
 int func_0026FE50(MpegDecoder *decoder);
 void sceMpegInit(void);
 int sceMpegCreate(MpegDecoder *decoder, void *work, int size);
+// Decode a picture, as pixels or as raw blocks. A negative result is an error. Both
+// store the last argument in the same field. The player passes the number of pixels
+// to the first one and the number of blocks to the second one.
+int sceMpegGetPicture(MpegDecoder *decoder, unsigned int picture, int blocks);
+int sceMpegGetPictureRAW8(MpegDecoder *decoder, unsigned int picture, int blocks);
+int sceMpegIsEnd(MpegDecoder *decoder);
 int sceMpegReset(MpegDecoder *decoder);
 MpegCallback sceMpegAddCallback(MpegDecoder *decoder, int type, MpegCallback callback, void *user);
 MpegStreamCallback sceMpegAddStrCallback(MpegDecoder *decoder, int type, int channel,

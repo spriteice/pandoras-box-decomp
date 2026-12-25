@@ -86,7 +86,7 @@ struct ScriptRecord : ItemRecord {
             unk24 = new char[size];
             unk28 = size;
             unk2C = tableSize;
-            func_00289294(unk24, data, size);
+            memcpy(unk24, data, size);
         } else {
             unk24 = 0;
             unk28 = 0;
