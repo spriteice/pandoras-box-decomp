@@ -29,7 +29,7 @@ const int GIF_EOP_SHIFT = 15;
 const int GIF_ONE_REGISTER = 0x10000000;
 const int GIF_ADDRESS_DATA = 0xE;
 
-// GS registers sent by func_0013EFF0, by address.
+// GS registers, by address. func_0013EFF0 sends all but the last.
 enum GsRegister {
     GS_RGBAQ = 1,
     GS_TEX0_1 = 6,
@@ -55,6 +55,7 @@ enum GsRegister {
     GS_FRAME_2 = 77,
     GS_ZBUF_1 = 78,
     GS_ZBUF_2 = 79,
+    GS_FINISH = 97,
 };
 
 // The register flush compares pending values with their cached copies.
@@ -266,6 +267,9 @@ struct NodePool {
 };
 
 extern int D_0029C7CC;
+// 1 before each kick around a flip. vid::WaitForDMAComplete reads it again on every
+// pass of its wait, so an interrupt probably changes it.
+extern volatile int D_0029C7D0;
 extern NodePool D_002C7910;
 extern PacketStateStack D_002CBB98;
 extern RenderLink D_002CBBB0;
@@ -284,6 +288,9 @@ extern DmaChannel *D_0033102C;
 extern unsigned int D_00331030;
 extern unsigned int D_00331034;
 extern unsigned int D_00331038;
+extern Class_002BFD30 *D_0033103C;  // the packet of func_00140660
+extern Class_002BFD30 *D_00331040;  // the packet of func_00140918
+extern Class_002BFD30 *D_00331044;  // the packets sent around a flip
 
 inline unsigned int *AlignPacket(unsigned int *p) {
     while ((unsigned int)p & (sizeof(PacketQuad) - 1)) {
@@ -319,6 +326,12 @@ extern "C" Class_002BFD30 *func_0013FB48(unsigned int size, unsigned int key, Re
 extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, RenderCallback callback, int flags);
 extern "C" void func_0013FE10(void);
 extern "C" void func_001401A0(void);
+extern "C" void func_001403C8(void);
+extern "C" void func_00140578(void);
+extern "C" void func_00140660(void);
+extern "C" void func_00140878(void);
+extern "C" void func_00140918(void);
+extern "C" void func_00140948(void);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
 inline bool PacketStackEmpty() {
@@ -342,7 +355,10 @@ inline void PushPacketContext(Class_002BFD30 *context) {
     D_002CBB98.Push(&context->state);
 }
 
+// The kicks around a flip show the assert (func_00140948). The packet pointer is
+// not read before the call ahead of the pop returns.
 inline void PopPacketContext() {
+    GAME_ASSERT();
     D_0032F168 = AlignPacket(D_0032F168);
     Class_002BFD30 *old = D_0032ED68[D_0032ED60];
     D_0032ED60++;

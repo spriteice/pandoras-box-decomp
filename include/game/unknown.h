@@ -30,6 +30,12 @@ void func_0017A1D0(int target);
 // Send the packets "Black Screen Kick" and "MPEG End Copy Kick" and wait for DMA.
 void func_00140AB8(void);
 void func_00140C28(void);
+// Fill the packets that func_00140948, func_00140AB8 and func_00140C28 send.
+void func_00143008(void);
+void func_001431F8(void);
+void func_00143620(void);
+// Empty in the original.
+void func_0017E770(void);
 // Only returns 0.
 int func_0021FEF8(void);
 // Set the function called after each frame flip and return the previous one.

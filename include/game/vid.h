@@ -9,13 +9,21 @@ struct DisplayMode {
 
 const int DISPLAY_480P = 0x50;
 
+struct ScreenSize {
+    unsigned int width;             // 0x0
+    unsigned int height;            // 0x4
+};
+
+extern ScreenSize D_002FDD58;
 extern DisplayMode D_002FD900;      // NTSC, mode 2
 extern DisplayMode D_002FD938;      // 480p
 // GS memory of the display, in pages of 2048 words. func_00183190 lays the three
 // buffers out in the order D_0032F1AC (always 0), D_0032F1A0 and D_00331074.
-extern int D_0032F1A0;
+extern unsigned int D_0032F1A0;
 extern int D_00331074;
-extern int D_0032F1AC;
+extern unsigned int D_0032F1AC;
+extern unsigned int D_0032F19C;     // the depth format, for ZBUF (guess)
+extern unsigned int D_0032F1A8;     // the pixel format, for FRAME (guess)
 extern int D_0033382C;              // the first page after them
 extern int D_00331078;              // number of the current display mode
 
@@ -24,6 +32,7 @@ extern "C" void func_001830D8(DisplayMode *mode, int reset);
 
 namespace vid {
 void Flip();
+void WaitForDMAComplete(const char *name);
 }
 
 #endif
