@@ -156,8 +156,10 @@ inline void Scale(Matrix &m, const Vector &scale) {
 
 // Join two floats in general registers. SN's compiler replaces %A<n> with 1 if
 // it chose constraint alternative n and with 0 otherwise. Alternative 1 takes
-// two constants and loads them here. A zero beside another constant is an
-// immediate load, a zero beside a variable a register move.
+// two constants and loads them here. In the others the operands are already in
+// registers. The game's packs show the split: a zero beside another constant is
+// an immediate load, a zero beside a variable a register move. The callers give
+// the constraints, because no single set tried serves both.
 #define PACK_PAIR(out, high, low, scratchHigh, scratchLow, outRegs, inHigh, inLow) \
     asm(".if %A1\n\t" \
         "li.s %1, %3\n\t" \
@@ -169,8 +171,9 @@ inline void Scale(Matrix &m, const Vector &scale) {
         : outRegs(out), outRegs(scratchHigh), outRegs(scratchLow) \
         : inHigh(high), inLow(low))
 
-// Tying the inputs to the scratch registers in the first alternative lets
-// the compiler load file floats directly into general registers.
+// That the first alternative ties the operands to the scratch registers is a
+// guess the code needs. Without it func_00130D28 and the constructor of
+// Class_002BDC50 do not match.
 inline void PackFloats(Quadword &q, float x, float y, float z, float w) {
     Quadword xy, zw, high, low;
     PACK_PAIR(xy, y, x, high, low, "=r,r,r", "1,F,r", "2,F,r");
@@ -178,8 +181,9 @@ inline void PackFloats(Quadword &q, float x, float y, float z, float w) {
     asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
 }
 
-// Pack a direction after converting its components to floats. With the tied
-// inputs ee-gcc folds the conversions into the pack and cannot reload them.
+// Pack a direction, with w 0. func_0013A570 converts its components from bytes.
+// With the operands tied, ee-gcc stops there with an impossible reload. The
+// scratch registers must be floats for it to match.
 inline void PackFloats(Quadword &q, float x, float y, float z) {
     Quadword xy, zw;
     float high, low;
@@ -191,13 +195,6 @@ inline void PackFloats(Quadword &q, float x, float y, float z) {
 // A vector built from floats. Vector itself has no written constructor, or
 // func_00130370 would not match. Only the instruction order shows the asserts.
 struct FloatVector : Vector {
-    // All three signed bytes are converted before packing starts in func_0013A570.
-    FloatVector(signed char x, signed char y, signed char z) {
-        float fx = x, fy = y, fz = z;
-        GAME_ASSERT();
-        PackFloats(q, fx, fy, fz);
-    }
-
     FloatVector(float x, float y, float z, float w) {
         GAME_ASSERT();
         PackFloats(q, x, y, z, w);
@@ -205,7 +202,7 @@ struct FloatVector : Vector {
 
     FloatVector(float x, float y, float z) {
         GAME_ASSERT();
-        PackFloats(q, x, y, z, 0.0f);
+        PackFloats(q, x, y, z);
     }
 
     FloatVector(float scale) {
@@ -425,8 +422,8 @@ inline Quadword Add(Quadword a, Quadword b) {
     return sum;
 }
 
-// Read w through the x component of a VU0 register. Even the direct store
-// of the ball's radius in slot 10 goes through the FPU.
+// Read the w component through the x component of a VU0 register. Slot 10 of the
+// ball hull only stores the result, and even there it passes through the FPU.
 inline float GetW(Quadword q) {
     Quadword x, component;
     float value;

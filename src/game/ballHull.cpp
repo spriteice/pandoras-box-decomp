@@ -84,6 +84,11 @@ const float BALL_HULL_PLANE_TOLERANCE = 0.001f;
 const float BALL_HULL_PARALLEL_TOLERANCE = 1.0e-5f;
 const float BALL_HULL_DEPTH_LIMIT = 1.0e10f;
 
+// Clear all four components, as for an inactive shape.
+static inline void ClearVector(Vector &v) {
+    v.q = ZeroVector();
+}
+
 // Bring the world shapes up to date with their attachment.
 static inline void RefreshHull(Class_002BDC50 &hull) {
     if (D_0029BDF8 != hull.unk80) {
@@ -516,16 +521,6 @@ int Class_002BDC50::Slot7(Vector sphere, Vector displacement) {
     return 0;
 }
 
-// Report the tested point with no surface normal.
-static inline void SetPointHit(const Vector &point, Quadword zero, float depth) {
-    D_002C7790.unk0 = point;
-    Vector &normal = D_002C7790.unk10;
-    // The point and zero are stored before the hit address is copied for the depth.
-    GAME_ASSERT();
-    normal.q = zero;
-    D_002C7790.depth = depth;
-}
-
 // Test a point against active balls or parts, optionally measuring its depth.
 // The plane loop has a padded head at 0013A3F8 and Dot4 aligns its exit at 0013A450.
 int Class_002BDC50::Slot8(Vector point) {
@@ -556,7 +551,7 @@ int Class_002BDC50::Slot8(Vector point) {
             // The surface mask address is formed before the query mask is read.
             GAME_ASSERT();
             if (*mask & D_0032F170.unk4) {
-                element += planes;
+                element = first + planes;
                 continue;
             }
         }
@@ -568,14 +563,13 @@ int Class_002BDC50::Slot8(Vector point) {
             Quadword delta = Subtract(point.q, ball);
             float distanceSquared = Dot(delta, delta);
             float radiusSquared = GetW(MultiplyW(ball, ball));
-            int inside = distanceSquared < radiusSquared;
+            bool inside = distanceSquared < radiusSquared;
             if (!inside) {
                 continue;
             }
             if (wantDepth) {
-                // The plane case after this length calculation is padded at 0013A3E8.
-                GAME_ASSERT();
-                float length = SquareRoot(GetX(SquaredLength(delta)));
+                // The assert in Dot aligns the plane case at 0013A3E8.
+                float length = SquareRoot(Dot(delta, delta));
                 depth = GetW(SubtractXFromW(ball, PackX(length)));
             }
         } else {
@@ -589,11 +583,14 @@ int Class_002BDC50::Slot8(Vector point) {
                 }
             }
             if (wantDepth) {
-                const BallHullSurface *record = (const BallHullSurface *)surface;
-                depth = func_0013A570(point.q, record, shapes + planeStart, planes);
+                depth = func_0013A570(point.q, (BallHullSurface *)surface, shapes + planeStart,
+                                      planes);
             }
         }
-        SetPointHit(point, zero, depth);
+        // A point has no surface normal.
+        D_002C7790.unk0 = point;
+        ClearVector(D_002C7790.unk10);
+        D_002C7790.depth = depth;
         D_002C7790.unk34 = hasParts ? unk64[part] : unk50[part];
         D_002C7790.unk2C = surface;
         D_002C7790.unk38 = hasParts ? unk68[part] : unk54[part];
@@ -643,11 +640,7 @@ float func_0013A570(Quadword point, const BallHullSurface *surface,
                 high = high <? t;
             }
         }
-        if (high < low) {
-            depth = 0.0f;
-        } else {
-            depth = high / (high - low);
-        }
+        depth = high < low ? 0.0f : high / (high - low);
     } else {
         while (count--) {
             Quadword plane = planes++->q;
@@ -705,11 +698,6 @@ int Class_002BDC50::Slot10(Vector centre, float radius) {
     return hits;
 }
 
-// An inactive shape has all four components cleared.
-static inline void ClearVector(Vector &v) {
-    v.q = ZeroVector();
-}
-
 // Scale the plane equation by the reciprocal length of its normal.
 static inline void NormalizePlane(Vector &out, const Vector &plane) {
     float length = SquareRoot(Dot(plane.q, plane.q));
@@ -752,11 +740,10 @@ int Class_002BDC50::Slot3(Vector *sphere) {
     // The point is ready before the first matrix row is loaded.
     GAME_ASSERT();
     TransformPoint(bounds, world, point);
-    float scale = UniformScale(world);
-    Quadword packedScale = PackX(scale);
+    Quadword scale = PackX(UniformScale(world));
     // The scale reaches VU0 before any saved register is restored.
     GAME_ASSERT();
-    Quadword radius = ScaleW(unk10.q, packedScale);
+    Quadword radius = ScaleW(unk10.q, scale);
     bounds.q = CopyW(bounds.q, radius);
     *sphere = bounds;
     return 1;

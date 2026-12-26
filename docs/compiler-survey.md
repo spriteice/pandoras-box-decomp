@@ -595,6 +595,23 @@ itself is in [classes.md](classes.md#layout).
 - A sum in a variable of its own, apart from the product it adds up, can get
   a VU0 register where a shared variable does not (`Dot4` in
   `include/game/vector.h`, for `Class_002BDC50::Slot5`).
+- An `asm` input tied to an output by number (`"1"`) lets the compiler fold any
+  expression into it, a conversion from `int` included. It then stops with an
+  impossible reload. `func_0013A570` converts three bytes and packs them, so the
+  `PackFloats` with three components in `include/game/vector.h` has no tied
+  operands. The one with four needs them. Without them `func_00130D28` and the
+  constructor of `Class_002BDC50` do not match. No single set of constraints
+  tried serves both.
+- The w component always passes through the FPU, even when it is only stored
+  (`GetW` in the same header, for `Class_002BDC50::Slot10`). `GetX` has an
+  alternative that stores straight from a general register.
+- An address formed early for the store of a cleared vector can be an inline
+  function that takes the vector by reference (`ClearVector` in
+  `src/game/ballHull.cpp`). Written out in `Class_002BDC50::Slot8`, the same
+  store does not match.
+- One value in two saved registers can be two variables that hold it.
+  `Class_002BDC50::Slot8` keeps the first element of a part once for the step to
+  the next part and once for the depth call, and matches only with both.
 
 ## Running the survey
 
