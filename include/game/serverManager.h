@@ -202,7 +202,11 @@ struct Class_002C3040 : ServerManager {
     unsigned int unk34;             // 0x34
     unsigned int unk38;             // 0x38
 
-    Class_002C3040(const ServerRecord *record);
+    // The two defaults reverse order between the record and the manager.
+    Class_002C3040(const ServerGroupRecord *record)
+        : ServerManager(record), unk34(record->unk18), unk38(record->unk14) {
+        flags &= ~0x20;
+    }
     // See ServerManager's destructor.
     virtual ~Class_002C3040() {}
     virtual inline void Slot2();

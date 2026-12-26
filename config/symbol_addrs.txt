@@ -220,8 +220,19 @@ __14Class_002BE050PC17ServerGroupRecord = 0x00172500; // type:func size:0x250
 _$_14Class_002BE050 = 0x00172750; // type:func size:0x28
 func_00172778 = 0x00172778; // type:func size:0xF8
 func_00172870 = 0x00172870; // type:func size:0x48
+Slot3__14Class_002BE050 = 0x001728B8; // type:func size:0x1A8
 func_00172A60__14Class_002BE050P14PlacedInstance = 0x00172A60; // type:func size:0xC0
 func_00172B20 = 0x00172B20; // type:func size:0x70
+Slot22__14Class_002BE050 = 0x00172B90; // type:func size:0x120
+Slot12__14Class_002BE050 = 0x00172CB0; // type:func size:0x8
+Slot13__14Class_002BE050 = 0x00172CB8; // type:func size:0x8
+func_00172CC8 = 0x00172CC8; // type:func size:0x40
+func_00172D08 = 0x00172D08; // type:func size:0x48
+func_00172D50 = 0x00172D50; // type:func size:0x10
+func_00172D60 = 0x00172D60; // type:func size:0x90
+__9SoundBankPCcPC13SoundBankFileP14Class_002BE470 = 0x00172DF0; // type:func size:0x228
+_$_9SoundBank = 0x00173018; // type:func size:0x68
+SoundAt__9SoundBanki = 0x00173080; // type:func size:0x10
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 func_0017AA78 = 0x0017AA78; // type:func size:0x10
@@ -346,6 +357,7 @@ func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
 __dl__14Class_002BE810Pv = 0x0023CC18; // type:func size:0x28
 _$_14Class_002BE7F0 = 0x0023CC48; // type:func size:0x68
 __16SoundEmitterList = 0x0023CF80; // type:func size:0x10
+__17EmitterServerList = 0x0023CF90; // type:func size:0x10
 _$_14Class_002BDD10 = 0x0023D1F0; // type:func size:0x30
 Slot3__14Class_002BDD10P6Vector = 0x0023D220; // type:func size:0x8
 Slot4__14Class_002BDD10 = 0x0023D228; // type:func size:0x8
@@ -543,11 +555,9 @@ Slot22__14Class_002C3040P14Class_002C0978P10ItemHeader = 0x0024FAB8; // type:fun
 Slot23__14Class_002C3040P14Class_002C0978 = 0x00241C70; // type:func
 Slot26__14Class_002C3040P10ItemHeader = 0x0024FE10; // type:func
 
-// The other slots of the emitters' group, still in assembly.
-Slot3__14Class_002BE050 = 0x001728B8; // type:func
-Slot12__14Class_002BE050 = 0x00172CB0; // type:func
-Slot13__14Class_002BE050 = 0x00172CB8; // type:func
-Slot22__14Class_002BE050 = 0x00172B90; // type:func
+// Constructors of a sound in a bank and of the sound server, still in assembly.
+__5SoundUi = 0x001734A8; // type:func size:0x18
+__14Class_002BE470PC12ServerRecord = 0x001738F0; // type:func size:0x130
 
 // The ball hull's methods in assembly, in the slots of its table.
 Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func

@@ -136,9 +136,10 @@ segments:
       - [0x734B8, asm, text_001724B8]  # end of an unused function
       - [0x734C0, cpp, game/001724C0]
       - [0x73750, cpp, game/00172750]
-      - [0x738B8, asm, text_001728B8]
       - [0x73A60, cpp, game/00172A60]
-      - [0x73B90, asm, text_00172B90]
+      - [0x73CC0, asm, text_00172CC0]  # end of an unused function
+      - [0x73CC8, cpp, game/00172CC8]  # sound banks
+      - [0x74090, asm, text_00173090]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
@@ -203,7 +204,8 @@ segments:
       - [0x13DC48, cpp, game/0023CC48]
       - [0x13DCB0, asm, text_0023CCB0]
       - [0x13DF80, cpp, game/0023CF80]
-      - [0x13DF90, asm, text_0023CF90]
+      - [0x13DFA0, asm, text_0023CFA0]  # end of an unused function
+      - [0x13DFA8, asm, text_0023CFA8]
       - [0x13E1F0, cpp, game/0023D1F0]  # Class_002BDD10 and Class_002BDC50, inline
       - [0x13E2A0, asm, text_0023D2A0]
       - [0x13E338, cpp, game/0023D338]
@@ -279,6 +281,8 @@ segments:
       - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix
       - [0x1B35E8, .rodata, game/002B25E8]  # names of the sound settings
       - [0x1B3648, rodata, rodata_002B2648]
+      - [0x1B3658, .rodata, game/002B2658]  # sound bank names
+      - [0x1B3670, rodata, rodata_002B2670]
       - [0x1B3948, .rodata, game/002B2948]  # file path strings
       - [0x1B3980, rodata, rodata_002B2980]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table

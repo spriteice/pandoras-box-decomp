@@ -290,6 +290,12 @@ itself is in [classes.md](classes.md#layout).
   field's type. In the last loop of `func_00134C20` the event's word at 0x10 is
   stored before the next context is loaded from an array of pointers. Of the
   types tried, that matches only with a `ServerContext *` for the word too.
+- A stack copy that nothing reads can be the output of an inline getter. The
+  compiler removes the copy unless an assert comes first in the getter
+  (`SoundListener::GetPosition` in `include/game/soundEmitter.h`).
+- A limited step added to a global can need a helper that takes the global by
+  reference and reads it between the two limits (`SlewPitch` in
+  `src/game/soundEmitter.cpp`).
 - An empty loop that counts down is an array of objects with an empty
   constructor (`FileBasis` in `include/game/instanceHeader.h`).
 - A walk over the tree of instances below a context is `ServerTreeIterator` in

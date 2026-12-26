@@ -14,6 +14,8 @@
     { address = 0x002b2610, first = "func_00172778" },
     { address = 0x002b2620, first = "func_00172778" },
     { address = 0x002b2630, first = "func_00172778" },
+    { address = 0x002b2658, first = "__9SoundBankPCcPC13SoundBankFileP14Class_002BE470" },
+    { address = 0x002b2660, first = "__9SoundBankPCcPC13SoundBankFileP14Class_002BE470" },
     { address = 0x002b2948, first = "func_0017AA88" },
     { address = 0x002b2950, first = "func_0017AB28" },
     { address = 0x002b2958, first = "func_0017AB28" },
