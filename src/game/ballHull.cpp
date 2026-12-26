@@ -40,14 +40,14 @@ Class_002BDC50::Class_002BDC50(BallHullHeader *header, LinkedItem *owner) : Clas
     unk48 = file->unk38;
     unk4C = file->At(file->offset3C);
     unk50 = (unsigned char *)file->At(file->offset40);
-    unk54 = file->At(file->offset44);
-    unk58 = file->At(file->offset48);
+    unk54 = (unsigned char *)file->At(file->offset44);
+    unk58 = (unsigned char *)file->At(file->offset48);
     unk5C = (Vector *)file->At(file->offset4C);
     unk60 = (unsigned char *)file->At(file->offset50);
     unk64 = (unsigned char *)file->At(file->offset54);
-    unk68 = file->At(file->offset58);
+    unk68 = (unsigned char *)file->At(file->offset58);
     unk6C = file->At(file->offset5C);
-    unk70 = file->At(file->offset60);
+    unk70 = (unsigned char *)file->At(file->offset60);
     unk74 = (Vector *)file->At(file->offset64);
 
     unsigned int sum = 0;
@@ -77,6 +77,281 @@ Class_002BDC50::~Class_002BDC50() {
     if (unk88) {
         func_0013DB98(unk88);
     }
+}
+
+const float BALL_HULL_PLANE_TOLERANCE = 0.001f;
+
+// Bring the world shapes up to date with their attachment.
+static inline void RefreshHull(Class_002BDC50 &hull) {
+    if (D_0029BDF8 != hull.unk80) {
+        ServerAttachment *attachment = hull.item->owner->attached;
+        attachment->Update();
+        unsigned long serial = attachment->serial;
+        if (hull.unk80 < serial) {
+            hull.unk80 = serial;
+            hull.func_0013AA68();
+        }
+    }
+}
+
+// The constant term of the segment's sphere equation.
+static inline float SphereDistance(Quadword delta, Quadword sphere) {
+    // The xy sum starts before the radius is squared.
+    GAME_ASSERT();
+    Quadword distance = SquaredLength(delta);
+    Quadword radius = MultiplyW(sphere, sphere);
+    // The direction product follows the transfer of the difference.
+    GAME_ASSERT();
+    return GetX(SubtractWFromX(distance, radius));
+}
+
+// The linear term of the sphere equation, doubled in VU0.
+static inline float SphereLinear(Quadword direction, Quadword delta) {
+    Quadword product = Multiply(direction, delta);
+    // The direction length reaches the FPU before this sum starts.
+    GAME_ASSERT();
+    Quadword dot = SumXYZ(product);
+    Quadword scale = PackX(2.0f);
+    // The dot is doubled before the discriminant scale is loaded.
+    GAME_ASSERT();
+    return GetX(ScaleX(dot, scale));
+}
+
+// Remember both the crossing plane and the start of its part.
+static inline void SetPlaneHit(BallHullHit &hit, float t, int part, int element, int i) {
+    int first = element - i;
+    // The hit time is stored inside the loop, before the padded join at 001396A0.
+    GAME_ASSERT();
+    hit.t = t;
+    hit.first = first;
+    // The part is stored before the element.
+    GAME_ASSERT();
+    hit.part = part;
+    hit.element = element;
+}
+
+// Sift the new hit up the one-based heap.
+static inline void PushHit(const BallHullHit &hit) {
+    // The hit address is ready before the heap stride is loaded.
+    GAME_ASSERT();
+    D_0032F408[D_0032F400].hit = hit;
+    float t = hit.t;
+    int parent = D_0032F400 >> 1;
+    int index = D_0032F400;
+    while (parent > 0 && !(D_0032F408[parent].hit.t <= t)) {
+        D_0032F408[index].hit = D_0032F408[parent].hit;
+        D_0032F408[parent].hit = hit;
+        index = parent;
+        parent >>= 1;
+    }
+    D_0032F400++;
+}
+
+// Replace the nearest hit with the last, then sift it down.
+static inline int PopHit(BallHullHit &hit) {
+    if (D_0032F400 < 2) {
+        return 0;
+    }
+    D_0032F400--;
+    hit = D_0032F408[1].hit;
+    if (D_0032F400 == 1) {
+        return 1;
+    }
+    D_0032F408[1].hit = D_0032F408[D_0032F400].hit;
+    int index = 1;
+    int child = index << 1;
+    while (child && child < D_0032F400) {
+        int next = child + 1;
+        if (next >= D_0032F400 || D_0032F408[child].hit.t < D_0032F408[next].hit.t) {
+            next = child;
+        }
+        if (D_0032F408[index].hit.t <= D_0032F408[next].hit.t) {
+            break;
+        }
+        BallHullHit temp = D_0032F408[next].hit;
+        D_0032F408[next].hit = D_0032F408[index].hit;
+        D_0032F408[index].hit = temp;
+        index = next;
+        child = index << 1;
+    }
+    return 1;
+}
+
+// Each element selects a variable-sized surface record.
+static inline char *HullSurface(const Class_002BDC50 &hull, unsigned char *const &indices,
+                                unsigned short element) {
+    if (!hull.unk44) {
+        return 0;
+    }
+    unsigned char *table = indices;
+    // The two calls align the surface lookup targets at 00139958 and 00139970.
+    GAME_ASSERT();
+    unsigned int stride = hull.unk48;
+    return hull.unk4C + table[element] * stride;
+}
+
+// Both kinds of normal are unit directions with w cleared.
+static inline void HullNormal(Vector &normal, const Vector &v) {
+    normal = NormalizeDirection(v);
+    normal.q = ClearW(normal.q);
+}
+
+// Keep the endpoints by reference when computing the segment direction.
+static inline Quadword Difference(const Vector &end, const Vector &start) {
+    return Subtract(end.q, start.q);
+}
+
+// Test the segment against active parts and report hits nearest first.
+int Class_002BDC50::Slot5(Vector start, Vector end) {
+    if (D_0032F170.unkC & COLLISION_QUERY_SKIP_HULLS) {
+        return 0;
+    }
+    Vector direction;
+    direction.q = Difference(end, start);
+    // The direction is stored before the bounds are read.
+    GAME_ASSERT();
+    Quadword offset = Subtract(start.q, bounds.q);
+    float c = SphereDistance(offset, bounds.q);
+    float a = Dot(direction.q, direction.q);
+    float b = SphereLinear(direction.q, offset);
+    float disc = b * b - a * 4.0f * c;
+    if (disc <= 0.0f) {
+        return 0;
+    }
+    float root = SquareRoot(disc);
+    if ((a + a) < -b - root || root < b) {
+        return 0;
+    }
+
+    bool hasParts = unk40 != 0;
+    CollisionCallback callback = D_0032F170.unk8;
+    unsigned char count = hasParts ? unk40 : unk3C;
+    Vector *shapes = hasParts ? unk8C : unk88;
+    D_0032F400 = 1;
+    RefreshHull(*this);
+
+    BallHullHit hit;
+    unsigned short element = 0;
+    for (int part = 0; part < count; part++) {
+        Quadword zero = ZeroVector();
+        // The zero vector precedes the element address calculation.
+        GAME_ASSERT();
+        if (EqualWords(shapes[element].q, zero)) {
+            element += hasParts ? unk60[part] : 1;
+            // The inactive step and the active path are padded at 00139408 and 00139418.
+            GAME_ASSERT();
+            continue;
+        }
+        if (!hasParts || unk60[part] == 1) {
+            Quadword sphere = shapes[element].q;
+            element++;
+            // The sphere is loaded before the start point.
+            GAME_ASSERT();
+            Quadword delta = Subtract(start.q, sphere);
+            Quadword distance = SquaredLength(delta);
+            // The distance sum finishes before the radius is squared.
+            GAME_ASSERT();
+            Quadword radius = MultiplyW(sphere, sphere);
+            float c = GetX(SubtractWFromX(distance, radius));
+            if (c < 0.0f) {
+                continue;
+            }
+            float a = Dot(direction.q, direction.q);
+            float b = SphereLinear(direction.q, delta);
+            float disc = b * b - a * 4.0f * c;
+            if (disc <= 0.0f) {
+                continue;
+            }
+            float t = (-b - SquareRoot(disc)) / (a + a);
+            if (t >= 0.0f && t <= 1.0f) {
+                hit.t = t;
+                hit.part = part;
+                hit.element = element - 1;
+                // The part is stored before taking the address of the hit.
+                GAME_ASSERT();
+                PushHit(hit);
+            }
+        } else {
+            int planes = unk60[part];
+            float best = -1.0f;
+            for (int i = 0; i < planes; i++) {
+                Quadword plane = shapes[element].q;
+                element++;
+                float ds = Dot4(start.q, plane);
+                if (ds < 0.0f) {
+                    continue;
+                }
+                float de = Dot4(end.q, plane);
+                if (de >= 0.0f) {
+                    continue;
+                }
+                float t = ds / (ds - de);
+                if (t > best) {
+                    best = t;
+                    SetPlaneHit(hit, best, part, element - 1, i);
+                }
+            }
+            if (best >= 0.0f) {
+                PushHit(hit);
+            }
+        }
+    }
+
+    while (PopHit(hit)) {
+        char *surface = hasParts ? HullSurface(*this, unk70, hit.element)
+                                 : HullSurface(*this, unk58, hit.element);
+        if (surface) {
+            unsigned int *mask = (unsigned int *)(surface + D_0029BCFC);
+            // The surface mask address is formed before the query mask is read.
+            GAME_ASSERT();
+            if (*mask & D_0032F170.unk4) {
+                continue;
+            }
+        }
+        Quadword point = Add(start.q, MultiplyRowX(direction, PackX(hit.t)));
+        if (!hasParts || unk60[hit.part] == 1) {
+            Vector normal;
+            normal.q = Subtract(point, shapes[hit.element].q);
+            D_002C7790.unk0.q = point;
+            HullNormal(D_002C7790.unk10, normal);
+            // The cleared normal is stored before loading the hit time.
+            GAME_ASSERT();
+            D_002C7790.depth = hit.t;
+            D_002C7790.unk34 = hasParts ? unk64[hit.part] : unk50[hit.part];
+            D_002C7790.unk2C = surface;
+            D_002C7790.unk38 = hasParts ? unk68[hit.part] : unk54[hit.part];
+        } else {
+            int planes = unk60[hit.part];
+            element = hit.first;
+            for (int i = 0; i < planes; i++, element++) {
+                if (element != hit.element && Dot4(point, shapes[element].q) > BALL_HULL_PLANE_TOLERANCE) {
+                    goto nextHit;
+                }
+            }
+            D_002C7790.unk0.q = point;
+            D_002C7790.unk10 = shapes[hit.element];
+            HullNormal(D_002C7790.unk10, D_002C7790.unk10);
+            // The plane normal is finished before loading the hit time.
+            GAME_ASSERT();
+            D_002C7790.depth = hit.t;
+            D_002C7790.unk34 = hasParts ? unk64[hit.part] : unk50[hit.part];
+            D_002C7790.unk2C = surface;
+            D_002C7790.unk38 = hasParts ? unk68[hit.part] : unk54[hit.part];
+        }
+        if (callback) {
+            int result = D_0032F170.unk8();
+            if (result == COLLISION_CONTINUE) {
+                continue;
+            }
+            if (result == COLLISION_STOP) {
+                return result;
+            }
+        }
+        return 1;
+    nextHit:
+        continue;
+    }
+    return 0;
 }
 
 // An inactive shape has all four components cleared.

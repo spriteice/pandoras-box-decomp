@@ -242,3 +242,33 @@ file = "src/game/moviePlayer.cpp"
 function = "func_001898C0"
 uses = ["asm"]
 why = "The original has a nop of its own between the copy of the version string and the first call. It is outside a delay slot, and with no label in the function it cannot be padding. C++ cannot ask for the instruction, and none of the other declarations and empty statements tried makes the compiler emit it."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyW"
+uses = ["asm"]
+why = "VU0 multiplies only the w lanes to square a packed sphere radius."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractWFromX"
+uses = ["asm"]
+why = "VU0 broadcasts w into a subtraction masked to x, keeping the squared radius and distance in packed registers."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "Dot4"
+uses = ["asm"]
+why = "Masked VU0 adds sum the xy and wz products in separate lanes and broadcast w into the final x sum."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "ClearW"
+uses = ["asm"]
+why = "A masked VU0 subtraction clears w while leaving the normal in xyz."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "EqualWords"
+uses = ["asm"]
+why = "The EE compares all four words together and packs their equality masks into a single 64-bit result."

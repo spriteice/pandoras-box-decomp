@@ -481,8 +481,9 @@ inline Quadword ScaleX(Quadword x, Quadword scale) {
     return x;
 }
 
-// Normalize xyz in a copy, preserving w. Only the order in the emitter update
-// shows the assert. The angle is converted before the squares are summed.
+// Normalize xyz in a copy, preserving w. Only the instruction order shows the
+// assert. The emitter update converts the angle before the squares are summed,
+// and the ball hull's segment test stores the raw plane first.
 inline Vector NormalizeDirection(Vector result) {
     Quadword squared = Multiply(result.q, result.q);
     GAME_ASSERT();
@@ -490,6 +491,46 @@ inline Vector NormalizeDirection(Vector result) {
     asm("vrsqrt Q, $vf0w, %2x\n\tvwaitq\n\tvmulq.xyz %0, %0, Q\n\tvnop\n\tvnop"
         : "=j"(result.q) : "0"(result.q), "j"(length));
     return result;
+}
+
+// Multiply only the w components, used for the squared radius.
+inline Quadword MultiplyW(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulw.w %0, %1, %2w" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Subtract the w component of b from the x component of a.
+inline Quadword SubtractWFromX(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubw.x %0, %1, %2w" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Sum the products in pairs, x with y and w with z.
+inline float Dot4(Quadword a, Quadword b) {
+    Quadword product = Multiply(a, b);
+    Vector xy, zw;
+    // The xy sum precedes the zw sum in the plane loop.
+    GAME_ASSERT();
+    asm("vaddy.x %0, %1, %1y" : "=j"(xy.q) : "j"(product));
+    asm("vaddz.w %0, %1, %1z" : "=j"(zw.q) : "j"(product));
+    Quadword sum;
+    asm("vaddw.x %0, %1, %2w" : "=j"(sum) : "j"(xy.q), "j"(zw.q));
+    return GetX(sum);
+}
+
+// Clear the fourth component of a direction.
+inline Quadword ClearW(Quadword q) {
+    asm("vsub.w %0, %0, %0" : "=j"(q) : "0"(q));
+    return q;
+}
+
+// Compare all four words, packing the four halfword masks into one long.
+inline int EqualWords(Quadword a, Quadword b) {
+    unsigned long mask;
+    asm("pceqw %0, %1, %2\n\tppach %0, $0, %0" : "=r"(mask) : "r"(a), "r"(b));
+    return mask == ~0UL;
 }
 
 #endif

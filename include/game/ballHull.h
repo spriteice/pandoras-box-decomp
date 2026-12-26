@@ -61,6 +61,24 @@ struct BallHullHeader : ItemRecord {
 
 struct BallHullState;
 
+const int BALL_HULL_HEAP_SIZE = 256;
+
+// Ordered by the parameter of the first intersection with a part.
+struct BallHullHit {
+    float t;                        // 0x0
+    unsigned short part;            // 0x4
+    unsigned short element;         // 0x6
+    unsigned short first;           // 0x8
+};
+
+// The heap reads t as an unaligned word. The local hit is word-aligned.
+struct BallHullHeapEntry {
+    BallHullHit hit __attribute__((packed)); // 0x0
+};
+
+extern int D_0032F400;
+extern BallHullHeapEntry D_0032F408[BALL_HULL_HEAP_SIZE];
+
 // The base of two shapes. The methods that are empty here take what their
 // overrides in the sibling class and the callers show. Slot 3 fills in a sphere
 // with its radius in w and returns whether there is one. Slot 5 tests a segment,
@@ -106,7 +124,7 @@ struct Class_002BDD10 {
 struct Class_002BDC50 : Class_002BDD10 {
     char pad8[8];                   // 0x8
     Vector unk10;                   // 0x10
-    char pad20[0x10];               // 0x20
+    Vector bounds;                  // 0x20
     unsigned int unk30;             // 0x30  a matrix index
     BallHullDebug *unk34;           // 0x34
     CollisionShapeType shapeType;   // 0x38
@@ -116,14 +134,14 @@ struct Class_002BDC50 : Class_002BDD10 {
     unsigned int unk48;             // 0x48
     char *unk4C;                    // 0x4C
     unsigned char *unk50;           // 0x50  matrix index of each ball
-    char *unk54;                    // 0x54
-    char *unk58;                    // 0x58
+    unsigned char *unk54;           // 0x54
+    unsigned char *unk58;           // 0x58
     Vector *unk5C;                  // 0x5C  local balls with radii in w
     unsigned char *unk60;           // 0x60  element count of each part
     unsigned char *unk64;           // 0x64  matrix index of each part
-    char *unk68;                    // 0x68
+    unsigned char *unk68;           // 0x68
     char *unk6C;                    // 0x6C
-    char *unk70;                    // 0x70
+    unsigned char *unk70;           // 0x70
     Vector *unk74;                  // 0x74  local spheres and planes, in part order
     unsigned int unk78;             // 0x78
     char pad7C[4];                  // 0x7C
@@ -197,8 +215,11 @@ const unsigned int COLLISION_TREE_COUNT = 4;
 const unsigned int COLLISION_SOUND_TREE = 3;
 // A bit of the query's unkC that asks a point test for the depth of the hit.
 const int COLLISION_QUERY_DEPTH = 8;
+// The bit of unkC that leaves the ball hulls out of a query.
+const int COLLISION_QUERY_SKIP_HULLS = 4;
 // What a callback returns to let the query go on.
 const int COLLISION_CONTINUE = 11;
+const int COLLISION_STOP = 12;
 
 // The manager of the servers for collision shapes. Queries look in the selected
 // tree. That is the first one unless a caller has chosen another.
@@ -229,6 +250,8 @@ struct CollisionHit {
 };
 
 extern Class_002BDE90 *D_0029BCF8;
+// The offset in a surface record of the word that a query's unk4 is tested with.
+extern unsigned int D_0029BCFC;
 extern CollisionHit D_002C7790;
 extern BallHullState D_0032F170;
 // Test the point against the selected tree.
