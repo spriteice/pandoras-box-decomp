@@ -1,31 +1,28 @@
 #include "game/primInstance.h"
 
-inline void *operator new(unsigned int, unsigned int *place) {
-    return place;
-}
-
-inline void *operator new(unsigned int, unsigned int size, unsigned int align) {
-    return AllocateAligned(size, align);
-}
-
+// The placement base uses only the item tag and header pointer on this path.
+// PrimHeader has flags where ServerHeader would have a subcontext.
 PrimInstance::PrimInstance(PrimHeader *h) : DrawInstance((ServerHeader *)h, &h->draw) {
-    unkE0.q = ZeroVector();
-    drawn = 1;
+    Quadword zero = ZeroVector();
+    // Only the order shows this assert. The vector store precedes the byte initialisers.
+    GAME_ASSERT();
+    unkE0.q = zero;
     unk145 = -1;
     written = 0;
-    streamPlaces[0] = streamPlaces[1] = streamPlaces[2] = streamPlaces[3] = vertexQuadwords = 1;
+    drawn = 1;
     items = (PrimItem *)AllocateAligned(h->itemCount * sizeof(PrimItem), 8);
     packetSize = h->vertexSize * h->vertexCount * h->itemCount + PrimPacket::Size(h->itemCount + 1)
                + h->itemCount * 0x70 + 0x10;
+    vertexQuadwords = streamPlaces[0] = streamPlaces[1] = streamPlaces[2] = streamPlaces[3] = 1;
     if (h->flags & PRIM_COLORS) {
         vertexQuadwords = streamPlaces[0] = 2;
     }
-    if (h->flags & PRIM_TEXTURE_COORDS) {
+    if (h->flags & PRIM_STREAM2) {
         streamPlaces[0]++;
         streamPlaces[1]++;
         vertexQuadwords++;
     }
-    if (h->flags & PRIM_STREAM3) {
+    if (h->flags & PRIM_TEXTURE_COORDS) {
         streamPlaces[0]++;
         streamPlaces[1]++;
         streamPlaces[2]++;
@@ -41,6 +38,9 @@ PrimInstance::PrimInstance(PrimHeader *h) : DrawInstance((ServerHeader *)h, &h->
         if (h->flags & PRIM_ONE_BUFFER) {
             packets[1] = packets[0];
             for (unsigned int i = 0; i < h->itemCount; i++) {
+                // Only the order shows this assert. The loop reads itemCount again
+                // after computing the index on each pass.
+                GAME_ASSERT();
                 items[i].start[1] = items[i].start[0];
             }
         } else {
@@ -63,13 +63,25 @@ PrimInstance::~PrimInstance() {
 void PrimInstance::func_00141030() {
     packets[0] = 0;
     packets[1] = 0;
-    packets[Filled()] = func_001411B8();
-    func_00141710(Filled());
+    // Only the order shows this assert. Both pointers are cleared before reading drawn.
+    GAME_ASSERT();
+    int current = drawn;
+    PrimPacket *packet = func_001411B8();
+    int buffer = !current;
+    packets[buffer] = packet;
+    func_00141710(!drawn);
+}
+
+// Only the instruction order shows the assert. The context is fetched before
+// the division finishes, its write pointer only after the size is in bytes.
+inline void AdvancePacket(Class_002BFD30 *context, int quadwords) {
+    GAME_ASSERT();
+    context->start = context->write += quadwords * 4;
 }
 
 void PrimInstance::func_00141090() {
-    int size = (char *)write - (char *)packets[Filled()];
-    D_00331048->start = D_00331048->write += (size + 15) / 16 * 4;
+    int size = (char *)write - (char *)packets[drawn ? 0 : 1];
+    AdvancePacket(D_00331048, (size + 15) / 16);
 }
 
 inline unsigned int VifCycle(unsigned int cycle) {
@@ -77,14 +89,16 @@ inline unsigned int VifCycle(unsigned int cycle) {
 }
 
 inline unsigned int VifUnpack(unsigned int flags, unsigned int count, unsigned int address) {
-    return address | VIF_UNPACK_V4_32 | flags | (count & VIF_NUM_MASK) << VIF_NUM_SHIFT;
+    unsigned int code = address | VIF_UNPACK_V4_32;
+    return code | flags | (count & VIF_NUM_MASK) << VIF_NUM_SHIFT;
 }
 
 void PrimInstance::func_001410E8() {
     PrimHeader *h = Header();
     streamCycle = VifCycle(vertexQuadwords);
     gifTag[0] = h->vertexCount | 1 << GIF_EOP_SHIFT;
-    gifTag[1] = vertexQuadwords << 28 | h->primitive << 15 | (vertexQuadwords | 0x4000);
+    unsigned int options = vertexQuadwords | 0x4000;
+    gifTag[1] = vertexQuadwords << 28 | h->primitive << 15 | options;
     gifTag[2] = h->registers;
     gifTag[3] = 0;
     unpackCodes[0] = VifUnpack(0x8000, h->vertexCount, streamPlaces[0]);
@@ -94,6 +108,9 @@ void PrimInstance::func_001410E8() {
     plainCycle = VifCycle(1);
 }
 
+#ifdef NONMATCHING
+// The compiler keeps the placement address in a different register and
+// copies the result pointer later in both arms than the original does.
 PrimPacket *PrimInstance::func_001411B8() {
     DrawBits bits(0, ~0);
     if (Header()->flags & PRIM_COLORS) {
@@ -103,17 +120,20 @@ PrimPacket *PrimInstance::func_001411B8() {
     unsigned int count = Header()->itemCount;
     PrimPacket *packet;
     if (Header()->flags & PRIM_REBUILT) {
-        GAME_ASSERT();
         D_00331048->start = D_00331048->write;
+        // Only the order shows this assert. The start pointer store precedes
+        // both the copies of bits and the constants for the constructor.
+        GAME_ASSERT();
         packet = new (D_00331048->start) PrimPacket(count + 1, bits);
     } else {
         packet = new (packetSize, 16) PrimPacket(count + 1, bits);
     }
     packet->unk8 = 0;
-    packet->tags[packet->count * packet->unkC * packet->unk18].code = 0;
+    packet->End()->code = 0;
     packet->count = 0;
     return packet;
 }
+#endif
 
 unsigned int *PrimInstance::func_00141350(unsigned int *p, int stream, int item, int buffer) {
     while (((unsigned int)p & 0xF) != 0xC) {
@@ -125,79 +145,11 @@ unsigned int *PrimInstance::func_00141350(unsigned int *p, int stream, int item,
     return p + Header()->vertexCount * 4;
 }
 
-inline int AnyPartFlag(const DrawHeader *draw) {
-    int any = 0;
-    const DrawModel *model = draw->models[0];
-    for (int i = 0; i < model->partCount; i++) {
-        if (model->parts[i]->flags & 1) {
-            any = 1;
-        }
-    }
-    return any;
-}
-
-inline unsigned int ProgramAddress(int item, int programs) {
-    return (unsigned int)(item % programs * 0x18) >> 3;
-}
-
-// Three items at a time stay in VU1's memory.
-inline unsigned int NextVuAddress(unsigned int address) {
-    switch (address) {
-    case 0:
-        return 0x155;
-    case 0x155:
-        return 0x2AB;
-    case 0x2AB:
-    default:
-        return 0;
-    }
-}
-
-inline void EndChain(DmaTag *tag, unsigned int code) {
+inline void EndChain(DmaTag *tag) {
     tag->code = DMA_RET;
     tag->address = 0;
-    tag->vif[0] = code;
+    tag->vif[0] = 0;
     tag->vif[1] = 0;
-}
-
-void PrimInstance::func_001413E8(int index, int buffer) {
-    packets[buffer]->count++;
-    unsigned int *p = write;
-    PrimItem *item = &items[index];
-    item->start[buffer] = p;
-    *p++ = streamCycle;
-    *p++ = VifUnpack(0xC000, 1, vuAddress);
-    item->tagOffset = p - item->start[buffer];
-    *p++ = gifTag[0];
-    *p++ = gifTag[1];
-    *p++ = gifTag[2];
-    *p++ = gifTag[3];
-    if (Header()->flags & PRIM_POSITIONS) {
-        p = func_00141350(p, 0, index, buffer);
-    }
-    if (Header()->flags & PRIM_TEXTURE_COORDS) {
-        p = func_00141350(p, 2, index, buffer);
-    }
-    if (Header()->flags & PRIM_COLORS) {
-        p = func_00141350(p, 1, index, buffer);
-    }
-    if (Header()->flags & PRIM_STREAM3) {
-        *p++ = VIF_STMOD | AnyPartFlag(draw);
-        p = func_00141350(p, 3, index, buffer);
-        *p++ = VIF_STMOD;
-    }
-    *p++ = plainCycle;
-    while (((unsigned int)p & 0xF) != ((unsigned int)item->start[buffer] & 0xF)) {
-        *p++ = 0;
-    }
-    PrimPacket *packet = packets[buffer];
-    DmaTag *tag = &packet->tags[index];
-    tag->Ref(item->start[buffer], (int)((char *)p - (char *)item->start[buffer]) >> 4);
-    packet->unk1A = packet->count % 3;
-    EndChain(tag + 1, VIF_MSCAL | ProgramAddress(index, 3));
-    write = p;
-    vuAddress = NextVuAddress(vuAddress);
-    built++;
 }
 
 void PrimInstance::func_00141710(int buffer) {
@@ -205,7 +157,7 @@ void PrimInstance::func_00141710(int buffer) {
     vuAddress = 0;
     unsigned int count = Header()->itemCount;
     PrimPacket *packet = packets[buffer];
-    EndChain(packet->tags, 0);
+    EndChain(packet->tags);
     write = (unsigned int *)(((unsigned int)packet + PrimPacket::Size(count + 1) + 15) & ~15);
 }
 

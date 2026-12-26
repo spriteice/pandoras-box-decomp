@@ -699,6 +699,9 @@ itself is in [classes.md](classes.md#layout).
 - An empty string with a one-byte size in `config/symbol_addrs.txt` leaves its padding
   without a label, and the class and reference maps refuse the split. `D_002B1300` has no
   size for that reason.
+- A byte kept across a call and tested only afterwards can be a saved index.
+  In `PrimInstance::func_00141030`, saving the opposite index instead moves
+  the test into the call's delay slot.
 
 ## Running the survey
 

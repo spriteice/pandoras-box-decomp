@@ -73,6 +73,26 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
+- Follow the vertex packets in `src/game/primInstance.cpp` to `func_001417D8`,
+  which builds an item on demand and returns a pointer into a vertex stream.
+  `renEEPrimContext::ProcessServer` picks the packet by the last written index.
+  The constructor, destructor, frame pair, code setup, stream reservation and
+  two buffer builders match.
+- The sixth near miss, `PrimInstance::func_001411B8`, builds the packet header.
+  The compiler gives the placement address the register used for the allocation
+  result and copies the result pointer later in both arms. The stack slots,
+  padding and arithmetic at the join match. Without the assert before the two
+  halfword stores the compiler shares the last three stores between the paths.
+- `PrimInstance::func_001413E8` stays in assembly. A trial differed in 4 of 202
+  words. The compiler cleared the last VIF word before the remainder was
+  available, the original after storing it. The behaviour check compared 769
+  inputs and missed only the zero-divisor trap at +0x240 in both versions.
+  A load separates the division from its guard, as in the heap case below.
+  To resume, use a getter for the signed part count. After alignment, read
+  the packet, take the signed item index modulo 3 and save the unsigned packet
+  count. Write the REF and RET codes and addresses, then the count modulo 3
+  at 0x1A and the two RET VIF words. Give 0x2AB and the default separate
+  returns of zero in the switch for the next VU1 address.
 - Follow the three kicks in `src/game/flipPackets.cpp` into the code that
   builds their packets. `func_00143008` can reuse the previous flip packet,
   `func_001431F8` clears both buffers to black and `func_00143620` copies the
