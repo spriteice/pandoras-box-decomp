@@ -2,17 +2,11 @@
 #include "game/dmaChannel.h"
 #include "game/libkernl.h"
 
-// Start a packed GIF tag with one register per loop. Save its address and
-// the loop size for func_0013FA78.
+// Save the tag and loop size so func_0013FA78 can fill in the count later.
 inline void OpenGifTag(int eop, unsigned int reg, unsigned int size) {
-    unsigned int *tag = D_0032F168;
-    D_00331014 = (unsigned int)tag;
+    D_00331014 = (unsigned int)D_0032F168;
     D_00331010 = size;
-    tag[0] = eop << GIF_EOP_SHIFT;
-    tag[1] = GIF_ONE_REGISTER;
-    tag[2] = reg;
-    tag[3] = 0;
-    D_0032F168 += 4;
+    WriteGifTag(eop, reg, 0);
 }
 
 // Cache one pending value and append it as a pair of data and address.
@@ -309,17 +303,6 @@ extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, Re
     return context;
 }
 
-// Step to the next entry, or return false at the list's head. The search in
-// func_0013FE10 suggests an inline function. It has the step and the end test at
-// the bottom. With both written in the loop, the compiler puts them at the top.
-inline bool NextRenderLink(RenderLink *&pos) {
-    pos = pos->next;
-    if (pos == &D_002CBBB0) {
-        return false;
-    }
-    return true;
-}
-
 // Only the order in func_0013FE10 shows the assert. Both tag words and
 // the new write pointer are stored before the pop starts aligning it.
 inline void WriteDmaTag(unsigned int code, unsigned int address) {
@@ -348,14 +331,14 @@ extern "C" void func_0013FE10(void) {
     while (pos != &D_002CBBB0) {
         RenderEntry *entry = ((RenderNode *)pos)->entry;
         if (entry->Flag2() || (entry->flags & RENDER_UNCHAINED)
-            || entry->context->start == entry->context->write) {
+            || entry->context->Empty()) {
             pos = pos->next;
             continue;
         }
         while (NextRenderLink(pos)) {
             RenderEntry *next = ((RenderNode *)pos)->entry;
             if (!(next->Flag2() || (next->flags & RENDER_UNCHAINED)
-                  || next->context->start == next->context->write)) {
+                  || next->context->Empty())) {
                 break;
             }
         }

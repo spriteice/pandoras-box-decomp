@@ -130,7 +130,7 @@ segments:
       - [0x40970, cpp, game/0013F970]
       - [0x40A70, asm, text_0013FA70]
       - [0x40A78, cpp, game/0013FA78]
-      - [0x413C8, asm, text_001403C8]
+      - [0x41D98, asm, text_00140D98]
       - [0x6C120, cpp, game/0016B120]
       - [0x6C1F0, asm, text_0016B1F0]
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
@@ -302,6 +302,8 @@ segments:
       - [0x1B26A8, rodata, rodata_002B16A8]
       - [0x1B26B0, .rodata, game/002B16B0]  # camera name format and prefix
       - [0x1B26C0, rodata, rodata_002B16C0]
+      - [0x1B26D0, .rodata, game/002B16D0]  # names of the kicks around a flip
+      - [0x1B2718, rodata, rodata_002B1718]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix

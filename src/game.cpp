@@ -19,6 +19,7 @@
 #include "game/random.cpp"
 #include "game/camera.cpp"
 #include "game/packet.cpp"
+#include "game/flipPackets.cpp"
 #include "game/ringBuffer.cpp"
 #include "game/func_0016D148.cpp"
 #include "game/Class_002BE7D8.cpp"

@@ -217,6 +217,14 @@ func_0013FB48 = 0x0013FB48; // type:func size:0x160
 func_0013FCA8 = 0x0013FCA8; // type:func size:0x168
 func_0013FE10 = 0x0013FE10; // type:func size:0x390
 func_001401A0 = 0x001401A0; // type:func size:0x228
+func_001403C8 = 0x001403C8; // type:func size:0x1B0
+func_00140578 = 0x00140578; // type:func size:0xE8
+func_00140660 = 0x00140660; // type:func size:0x218
+func_00140878 = 0x00140878; // type:func size:0xA0
+func_00140918 = 0x00140918; // type:func size:0x30
+func_00140948 = 0x00140948; // type:func size:0x170
+func_00140AB8 = 0x00140AB8; // type:func size:0x170
+func_00140C28 = 0x00140C28; // type:func size:0x170
 GetBytes__10ringBufferiPc = 0x0016B120; // type:func size:0xD0
 _$_14Class_002BE7D8 = 0x00170298; // type:func size:0x68
 func_00170300 = 0x00170300; // type:func size:0x50
@@ -689,7 +697,7 @@ handler_00157358 = 0x00157358; // type:func
 // matched demo-build symbols to this ELF. Each address is a function start
 // here; the names themselves have not been checked independently.
 memcpy_asm = 0x0016AFD8; // type:func
-vid__WaitForDMAComplete = 0x00183878; // type:func
+WaitForDMAComplete__3vidPCc = 0x00183878; // type:func
 renEEPrimContext__ProcessServer = 0x00141B78; // type:func
 attachment__tChained__Connect = 0x001FCD48; // type:func
 snd_SendIOPCommandAndWait = 0x0026BF28; // type:func

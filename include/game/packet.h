@@ -29,7 +29,7 @@ const int GIF_EOP_SHIFT = 15;
 const int GIF_ONE_REGISTER = 0x10000000;
 const int GIF_ADDRESS_DATA = 0xE;
 
-// GS registers sent by func_0013EFF0, by address.
+// GS registers, by address. func_0013EFF0 sends all but the last.
 enum GsRegister {
     GS_RGBAQ = 1,
     GS_TEX0_1 = 6,
@@ -55,6 +55,7 @@ enum GsRegister {
     GS_FRAME_2 = 77,
     GS_ZBUF_1 = 78,
     GS_ZBUF_2 = 79,
+    GS_FINISH = 97,
 };
 
 // The register flush compares pending values with their cached copies.
@@ -112,6 +113,10 @@ struct Class_002BFD30 {
         }
     }
     virtual void SwapBuffers() {}
+
+    bool Empty() const {
+        return start == write;
+    }
 
     // Every caller calls it, so its body comes after them (src/game/packetContext.cpp).
     void SetFlags(unsigned int bits);
@@ -265,7 +270,12 @@ struct NodePool {
     }
 };
 
+const int GS_FINISH_PENDING = 1;
+
 extern int D_0029C7CC;
+// The GS interrupt handler func_00182DD8 sets this to 2 on FINISH.
+// vid::WaitForDMAComplete and func_0017A2A0 poll it while it is 1.
+extern volatile int D_0029C7D0;
 extern NodePool D_002C7910;
 extern PacketStateStack D_002CBB98;
 extern RenderLink D_002CBBB0;
@@ -284,6 +294,30 @@ extern DmaChannel *D_0033102C;
 extern unsigned int D_00331030;
 extern unsigned int D_00331034;
 extern unsigned int D_00331038;
+extern Class_002BFD30 *D_0033103C;  // the packet of func_00140660
+extern Class_002BFD30 *D_00331040;  // the packet of func_00140918
+extern Class_002BFD30 *D_00331044;  // the packets sent around a flip
+
+// Step to the next entry, or return false at the list's head. The search in
+// func_0013FE10 suggests an inline function. It has the step and the end test at
+// the bottom. With both written in the loop, the compiler puts them at the top.
+inline bool NextRenderLink(RenderLink *&pos) {
+    pos = pos->next;
+    if (pos == &D_002CBBB0) {
+        return false;
+    }
+    return true;
+}
+
+// Packed GIF tag with one register per loop.
+inline void WriteGifTag(int eop, unsigned int reg, unsigned int count) {
+    unsigned int *tag = D_0032F168;
+    tag[0] = count | (eop << GIF_EOP_SHIFT);
+    tag[1] = GIF_ONE_REGISTER;
+    tag[2] = reg;
+    tag[3] = 0;
+    D_0032F168 += 4;
+}
 
 inline unsigned int *AlignPacket(unsigned int *p) {
     while ((unsigned int)p & (sizeof(PacketQuad) - 1)) {
@@ -319,6 +353,12 @@ extern "C" Class_002BFD30 *func_0013FB48(unsigned int size, unsigned int key, Re
 extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, RenderCallback callback, int flags);
 extern "C" void func_0013FE10(void);
 extern "C" void func_001401A0(void);
+extern "C" void func_001403C8(void);
+extern "C" void func_00140578(void);
+extern "C" void func_00140660(void);
+extern "C" void func_00140878(void);
+extern "C" void func_00140918(void);
+extern "C" void func_00140948(void);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
 inline bool PacketStackEmpty() {
@@ -342,7 +382,11 @@ inline void PushPacketContext(Class_002BFD30 *context) {
     D_002CBB98.Push(&context->state);
 }
 
+// Only the instruction order in the three kicks shows the assert. In
+// func_00140948 both arguments of func_0013F730 are ready before the store
+// of GS_FINISH_PENDING. Without the assert the second moves into the delay slot.
 inline void PopPacketContext() {
+    GAME_ASSERT();
     D_0032F168 = AlignPacket(D_0032F168);
     Class_002BFD30 *old = D_0032ED68[D_0032ED60];
     D_0032ED60++;
