@@ -622,8 +622,8 @@ inline Quadword SubtractWFromX(Quadword a, Quadword b) {
     return difference;
 }
 
-// Sum the products in pairs, x with y and w with z.
-inline float Dot4(Quadword a, Quadword b) {
+// Sum the products in pairs, x with y and w with z. The result is in x.
+inline Quadword PackedDot4(Quadword a, Quadword b) {
     Quadword product = Multiply(a, b);
     Vector xy, zw;
     // The xy sum precedes the zw sum in the plane loop.
@@ -632,7 +632,12 @@ inline float Dot4(Quadword a, Quadword b) {
     asm("vaddz.w %0, %1, %1z" : "=j"(zw.q) : "j"(product));
     Quadword sum;
     asm("vaddw.x %0, %1, %2w" : "=j"(sum) : "j"(xy.q), "j"(zw.q));
-    return GetX(sum);
+    return sum;
+}
+
+// The same dot product as a float.
+inline float Dot4(Quadword a, Quadword b) {
+    return GetX(PackedDot4(a, b));
 }
 
 // Clear the fourth component of a direction.

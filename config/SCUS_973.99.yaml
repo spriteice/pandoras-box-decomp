@@ -105,8 +105,6 @@ segments:
       - [0x3C648, cpp, game/0013B648]
       - [0x3C7E8, asm, text_0013B7E8]
       - [0x3D3C0, cpp, game/0013C3C0]
-      - [0x3DA50, asm, text_0013CA50]
-      - [0x3DFF0, cpp, game/0013CFF0]
       - [0x3E630, asm, text_0013D630]
       - [0x3E6C0, cpp, game/0013D6C0]
       - [0x3E708, asm, text_0013D708]
