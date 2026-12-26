@@ -82,6 +82,7 @@ Class_002BDC50::~Class_002BDC50() {
 
 const float BALL_HULL_PLANE_TOLERANCE = 0.001f;
 const float BALL_HULL_PARALLEL_TOLERANCE = 1.0e-5f;
+const float BALL_HULL_INTERSECTION_EPSILON = 1.0e-10f;
 const float BALL_HULL_DEPTH_LIMIT = 1.0e10f;
 // The lowest finite float, the t of a pair of balls. Their report never reads it.
 const float HULL_PAIR_LOWEST_T = -3.402823466e+38f;
@@ -1170,4 +1171,189 @@ extern "C" int func_0013C6A0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
         countB = stateB->unk8() != COLLISION_CONTINUE;
     }
     return countA + countB;
+}
+
+#ifdef NONMATCHING
+// Find a point and unit direction on the line shared by two planes. The compiler
+// keeps one general-register copy of the squares across the tests. The original
+// takes three. Registers and order also differ in packing each point and moving
+// the first reciprocal. The asserts in MultiplyRowX and NormalizeDirection
+// account for the padding at the shared scale (0013D218) and exit (0013D260).
+extern "C" int func_0013CFF0(Vector a, Vector b, Vector *point, Vector *direction) {
+    direction->q = Cross(a, b);
+    Quadword squares = Multiply(direction->q, direction->q);
+    float z = GetZ(squares);
+    bool useZ = z > GetY(squares) && z > GetX(squares) && z > BALL_HULL_INTERSECTION_EPSILON;
+    if (useZ) {
+        Quadword ay = MultiplyYByW(a.q, b.q);
+        Quadword by = MultiplyYByW(b.q, a.q);
+        Quadword ax = MultiplyXByW(a.q, b.q);
+        // Only the order shows the asserts. All four products precede the subtractions.
+        GAME_ASSERT();
+        Quadword bx = MultiplyXByW(b.q, a.q);
+        Quadword pxNumerator = SubtractYFromY(ay, by);
+        // The y subtraction comes first.
+        GAME_ASSERT();
+        Quadword pyNumerator = SubtractXFromX(bx, ax);
+        float px = GetX(YToX(pxNumerator));
+        float py = GetX(pyNumerator);
+        Vector result;
+        PackFloats(result.q, px, py, 0.0f, 0.0f);
+        *point = result;
+        point->q = MultiplyRowX(*point, PackX(1.0f / GetZ(direction->q)));
+    } else {
+        float y = GetY(squares);
+        bool useY = y > GetX(squares) && y > BALL_HULL_INTERSECTION_EPSILON;
+        if (useY) {
+            // The original uses the opposite signs for both numerators in the y case.
+            Quadword pxNumerator = SubtractZFromZ(MultiplyZByW(a.q, b.q), MultiplyZByW(b.q, a.q));
+            float px = GetX(ZToX(pxNumerator));
+            Quadword pzNumerator = SubtractXFromX(MultiplyXByW(b.q, a.q), MultiplyXByW(a.q, b.q));
+            float pz = GetX(pzNumerator);
+            Vector result;
+            PackFloats(result.q, px, 0.0f, pz, 0.0f);
+            *point = result;
+            point->q = MultiplyRowX(*point, PackX(1.0f / GetY(direction->q)));
+        } else if (GetX(squares) > BALL_HULL_INTERSECTION_EPSILON) {
+            Quadword pyNumerator = SubtractZFromZ(MultiplyZByW(a.q, b.q), MultiplyZByW(b.q, a.q));
+            float py = GetX(ZToX(pyNumerator));
+            Quadword pzNumerator = SubtractYFromY(MultiplyYByW(b.q, a.q), MultiplyYByW(a.q, b.q));
+            float pz = GetX(YToX(pzNumerator));
+            Vector result;
+            PackFloats(result.q, 0.0f, py, pz, 0.0f);
+            *point = result;
+            point->q = MultiplyRowX(*point, PackX(1.0f / GetX(direction->q)));
+        } else {
+            return 0;
+        }
+    }
+    point->q = WithUnitW(point->q);
+    *direction = NormalizeDirection(*direction);
+    return 1;
+}
+#endif
+
+// Intersect two planes first and test their line against the third.
+extern "C" int func_0013D268(Vector a, Vector b, Vector c, Vector *point) {
+    Vector origin, direction;
+    // The output pointer is saved before the third plane goes on the stack.
+    GAME_ASSERT();
+    if (func_0013CFF0(a, b, &origin, &direction)) {
+        float den = Dot(direction.q, c.q);
+        if (__builtin_fabsf(den) < BALL_HULL_INTERSECTION_EPSILON) {
+            return 0;
+        }
+        Quadword dot = SumXYZ(Multiply(origin.q, c.q));
+        // Keep the original numerator sign even though the scaled direction is subtracted.
+        float t = GetW(SubtractXFromW(c.q, dot)) / den;
+        point->q = Subtract(origin.q, ScaleVector(direction.q, PackX(t)));
+        return 1;
+    }
+    // The exit after the failed line test is padded at 0013D318.
+    GAME_ASSERT();
+    return 0;
+}
+
+// Return the difference by value. The sphere test copies it before squaring it.
+static inline Vector SegmentOffset(const Vector &start, const Vector &centre) {
+    Vector delta;
+    delta.q = Difference(start, centre);
+    return delta;
+}
+
+// Both segment tests write the point twice before using it to compute the normal.
+static inline void SetSegmentPoint(CollisionHit &hit, Quadword start, Quadword displacement,
+                                   float t) {
+    Quadword scale = PackX(t);
+    // The hit address starts before the transfer of t. Without this assert it
+    // comes after scaling the displacement.
+    GAME_ASSERT();
+    hit.unk0.q = Add(start, ScaleVector(displacement, scale));
+    // The first store precedes setting w, the second precedes the subtraction.
+    GAME_ASSERT();
+    hit.unk0.q = WithUnitW(hit.unk0.q);
+    GAME_ASSERT();
+}
+
+// Test the segment's entry into a sphere. A start inside the sphere is a miss.
+extern "C" int func_0013D328(Vector start, Vector displacement, Vector centre,
+                             float radius, int report) {
+    Vector delta = SegmentOffset(start, centre);
+    // The square uses the subtraction result and the later dot uses its copy.
+    GAME_ASSERT();
+    float c = Dot(delta.q, delta.q) - radius * radius;
+    if (c < 0.0f) {
+        return 0;
+    }
+    float a = Dot(displacement.q, displacement.q);
+    float b = Dot(displacement.q, delta.q);
+    float disc = b * b - a * c;
+    if (disc < 0.0f) {
+        return 0;
+    }
+    float t = (-b - SquareRoot(disc)) / a;
+    if (t < 0.0f || t > 1.0f) {
+        return 0;
+    }
+    if (report) {
+        CollisionHit &hit = D_002C7790;
+        SetSegmentPoint(hit, start.q, displacement.q, t);
+        Vector normal;
+        normal.q = Subtract(hit.unk0.q, centre.q);
+        HullNormal(hit.unk10, normal);
+        // The depth address is formed in the delay slot and again after the normal store.
+        GAME_ASSERT();
+    }
+    D_002C7790.depth = t;
+    return 1;
+}
+
+// Test a segment against the infinite cylinder about the given axis.
+extern "C" int func_0013D458(Vector start, Vector displacement, Vector point, Vector axis,
+                             float radius, int report) {
+    Vector n;
+    n.q = Cross(displacement, axis);
+    float length = SquareRoot(Dot(n.q, n.q));
+    if (length < BALL_HULL_INTERSECTION_EPSILON) {
+        return 0;
+    }
+    Vector delta;
+    delta.q = Difference(start, point);
+    // The subtraction comes before loading 1 for the reciprocal.
+    GAME_ASSERT();
+    n.q = MultiplyRowX(n, PackX(1.0f / length));
+    // The scaled normal is stored before the distance product.
+    GAME_ASSERT();
+    float d = GetX(AbsoluteVector(SumXYZ(Multiply(delta.q, n.q))));
+    if (d > radius) {
+        return 0;
+    }
+    Quadword cross = Cross(delta, axis);
+    Quadword product = Multiply(cross, n.q);
+    // The sum finishes before the cross product for the offset starts.
+    GAME_ASSERT();
+    float t = GetX(NegativeX(SumXYZ(product))) / length;
+    Vector offset;
+    offset.q = Cross(n, axis);
+    // The original normalizes a copy but uses the unnormalized vector for the dot product.
+    NormalizeDirection(offset);
+    float s = __builtin_fabsf(SquareRoot(radius * radius - d * d) /
+                              Dot(displacement.q, offset.q));
+    t -= s;
+    if (t < 0.0f || t > 1.0f) {
+        return 0;
+    }
+    if (report) {
+        CollisionHit &hit = D_002C7790;
+        SetSegmentPoint(hit, start.q, displacement.q, t);
+        Vector rel, tangent, normal;
+        rel.q = Difference(hit.unk0, point);
+        tangent.q = Cross(rel, axis);
+        normal.q = Cross(axis, tangent);
+        HullNormal(hit.unk10, normal);
+        // The depth address is formed in the delay slot and again after the normal store.
+        GAME_ASSERT();
+    }
+    D_002C7790.depth = t;
+    return 1;
 }

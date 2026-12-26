@@ -482,6 +482,20 @@ inline Quadword Transform(const Matrix &m, Quadword point) {
     return result;
 }
 
+// Take the absolute value of all four components in VU0.
+inline Quadword AbsoluteVector(Quadword v) {
+    Quadword result;
+    asm("vabs.xyzw %0, %1" : "=j"(result) : "j"(v));
+    return result;
+}
+
+// Negate x by subtracting it from zero in VU0.
+inline Quadword NegativeX(Quadword v) {
+    Quadword result;
+    asm("vsubx.x %0, $vf0, %1x" : "=j"(result) : "j"(v));
+    return result;
+}
+
 // Put zero minus z in x. The other components are unused.
 inline Quadword NegativeZ(Quadword v) {
     Quadword result;
@@ -534,6 +548,62 @@ inline Quadword MultiplyW(Quadword a, Quadword b) {
     Quadword product;
     asm("vmulw.w %0, %1, %2w" : "=j"(product) : "j"(a), "j"(b));
     return product;
+}
+
+// Multiply just x by the second vector's w.
+inline Quadword MultiplyXByW(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulw.x %0, %1, %2w" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Multiply just y by the second vector's w.
+inline Quadword MultiplyYByW(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulw.y %0, %1, %2w" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Multiply just z by the second vector's w.
+inline Quadword MultiplyZByW(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulw.z %0, %1, %2w" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Subtract the two x components in x.
+inline Quadword SubtractXFromX(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubx.x %0, %1, %2x" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Subtract the two y components in y.
+inline Quadword SubtractYFromY(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsuby.y %0, %1, %2y" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Subtract the two z components in z.
+inline Quadword SubtractZFromZ(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubz.z %0, %1, %2z" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Add y to zero in x before packing the point.
+inline Quadword YToX(Quadword v) {
+    Quadword x;
+    asm("vaddy.x %0, $vf0, %1y" : "=j"(x) : "j"(v));
+    return x;
+}
+
+// Add z to zero in x before packing the point.
+inline Quadword ZToX(Quadword v) {
+    Quadword x;
+    asm("vaddz.x %0, $vf0, %1z" : "=j"(x) : "j"(v));
+    return x;
 }
 
 // Add the x component of b to the w component of a.

@@ -302,3 +302,63 @@ file = "src/game/soundEmitter.cpp"
 function = "ToInt"
 uses = ["asm"]
 why = "An exception spriteice approved on 2026-12-26 for func_00170EA8 only: C++ has a cast for this conversion. The original converts within one FPU register and moves the result to a general register. Every cast tried converts into a second register, and more than 100 other C++ forms do not give the original's code. 142 conversions in the game have this form beside 260 like a cast, which points to a helper in the original."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AbsoluteVector"
+uses = ["asm"]
+why = "VU0 takes the absolute value of all four lanes before the cylinder distance leaves VU0."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "NegativeX"
+uses = ["asm"]
+why = "VU0 subtracts x from the constant zero in vf0.x for the cylinder parameter."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyXByW"
+uses = ["asm"]
+why = "VU0 broadcasts the second plane's w into a product masked to x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyYByW"
+uses = ["asm"]
+why = "VU0 broadcasts the second plane's w into a product masked to y."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyZByW"
+uses = ["asm"]
+why = "VU0 broadcasts the second plane's w into a product masked to z."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractXFromX"
+uses = ["asm"]
+why = "VU0 subtracts two plane products with the x broadcast and x mask."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractYFromY"
+uses = ["asm"]
+why = "VU0 subtracts two plane products with the y broadcast and y mask."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractZFromZ"
+uses = ["asm"]
+why = "VU0 subtracts two plane products with the z broadcast and z mask."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "YToX"
+uses = ["asm"]
+why = "VU0 adds the y numerator to vf0.x to put the result in the low word."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "ZToX"
+uses = ["asm"]
+why = "VU0 adds the z numerator to vf0.x to put the result in the low word."

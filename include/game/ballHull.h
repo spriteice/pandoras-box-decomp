@@ -223,6 +223,12 @@ extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
 
 extern "C" int func_0013C3C0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
                              BallHullState *stateB, HullPair *pair);
+extern "C" int func_0013CFF0(Vector a, Vector b, Vector *point, Vector *direction);
+extern "C" int func_0013D268(Vector a, Vector b, Vector c, Vector *point);
+extern "C" int func_0013D328(Vector start, Vector displacement, Vector centre,
+                             float radius, int report);
+extern "C" int func_0013D458(Vector start, Vector displacement, Vector point, Vector axis,
+                             float radius, int report);
 
 // Called for each hit. A result of 12 ends the query. The report of a hull pair still
 // calls the other hull's callback first.
