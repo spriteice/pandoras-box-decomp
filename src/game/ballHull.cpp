@@ -84,7 +84,9 @@ const float BALL_HULL_PLANE_TOLERANCE = 0.001f;
 const float BALL_HULL_PARALLEL_TOLERANCE = 1.0e-5f;
 const float BALL_HULL_INTERSECTION_EPSILON = 1.0e-10f;
 const float BALL_HULL_DEPTH_LIMIT = 1.0e10f;
-// The lowest finite float, the t of a pair of balls. Their report never reads it.
+// The lowest finite float, the t of a pair of balls and of a ball that reaches behind every
+// plane of a part. The report of two balls never reads it, and func_0013CA50 makes it a
+// depth of 0.
 const float HULL_PAIR_LOWEST_T = -3.402823466e+38f;
 
 // Clear all four components, as for an inactive shape.
@@ -1053,7 +1055,7 @@ extern "C" int func_0013B648(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
 
 // Sift the pair up the heap by t. The loop head of the first copy is padded at 0013B9C8.
 static inline void PushHit(const HullPair &hit) {
-    // The sphere hit is stored before the heap index is read.
+    // The pair of a ball and a sphere is stored before the heap index is read.
     GAME_ASSERT();
     D_00330010[D_0033000C].hit = hit;
     float t = hit.t;
@@ -1109,7 +1111,7 @@ static inline void SetPlaneHit(HullPair &pair, float t, int ball, int part, int 
     pair.t = t;
     pair.ballA = ball;
     pair.partB = part;
-    // The plane is stored after the part, for a crossing and for a ball inside.
+    // The plane is stored last, after the part, for a crossing and for a negative distance.
     GAME_ASSERT();
     pair.elementB = elementB;
 }
@@ -1128,8 +1130,8 @@ static inline void SetCrossing(HullPair &pair, float t, int ball, int part, int 
 static inline float BallPlaneDistance(Quadword ball, Quadword plane) {
     float offset = GetW(SubtractW(plane, ball));
     Quadword product = Multiply(ball, plane);
-    // The offset reaches the FPU before the sum starts. An assert in the first distance
-    // also pads the start of the second at 0013BB30.
+    // The offset reaches the FPU before the sum starts. The start of the second distance is
+    // padded at 0013BB30, but the assert in SetPlaneHit explains that too.
     GAME_ASSERT();
     Quadword sum = SumXYZ(product);
     Quadword w = PackX(offset);
@@ -1138,13 +1140,14 @@ static inline float BallPlaneDistance(Quadword ball, Quadword plane) {
     return GetX(AddToX(sum, w));
 }
 
-// Test the active balls of a against the parts of b, then report the pairs in the order of
-// t. Returns 1 at the first pair with a callback that does not ask to continue.
+// Test the active balls of a against the parts of b, then report the pairs, lowest t
+// first. Returns 1 at the first pair with a callback that does not ask to continue, or 0.
 // The code allows for a moving ball, but the movement is zero. Both distances to a plane are
 // the same, so no ball crosses one, and a part with planes gives a pair if the ball's centre is
 // less than its radius outside each plane. A zero plane is skipped but not counted, so a part
-// that has one gives none. A part without elements pushes whatever the pair still holds. The
-// sphere test gets a zero displacement and probably always misses, see func_0013CA50.
+// that has one gives none. A part without elements pushes whatever the pair still holds,
+// filled or not. The sphere test gets a zero displacement and probably always misses, see
+// func_0013CA50.
 // The head of the ball loop is padded at 0013B848.
 extern "C" int func_0013B7E8(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
                              BallHullState *stateB) {

@@ -282,7 +282,7 @@ segments:
       - [0x1B2608, rodata, rodata_002B1608]
       - [0x1B2670, .rodata, game/002B1670]  # func_001389D8's jump table and the root heap's name
       - [0x1B2690, rodata, rodata_002B1690]
-      - [0x1B26A0, .rodata, game/002B16A0]  # the lowest float of func_0013B648 and func_0013B7E8
+      - [0x1B26A0, .rodata, game/002B16A0]  # the lowest float, a copy each for func_0013B648 and func_0013B7E8
       - [0x1B26A8, rodata, rodata_002B16A8]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]

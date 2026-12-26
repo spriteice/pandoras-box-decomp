@@ -27,7 +27,7 @@ rom:0x3AEE8 reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
 rom:0x3C2B0 reloc:MIPS_HI16 symbol:D_002C7940 addend:0x40
 rom:0x3C2C0 reloc:MIPS_LO16 symbol:D_002C7940 addend:0x40
 
-// The ball against part test reads the shared hit's depth and the first used
+// The ball against part test uses the shared hit's depth and the first used
 // pair, one entry into the heap. splat gives each its own name.
 rom:0x3C928 reloc:MIPS_HI16 symbol:D_002C7790 addend:0x20
 rom:0x3C930 reloc:MIPS_LO16 symbol:D_002C7790 addend:0x20
