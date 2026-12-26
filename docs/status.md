@@ -81,7 +81,8 @@ Functions marked `FAKEMATCH`: 0.
   builds their packets. `func_00143008` can reuse the previous flip packet. By
   `D_0029BFE0` and the display mode it picks one of the copies in
   `src/game/displayCopy.cpp`. The value 2 picks `func_001429E8`, which first
-  blends the last displayed image into the drawing buffer. `func_001431F8`
+  blends the last displayed image into the drawing buffer. `func_00142DA0` starts
+  this effect and `func_00142E00` steps its color and margin. `func_001431F8`
   clears both buffers to black and `func_00143620` copies the last movie image.
   Each new packet ends with the FINISH request from `func_00140878` and a DMA
   end tag. The GS interrupt handler `func_00182DD8` signals completion to

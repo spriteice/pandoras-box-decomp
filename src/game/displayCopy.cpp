@@ -14,13 +14,14 @@ const unsigned int GS_Z_ALWAYS = 1;
 const unsigned int GS_BLEND_FIXED = 0x64;   // (source - destination) * FIX + destination
 const unsigned int GS_BLEND_REVERSE_FIXED = 0x21;    // (destination - source) * FIX + source
 const unsigned int GS_BLEND_FULL = 0x80;
+const unsigned int GS_ALPHA_ONE = 0x80;
 const unsigned int GS_Q_ONE = 0x3F800000;
 const PacketHalf GS_COLOR_NEUTRAL = (PacketHalf)GS_Q_ONE << 32 | 0x80808080;
 const PacketHalf GS_COLOR_BLACK = (PacketHalf)GS_Q_ONE << 32;
 const unsigned int GS_LINEAR = 0x60;        // linear magnification and minification
 const unsigned int GS_CLAMP_BOTH = 5;
 const unsigned int GS_MASK_ALPHA = 0xFF000000;
-const unsigned int GS_SPRITE_UV = 0x316;    // textured sprite, fixed UV, context 2
+const unsigned int GS_SPRITE_UV = 0x316;    // textured sprite with UV coordinates, context 2
 const unsigned int GS_BLEND_ENABLE = 0x40;
 const unsigned int GS_LINE = 0x201;         // line in context 2
 
@@ -177,7 +178,7 @@ extern "C" void func_001426C0(int blend) {
 }
 
 // Blend the last displayed image, without its margin, onto the drawing buffer. Then
-// copy the result to the display buffer.
+// copy the result to the display buffer. func_00143008 passes 0 for the softer copy.
 extern "C" void func_001429E8(int plainCopy) {
     func_0013F540(DMA_CNT);
     WritePacketWord(0);
@@ -196,7 +197,7 @@ extern "C" void func_001429E8(int plainCopy) {
     *p++ = GS_ALPHA_2;
     *p++ = 0;
     *p++ = GS_TEXFLUSH;
-    *p++ = GsRgbaq(D_0029BFCC, D_0029BFD0, D_0029BFD4, GS_BLEND_FULL, GS_Q_ONE);
+    *p++ = GsRgbaq(D_0029BFCC, D_0029BFD0, D_0029BFD4, GS_ALPHA_ONE, GS_Q_ONE);
     *p++ = GS_RGBAQ;
     *p++ = GS_LINEAR;
     *p++ = GS_TEX1_2;

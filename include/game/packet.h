@@ -287,7 +287,9 @@ struct NodePool {
 
 const int GS_FINISH_PENDING = 1;
 
-// Color, blend factor and inset used when drawing the last display image.
+// How func_001429E8 draws the last displayed image: red, green, blue, the share of
+// the new picture (0x80 is all of it) and the margin to leave out, in 1/16 pixel.
+// func_00142E00 sets all five.
 extern unsigned int D_0029BFCC;
 extern unsigned int D_0029BFD0;
 extern unsigned int D_0029BFD4;
