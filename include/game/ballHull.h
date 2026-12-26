@@ -199,8 +199,20 @@ struct Class_002BDC50 : Class_002BDD10 {
     virtual int Slot10(Vector centre, float radius);
 };
 
+// One contact between two hulls. The second index can name a ball or a part.
+struct HullPair {
+    float t;                        // 0x0
+    unsigned short ballA;           // 0x4
+    unsigned short partB;           // 0x6
+    unsigned short elementA;        // 0x8
+    unsigned short elementB;        // 0xA
+    char padC[2];                   // 0xC
+    unsigned short firstB;          // 0xE  first element of the part
+};
+
 // Hull pair tests, indexed by two bits per hull (1 for balls, 2 for parts).
 // The first hull selects the row and the other selects the column.
+// The ball test stops if either callback returns a value other than COLLISION_CONTINUE.
 typedef int (*HullPairTest)(Class_002BDC50 *, Class_002BDC50 *, BallHullState *, BallHullState *);
 extern HullPairTest D_0029BE70[16];
 
@@ -209,7 +221,10 @@ extern "C" int func_0013B048(Class_002BDC50 *hull, Class_002BDD10 *other,
 extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
                              BallHullState *state, BallHullState *otherState);
 
-// Called for each hit. A result of 12 ends the query.
+extern "C" int func_0013C3C0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB, HullPair *pair);
+
+// Called for each hit. A result of 12 ends the query, except in the reports of a hull pair.
 typedef int (*CollisionCallback)(void);
 
 struct BallHullState {
@@ -283,13 +298,13 @@ struct Class_002BDE90 : ServerManager {
 struct CollisionHit {
     Vector unk0;                    // 0x0  hit point or ball centre in slot 10
     Vector unk10;                   // 0x10
-    float depth;                    // 0x20  point depth, hit parameter or ball radius
-    ServerContext *owner;           // 0x24
+    float depth;                    // 0x20  point depth, hit parameter, ball radius or 0
+    ServerContext *owner;           // 0x24  the other item's owner in hull pair reports
     Class_002C0978 *server;         // 0x28  the item's wad. Slot 9 stores the other item's
-    void *unk2C;                    // 0x2C  the record of the part
+    void *unk2C;                    // 0x2C  surface of the ball or part hit
     void *unk30;                    // 0x30  surface of the hull's own ball or part in slot 9
-    unsigned short unk34;           // 0x34
-    unsigned short unk36;           // 0x36  matrix index of that ball or part
+    unsigned short unk34;           // 0x34  matrix index of the ball or part hit
+    unsigned short unk36;           // 0x36  matrix index of the hull's own ball or part
     unsigned int unk38;             // 0x38
 };
 

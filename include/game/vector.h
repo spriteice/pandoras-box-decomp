@@ -515,6 +515,20 @@ inline Vector NormalizeDirection(Vector result) {
     return result;
 }
 
+// Scale all four components by the w component of the second vector.
+inline Quadword ScaleVectorW(Quadword v, Quadword scale) {
+    Quadword product;
+    asm("vmulw.xyzw %0, %1, %2w" : "=j"(product) : "j"(v), "j"(scale));
+    return product;
+}
+
+// Add the two w components to get the sum of two radii.
+inline Quadword AddW(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddw.w %0, %1, %2w" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
 // Multiply only the w components, used for the squared radius.
 inline Quadword MultiplyW(Quadword a, Quadword b) {
     Quadword product;

@@ -248,6 +248,15 @@ class Pieces(unittest.TestCase):
             else:
                 p.verified(disc)
 
+    def test_float_before_padding_is_not_a_string(self):
+        # The lowest float has no zero byte, and the next constant is 8-byte aligned.
+        lowest = b"\xff\xff\x7f\xff"
+        binary = unit(words(0, 8), [A, SECTION, LITERAL, ("$LC2", 8, 0, 0, 0, RODATA)],
+                      [(0, 2, 2), (4, 2, 2)], rodata=lowest+bytes(4)+b"xyz\0")
+        spec = cut(seg(BASE), seg(CONST, 8, ".rodata"))
+        up.Plan(binary, spec, SYMBOLS).verified(
+            original(words(CONST, CONST+4), lowest+b"xyz\0"))
+
     def test_order_region_and_inline_tail(self):
         raw = unit(words(1, 2)*2, [A, B])
         for first, second in [(8, 0), (40, 8), (0, 32), (0, 56), (0, 64)]:

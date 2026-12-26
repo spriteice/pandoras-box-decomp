@@ -419,10 +419,11 @@ class Plan:
 
 
 def string_bytes(item):
+    """Return a string literal. The bytes of a float can look like one, but not in ASCII."""
     if (item.section == ".rodata" and item.name.startswith("$LC")
             and not item.part.relocations and item.part.code.endswith(b"\0")):
         value = item.part.code.rstrip(b"\0")
-        if value and b"\0" not in value:
+        if value and value.isascii() and b"\0" not in value:
             return value + b"\0"
     return None
 
