@@ -27,23 +27,23 @@ struct DrawModel {
     DrawPart *parts[1];            // 0x60  partCount entries
 };
 
-struct DrawSource {
+// The part of a header that describes what an instance draws.
+struct DrawHeader {
     void *unk0;                    // 0x0
     DrawModel **models;            // 0x4
-};
-
-// The part of a header that the base's constructor takes.
-struct DrawHeader {
-    char pad0[0x18];               // 0x0
+    char pad8[0x10];               // 0x8
 };
 
 // A placed instance that is drawn. Five classes call its constructor.
 struct DrawInstance : PlacedInstance {
-    char padB0[0x20];              // 0xB0
-    DrawSource *source;            // 0xD0
-    char padD4[4];                 // 0xD4
+    float unkB0[4];                // 0xB0  1.0 each
+    unsigned long unkC0;           // 0xC0
+    unsigned long unkC8;           // 0xC8
+    DrawHeader *draw;              // 0xD0
+    unsigned int unkD4;            // 0xD4
+    unsigned int unkD8;            // 0xD8
 
-    DrawInstance(InstanceHeader *header, DrawHeader *draw);
+    DrawInstance(ServerHeader *header, DrawHeader *draw);
     ~DrawInstance() {}
 };
 
@@ -128,7 +128,7 @@ struct PrimInstance : DrawInstance {
     unsigned int unpackCodes[PRIM_STREAM_COUNT]; // 0x110
     unsigned int vertexQuadwords;                // 0x120
     unsigned int streamPlaces[PRIM_STREAM_COUNT];// 0x124
-    int vuAddress;                               // 0x134
+    unsigned int vuAddress;                           // 0x134
     unsigned int packetSize;                     // 0x138
     unsigned int *write;                         // 0x13C
     PrimItem *items;                             // 0x140
@@ -147,6 +147,11 @@ struct PrimInstance : DrawInstance {
     void func_001413E8(int item, int buffer);
     void func_00141710(int buffer);
     void func_00141768(int buffer);
+
+    // The buffer to fill while the other one is drawn.
+    int Filled() const {
+        return drawn == 0;
+    }
 
     PrimHeader *Header() const {
         return (PrimHeader *)header;
