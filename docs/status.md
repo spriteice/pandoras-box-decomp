@@ -21,16 +21,16 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 485 / 5,933 | 4 | 98,344 / 1,488,080 | 6.61% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 497 / 5,933 | 4 | 100,640 / 1,488,080 | 6.76% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 485 / 6,837 | 4 | 98,344 / 1,686,436 | 5.83% |
+| All of `.text` |  | 497 / 6,837 | 4 | 100,640 / 1,686,436 | 5.97% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 46 / 79 | 4,476 / 89,368 | 5.01% |
+| `.rodata` | 47 / 80 | 4,700 / 89,368 | 5.26% |
 
 <!-- progress: end -->
 
@@ -118,7 +118,7 @@ Functions marked `FAKEMATCH`: 0.
   have a base each with the same methods over different items, probably one
   template. The tools refuse templates, so the source writes the two bases as
   separate plain classes. The bases of their managers are another such set:
-  `ItemServerManager`, `ContextServerManager` and `Class_002C3040` (all but its slot 3).
+  `ItemServerManager`, `ContextServerManager` and `Class_002C3040` (partly in assembly).
   So are the bases of the managers' groups: `Class_002C2A78` (still in
   assembly), `Class_002C3120` and `Class_002C2F80`. The array
   `Class_002BF448` and its base `Class_002C2E18` were probably templates too:

@@ -27,8 +27,7 @@ inline int ContextServerManager::Slot22(Class_002C0978 *object, ItemHeader *head
         if (*parent == '*') {
             static_cast<Class_002C0700 *>(group->objects.Top())->list.PushFront(server);
         } else {
-            Class_002C0700 *owner = FindContextServer(parent);
-            owner->list.PushFront(server);
+            FindContextServer(parent)->list.PushFront(server);
         }
     }
     RenderLink *headers = record->headers;
@@ -88,7 +87,7 @@ inline int ContextServerManager::Slot24(Class_002C0978 *object) {
         while (!it.Done()) {
             ServerItem *item = static_cast<ServerItemNode *>(it.current)->item;
             it.Advance();
-            if (item->flags & 4) {
+            if (item->flags & SERVER_ITEM_ACTIVE) {
                 ServerOf(item->type)->Slot8(item);
             }
         }
@@ -104,7 +103,7 @@ inline int ContextServerManager::Slot24(Class_002C0978 *object) {
 inline int ContextServerManager::Slot25(Class_002C0978 *object) {
     Class_002C0700 *server = static_cast<Class_002C0700 *>(object);
     server->starts++;
-    if (server->flags & 4) {
+    if (server->flags & SERVER_ITEM_ACTIVE) {
         return 0;
     }
     ServerItemListIterator it(&server->list.head);
