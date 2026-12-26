@@ -571,7 +571,9 @@ itself is in [classes.md](classes.md#layout).
   139 of which then move to a general register and none of which is stored from the
   FPU. In 72 of the 139 other instructions come between the two, so they were
   probably two statements of an inline assembly helper. No plain C++ found gives
-  that code, so `func_00170EA8` is a near miss.
+  that code. `func_00170EA8` matches with such a helper (`ToInt` in
+  `src/game/soundEmitter.cpp`), which spriteice allowed on 2026-12-26 for that
+  function only. Any other function that needs it needs a new approval.
 
 ## Running the survey
 

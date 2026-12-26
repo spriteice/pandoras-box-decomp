@@ -278,3 +278,9 @@ file = "include/game/vector.h"
 function = "EqualWords"
 uses = ["asm"]
 why = "The EE compares all four words together and packs their equality masks into a single 64-bit result."
+
+[[allow]]
+file = "src/game/soundEmitter.cpp"
+function = "ToInt"
+uses = ["asm"]
+why = "An exception spriteice approved on 2026-12-26 for func_00170EA8 only: C++ has a cast for this conversion. The original converts within one FPU register and moves the result to a general register. Every cast tried converts into a second register, and more than 100 other C++ forms do not give the original's code. 142 conversions in the game have this form beside 260 like a cast, which points to a helper in the original."

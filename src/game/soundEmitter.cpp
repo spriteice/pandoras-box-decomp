@@ -295,6 +295,16 @@ bool SoundEmitter::IsPaused() const {
     return pauseDepth > 0;
 }
 
+// Truncate within one FPU register, then move the result to a general register.
+// spriteice allowed this exception for func_00170EA8 only. Use a cast elsewhere.
+static inline int ToInt(float value) {
+    float word;
+    int result;
+    asm("cvt.w.s %0, %1" : "=f"(word) : "f"(value));
+    asm("mfc1 %0, %1" : "=r"(result) : "f"(word));
+    return result;
+}
+
 static inline float Abs(float value) {
     return __builtin_fabsf(value);
 }
@@ -303,14 +313,10 @@ static inline float AtLeast(float value, float low) {
     return low >? value;
 }
 
-#ifdef NONMATCHING
 // Whether the emitter stays quiet because of the rate of the type 3 item on its
 // owner. The update then selects no sound. Flag 0x10 stops it at rate zero and
 // otherwise derives a setting from the item. Flags 0x4000 and 0x8000 stop it
-// while the rate is negative or positive. The original converts the setting to
-// an integer within one FPU register and stores it from a general register, in
-// the delay slot of the branch. The compiler converts to a second FPU register
-// and stores it from there, before the branch.
+// while the rate is negative or positive.
 bool SoundEmitter::func_00170EA8() {
     ServerItem3 *item = owner ? static_cast<ServerItem3 *>(owner->First(3)) : 0;
     if (!item) {
@@ -321,7 +327,7 @@ bool SoundEmitter::func_00170EA8() {
         if (rate == 0.0f) {
             return true;
         }
-        params.settings.unkC = (int)(AtLeast(Abs(func_001019E0(item) / 10.0f), 1.0f) * 32767.0f);
+        params.settings.unkC = ToInt(AtLeast(Abs(func_001019E0(item) / 10.0f), 1.0f) * 32767.0f);
     } else {
         // The original tests the link for null, not for the end of the list.
         AttachmentNodeBase *node = static_cast<AttachmentNodeBase *>(item->head.next);
@@ -340,7 +346,6 @@ bool SoundEmitter::func_00170EA8() {
     }
     return false;
 }
-#endif
 
 // Give the current sounds the flag that Play gives new ones.
 void SoundEmitter::func_00171008() {

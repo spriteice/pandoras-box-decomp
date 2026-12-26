@@ -126,8 +126,6 @@ segments:
       - [0x71298, cpp, game/00170298]
       - [0x71580, asm, text_00170580]  # end of an unused function
       - [0x71588, cpp, game/00170588]
-      - [0x71EA8, asm, text_00170EA8]
-      - [0x72008, cpp, game/00171008]
       - [0x72268, asm, text_00171268]  # end of an unused function
       - [0x72270, cpp, game/00171270]
       - [0x72310, asm, text_00171310]  # end of an unused function
