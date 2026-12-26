@@ -713,10 +713,10 @@ itself is in [classes.md](classes.md#layout).
 - In `DrawView::FirstCamera` (`include/game/primInstance.h`), an inline
   getter for the list item keeps the null return on the empty branch.
   A direct field read clears the camera pointer before the list test.
-- A vertex written before the tag that precedes it in the packet can show a
-  separate type for the tag words. In `func_001421E0` the flags and register
-  lists of `GifTagWord` (`include/game/packet.h`) give this order, while
-  plain integers keep the tag first.
+- A vertex stored before the tag in front of it can show that the tag's words have
+  their own type. `func_001421E0` matches with all four words as an enum
+  (`GifTagWord` in `include/game/packet.h`). With any of them a plain integer it
+  does not match.
 
 ## Running the survey
 

@@ -34,13 +34,13 @@ inline PacketHalf GsRgbaq(unsigned int r, unsigned int g, unsigned int b, unsign
     return r | (PacketHalf)g << 8 | (PacketHalf)b << 16 | (PacketHalf)a << 24 | (PacketHalf)q << 32;
 }
 
-inline void WritePackedTag(GifTagWord end, GifTagWord registers, unsigned int count, unsigned int prim,
-                           GifTagWord nreg) {
-    GifPrimitiveTag *tag = (GifPrimitiveTag *)D_0032F168;
-    tag->countAndEnd = (GifTagWord)(count | end);
-    tag->primitive = (GifTagWord)(nreg | (prim << 15) | GIF_SET_PRIM);
-    tag->registersLow = registers;
-    tag->registersHigh = GIF_REGS_UNUSED;
+inline void WritePackedTag(int eop, unsigned int count, unsigned int prim, GifTagWord registerCount,
+                           GifTagWord registers) {
+    GifTagWord *tag = (GifTagWord *)D_0032F168;
+    tag[0] = (GifTagWord)(count | (eop << GIF_EOP_SHIFT));
+    tag[1] = (GifTagWord)(registerCount | (prim << 15) | GIF_SET_PRIM);
+    tag[2] = registers;
+    tag[3] = (GifTagWord)0;
     D_0032F168 += 4;
 }
 
@@ -64,7 +64,9 @@ inline void WriteStrip(int i, int du, int step, int offset, int textureHeight, i
     WritePackedPair(i * step + step, height + top);
 }
 
-// The alpha test always fails, so only the frame buffer is written.
+// The start of both copies. The alpha test always fails, so only the frame buffer is
+// written. The pairs in this file are written in place, because func_001421E0 gets
+// other registers with WriteRegisterValue.
 inline PacketHalf *WriteCopyState(PacketHalf *p) {
     *p++ = GsZbuf(D_0032F1A0, D_0032F19C, 1);
     *p++ = GS_ZBUF_2;
@@ -79,8 +81,8 @@ inline PacketHalf *WriteCopyState(PacketHalf *p) {
     return p;
 }
 
-// Draw onto the same buffer, copy to the display half a pixel lower,
-// then draw a black line across the top row.
+// Draw the drawing buffer onto itself, copy it to the display buffer half a pixel
+// lower, then draw a black line across the top row.
 extern "C" void func_001421E0(void) {
     func_0013F540(DMA_CNT);
     WritePacketWord(0);
@@ -107,7 +109,7 @@ extern "C" void func_001421E0(void) {
     int du = STRIP_WIDTH;
     int count = StripCount(w);
     int step = w / count;
-    WritePackedTag(GIF_CONTINUE, GIF_UV_XYZ2_TWICE, count, GS_SPRITE_UV, GIF_FOUR_REGISTERS);
+    WritePackedTag(0, count, GS_SPRITE_UV, GIF_FOUR_REGISTERS, GIF_UV_XYZ2_TWICE);
     for (i = 0; i < count; i++) {
         WriteStrip(i, du, step, 0, h, 0, h);
     }
@@ -120,7 +122,7 @@ extern "C" void func_001421E0(void) {
     *p++ = GsFrame(D_00331074, D_002FDD50.width >> 6, D_00331070, GS_MASK_ALPHA);
     *p++ = GS_FRAME_2;
     D_0032F168 = (unsigned int *)p;
-    WritePackedTag(GIF_CONTINUE, GIF_UV_XYZ2_TWICE, count, GS_SPRITE_UV, GIF_FOUR_REGISTERS);
+    WritePackedTag(0, count, GS_SPRITE_UV, GIF_FOUR_REGISTERS, GIF_UV_XYZ2_TWICE);
     for (i = 0; i < count; i++) {
         WriteStrip(i, du, step, 0, h, GS_HALF_PIXEL, displayHeight);
     }
@@ -130,14 +132,14 @@ extern "C" void func_001421E0(void) {
     *p++ = GS_COLOR_BLACK;
     *p++ = GS_RGBAQ;
     D_0032F168 = (unsigned int *)p;
-    WritePackedTag(GIF_END, GIF_XYZ2, 2, GS_LINE, GIF_ONE_REGISTER);
+    WritePackedTag(1, 2, GS_LINE, GIF_ONE_REGISTER, GIF_XYZ2);
     WritePackedPair(0, 0);
     WritePackedPair(w, 0);
     func_0013FA48();
     func_0013F5E0();
 }
 
-// Blend the drawing buffer over the display buffer. 0x80 replaces the picture.
+// Blend the drawing buffer over the display buffer. GS_BLEND_FULL replaces the picture.
 extern "C" void func_001426C0(int blend) {
     func_0013F540(DMA_CNT);
     WritePacketWord(0);
@@ -166,8 +168,7 @@ extern "C" void func_001426C0(int blend) {
     int du = STRIP_WIDTH;
     int count = StripCount(w);
     int step = dw / count;
-    WritePackedTag(GIF_END, GIF_UV_XYZ2_TWICE, count, GS_SPRITE_UV | GS_BLEND_ENABLE,
-                   GIF_FOUR_REGISTERS);
+    WritePackedTag(1, count, GS_SPRITE_UV | GS_BLEND_ENABLE, GIF_FOUR_REGISTERS, GIF_UV_XYZ2_TWICE);
     for (i = 0; i < count; i++) {
         WriteStrip(i, du, step, GS_HALF_PIXEL, h, 0, dh);
     }
@@ -175,8 +176,9 @@ extern "C" void func_001426C0(int blend) {
     func_0013F5E0();
 }
 
-// Blend the inset display image back onto the drawing buffer before the copy.
-extern "C" void func_001429E8(int blend) {
+// Blend the last displayed image, without its margin, onto the drawing buffer. Then
+// copy the result to the display buffer.
+extern "C" void func_001429E8(int plainCopy) {
     func_0013F540(DMA_CNT);
     WritePacketWord(0);
     func_0013FA20();
@@ -215,7 +217,7 @@ extern "C" void func_001429E8(int blend) {
     int top = margin;
     right -= margin;
     bottom -= margin;
-    if (!blend) {
+    if (!plainCopy) {
         left += GS_PIXEL;
         top += GS_PIXEL + GS_HALF_PIXEL;
         right += GS_PIXEL;
@@ -225,8 +227,7 @@ extern "C" void func_001429E8(int blend) {
     int count = StripCount(w);
     int du = (right - left) / count;
     int step = w / count;
-    WritePackedTag(GIF_END, GIF_UV_XYZ2_TWICE, count, GS_SPRITE_UV | GS_BLEND_ENABLE,
-                   GIF_FOUR_REGISTERS);
+    WritePackedTag(1, count, GS_SPRITE_UV | GS_BLEND_ENABLE, GIF_FOUR_REGISTERS, GIF_UV_XYZ2_TWICE);
     for (int i = 0; i < count; i++) {
         WritePackedPair(left + i * du + GS_HALF_PIXEL, top + GS_HALF_PIXEL);
         WritePackedPair(i * step, 0);
@@ -236,7 +237,7 @@ extern "C" void func_001429E8(int blend) {
     func_0013FA48();
     func_0013F5E0();
 
-    if (blend) {
+    if (plainCopy) {
         func_001426C0(GS_BLEND_FULL);
     } else {
         func_001421E0();

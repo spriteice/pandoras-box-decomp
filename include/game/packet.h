@@ -32,27 +32,18 @@ const int GS_REGISTER_COUNT = 99;
 const int GIF_EOP_SHIFT = 15;
 const int GIF_ADDRESS_DATA = 0xE;
 
-// Packed tag words. The first line vertex is stored before its tag in
-// func_001421E0, suggesting a distinct type for these flags and register lists.
+// Words of a tag for packed vertices. Only the order in func_001421E0 shows that
+// they have a type of their own. It stores the first vertex of the line before the
+// line's tag, which the compiler does not do when both are plain integers.
 enum GifTagWord {
-    GIF_CONTINUE = 0,
-    GIF_END = 1 << GIF_EOP_SHIFT,
     GIF_SET_PRIM = 1 << 14,
     GIF_ONE_REGISTER = 1 << 28,
     GIF_FOUR_REGISTERS = 4 << 28,
     GIF_XYZ2 = 5,
     GIF_UV_XYZ2_TWICE = 0x5353,
-    GIF_REGS_UNUSED = 0,
 };
 
-struct GifPrimitiveTag {
-    GifTagWord countAndEnd;      // 0x0
-    GifTagWord primitive;        // 0x4
-    GifTagWord registersLow;     // 0x8
-    GifTagWord registersHigh;    // 0xC
-};
-
-// func_0013EFF0 handles the registers below except TEXFLUSH and FINISH.
+// GS registers, by address. func_0013EFF0 sends all but TEXFLUSH and FINISH.
 enum GsRegister {
     GS_RGBAQ = 1,
     GS_TEX0_1 = 6,
@@ -392,7 +383,7 @@ extern "C" void func_00140918(void);
 extern "C" void func_00140948(void);
 extern "C" void func_001421E0(void);
 extern "C" void func_001426C0(int blend);
-extern "C" void func_001429E8(int blend);
+extern "C" void func_001429E8(int plainCopy);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
 inline bool PacketStackEmpty() {
