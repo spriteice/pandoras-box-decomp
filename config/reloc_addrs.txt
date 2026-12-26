@@ -12,6 +12,17 @@ rom:0x39CF8 reloc:MIPS_LO16 symbol:D_01FF8000 addend:-0x8
 rom:0x39D20 reloc:MIPS_HI16 symbol:D_01FF8000 addend:-0x4
 rom:0x39D30 reloc:MIPS_LO16 symbol:D_01FF8000 addend:-0x4
 
+// The ball hull's two tests: the first used entry of the hit heap, one past its
+// start. splat names it as an address of its own.
+rom:0x3A7C0 reloc:MIPS_HI16 symbol:D_0032F408 addend:0xC
+rom:0x3A7CC reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
+rom:0x3A7EC reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
+rom:0x3A808 reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
+rom:0x3AEA0 reloc:MIPS_HI16 symbol:D_0032F408 addend:0xC
+rom:0x3AEAC reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
+rom:0x3AECC reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
+rom:0x3AEE8 reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
+
 // func_00189020: five low halves whose high half was set before the loop or before
 // a branch.
 rom:0x8A170 reloc:MIPS_LO16 symbol:D_002FDE10

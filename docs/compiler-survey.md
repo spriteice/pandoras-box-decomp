@@ -574,6 +574,21 @@ itself is in [classes.md](classes.md#layout).
   that code. `func_00170EA8` matches with such a helper (`ToInt` in
   `src/game/soundEmitter.cpp`), which spriteice allowed on 2026-12-26 for that
   function only. Any other function that needs it needs a new approval.
+- Two assembly instructions in one `asm` statement count as one instruction when
+  the compiler ranks variables for registers, and as two in separate statements.
+  A variable that is live across them then ranks lower. In
+  `Class_002BDC50::Slot6` two variables tied and got each other's registers
+  until `EqualWords` (`include/game/vector.h`) had one statement for each
+  instruction. When only a register swap is left, compare the live ranges in the
+  compiler's `-dl` and `-dg` dumps, and try the helpers in the longer range.
+- Stack slots that nothing uses can come from code under a condition that is false
+  when compiling. The compiler removes the code but keeps its slots. The sphere
+  test of the ball hull has the two gaps that the segment test's case for flat
+  parts would leave (`hasParts` in `Class_002BDC50::Slot6`). An ordinary variable
+  set to false does not do it: a test of it stays in the second loop.
+- A sum in a variable of its own, apart from the product it adds up, can get
+  a VU0 register where a shared variable does not (`Dot4` in
+  `include/game/vector.h`, for `Class_002BDC50::Slot5`).
 
 ## Running the survey
 

@@ -376,13 +376,18 @@ inline Quadword Cross(const Vector &a, const Vector &b) {
     return product;
 }
 
-// Multiply all four components by the x component of the scale. The copy that
-// ScaleRow passes stays on the stack only with the assert.
+// Multiply all four components by the x component of the scale.
+inline Quadword ScaleVector(Quadword v, Quadword scale) {
+    Quadword product;
+    asm("vmulx.xyzw %0, %1, %2x" : "=j"(product) : "j"(v), "j"(scale));
+    return product;
+}
+
+// Scale a row by reference. The copy that ScaleRow passes stays on the stack
+// only with the assert.
 inline Quadword MultiplyRowX(const Vector &row, Quadword scale) {
     GAME_ASSERT();
-    Quadword product;
-    asm("vmulx.xyzw %0, %1, %2x" : "=j"(product) : "j"(row.q), "j"(scale));
-    return product;
+    return ScaleVector(row.q, scale);
 }
 
 // Scale a copy of a row.
@@ -481,8 +486,9 @@ inline Quadword ScaleX(Quadword x, Quadword scale) {
     return x;
 }
 
-// Normalize xyz in a copy, preserving w. Only the order in the emitter update
-// shows the assert. The angle is converted before the squares are summed.
+// Normalize xyz in a copy, preserving w. Only the instruction order shows the
+// assert. The emitter update converts the angle before the squares are summed,
+// and the ball hull's segment test stores the raw plane first.
 inline Vector NormalizeDirection(Vector result) {
     Quadword squared = Multiply(result.q, result.q);
     GAME_ASSERT();
@@ -490,6 +496,57 @@ inline Vector NormalizeDirection(Vector result) {
     asm("vrsqrt Q, $vf0w, %2x\n\tvwaitq\n\tvmulq.xyz %0, %0, Q\n\tvnop\n\tvnop"
         : "=j"(result.q) : "0"(result.q), "j"(length));
     return result;
+}
+
+// Multiply only the w components, used for the squared radius.
+inline Quadword MultiplyW(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulw.w %0, %1, %2w" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Add the x component of b to the w component of a.
+inline Quadword AddXToW(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddx.w %0, %1, %2x" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+// Subtract the w component of b from the x component of a.
+inline Quadword SubtractWFromX(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubw.x %0, %1, %2w" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Sum the products in pairs, x with y and w with z.
+inline float Dot4(Quadword a, Quadword b) {
+    Quadword product = Multiply(a, b);
+    Vector xy, zw;
+    // The xy sum precedes the zw sum in the plane loop.
+    GAME_ASSERT();
+    asm("vaddy.x %0, %1, %1y" : "=j"(xy.q) : "j"(product));
+    asm("vaddz.w %0, %1, %1z" : "=j"(zw.q) : "j"(product));
+    Quadword sum;
+    asm("vaddw.x %0, %1, %2w" : "=j"(sum) : "j"(xy.q), "j"(zw.q));
+    return GetX(sum);
+}
+
+// Clear the fourth component of a direction.
+inline Quadword ClearW(Quadword q) {
+    asm("vsub.w %0, %0, %0" : "=j"(q) : "0"(q));
+    return q;
+}
+
+// Compare all four words. The compare and the packing of its four masks are two
+// statements. As one statement they change the registers of Slot6 of the ball
+// hull (0x00139C28).
+inline int EqualWords(Quadword a, Quadword b) {
+    Quadword equal;
+    unsigned long mask;
+    asm("pceqw %0, %1, %2" : "=r"(equal) : "r"(a), "r"(b));
+    asm("ppach %0, $0, %1" : "=r"(mask) : "r"(equal));
+    return mask == ~0UL;
 }
 
 #endif
