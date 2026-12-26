@@ -30,8 +30,8 @@ inline void *TakeContextSpace(Class_002BFD30 *context, unsigned int size) {
     return context->end;
 }
 
-// Put one part of a model at the head of its bucket. If the bucket was empty, the
-// object at unk38, probably a texture, goes to func_00166BE8 first.
+// Put one part of a model at the head of its bucket. If the bucket was empty and the
+// part has an object at unk38, probably a texture, that goes to func_00166BE8 first.
 inline void LinkPart(RenderList *list, int pass, unsigned int layer, unsigned int key, int index,
                      DrawPacket *packet, DrawNode *node, const DrawModel *model, int clip) {
     DrawPart *part = model->Part(index);
@@ -54,8 +54,8 @@ inline void LinkPart(RenderList *list, int pass, unsigned int layer, unsigned in
     item->clip = clip;
 }
 
-// The lights near the instance's position. The label after the call is padded, and
-// the position is ready before the other arguments are. Both show the assert.
+// The lights near the instance's position. The padded else label in Slot3 shows the
+// assert, and so does the order. The position is loaded before the light object.
 inline LightBlock *LightsNear(const Matrix &world, int flag) {
     Vector position;
     position.q = WithUnitW(world.w.q);

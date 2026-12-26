@@ -246,7 +246,7 @@ struct RenderMatrices {
     Matrix unk0;                   // 0x0
     Matrix unk40;                  // 0x40
 
-    // The second copy reads the first one again.
+    // CopyMatrix makes the second copy read rows of the first one again.
     void Set(const Matrix &m) {
         unk40 = m;
         CopyMatrix(unk0, unk40);
@@ -303,7 +303,7 @@ const unsigned int DRAW_BUCKET_MASK = 0x7FFF;
 
 // The class has its table at 002BD548. The two lists here are of two derived
 // classes. func_0023DD00 clears eight counters per pass, but func_0023DC10
-// allocates only two bucket arrays.
+// allocates only two bucket arrays per pass.
 struct RenderList : Class_002C0978 {
     RenderList(const ServerRecord *record);
     unsigned int counts[RENDER_PASS_COUNT][RENDER_LAYER_COUNTERS]; // 0x24
@@ -345,8 +345,9 @@ extern RenderList *D_0029C2BC;
 // Pick the lights near a point and describe them in a block of the shared context.
 extern "C" LightBlock *func_00152110(LightObject *lights, Vector *, Vector position, int);
 extern "C" void func_00166BE8(RenderTexture *texture);
-// Test a sphere against the view. The result is 0 inside, 0x80000000 outside, and
-// other bits for the planes that it crosses.
+// Test a sphere against the view. The result is 0x80000000 outside. Otherwise it
+// names the first planes found that the sphere crosses: 0x20 for the near plane, 2 and
+// 8 for the two pairs of side planes, or 0 for none. The far plane is not reported.
 extern "C" int func_00169120(DrawView *view, float x, float y, float z, float radius);
 
 extern DrawView *D_0033104C;
