@@ -1243,6 +1243,65 @@ extern "C" int func_0013C020(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     return func_0013B7E8(b, a, stateB, stateA);
 }
 
+// Test the sphere against the hull's balls for the state's query, without its callback.
+static inline int TestSphere(Class_002BDC50 *hull, Vector &centre, float radius,
+                             BallHullState *state) {
+    centre.q = WithUnitW(centre.q);
+    D_0032F170 = *state;
+    D_0032F170.unk8 = 0;
+    return hull->Slot6(centre, radius);
+}
+
+// Name the other hull and call the callback. Slot 6 has filled in the rest of the hit.
+static inline int ReportSphereHit(Class_002BDC50 *other, BallHullState *state, float depth) {
+    D_002C7790.depth = depth;
+    D_002C7790.owner = other->item->owner;
+    D_002C7790.server = static_cast<BallHullItem *>(other->item)->server;
+    D_002C7790.unk36 = 0;
+    D_002C7790.unk30 = 0;
+    D_002C7790.unk38 = 0;
+    return state->unk8() != COLLISION_CONTINUE;
+}
+
+// Test two hulls that have only parts by their bounding spheres. Both must hit before either
+// callback runs. The first hit is kept for the second callback. Without a callback, a count
+// stays as slot 6 returned it. Slot 6 only tests balls, so this probably always returns 0.
+extern "C" int func_0013C050(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB) {
+    // Both depths use one 1.0, loaded before either sphere is read. With a literal in each,
+    // the function does not match.
+    float one = 1.0f;
+    Vector centre = b->bounds;
+    // Only the order shows this assert and the next. The calculation of the radius starts
+    // before the query is copied.
+    GAME_ASSERT();
+    float radiusB = GetW(centre.q);
+    int countA = TestSphere(a, centre, radiusB, stateB);
+    CollisionHit saved = D_002C7790;
+    if (!countA) {
+        return 0;
+    }
+
+    centre = a->bounds;
+    GAME_ASSERT();
+    float radiusA = GetW(centre.q);
+    int countB = TestSphere(b, centre, radiusA, stateA);
+    D_0032F170.unk8 = stateA->unk8;
+    if (!countB) {
+        return 0;
+    }
+
+    if (stateA->unk8) {
+        countA = ReportSphereHit(b, stateA, (one - D_002C7790.depth) * radiusA);
+    }
+    if (stateB->unk8) {
+        D_0032F170 = *stateB;
+        D_002C7790 = saved;
+        countB = ReportSphereHit(a, stateB, (one - D_002C7790.depth) * radiusB);
+    }
+    return countA + countB;
+}
+
 // The result is a bool that the caller tests again. A direct comparison there does not match.
 static inline bool HasLargerBounds(const Class_002BDC50 &a, const Class_002BDC50 &b) {
     return GetW(a.bounds.q) > GetW(b.bounds.q);

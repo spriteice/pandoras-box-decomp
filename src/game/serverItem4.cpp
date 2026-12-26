@@ -297,7 +297,7 @@ inline LinkedItem *Class_002BDAB0::Slot19(ItemHeader *header) {
         ServerNodeHead *list = first->PoolList(SCRIPT_SERVER_TYPE);
         if (!list) {
             items = func_00187868(first, SCRIPT_SERVER_TYPE, sizeof(ServerItem4),
-                                  32, 32, POOL_ALLOCATION_ALIGNMENT);
+                                  32, 32, ALLOCATION_ALIGNMENT);
         } else {
             ServerNodeIterator it(list);
             items = static_cast<WadPoolNode *>(it.current)->pool;

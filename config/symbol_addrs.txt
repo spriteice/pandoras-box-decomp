@@ -147,6 +147,7 @@ func_0013B538 = 0x0013B538; // type:func size:0x110
 func_0013B648 = 0x0013B648; // type:func size:0x1A0
 func_0013B7E8 = 0x0013B7E8; // type:func size:0x838
 func_0013C020 = 0x0013C020; // type:func size:0x30
+func_0013C050 = 0x0013C050; // type:func size:0x2F8
 func_0013C348 = 0x0013C348; // type:func size:0x78
 func_0013C3C0 = 0x0013C3C0; // type:func size:0x2E0
 func_0013C6A0 = 0x0013C6A0; // type:func size:0x3B0
@@ -155,18 +156,30 @@ func_0013CFF0 = 0x0013CFF0; // type:func size:0x278
 func_0013D268 = 0x0013D268; // type:func size:0xC0
 func_0013D328 = 0x0013D328; // type:func size:0x130
 func_0013D458 = 0x0013D458; // type:func size:0x1D8
+__builtin_new = 0x0013D630; // type:func size:0x38
+__builtin_delete = 0x0013D668; // type:func size:0x20
+__builtin_vec_new = 0x0013D688; // type:func size:0x38
 __builtin_vec_delete = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
 func_0013D8A0 = 0x0013D8A0; // type:func size:0x70
 func_0013D910 = 0x0013D910; // type:func size:0x100
 func_0013DA10 = 0x0013DA10; // type:func size:0x108
 func_0013DB18 = 0x0013DB18; // type:func size:0x10
+func_0013DB28 = 0x0013DB28; // type:func size:0x58
 func_0013DB98 = 0x0013DB98; // type:func size:0xE0
 func_0013E090 = 0x0013E090; // type:func size:0x30
 func_0013E0C0 = 0x0013E0C0; // type:func size:0x98
 func_0013E158 = 0x0013E158; // type:func size:0x28
 func_0013E180 = 0x0013E180; // type:func size:0x28
 func_0013E1C0 = 0x0013E1C0; // type:func size:0x38
+func_0013E1F8 = 0x0013E1F8; // type:func size:0xB8
+func_0013E2C8 = 0x0013E2C8; // type:func size:0x50
+func_0013E318 = 0x0013E318; // type:func size:0x50
+func_0013E368 = 0x0013E368; // type:func size:0x8
+__18PerformanceCounterPCciUiUi = 0x0013E370; // type:func size:0x60
+func_0013E3E0 = 0x0013E3E0; // type:func size:0x40
+func_0013E420 = 0x0013E420; // type:func size:0x40
+func_0013E460 = 0x0013E460; // type:func size:0x160
 func_0013F8C8 = 0x0013F8C8; // type:func size:0x20
 func_0013F970 = 0x0013F970; // type:func size:0x58
 func_0013F9C8 = 0x0013F9C8; // type:func size:0x58
@@ -515,11 +528,7 @@ D_0032EC58 = 0x0032EC58; // size:0x100
 D_0032F170 = 0x0032F170; // size:0x28
 D_0032F1F8 = 0x0032F1F8; // size:0x200
 
-// Functions the compiler calls or stores by name. Class_002C03A8's destructor
-// and vtable show the last two. Script records use both forms of new.
-__builtin_new = 0x0013D630; // type:func
-__builtin_vec_new = 0x0013D688; // type:func
-__builtin_delete = 0x0013D668; // type:func
+// The vtables hold it for pure virtual methods.
 __pure_virtual = 0x00283F10; // type:func
 
 // Methods declared in script.h and contextPool.h, still in assembly.
@@ -596,6 +605,9 @@ D_002FDE10 = 0x002FDE10; // size:0x2C
 
 // What is known of the current movie, up to the sound channels at 0xA4.
 D_00304D10 = 0x00304D10; // size:0xA8
+
+// Top-down allocator, still in assembly.
+func_0013DE28 = 0x0013DE28; // type:func size:0x258
 
 // Near misses (NONMATCHING). The normal build uses the assembly ranges.
 func_0013D710 = 0x0013D710; // type:func size:0x190
@@ -733,7 +745,6 @@ func_00100B20 = 0x00100B20; // type:func
 func_0011C5D8 = 0x0011C5D8; // type:func
 func_0011E3E8 = 0x0011E3E8; // type:func
 func_0011EE88 = 0x0011EE88; // type:func
-func_0013E3E0 = 0x0013E3E0; // type:func
 func_00140DA8 = 0x00140DA8; // type:func
 func_0014A8A0 = 0x0014A8A0; // type:func
 func_0014A8D0 = 0x0014A8D0; // type:func

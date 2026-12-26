@@ -1,7 +1,24 @@
 #include "game/heap.h"
 #include "game/libc.h"
 
+// Allocate on the current heap.
+extern "C" void *__builtin_new(unsigned int size) {
+    return AllocateAligned(size, ALLOCATION_ALIGNMENT);
+}
+
 // Free a non-null allocation.
+extern "C" void __builtin_delete(void *p) {
+    if (p) {
+        func_0013DB98(p);
+    }
+}
+
+// Allocate an array in the same way.
+extern "C" void *__builtin_vec_new(unsigned int size) {
+    return AllocateAligned(size, ALLOCATION_ALIGNMENT);
+}
+
+// Free a non-null array.
 extern "C" void __builtin_vec_delete(void *p) {
     if (p) {
         func_0013DB98(p);
@@ -88,7 +105,7 @@ extern "C" Pool *func_0013D910(Heap *heap, unsigned int itemSize, int count, int
     GAME_ASSERT();
     unsigned int bytes = count * itemSize;
     unsigned int overhead = sizeof(Pool) + align - sizeof(unsigned int);
-    Pool *pool = (Pool *)func_0013DC78(heap, bytes + overhead, POOL_ALLOCATION_ALIGNMENT);
+    Pool *pool = (Pool *)func_0013DC78(heap, bytes + overhead, ALLOCATION_ALIGNMENT);
     GAME_ASSERT();
     unsigned int offset = (unsigned int)(pool + 1) % align;
     unsigned int pad = (align - offset) % align;
@@ -115,7 +132,7 @@ extern "C" void *func_0013DA10(Pool *pool) {
         if (grow) {
             unsigned int itemSize = pool->itemSize;
             PoolChunk *chunk = (PoolChunk *)func_0013DC78(
-                pool->heap, itemSize * grow + pool->alignment, POOL_ALLOCATION_ALIGNMENT);
+                pool->heap, itemSize * grow + pool->alignment, ALLOCATION_ALIGNMENT);
             if (!chunk) {
                 return 0;
             }
@@ -138,6 +155,18 @@ extern "C" void func_0013DB18(Pool *pool, void *item) {
     PoolItem *old = pool->freeList;
     pool->freeList = (PoolItem *)item;
     ((PoolItem *)item)->next = old;
+}
+
+// Destroy a pool: free the chunks it grew by, then the pool with its initial items.
+extern "C" void func_0013DB28(Pool *pool) {
+    PoolChunk *chunk = pool->chunks;
+    while (chunk) {
+        PoolChunk *next = chunk->next;
+        func_0013DB98(chunk);
+        chunk = next;
+    }
+    pool->magic = POOL_DESTROYED;
+    func_0013DB98(pool);
 }
 
 // Merge free neighbours before inserting the block at the head of the list.
@@ -272,4 +301,37 @@ extern "C" Heap *func_0013E1C0(void *p) {
         heap = heap->next;
     }
     return heap;
+}
+
+// The largest payload in bytes that one free block can hold at the given alignment. Without a
+// heap it takes the current one. An empty stack gives null, which is then read. The size
+// must be masked and the two tag words taken off in separate statements to match.
+extern "C" unsigned int func_0013E1F8(Heap *heap, unsigned int align) {
+    if (!heap) {
+        // Pads the case of an empty stack at 0013E230.
+        GAME_ASSERT();
+        heap = D_002CB940.Top();
+    }
+    // Pads the join before the walk at 0013E240.
+    GAME_ASSERT();
+    unsigned int best = 0;
+    for (HeapBlock *block = heap->freeList.next; block != &heap->freeList; block = block->next) {
+        unsigned int room = block->header & BLOCK_SIZE_MASK;
+        room -= 2;
+        if (align > sizeof(unsigned int)) {
+            unsigned int pad = (unsigned int)&block->next % align;
+            if (pad) {
+                pad = (align - pad) / 4;
+            }
+            if (pad < room) {
+                room -= pad;
+            } else {
+                room = 0;
+            }
+        }
+        if (room > best) {
+            best = room;
+        }
+    }
+    return best * sizeof(unsigned int);
 }
