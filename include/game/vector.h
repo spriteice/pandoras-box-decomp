@@ -194,7 +194,10 @@ inline void PackFloats(Quadword &q, float x, float y, float z) {
 
 // A vector built from floats. Vector itself has no written constructor, or
 // func_00130370 would not match. Only the instruction order shows the asserts.
+// The empty constructor is for HullShapeHit in ballHull.h.
 struct FloatVector : Vector {
+    FloatVector() {}
+
     FloatVector(float x, float y, float z, float w) {
         GAME_ASSERT();
         PackFloats(q, x, y, z, w);

@@ -142,6 +142,8 @@ _$_14Class_002BDC50 = 0x001391A8; // type:func size:0x78
 func_0013A570__FUxPC15BallHullSurfacePC6Vectori = 0x0013A570; // type:func size:0x1E8
 func_0013AA68__14Class_002BDC50 = 0x0013AA68; // type:func size:0x468
 func_0013AED0__14Class_002BDC50 = 0x0013AED0; // type:func size:0x90
+func_0013B048 = 0x0013B048; // type:func size:0x4F0
+func_0013B538 = 0x0013B538; // type:func size:0x110
 __builtin_vec_delete = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
 func_0013D8A0 = 0x0013D8A0; // type:func size:0x70
@@ -388,6 +390,7 @@ Slot23__14Class_002BFC10P14Class_002C0978 = 0x0023F830; // type:func size:0x8
 Slot2__14InstanceServer = 0x00241120; // type:func size:0xC0
 Slot18__14Class_002C3120 = 0x002411E0; // type:func size:0x28
 Slot3__14Class_002C0540 = 0x00241208; // type:func size:0x210
+__12HullShapeHit = 0x00241418; // type:func size:0x8
 Slot12__13ServerManager = 0x002419C8; // type:func size:0x40
 Slot12__14Class_002C2F80 = 0x00241A08; // type:func size:0x50
 Slot13__13ServerManager = 0x00241A58; // type:func size:0x38
@@ -561,13 +564,13 @@ Slot26__14Class_002C3040P10ItemHeader = 0x0024FE10; // type:func
 __5SoundUi = 0x001734A8; // type:func size:0x18
 __14Class_002BE470PC12ServerRecord = 0x001738F0; // type:func size:0x130
 
-// The ball hull's virtual methods. Only slot 9 remains in assembly.
+// The ball hull's virtual methods.
 Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func size:0x110
 Slot5__14Class_002BDC50G6VectorT1 = 0x00139220; // type:func size:0xA08
 Slot6__14Class_002BDC50G6Vectorf = 0x00139C28; // type:func size:0x570
 Slot7__14Class_002BDC50G6VectorT1 = 0x0013A198; // type:func size:0x8
 Slot8__14Class_002BDC50G6Vector = 0x0013A1A0; // type:func size:0x3D0
-Slot9__14Class_002BDC50P14Class_002BDD10P13BallHullStateT2 = 0x0013AF60; // type:func
+Slot9__14Class_002BDC50P14Class_002BDD10P13BallHullStateT2 = 0x0013AF60; // type:func size:0xE8
 Slot10__14Class_002BDC50G6Vectorf = 0x0013A758; // type:func size:0x200
 
 // Strings used by the sound emitter header. Several tables also use "None".

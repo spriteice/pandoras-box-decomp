@@ -23,6 +23,10 @@ rom:0x3AEAC reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
 rom:0x3AECC reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
 rom:0x3AEE8 reloc:MIPS_LO16 symbol:D_0032F408 addend:0xC
 
+// Slot 9 also uses a one-based heap. Its first contact is one 64-byte entry in.
+rom:0x3C2B0 reloc:MIPS_HI16 symbol:D_002C7940 addend:0x40
+rom:0x3C2C0 reloc:MIPS_LO16 symbol:D_002C7940 addend:0x40
+
 // func_00189020: five low halves whose high half was set before the loop or before
 // a branch.
 rom:0x8A170 reloc:MIPS_LO16 symbol:D_002FDE10
