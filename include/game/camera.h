@@ -114,6 +114,22 @@ struct Camera : PlacedInstance {
     void Bind();
     float func_0013EC48();
 
+    // The view matrix is the inverse of the world matrix. Compute it again after a move.
+    const Matrix &View() {
+        const Matrix &world = World();
+        if (unkF0 < serial) {
+            unkF0 = serial;
+            matrixB0 = func_00185318(world);
+            func_0023B5B8(1);
+        }
+        return matrixB0;
+    }
+
+    // Defined after its caller, this stays out of line.
+    void func_0023B5B8(int value) {
+        unk100 = value;
+    }
+
     // The instance stores its header through the base type.
     CameraHeader *Header() const {
         return static_cast<CameraHeader *>(header);

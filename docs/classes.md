@@ -136,7 +136,9 @@ observed calls or symbols.
 - **Class names.** `Second-hand CLASS__METHOD in config/symbol_addrs.txt`
   names the class only when the method is one of its installers or a slot
   it overrides or adds. An inherited slot names a base, so it does not
-  count. Second-hand names are unchecked (see the comment in
+  count. A method built from source has its compiled name in that file, so
+  its second-hand name is cited as `Second-hand CLASS__METHOD at ADDRESS`.
+  Second-hand names are unchecked (see the comment in
   `config/symbol_addrs.txt`).
 - **Registered names.** `registered = { name = "...", evidence = "..." }`
   with evidence `Registered type, string ADDRESS passed to ADDRESS at

@@ -1088,7 +1088,7 @@ base = "Class_002C2E68"
 name = "renEEPrimContext"
 vtable = 0x002BD2A8
 base = "Class_002BF880"
-evidence = "Second-hand renEEPrimContext__ProcessServer in config/symbol_addrs.txt"
+evidence = "Second-hand renEEPrimContext__ProcessServer at 0x00141B78"
 
 [[class]]
 name = "Class_002BD398"

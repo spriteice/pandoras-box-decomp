@@ -1,6 +1,7 @@
 #ifndef GAME_PRIMCONTEXT_H
 #define GAME_PRIMCONTEXT_H
 
+#include "game/primInstance.h"
 #include "game/serverManager.h"
 
 // func_0017D0A0 makes the group of this type from a record named "renEEPrimSvr".
@@ -11,12 +12,16 @@ const unsigned int PRIM_SERVER_TYPE = 0x1C;
 // (config/symbol_addrs.txt).
 struct renEEPrimContext : Class_002BF880 {
     renEEPrimContext(const ServerRecord *record) : Class_002BF880(record) {}
-    // These four are still in assembly. Slot3 links the packets of the visible
-    // instances into the render lists.
-    virtual inline ~renEEPrimContext();
+    virtual ~renEEPrimContext() {}
     virtual void Slot3();
-    virtual inline ServerItem *Slot19(ItemHeader *header);
-    virtual inline void Slot21(Class_002C0978 *item);
+    // Allocate an instance from its header.
+    virtual ServerItem *Slot19(ItemHeader *header) {
+        return new PrimInstance(static_cast<PrimHeader *>(header));
+    }
+    // The list holds instances, although the slot has the servers' type.
+    virtual void Slot21(Class_002C0978 *item) {
+        delete static_cast<PrimInstance *>(static_cast<ServerItem *>(item));
+    }
     virtual void Slot27();
 };
 

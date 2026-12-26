@@ -1,6 +1,7 @@
 #ifndef GAME_PRIMINSTANCE_H
 #define GAME_PRIMINSTANCE_H
 
+#include "game/camera.h"
 #include "game/packet.h"
 #include "game/serverContext.h"
 
@@ -18,15 +19,30 @@ const unsigned int PRIM_TEXTURE_COORDS = 8;
 const unsigned int PRIM_REBUILT = 0x20;
 const unsigned int PRIM_ONE_BUFFER = 0x40;
 
+struct RenderTexture;
+struct LightBlock;
+struct LightObject;
+
 struct DrawPart {
-    char pad0[0x54];               // 0x0
+    char pad0[0x38];               // 0x0
+    RenderTexture *unk38;          // 0x38
+    char pad3C[0x18];              // 0x3C
     unsigned int flags;            // 0x54
 };
 
+struct ModelExtra {
+    char pad0[4];                  // 0x0
+    unsigned short flags;          // 0x4
+};
+
 struct DrawModel {
-    char pad0[0x40];               // 0x0
+    char pad0[0x3C];               // 0x0
+    unsigned short sortKey;        // 0x3C
+    unsigned short layer;          // 0x3E
     short partCount;               // 0x40
-    char pad42[0x1E];              // 0x42
+    char pad42[2];                 // 0x42
+    ModelExtra *unk44;             // 0x44
+    char pad48[0x18];              // 0x48
     DrawPart *parts[1];            // 0x60  partCount entries
 
     // func_001413E8 matches only with a getter. It reads the count twice.
@@ -165,6 +181,9 @@ struct PrimInstance : DrawInstance {
     signed char drawn;                           // 0x147
 
     PrimInstance(PrimHeader *header);
+    void *operator new(unsigned int size) {
+        return AllocateAligned(size, sizeof(Vector));
+    }
     ~PrimInstance();
     void func_00141030();
     void func_00141090();
@@ -183,9 +202,82 @@ struct PrimInstance : DrawInstance {
 
 // func_00152E28 selects each view in turn for the drawables' updates.
 struct DrawView {
-    char pad0[0x3AC];              // 0x0
+    char pad0[0x360];              // 0x0
+    ServerNodeHead cameras;        // 0x360
+    char pad368[0x44];             // 0x368
     unsigned int drawMask;         // 0x3AC
+
+    // The view draws through the first camera on its list.
+    Camera *FirstCamera() const {
+        const RenderLink *node = cameras.next;
+        if (node == &cameras) {
+            return 0;
+        }
+        return static_cast<Camera *>(static_cast<const ServerItemNode *>(node)->item);
+    }
 };
+
+// The two matrices that an instance is drawn with.
+struct RenderMatrices {
+    Matrix unk0;                   // 0x0
+    Matrix unk40;                  // 0x40
+};
+
+// What all linked parts of one instance share.
+struct DrawNode {
+    void **unk0;                   // 0x0
+    LightBlock *unk4;              // 0x4
+    RenderMatrices *matrices;      // 0x8
+    unsigned int unkC;             // 0xC
+    DrawInstance *instance;        // 0x10
+};
+
+// One part in a render list.
+struct DrawItem {
+    DrawItem *next;              // 0x0
+    DrawPacket *packet;            // 0x4
+    DrawNode *node;              // 0x8
+    DrawPart *part;                // 0xC
+    float unk10;                   // 0x10
+    unsigned char unk14;           // 0x14
+    unsigned char unk15;           // 0x15
+    unsigned char clip;            // 0x16
+};
+
+struct RenderBuckets {
+    DrawItem **buckets;          // 0x0
+    unsigned int unk4;             // 0x4
+};
+
+// The server at index 3 of the server table, as far as the drawables use it.
+struct RenderServer3 : Class_002C0978 {
+    RenderServer3(const ServerRecord *record);
+    char pad24[0xB4];              // 0x24
+    unsigned int extraCount;       // 0xD8
+    ModelExtra *extras[1];         // 0xDC
+};
+
+const int RENDER_PASS_COUNT = 2;
+const int RENDER_LAYER_COUNT = 2;
+
+struct RenderList {
+    char pad0[0x24];               // 0x0
+    unsigned int counts[RENDER_PASS_COUNT][8]; // 0x24
+    unsigned int unk64;            // 0x64
+    RenderBuckets layers[RENDER_PASS_COUNT][RENDER_LAYER_COUNT]; // 0x68
+};
+
+extern int D_00331058;             // pass
+extern char *D_0033105C;           // arena of the nodes and items
+extern unsigned int D_00331060;    // bytes used in it
+extern void *D_00331068[2];
+extern LightObject *D_0029C084;
+extern RenderList *D_0029C2B8;
+extern RenderList *D_0029C2BC;
+
+extern "C" LightBlock *func_00152110(LightObject *lights, Vector *, Vector position, int);
+extern "C" void func_00166BE8(RenderTexture *texture);
+extern "C" int func_00169120(DrawView *view, float x, float y, float z, float radius);
 
 extern DrawView *D_0033104C;
 

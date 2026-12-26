@@ -273,13 +273,27 @@ class Catalogue(unittest.TestCase):
                 self.assertEqual(cl.main(["--check"]), 1)
 
     def test_second_hand_name_needs_an_owned_method(self):
-        item = dict(installers=[], symbols=["Root__run"],
-                    slots=[dict(function="Root__run", override=False)])
-        self.assertEqual(list(cl.name_proofs(item)), [])
-        item["slots"][0]["override"] = True
-        self.assertEqual([n for n, _ in cl.name_proofs(item)], ["Root"])
-        item["slots"][0] = dict(function="Root__run")  # a slot past the base's
-        self.assertEqual([n for n, _ in cl.name_proofs(item)], ["Root"])
+        mapping, _ = fixture()
+        listed = "Second-hand Root__run in config/symbol_addrs.txt"
+        placed = f"Second-hand Root__run at {cl.hexaddr(CODE)}"
+
+        def proven(name, evidence, slot, symbols):
+            item = dict(installers=[], symbols=symbols, slots=[dict(function="Root__run", **slot)])
+            return cl.name_proven(name, evidence, item, mapping)
+
+        for slot, own in ((dict(override=False), False), (dict(override=True), True),
+                          ({}, True)):  # the last is a slot past the base's
+            with self.subTest(slot):
+                self.assertEqual(proven("Root", listed, slot, ["Root__run"]), own)
+                # A compiled method no longer has its second-hand name among the symbols.
+                self.assertEqual(proven("Root", placed, slot, []), own)
+        self.assertFalse(proven("Root", listed, {}, []))
+        self.assertFalse(proven("Child", placed, {}, []))
+        self.assertFalse(proven("Child", listed, {}, ["Root__run"]))
+        for wrong in (placed.replace(cl.hexaddr(CODE), cl.hexaddr(CODE + 8)),
+                      placed + " or so", "Root__run"):
+            with self.subTest(wrong):
+                self.assertFalse(proven("Root", wrong, {}, []))
 
     def test_registration_configuration(self):
         starts = {CODE: "register"}

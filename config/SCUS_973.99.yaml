@@ -136,7 +136,7 @@ segments:
       - [0x42350, cpp, game/00141350]
       - [0x42880, asm, text_00141880]  # ends of unused functions
       - [0x428C8, cpp, game/001418C8]
-      - [0x42B78, asm, text_00141B78]
+      - [0x431E0, asm, text_001421E0]
       - [0x51F80, cpp, game/00150F80]
       - [0x521F0, asm, text_001511F0]
       - [0x523B8, cpp, game/001513B8]
@@ -223,7 +223,7 @@ segments:
       - [0x13C2A8, cpp, game/0023B2A8]
       - [0x13C310, asm, text_0023B310]
       - [0x13C520, cpp, game/0023B520]
-      - [0x13C5B8, asm, text_0023B5B8]
+      - [0x13C5C0, asm, text_0023B5C0]
       - [0x13C870, cpp, game/0023B870]
       - [0x13C8E8, asm, text_0023B8E8]
       - [0x13D850, cpp, game/0023C850]
@@ -237,8 +237,7 @@ segments:
       - [0x13DCB0, asm, text_0023CCB0]
       - [0x13DF80, cpp, game/0023CF80]
       - [0x13DFA0, asm, text_0023CFA0]  # end of an unused function
-      - [0x13DFA8, asm, text_0023CFA8]
-      - [0x13DFB0, cpp, game/0023CFB0]
+      - [0x13DFA8, cpp, game/0023CFA8]
       - [0x13E070, asm, text_0023D070]
       - [0x13E1F0, cpp, game/0023D1F0]  # Class_002BDD10 and Class_002BDC50, inline
       - [0x13E2A0, asm, text_0023D2A0]
@@ -248,12 +247,16 @@ segments:
       - [0x13E690, asm, text_0023D690]
       - [0x13E7D0, cpp, game/0023D7D0]  # Class_002BD8A8's implicit destructor
       - [0x13E7F0, asm, text_0023D7F0]
-      - [0x13E800, cpp, game/0023D800]
+      - [0x13E7F8, cpp, game/0023D7F8]
       - [0x13E898, asm, text_0023D898]
-      - [0x13F000, cpp, game/0023E000]
+      - [0x13EF68, cpp, game/0023DF68]
+      - [0x13EF90, asm, text_0023DF90]  # end of an unused function
+      - [0x13EF98, cpp, game/0023DF98]
       - [0x13F140, asm, text_0023E140]
       - [0x140830, cpp, game/0023F830]
       - [0x140838, asm, text_0023F838]
+      - [0x141818, cpp, game/00240818]
+      - [0x141828, asm, text_00240828]
       - [0x141E50, cpp, game/00240E50]
       - [0x141EC0, asm, text_00240EC0]
       - [0x142120, cpp, game/00241120]
@@ -271,6 +274,8 @@ segments:
       - [0x146940, asm, text_00245940]
       - [0x150718, cpp, game/0024F718]
       - [0x150E40, asm, text_0024FE40]
+      - [0x150E88, cpp, game/0024FE88]
+      - [0x150E90, asm, text_0024FE90]
       - [0x151BC0, cpp, game/00250BC0]
       - [0x151BC8, asm, text_00250BC8]
       - [0x151E08, cpp, game/00250E08]
@@ -347,7 +352,8 @@ segments:
       - [0x1BCB08, .rodata, game/002BBB08]  # vtable of Class_002BBB08
       - [0x1BCBE8, rodata, rodata_002BBBE8]
       - [0x1BE1D8, .rodata, game/002BD1D8]  # vtable of Class_002BD1D8
-      - [0x1BE2A8, rodata, rodata_002BD2A8]
+      - [0x1BE2A8, .rodata, game/002BD2A8]  # vtable of renEEPrimContext
+      - [0x1BE398, rodata, rodata_002BD398]
       - [0x1BE8A8, .rodata, game/002BD8A8]  # vtable of Class_002BD8A8
       - [0x1BE8E0, .rodata, game/002BD8E0]  # vtable of Class_002BD8E0
       - [0x1BE910, rodata, rodata_002BD910]
