@@ -500,6 +500,13 @@ inline Quadword MultiplyW(Quadword a, Quadword b) {
     return product;
 }
 
+// Add the x component of b to the w component of a.
+inline Quadword AddXToW(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddx.w %0, %1, %2x" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
 // Subtract the w component of b from the x component of a.
 inline Quadword SubtractWFromX(Quadword a, Quadword b) {
     Quadword difference;

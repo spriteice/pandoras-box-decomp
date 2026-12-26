@@ -251,6 +251,12 @@ why = "VU0 multiplies only the w lanes to square a packed sphere radius."
 
 [[allow]]
 file = "include/game/vector.h"
+function = "AddXToW"
+uses = ["asm"]
+why = "VU0 broadcasts x into an addition masked to w, which adds a float to a packed radius."
+
+[[allow]]
+file = "include/game/vector.h"
 function = "SubtractWFromX"
 uses = ["asm"]
 why = "VU0 broadcasts w into a subtraction masked to x, keeping the squared radius and distance in packed registers."

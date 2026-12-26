@@ -552,7 +552,7 @@ Slot22__14Class_002BE050 = 0x00172B90; // type:func
 // The ball hull's methods in assembly, in the slots of its table.
 Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func
 Slot5__14Class_002BDC50G6VectorT1 = 0x00139220; // type:func size:0xA08
-Slot6__14Class_002BDC50G6Vectorf = 0x00139C28; // type:func
+Slot6__14Class_002BDC50G6Vectorf = 0x00139C28; // type:func size:0x570
 Slot7__14Class_002BDC50G6VectorT1 = 0x0013A198; // type:func
 Slot8__14Class_002BDC50G6Vector = 0x0013A1A0; // type:func
 Slot9__14Class_002BDC50P14Class_002BDD10P13BallHullStateT2 = 0x0013AF60; // type:func

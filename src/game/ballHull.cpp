@@ -354,6 +354,86 @@ int Class_002BDC50::Slot5(Vector start, Vector end) {
     return 0;
 }
 
+// Test the sphere against the active balls and report hits nearest first.
+int Class_002BDC50::Slot6(Vector centre, float radius) {
+    if (D_0032F170.unkC & COLLISION_QUERY_SKIP_HULLS) {
+        return 0;
+    }
+    unsigned char count = unk3C;
+    Vector *balls = unk88;
+    D_0032F400 = 1;
+    CollisionCallback callback = D_0032F170.unk8;
+    RefreshHull(*this);
+
+    BallHullHit hit;
+    unsigned short element = 0;
+    unsigned short part = 0;
+    for (int i = 0; i < count; i++, part++) {
+        Quadword zero = ZeroVector();
+        // The zero vector precedes the load of the ball.
+        GAME_ASSERT();
+        Quadword ball = balls[element].q;
+        if (EqualWords(ball, zero)) {
+            element += unk60[part];
+            continue;
+        }
+        Quadword delta = Subtract(centre.q, ball);
+        element++;
+        Quadword squared = SquaredLength(delta);
+        // The distance is summed before the radius is added.
+        GAME_ASSERT();
+        Quadword grown = AddXToW(ball, PackX(radius));
+        float distance = GetX(squared);
+        float reach = GetW(grown);
+        if (distance < reach * reach) {
+            float t = GetX(SubtractWFromX(PackX(SquareRoot(distance)), ball)) / radius;
+            hit.part = part;
+            hit.element = element - 1;
+            hit.t = t;
+            PushHit(hit);
+        }
+    }
+
+    while (PopHit(hit)) {
+        char *surface = HullSurface(*this, unk58, hit.element);
+        if (surface) {
+            unsigned int *mask = (unsigned int *)(surface + D_0029BCFC);
+            if (*mask & D_0032F170.unk4) {
+                continue;
+            }
+        }
+        Quadword ball = balls[hit.element].q;
+        Vector normal;
+        normal.q = Subtract(centre.q, ball);
+        // The centre is loaded again after the difference is taken.
+        GAME_ASSERT();
+        float s = radius * hit.t;
+        Quadword grown = AddXToW(ball, PackX(s));
+        float k = s / GetW(grown);
+        D_002C7790.unk0.q = Subtract(centre.q, MultiplyRowX(normal, PackX(k)));
+        // The contact point is stored before the normal is squared.
+        GAME_ASSERT();
+        HullNormal(D_002C7790.unk10, normal);
+        // The cleared normal is stored before the parameter.
+        GAME_ASSERT();
+        D_002C7790.depth = hit.t;
+        D_002C7790.unk34 = unk50[hit.part];
+        D_002C7790.unk2C = surface;
+        D_002C7790.unk38 = unk54[hit.part];
+        if (callback) {
+            int result = D_0032F170.unk8();
+            if (result == COLLISION_CONTINUE) {
+                continue;
+            }
+            if (result == COLLISION_STOP) {
+                return result;
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
+
 // An inactive shape has all four components cleared.
 static inline void ClearVector(Vector &v) {
     v.q = ZeroVector();
