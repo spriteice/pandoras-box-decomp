@@ -22,6 +22,7 @@
 #include "game/flipPackets.cpp"
 #include "game/primInstance.cpp"
 #include "game/primContext.cpp"
+#include "game/displayCopy.cpp"
 #include "game/Class_002BF880.cpp"
 #include "game/ringBuffer.cpp"
 #include "game/func_0016D148.cpp"

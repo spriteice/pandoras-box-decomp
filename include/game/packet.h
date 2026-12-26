@@ -30,10 +30,20 @@ const int VIF_VN_SHIFT = 26;
 const int GS_REGISTER_COUNT = 99;
 
 const int GIF_EOP_SHIFT = 15;
-const int GIF_ONE_REGISTER = 0x10000000;
 const int GIF_ADDRESS_DATA = 0xE;
 
-// GS registers, by address. func_0013EFF0 sends all but the last.
+// Words of a tag for packed vertices. Only the order in func_001421E0 shows that
+// they have a type of their own. It stores the first vertex of the line before the
+// line's tag, which the compiler does not do when both are plain integers.
+enum GifTagWord {
+    GIF_SET_PRIM = 1 << 14,
+    GIF_ONE_REGISTER = 1 << 28,
+    GIF_FOUR_REGISTERS = 4 << 28,
+    GIF_XYZ2 = 5,
+    GIF_UV_XYZ2_TWICE = 0x5353,
+};
+
+// GS registers, by address. func_0013EFF0 sends all but TEXFLUSH and FINISH.
 enum GsRegister {
     GS_RGBAQ = 1,
     GS_TEX0_1 = 6,
@@ -46,6 +56,7 @@ enum GsRegister {
     GS_XYOFFSET_2 = 25,
     GS_PRMODECONT = 26,
     GS_TEXA = 59,
+    GS_TEXFLUSH = 63,
     GS_SCISSOR_1 = 64,
     GS_SCISSOR_2 = 65,
     GS_ALPHA_1 = 66,
@@ -276,6 +287,15 @@ struct NodePool {
 
 const int GS_FINISH_PENDING = 1;
 
+// How func_001429E8 draws the last displayed image: red, green, blue, the share of
+// the new picture (0x80 is all of it) and the margin to leave out, in 1/16 pixel.
+// func_00142E00 sets all five.
+extern unsigned int D_0029BFCC;
+extern unsigned int D_0029BFD0;
+extern unsigned int D_0029BFD4;
+extern unsigned int D_0029BFD8;
+extern int D_0029BFDC;
+
 extern int D_0029C7CC;
 // The GS interrupt handler func_00182DD8 sets this to 2 on FINISH.
 // vid::WaitForDMAComplete and func_0017A2A0 poll it while it is 1.
@@ -363,6 +383,9 @@ extern "C" void func_00140660(void);
 extern "C" void func_00140878(void);
 extern "C" void func_00140918(void);
 extern "C" void func_00140948(void);
+extern "C" void func_001421E0(void);
+extern "C" void func_001426C0(int blend);
+extern "C" void func_001429E8(int plainCopy);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
 inline bool PacketStackEmpty() {

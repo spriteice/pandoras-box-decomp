@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 562 / 5,935 | 6 | 112,760 / 1,488,080 | 7.58% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 565 / 5,935 | 6 | 115,768 / 1,488,080 | 7.78% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 562 / 6,839 | 6 | 112,760 / 1,686,436 | 6.69% |
+| All of `.text` |  | 565 / 6,839 | 6 | 115,768 / 1,686,436 | 6.86% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -78,11 +78,15 @@ Functions marked `FAKEMATCH`: 0.
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
   but `func_0023DC10` allocates only 1,024 heads per array.
 - Follow the three kicks in `src/game/flipPackets.cpp` into the code that
-  builds their packets. `func_00143008` can reuse the previous flip packet,
-  `func_001431F8` clears both buffers to black and `func_00143620` copies the
-  last movie image. Each new packet ends with the FINISH request from
-  `func_00140878` and a DMA end tag. The GS interrupt handler `func_00182DD8`
-  signals completion to `vid::WaitForDMAComplete` through `D_0029C7D0`.
+  builds their packets. `func_00143008` can reuse the previous flip packet. By
+  `D_0029BFE0` and the display mode it picks one of the copies in
+  `src/game/displayCopy.cpp`. The value 2 picks `func_001429E8`, which first
+  blends the last displayed image into the drawing buffer. `func_00142DA0` starts
+  this effect and `func_00142E00` steps its color and margin. `func_001431F8`
+  clears both buffers to black and `func_00143620` copies the last movie image.
+  Each new packet ends with the FINISH request from `func_00140878` and a DMA
+  end tag. The GS interrupt handler `func_00182DD8` signals completion to
+  `vid::WaitForDMAComplete` through `D_0029C7D0`.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,
@@ -112,7 +116,9 @@ Functions marked `FAKEMATCH`: 0.
   and the tag's address, the draft after the whole tag. About 45,000 shapes gave no
   match. An assert after those two stores brings the masks forward and leaves
   about nine words out of place. Masks in a union also bring them forward. Nothing else
-  shows either, so the source uses neither.
+  shows either, so the source uses neither. A tag made of 32-bit fields of an
+  `unsigned long` brings the masks forward too, but then the loop size and the tag's
+  address are stored after the tag.
 - A sixth near miss, `PrimInstance::func_001411B8` in the same file as the vertex
   packets above, differs in 36 of 102 words, all in its two arms. In the first
   the original has the context in `$v0` and the packet's address in `$v1`, the draft

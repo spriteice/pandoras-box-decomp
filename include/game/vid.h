@@ -15,17 +15,20 @@ struct ScreenSize {
 };
 
 // Size of the drawing and depth buffers. func_00183820 sets both words
-// from the mode. The display buffer has its own size at D_002FDD50.
+// from the mode.
 extern ScreenSize D_002FDD58;
+// Size of the display buffer, set by func_00183838.
+extern ScreenSize D_002FDD50;
 extern DisplayMode D_002FD900;      // NTSC, mode 2
 extern DisplayMode D_002FD938;      // 480p
 // GS memory of the display, in pages of 2048 words. func_00183190 lays the three
 // buffers out in the order D_0032F1AC (always 0), D_0032F1A0 and D_00331074.
 extern unsigned int D_0032F1A0;
-extern int D_00331074;
+extern unsigned int D_00331074;
 extern unsigned int D_0032F1AC;
 extern unsigned int D_0032F19C;     // ZBUF depth format, set by func_00183810
 extern unsigned int D_0032F1A8;     // FRAME pixel format, set by func_00183850
+extern unsigned int D_00331070;     // FRAME pixel format of the display buffer, set by func_00183850
 extern int D_0033382C;              // the first page after them
 extern int D_00331078;              // number of the current display mode
 

@@ -10,12 +10,13 @@ const unsigned int GS_CONTEXT_COUNT = 2;
 const unsigned int GS_COORD_CENTER = 0x800;
 const unsigned int GS_Z_GEQUAL = 2;
 
-inline PacketHalf GsFrame(unsigned int page, unsigned int width64, unsigned int format) {
-    return page | (PacketHalf)width64 << 16 | (PacketHalf)format << 24;
+// Bits set in mask are not written to the frame buffer.
+inline PacketHalf GsFrame(unsigned int page, unsigned int width64, unsigned int format, unsigned int mask) {
+    return page | (PacketHalf)width64 << 16 | (PacketHalf)format << 24 | (PacketHalf)mask << 32;
 }
 
-inline PacketHalf GsZbuf(unsigned int page, unsigned int format) {
-    return page | (PacketHalf)format << 24;
+inline PacketHalf GsZbuf(unsigned int page, unsigned int format, unsigned int noWrite) {
+    return page | (PacketHalf)format << 24 | (PacketHalf)noWrite << 32;
 }
 
 inline PacketHalf GsXYOffset(unsigned int x, unsigned int y) {
@@ -26,12 +27,15 @@ inline PacketHalf GsScissor(unsigned int maxX, unsigned int maxY) {
     return (PacketHalf)maxX << 16 | (PacketHalf)maxY << 48;
 }
 
-// The order in func_00140660 shows the assert. Without it the compiler loads this
-// value before storing the pointer to the end of the GIF tag, and drops a copy of
-// that pointer.
-inline PacketHalf GsTest(unsigned int depthTest, unsigned int depthMethod) {
+// Only the order shows the assert. TEST follows the tag pointer store in
+// func_00140660 and the ZBUF pair in the display copies.
+inline PacketHalf GsTest(unsigned int alphaTest, unsigned int alphaMethod, unsigned int reference,
+                         unsigned int fail, unsigned int destTest, unsigned int destAlpha,
+                         unsigned int depthTest, unsigned int depthMethod) {
     GAME_ASSERT();
-    return (PacketHalf)depthTest << 16 | (PacketHalf)depthMethod << 17;
+    return alphaTest | (PacketHalf)alphaMethod << 1 | (PacketHalf)reference << 4 | (PacketHalf)fail << 12
+        | (PacketHalf)destTest << 14 | (PacketHalf)destAlpha << 15
+        | (PacketHalf)depthTest << 16 | (PacketHalf)depthMethod << 17;
 }
 
 inline void WritePacketWord(unsigned int word) {
@@ -90,12 +94,12 @@ extern "C" void func_00140660(void) {
     unsigned int height = D_002FDD58.height;
     unsigned int x = GS_COORD_CENTER - width / 2;
     unsigned int y = GS_COORD_CENTER - height / 2;
-    PacketHalf frame = GsFrame(D_0032F1AC, (width >> 6) & 0x3F, D_0032F1A8);
-    PacketHalf zbuf = GsZbuf(D_0032F1A0, D_0032F19C);
+    PacketHalf frame = GsFrame(D_0032F1AC, (width >> 6) & 0x3F, D_0032F1A8, 0);
+    PacketHalf zbuf = GsZbuf(D_0032F1A0, D_0032F19C, 0);
     PacketHalf offset = GsXYOffset(x << 4, y << 4);
     PacketHalf scissor = GsScissor(width - 1, height - 1);
     PacketHalf *p = (PacketHalf *)D_0032F168;
-    PacketHalf test = GsTest(1, GS_Z_GEQUAL);
+    PacketHalf test = GsTest(0, 0, 0, 0, 0, 0, 1, GS_Z_GEQUAL);
     for (unsigned int i = 0; i < GS_CONTEXT_COUNT; i++) {
         WriteRegisterValue(p, frame, GS_FRAME_1 + i);
         WriteRegisterValue(p, zbuf, GS_ZBUF_1 + i);
