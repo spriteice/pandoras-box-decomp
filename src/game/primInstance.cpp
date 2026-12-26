@@ -259,7 +259,8 @@ void PrimInstance::func_00141768(int buffer) {
 }
 
 // The address of one vertex in a stream of an item, for code that fills it in. An
-// item that is not built yet must be the next one, because only that one is built.
+// item that is not built yet has to be the next one: none in between is built, and
+// the count only goes up by one.
 Vector *PrimInstance::func_001417D8(int stream, int vertex, unsigned int item, int buffer) {
     // This assert keeps the register saves ahead of the store to written
     // and pads the branch target after the call to func_001413E8.
