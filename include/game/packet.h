@@ -11,6 +11,7 @@ typedef unsigned long PacketHalf;
 typedef Quadword PacketQuad;
 
 const int DMA_CNT = 0x10000000;
+const int DMA_NEXT = 0x20000000;
 const int DMA_REF = 0x30000000;
 const int DMA_END = 0x70000000;
 // CHCR.TTE sends the upper 64 bits of each DMA tag to VIF1.
@@ -65,9 +66,24 @@ struct PacketState {
     bool Changed() const {
         return masks[0] + masks[1] != 0;
     }
+
+    // No register value has all 64 bits set, so the next flush sends them all.
+    void Invalidate() {
+        for (int i = 0; i < GS_REGISTER_COUNT; i++) {
+            current[i] = ~(PacketHalf)0;
+        }
+    }
 };
 
-struct PacketContext {
+const unsigned int PACKET_ALIGNMENT = 64;
+const unsigned int CONTEXT_OWNS_BUFFER = 2;
+
+inline unsigned int RoundPacketSize(unsigned int size) {
+    return size & ~(PACKET_ALIGNMENT - 1);
+}
+
+// A packet under construction and the GS registers set in it.
+struct Class_002BFD30 {
     unsigned int *start;           // 0x0
     unsigned int *write;           // 0x4
     unsigned int *end;             // 0x8
@@ -75,10 +91,83 @@ struct PacketContext {
     unsigned int flags;            // 0x10
     PacketState state;             // 0x18
 
-    // The original destructor is inline. Leave both virtuals undefined
-    // while the vtable still belongs to assembly.
-    virtual ~PacketContext();
+    Class_002BFD30(unsigned int size) {
+        flags = 0;
+        state.Invalidate();
+        state.masks[0] = 0;
+        state.masks[1] = 0;
+        unsigned int *memory = (unsigned int *)AllocateAligned(RoundPacketSize(size), PACKET_ALIGNMENT);
+        end = memory + size / sizeof(*memory);
+        buffer = memory;
+        write = memory;
+        start = memory;
+        SetFlags(CONTEXT_OWNS_BUFFER);
+    }
+
+    virtual ~Class_002BFD30() {
+        if (flags & CONTEXT_OWNS_BUFFER) {
+            func_0013DB98(buffer);
+        }
+    }
+    virtual void SwapBuffers() {}
+
+    // Every caller calls it, so its body comes after them (src/game/packetContext.cpp).
+    void SetFlags(unsigned int bits);
+};
+
+// A context with two halves. One is filled while the other is sent.
+struct Class_002BFD10 : Class_002BFD30 {
+    unsigned int halfSize;         // 0x660  in words
+    int firstHalf;                 // 0x664  1 while the first half is filled
+    int used;                      // 0x668  words, at the last swap
+    unsigned int mostUsed;         // 0x66C
+
+    Class_002BFD10(unsigned int size) : Class_002BFD30(RoundPacketSize(size) * 2) {
+        halfSize = RoundPacketSize(size) / sizeof(*buffer);
+        firstHalf = 1;
+        start = write = buffer;
+        end = buffer + halfSize;
+        used = 0;
+        mostUsed = 0;
+    }
+
     virtual void SwapBuffers();
+};
+
+// Free functions, because the compiler would write methods out.
+inline unsigned int *HalfStart(const Class_002BFD10 *context) {
+    return context->firstHalf ? context->buffer : context->buffer + context->halfSize;
+}
+
+inline unsigned int *HalfEnd(const Class_002BFD10 *context) {
+    return context->firstHalf ? context->buffer + context->halfSize
+                              : context->buffer + context->halfSize + context->halfSize;
+}
+
+inline unsigned int *OtherHalfStart(const Class_002BFD10 *context) {
+    return context->firstHalf ? context->buffer + context->halfSize : context->buffer;
+}
+
+// A double-buffered context that also counts what is taken from the end.
+struct Class_002BFCF0 : Class_002BFD10 {
+    int endUsed;                   // 0x670  quadwords, at the last swap
+    int mostEndUsed;               // 0x674
+
+    Class_002BFCF0(unsigned int size) : Class_002BFD10(size) {
+        ResetCounts();
+    }
+
+    virtual void SwapBuffers() {
+        unsigned int *half = OtherHalfStart(this);
+        endUsed = ((start - half) + (half + halfSize - end)) >> 2;
+        if (endUsed > mostEndUsed) {
+            mostEndUsed = endUsed;
+        }
+        Class_002BFD10::SwapBuffers();
+    }
+
+    // Like SetFlags, its body comes after its caller.
+    void ResetCounts();
 };
 
 const unsigned int CONTEXT_STACK_CAPACITY = 256;
@@ -110,13 +199,20 @@ struct PacketStateStack {
 
 typedef void (*RenderCallback)(void);
 
+// func_0013FE10 leaves an entry with this flag out of the chain of packets.
+const int RENDER_UNCHAINED = 4;
+
 struct RenderEntry {
-    PacketContext *context;        // 0x0
+    Class_002BFD30 *context;       // 0x0
     unsigned int key;              // 0x4
     RenderCallback callback;       // 0x8
     int flags;                     // 0xC
 
-    // func_001401A0 skips an entry with this flag. Its meaning is unknown.
+    RenderEntry(Class_002BFD30 *context, unsigned int key, RenderCallback callback, int flags)
+        : context(context), key(key), callback(callback), flags(flags) {}
+
+    // func_0013FE10 and func_001401A0 skip an entry with this flag. Its meaning
+    // is unknown.
     bool Flag2() const {
         return flags & 2;
     }
@@ -177,9 +273,9 @@ extern int D_0029C7CC;
 extern NodePool D_002C7910;
 extern PacketStateStack D_002CBB98;
 extern RenderLink D_002CBBB0;
-extern PacketContext *D_0032ED5C;
+extern Class_002BFD30 *D_0032ED5C;
 extern unsigned int D_0032ED60;
-extern PacketContext *D_0032ED68[CONTEXT_STACK_CAPACITY];
+extern Class_002BFD30 *D_0032ED68[CONTEXT_STACK_CAPACITY];
 extern unsigned int *D_0032F168;
 extern unsigned int D_00331010;
 extern unsigned int D_00331014;
@@ -215,7 +311,7 @@ extern "C" unsigned int func_0013F648(void);
 extern "C" void func_0013F6B8(void);
 extern "C" void func_0013F730(int channel, int interrupt);
 extern "C" void func_0013F8A0(void);
-extern "C" void func_0013F8C8(PacketContext *context);
+extern "C" void func_0013F8C8(Class_002BFD30 *context);
 extern "C" void func_0013F8E8(unsigned int address, int count, int vuAddress, int offset);
 extern "C" void func_0013F970(unsigned int address, unsigned int code, unsigned int flags);
 extern "C" void func_0013F9C8(void);
@@ -223,6 +319,9 @@ extern "C" void func_0013FA20(void);
 extern "C" void func_0013FA48(void);
 extern "C" unsigned int func_0013FA78(void);
 extern "C" void func_0013FAB8(RenderEntry *entry);
+extern "C" Class_002BFD30 *func_0013FB48(unsigned int size, unsigned int key, RenderCallback callback, int flags);
+extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, RenderCallback callback, int flags);
+extern "C" void func_0013FE10(void);
 extern "C" void func_001401A0(void);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
@@ -230,14 +329,14 @@ inline bool PacketStackEmpty() {
     return D_0032ED60 >= CONTEXT_STACK_CAPACITY;
 }
 
-inline PacketContext *TopPacketContext() {
+inline Class_002BFD30 *TopPacketContext() {
     GAME_ASSERT();
     return D_0032ED68[D_0032ED60];
 }
 
-// In func_0013FE10, still in assembly, the padded labels after saving the old
-// top suggest the assert before the test. func_001401A0 matches without it.
-inline void PushPacketContext(PacketContext *context) {
+// The padded labels after saving the old top in func_0013FE10 show the assert.
+// func_001401A0 matches without it too.
+inline void PushPacketContext(Class_002BFD30 *context) {
     GAME_ASSERT();
     if (!PacketStackEmpty()) {
         D_0032ED68[D_0032ED60]->write = D_0032F168;
@@ -249,7 +348,7 @@ inline void PushPacketContext(PacketContext *context) {
 
 inline void PopPacketContext() {
     D_0032F168 = AlignPacket(D_0032F168);
-    PacketContext *old = D_0032ED68[D_0032ED60];
+    Class_002BFD30 *old = D_0032ED68[D_0032ED60];
     D_0032ED60++;
     old->write = D_0032F168;
     if (D_0032ED60 < CONTEXT_STACK_CAPACITY) {

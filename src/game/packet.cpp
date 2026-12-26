@@ -197,12 +197,25 @@ extern "C" void func_0013F730(int channel, int interrupt) {
     }
 }
 
+// Count the words written from both ends of the half in use, then start on the
+// other half. The next flush sends every register again.
+void Class_002BFD10::SwapBuffers() {
+    used = (write - HalfStart(this)) + (HalfEnd(this) - end);
+    if (used > mostUsed) {
+        mostUsed = used;
+    }
+    start = write = OtherHalfStart(this);
+    end = start + halfSize;
+    firstHalf = 1 - firstHalf;
+    state.Invalidate();
+}
+
 extern "C" void func_0013F8A0(void) {
     D_0032ED60 = CONTEXT_STACK_CAPACITY;
     func_0013F6B8();
 }
 
-extern "C" void func_0013F8C8(PacketContext *context) {
+extern "C" void func_0013F8C8(Class_002BFD30 *context) {
     D_0032F168 = context->write;
     D_0033101C = context->start;
 }
@@ -276,6 +289,58 @@ extern "C" void func_0013FAB8(RenderEntry *entry) {
     RenderNode *node = (RenderNode *)func_0013DA10(D_002C7910.pool);
     node->Init(entry);
     node->InsertBefore(pos);
+}
+
+extern "C" Class_002BFD30 *func_0013FB48(unsigned int size, unsigned int key, RenderCallback callback, int flags) {
+    Class_002BFD30 *context = new Class_002BFD10(size);
+    func_0013FAB8(new RenderEntry(context, key, callback, flags));
+    return context;
+}
+
+extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, RenderCallback callback, int flags) {
+    Class_002BFD30 *context = new Class_002BFCF0(size);
+    func_0013FAB8(new RenderEntry(context, key, callback, flags));
+    return context;
+}
+
+// Run the callbacks, each in its own context, then end each packet that has
+// data with a jump to the next one.
+extern "C" void func_0013FE10(void) {
+    RenderLink *pos;
+    for (pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {
+        RenderEntry *entry = ((RenderNode *)pos)->entry;
+        if (entry->callback) {
+            PushPacketContext(entry->context);
+            entry->callback();
+            PopPacketContext();
+        }
+    }
+
+    pos = D_002CBBB0.next;
+    while (pos != &D_002CBBB0) {
+        RenderEntry *entry = ((RenderNode *)pos)->entry;
+        if (entry->Flag2() || (entry->flags & RENDER_UNCHAINED)
+            || entry->context->start == entry->context->write) {
+            pos = pos->next;
+            continue;
+        }
+        while ((pos = pos->next) != &D_002CBBB0) {
+            RenderEntry *next = ((RenderNode *)pos)->entry;
+            if (!(next->Flag2() || (next->flags & RENDER_UNCHAINED)
+                  || next->context->write == next->context->start)) {
+                break;
+            }
+        }
+        if (pos != &D_002CBBB0) {
+            PushPacketContext(entry->context);
+            unsigned int *address = ((RenderNode *)pos)->entry->context->start;
+            unsigned int *p = AlignPacket(D_0032F168);
+            *p++ = DMA_NEXT;
+            *p++ = (unsigned int)address;
+            D_0032F168 = p;
+            PopPacketContext();
+        }
+    }
 }
 
 // Recheck the mode after the first swap. Mode 2 requests another swap.
