@@ -617,7 +617,16 @@ itself is in [classes.md](classes.md#layout).
   the first pair of the same three-component `PackFloats`. `func_0013A570` matches either way.
 - Inline functions that return a `bool` made with `&&` leave a 0 or 1 in a register
   that is tested again (`IsLargestZ` in `src/game/ballHull.cpp`). A plain `if` with
-  the same tests branches directly.
+  the same tests branches directly. One that returns a single float comparison leaves
+  it too (`IsContactOutside` in the same file).
+- A vector loaded once before a loop and kept in one register for its passes and for the
+  code after it can be a copy of a copy. In `func_0013CA50` the loop reads `tested`, a copy
+  of `centre`, itself a copy of `start`. The compiler replaces a copy across blocks by
+  its source, but here only one step back. With `start` in the loop, each pass loads
+  it from the stack. With `centre`, two registers are loaded before the loop.
+- A value that stays in VU0 between an inline function's arithmetic and the caller's can
+  show a packed form of that function (`PackedDot4`, of which `Dot4` is the
+  float, in `include/game/vector.h`).
 - The w component always passes through the FPU, even when it is only stored
   (`GetW` in the same header, for `Class_002BDC50::Slot10`). `GetX` has an
   alternative that stores straight from a general register.

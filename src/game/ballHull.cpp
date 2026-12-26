@@ -1124,6 +1124,32 @@ extern "C" int func_0013C3C0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     return countA + countB;
 }
 
+// Fill in the rest of the hit and call the ball's callback. The part is the other shape.
+static inline int ReportBallHit(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                                HullPair *pair) {
+    D_002C7790.owner = b->item->owner;
+    D_002C7790.unk2C = HullSurface(*b, b->unk70, pair->elementB);
+    D_002C7790.unk30 = HitSurface(*a, a->unk58, pair->elementA);
+    D_002C7790.unk34 = b->unk64[pair->partB];
+    D_002C7790.unk36 = a->unk50[pair->ballA];
+    D_002C7790.server = static_cast<BallHullItem *>(b->item)->server;
+    D_002C7790.unk38 = b->unk68[pair->partB];
+    return stateA->unk8() != COLLISION_CONTINUE;
+}
+
+// The same for the part's callback, with the ball as the other shape.
+static inline int ReportPartHit(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateB,
+                                HullPair *pair) {
+    D_002C7790.owner = a->item->owner;
+    D_002C7790.unk2C = HitSurface(*a, a->unk58, pair->elementA);
+    D_002C7790.unk30 = HullSurface(*b, b->unk70, pair->elementB);
+    D_002C7790.unk34 = a->unk50[pair->ballA];
+    D_002C7790.unk36 = b->unk64[pair->partB];
+    D_002C7790.server = static_cast<BallHullItem *>(a->item)->server;
+    D_002C7790.unk38 = a->unk54[pair->ballA];
+    return stateB->unk8() != COLLISION_CONTINUE;
+}
+
 // Report a ball and a part with one element in the same way. The depth is the pair's t,
 // or 0 below 2. Here the whole hit is written for each callback. The first surface
 // lookup of each block is padded at 0013C800 and 0013C968, and the joins after the
@@ -1144,14 +1170,7 @@ extern "C" int func_0013C6A0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
         D_002C7790.unk0 = point;
         D_002C7790.unk10 = normal;
         D_002C7790.depth = depth;
-        D_002C7790.owner = b->item->owner;
-        D_002C7790.unk2C = HullSurface(*b, b->unk70, pair->elementB);
-        D_002C7790.unk30 = HitSurface(*a, a->unk58, pair->elementA);
-        D_002C7790.unk34 = b->unk64[pair->partB];
-        D_002C7790.unk36 = a->unk50[pair->ballA];
-        D_002C7790.server = static_cast<BallHullItem *>(b->item)->server;
-        D_002C7790.unk38 = b->unk68[pair->partB];
-        countA = stateA->unk8() != COLLISION_CONTINUE;
+        countA = ReportBallHit(a, b, stateA, pair);
     }
     if (stateB->unk8) {
         D_0032F170 = *stateB;
@@ -1161,14 +1180,148 @@ extern "C" int func_0013C6A0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
         hit.unk0 = point;
         hit.unk10.q = ReverseNormal(ZeroVector(), normal.q);
         hit.depth = depth;
-        D_002C7790.owner = a->item->owner;
-        D_002C7790.unk2C = HitSurface(*a, a->unk58, pair->elementA);
-        D_002C7790.unk30 = HullSurface(*b, b->unk70, pair->elementB);
-        D_002C7790.unk34 = a->unk50[pair->ballA];
-        D_002C7790.unk36 = b->unk64[pair->partB];
-        D_002C7790.server = static_cast<BallHullItem *>(a->item)->server;
-        D_002C7790.unk38 = a->unk54[pair->ballA];
-        countB = stateB->unk8() != COLLISION_CONTINUE;
+        countB = ReportPartHit(a, b, stateB, pair);
+    }
+    return countA + countB;
+}
+
+// Take over the centre, normal and depth that a segment test reported.
+static inline void ReadContact(Vector &centre, Vector &normal, float &depth) {
+    centre = D_002C7790.unk0;
+    normal = D_002C7790.unk10;
+    depth = D_002C7790.depth;
+}
+
+// The signed distance from the plane to the ball's lowest point along the plane's normal.
+static inline float PlaneDistance(const Vector &centre, Quadword plane, float radius) {
+    Quadword distance = PackedDot4(centre.q, plane);
+    // Both partial sums are stored before the radius enters VU0.
+    GAME_ASSERT();
+    return GetX(SubtractXFromX(distance, PackX(radius)));
+}
+
+// Whether the ball's contact with the plane of the normal lies outside another plane, at
+// the given distance from the ball.
+static inline bool IsContactOutside(Quadword normal, Quadword plane, float radius,
+                                    float distance) {
+    Quadword dot = SumXYZ(Multiply(normal, plane));
+    // The sum finishes before 1 is loaded.
+    GAME_ASSERT();
+    float limit = GetX(ScaleX(SubtractXFromX(dot, PackX(1.0f)), PackX(radius)));
+    // The result is set to 1 only after the comparison. Without this assert it is set
+    // before the multiplication by the radius.
+    GAME_ASSERT();
+    return limit < distance;
+}
+
+// Report a ball and a part with several planes, for the plane that the pair names, and return
+// how many callbacks did not ask to continue. The depth is the pair's t, or 0 below -2, where
+// func_0013C6A0 has 2. A ball outside another plane is not reported. If the contact is outside
+// others, the ball should touch an edge or a corner instead. A segment test looks for that
+// with the first one or two, and its hit would replace the contact and the depth. But its
+// displacement is always 0. Run in an interpreter with that, both of the original's tests
+// return 0 for starts inside, on and outside a unit sphere or cylinder. So these contacts are
+// probably never reported.
+// The asserts in the two cases pad the shared return at 0013CC68 and the read-back of the hit
+// at 0013CCE0. Those in the plane tests pad the join at 0013CBB8, and the one in HitSurface
+// the joins at 0013CE00 and 0013CF28.
+extern "C" int func_0013CA50(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB, HullPair *pair) {
+    Quadword ball = a->unk88[pair->elementA].q;
+    float radius = GetW(ball);
+    Vector start;
+    start.q = WithUnitW(ball);
+    // The start and the radius are ready before the plane's index is read.
+    GAME_ASSERT();
+    Vector normal = b->unk8C[pair->elementB];
+    normal.q = ClearW(normal.q);
+    // The cleared normal is stored before t is read, and the join after the depth is
+    // padded at 0013CB00.
+    GAME_ASSERT();
+    float depth = pair->t;
+    // An edge or a corner replaces this centre. The loop needs a copy of its own. With
+    // centre there, the code loads the start twice before the loop, and with start there,
+    // once more on each pass.
+    Vector centre = start;
+    const Vector tested = centre;
+    if (depth < -2.0f) {
+        depth = 0.0f;
+    }
+
+    int outside[2];
+    int count = 0;
+    unsigned short element = pair->firstB;
+    for (int i = 0; i < b->unk60[pair->partB]; i++, element++) {
+        if (element == pair->elementB) {
+            continue;
+        }
+        Quadword plane = b->unk8C[element].q;
+        float distance = PlaneDistance(tested, plane, radius);
+        if (distance > 0.0f) {
+            return 0;
+        }
+        if (IsContactOutside(normal.q, plane, radius, distance) && count < 2) {
+            outside[count++] = element;
+        }
+    }
+
+    if (count == 1) {
+        Vector edge, direction;
+        Vector own = b->unk8C[pair->elementB];
+        Vector other = b->unk8C[outside[0]];
+        // Both planes are loaded before the addresses of the results are formed.
+        GAME_ASSERT();
+        if (!func_0013CFF0(own, other, &edge, &direction)) {
+            return 0;
+        }
+        Vector displacement;
+        displacement.q = ZeroVector();
+        if (!func_0013D458(start, displacement, edge, direction, radius, 1)) {
+            return 0;
+        }
+        ReadContact(centre, normal, depth);
+    } else if (count == 2) {
+        Vector corner;
+        Vector own = b->unk8C[pair->elementB];
+        Vector other = b->unk8C[outside[0]];
+        Vector third = b->unk8C[outside[1]];
+        // The third plane's address is formed before the address of the result.
+        GAME_ASSERT();
+        if (!func_0013D268(own, other, third, &corner)) {
+            return 0;
+        }
+        Vector displacement;
+        displacement.q = ZeroVector();
+        if (!func_0013D328(start, displacement, corner, radius, 1)) {
+            return 0;
+        }
+        ReadContact(centre, normal, depth);
+    }
+
+    Vector point;
+    point.q = Subtract(centre.q, MultiplyRowX(normal, PackX(radius)));
+    // The point is stored before the first count is cleared.
+    GAME_ASSERT();
+    int countA = 0, countB = 0;
+    if (stateA->unk8) {
+        D_0032F170 = *stateA;
+        D_002C7790.unk0 = point;
+        D_002C7790.unk10 = normal;
+        D_002C7790.depth = depth;
+        countA = ReportBallHit(a, b, stateA, pair);
+    }
+    if (stateB->unk8) {
+        Quadword zero = ZeroVector();
+        D_0032F170 = *stateB;
+        // Without the reference, the item is read before the normal is stored and its
+        // owner before the depth, as in func_0013C6A0.
+        CollisionHit &hit = D_002C7790;
+        hit.unk0 = point;
+        // The point is stored before the normal is read back.
+        GAME_ASSERT();
+        hit.unk10.q = ReverseNormal(zero, normal.q);
+        hit.depth = depth;
+        countB = ReportPartHit(a, b, stateB, pair);
     }
     return countA + countB;
 }

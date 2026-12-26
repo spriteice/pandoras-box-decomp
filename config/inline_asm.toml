@@ -281,7 +281,7 @@ why = "VU0 broadcasts w into a subtraction masked to x, keeping the squared radi
 
 [[allow]]
 file = "include/game/vector.h"
-function = "Dot4"
+function = "PackedDot4"
 uses = ["asm"]
 why = "Masked VU0 adds sum the xy and wz products in separate lanes and broadcast w into the final x sum."
 
