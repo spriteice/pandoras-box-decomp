@@ -304,8 +304,8 @@ extern "C" Heap *func_0013E1C0(void *p) {
 }
 
 // The largest payload in bytes that one free block can hold at the given alignment. Without a
-// heap it takes the current one. An empty stack gives null, which is then read. The size and
-// the two tag words must be taken off in separate statements to match.
+// heap it takes the current one. An empty stack gives null, which is then read. The size
+// must be masked and the two tag words taken off in separate statements to match.
 extern "C" unsigned int func_0013E1F8(Heap *heap, unsigned int align) {
     if (!heap) {
         // Pads the case of an empty stack at 0013E230.

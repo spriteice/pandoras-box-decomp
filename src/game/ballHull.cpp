@@ -1272,8 +1272,8 @@ extern "C" int func_0013C050(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     // the function does not match.
     float one = 1.0f;
     Vector centre = b->bounds;
-    // Only the order shows this assert and the next. The radius is taken before the query
-    // is copied.
+    // Only the order shows this assert and the next. The calculation of the radius starts
+    // before the query is copied.
     GAME_ASSERT();
     float radiusB = GetW(centre.q);
     int countA = TestSphere(a, centre, radiusB, stateB);

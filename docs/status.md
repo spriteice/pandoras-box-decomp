@@ -80,11 +80,12 @@ Functions marked `FAKEMATCH`: 0.
   differing words down to 42, and integer links between the entries to 17.
   Nothing else shows such a type, so the source does not use it.
 - `func_0013DE28`, which allocates from the top of a heap and stays in assembly. The best
-  draft differs in 11 of 150 words, all where it takes a whole block. The address of the
-  word at the pad's index has to be computed before the assert in `HeapBlock::Use` to give the
-  original's instruction order. After that only registers differ: the original keeps four
-  times the pad in `$a1`, the draft in `$v0`, and the others move around it. The original
-  uses nearly the same registers there in `func_0013DC78`, so one answer may serve both.
+  drafts differ in 11 of 150 words, all where they take a whole block. One of them has the
+  original's instruction order, because it computes the address of the word at the pad's
+  index before the assert in `HeapBlock::Use`. Only its registers differ: the original keeps
+  four times the pad in `$a1`, the draft in `$v0`, and the others move around it. The original
+  uses the same registers for four of the values there in `func_0013DC78`, so one answer may
+  serve both.
 - The behaviour check cannot take that draft yet. It accepts an unreached trap for a zero
   divisor only directly beside its division, and here the compiler moves them apart. It
   compared 471 inputs without a difference but missed those five traps.

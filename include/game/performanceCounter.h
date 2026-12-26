@@ -1,7 +1,7 @@
 #ifndef GAME_PERFORMANCE_COUNTER_H
 #define GAME_PERFORMANCE_COUNTER_H
 
-// Counts two events of the EE. The name and purpose are our reading of the control word. The
+// Probably counts two events of the EE. The name and purpose are our reading of the control word. The
 // one instance is called "fieldtest". The 0x7FFFFFFF values are probably minima.
 struct PerformanceCounter {
     char pad0[0x10];                // 0x0
@@ -22,7 +22,7 @@ struct PerformanceCounter {
     const char *name;               // 0x60
     char pad64[0x44];               // 0x64
 
-    PerformanceCounter(const char *name, int count, unsigned int event0, unsigned int event1);
+    PerformanceCounter(const char *name, int value18, unsigned int event0, unsigned int event1);
 };
 
 extern PerformanceCounter D_002C77E0;
