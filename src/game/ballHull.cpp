@@ -536,7 +536,7 @@ int Class_002BDC50::Slot8(Vector point) {
     float depth = 0.0f;
     for (int i = 0; i < count; i++, part++) {
         Quadword zero = ZeroVector();
-        // Zero precedes the element address. The active path is padded at 0013A2C8.
+        // Only the order shows this assert. Zero precedes the element address.
         GAME_ASSERT();
         if (EqualWords(shapes[element].q, zero)) {
             element += unk60[part];
@@ -610,7 +610,8 @@ int Class_002BDC50::Slot8(Vector point) {
     return 0;
 }
 
-// Normalize the direction in place. Both versions occupy the same stack slot.
+// Normalize the direction in place. One stack slot holds the raw direction and
+// then the normalized one.
 static inline Vector SurfaceDirection(const BallHullSurface *surface) {
     FloatVector v(surface->unk21, surface->unk22, surface->unk23);
     v.q = NormalizeDirection(v).q;
@@ -619,7 +620,7 @@ static inline Vector SurfaceDirection(const BallHullSurface *surface) {
 
 // Measure a point's depth as a fraction along the surface direction, or
 // as its shortest distance to a bounding plane. The first loop is padded at
-// 0013A628 and Dot4 in the second loop aligns the return at 0013A750.
+// 0013A628 and the asserts in the second align the return at 0013A750.
 float func_0013A570(Quadword point, const BallHullSurface *surface,
                     const Vector *planes, int count) {
     float depth = BALL_HULL_DEPTH_LIMIT;
@@ -662,7 +663,7 @@ static inline void SetBallHit(CollisionHit &hit, Quadword ball, const Vector &de
 }
 
 // Count overlapping balls in file order, reporting each centre and radius.
-// The callback path has a padded join after the surface lookup at 0013A8F0.
+// The assert in SetBallHit aligns the join after the surface lookup at 0013A8F0.
 int Class_002BDC50::Slot10(Vector centre, float radius) {
     if (!unk3C) {
         return 0;

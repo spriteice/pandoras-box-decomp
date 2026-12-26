@@ -423,7 +423,7 @@ inline Quadword Add(Quadword a, Quadword b) {
 }
 
 // Read the w component through the x component of a VU0 register. Slot 10 of the
-// ball hull only stores the result, and even there it passes through the FPU.
+// ball hull only stores a ball's radius, and even that passes through the FPU.
 inline float GetW(Quadword q) {
     Quadword x, component;
     float value;
