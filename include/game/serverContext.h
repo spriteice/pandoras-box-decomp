@@ -691,6 +691,18 @@ struct ServerRecord : ItemRecord {
     unsigned int unk8;              // 0x8
     unsigned int unkC;              // 0xC
     unsigned int magic;             // 0x10
+
+    // File records already have their fields in place.
+    ServerRecord() {}
+
+    ServerRecord(unsigned int type, unsigned int id, unsigned int value8,
+                 unsigned int valueC, unsigned int value10 = 0) {
+        tag = (id << 16) | type;
+        headers = 0;
+        unk8 = value8;
+        unkC = valueC;
+        magic = value10;
+    }
 };
 
 // Groups pass the two extra words on to the default manager.
@@ -700,15 +712,8 @@ struct ServerGroupRecord : ServerRecord {
 
     // The manager has the same type and id, without the server record flag.
     ServerGroupRecord(unsigned int type, unsigned int value8, unsigned int valueC,
-                      unsigned int value14, unsigned int value18) {
-        tag = (type << 16) | type;
-        headers = 0;
-        unk8 = value8;
-        unkC = valueC;
-        magic = 0;
-        unk14 = value14;
-        unk18 = value18;
-    }
+                      unsigned int value14, unsigned int value18)
+        : ServerRecord(type, type, value8, valueC), unk14(value14), unk18(value18) {}
 };
 
 // The root class of all servers, including wadContext. Slots 16 to 18

@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 40 parts. Its one object supplies 113
-  `cpp` ranges and 51 `.rodata` ranges with six jump tables, 31 vtables,
+- `src/game.cpp` includes 42 parts. Its one object supplies 121
+  `cpp` ranges and 55 `.rodata` ranges with six jump tables, 35 vtables,
   29 non-empty strings, two empty strings and three other constants.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -234,7 +234,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Thirty-one tables link this way, starting with `Class_002BE9F8` (an ordinary
+Thirty-five tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -264,6 +264,13 @@ two halves of a buffer and `Class_002BFCF0` also counts the space reserved
 outside the packet. Its destructor and swap both call the corresponding
 method of `Class_002BFD10`, though its constructor leaves no store of that
 class's vtable pointer.
+
+The drawable servers share the base `Class_002BF880`, whose slot 3 tests
+the view mask against both the server and its instances. Their groups share
+`Class_002C2E68`, whose slots 23 and 24 run before and after the loop over
+views. The type 28 group `Class_002BD1D8` makes the manager `Class_002C2998`.
+Its table inherits 23 of 26 slots from `Class_002BF7A0`, whose own table
+remains in assembly.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

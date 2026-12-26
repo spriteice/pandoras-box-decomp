@@ -1,4 +1,5 @@
 #include "game/contextServer.h"
+#include "game/primContext.h"
 #include "game/stdDynaStringDB.h"
 #include "game/unknown.h"
 #include "game/wadContext.h"
@@ -228,23 +229,25 @@ void Class_002C0620::Slot3() {
     }
 }
 
-// Change the flags of the child servers of these four types.
+// Change the draw mask of the child servers of these four types.
 void Class_002C0620::func_00134980(unsigned int bits, unsigned int mask) {
     for (RenderLink *link = list.head.next; link != &list.head; link = link->next) {
         ServerItem *item = static_cast<ServerItemNode *>(link)->item;
-        if (item->type == 15 || item->type == 19 || item->type == 28 || item->type == 39) {
+        if (item->type == 15 || item->type == 19 ||
+            item->type == PRIM_SERVER_TYPE || item->type == 39) {
             Class_002BF880 *server = static_cast<Class_002BF880 *>(item);
-            server->unk48 = (server->unk48 & mask) | bits;
+            server->drawMask = (server->drawMask & mask) | bits;
         }
     }
 }
 
-// Read the flags of the first such child.
+// Read the draw mask of the first such child.
 unsigned int Class_002C0620::func_001349E8() {
     for (RenderLink *link = list.head.next; link != &list.head; link = link->next) {
         ServerItem *item = static_cast<ServerItemNode *>(link)->item;
-        if (item->type == 15 || item->type == 19 || item->type == 28 || item->type == 39) {
-            return static_cast<Class_002BF880 *>(item)->unk48;
+        if (item->type == 15 || item->type == 19 ||
+            item->type == PRIM_SERVER_TYPE || item->type == 39) {
+            return static_cast<Class_002BF880 *>(item)->drawMask;
         }
     }
     return 0;

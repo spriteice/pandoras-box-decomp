@@ -35,12 +35,8 @@ struct ItemServerRecord : ServerRecord {
     ItemServerRecord(unsigned int type, unsigned int id, unsigned int value8,
                      unsigned int valueC, unsigned int value10 = 0,
                      unsigned int separate = 0, const char *parent = "",
-                     const char *own = "") {
-        tag = ((id | SERVER_RECORD_FLAG) << 16) | type;
-        headers = 0;
-        unk8 = value8;
-        unkC = valueC;
-        magic = value10;
+                     const char *own = "")
+        : ServerRecord(type, id | SERVER_RECORD_FLAG, value8, valueC, value10) {
         unshared = separate;
         server = 0;
         func_00289910(parentName, parent);
@@ -71,7 +67,7 @@ struct ManagerIterator {
 struct ServerManager : Class_002C0978 {
     RenderLink *first;              // 0x24
     RenderLink *last;               // 0x28
-    unsigned int count;             // 0x2C
+    unsigned int count;             // 0x2C  items linked by Slot6 and unlinked by Slot8
 
     // Start with an empty list and use the record's magic.
     ServerManager(const ServerRecord *record)
@@ -155,12 +151,25 @@ inline Class_002BFC10 *ItemServerRecord::ListServer() const {
     return static_cast<Class_002BFC10 *>(server);
 }
 
-// The base of the child servers of types 15, 19, 28 and 39. Their shared
-// constructor sets unk48.
+// Default draw mask, initially 3. Only the constructor reads it.
+extern unsigned int D_0029C080;
+
+// Base of the drawable servers. The context changes the draw mask of
+// types 15, 19, 28 and 39 through this base. Derived destructors call
+// its implicit destructor out of line.
 struct Class_002BF880 : Class_002BFC10 {
-    unsigned int unk48;             // 0x48
+    unsigned int drawMask;          // 0x48
+    unsigned int unk4C;             // 0x4C  starts at 2
 
     Class_002BF880(const ServerRecord *record);
+    virtual void Slot3();
+    // Use the server's id for both halves of the tag.
+    virtual ItemHeader *Slot14(int) {
+        return new ServerRecord(id, id, unk18, unk14);
+    }
+    // Group slots 23 and 24 call these before and after the loop over views.
+    virtual void Slot27() {}
+    virtual void Slot28() {}
 };
 
 // A group keeps the table of servers for this item type.
@@ -247,6 +256,33 @@ struct Class_002C3040 : ServerManager {
             return record->server;
         }
         return 0;
+    }
+};
+
+// The base of the managers of Class_002BF880 servers. In its table, still in
+// assembly, slots 19 and 21 hold the methods of Class_002BFC10, which return no
+// item and do nothing.
+struct Class_002BF7A0 : Class_002C3040 {
+    Class_002BF7A0(const ServerGroupRecord *record) : Class_002C3040(record) {}
+    // Make each nonempty server and its wad current for the server's update.
+    virtual void Slot3();
+};
+
+extern "C" void func_00151150(ServerManager *manager);
+extern "C" void func_001513B8(ServerManager *manager);
+
+// The base of the groups whose servers derive from Class_002BF880. All of its own
+// methods work through the default manager.
+struct Class_002C2E68 : Class_002C2F80 {
+    Class_002C2E68(const ServerGroupRecord *record) : Class_002C2F80(record) {}
+    virtual inline ~Class_002C2E68();
+    // The same as in the base, but the original has a copy of its own.
+    virtual void Slot3() { DefaultServer()->Slot3(); }
+    virtual void Slot23() {
+        func_00151150(static_cast<ServerManager *>(DefaultServer()));
+    }
+    virtual void Slot24() {
+        func_001513B8(static_cast<ServerManager *>(DefaultServer()));
     }
 };
 

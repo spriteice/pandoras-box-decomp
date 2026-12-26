@@ -174,11 +174,20 @@ struct PrimInstance : DrawInstance {
     void func_001413E8(int item, int buffer);
     void func_00141710(int buffer);
     void func_00141768(int buffer);
+    Vector *func_001417D8(int stream, int vertex, unsigned int item, int buffer);
 
     PrimHeader *Header() const {
         return (PrimHeader *)header;
     }
 };
+
+// func_00152E28 selects each view in turn for the drawables' updates.
+struct DrawView {
+    char pad0[0x3AC];              // 0x0
+    unsigned int drawMask;         // 0x3AC
+};
+
+extern DrawView *D_0033104C;
 
 // Shared render context. Rebuilt packets grow from write. ProcessServer also
 // reserves space downwards from end.

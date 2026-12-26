@@ -134,7 +134,13 @@ segments:
       - [0x41DA8, cpp, game/00140DA8]
       - [0x421B8, asm, text_001411B8]
       - [0x42350, cpp, game/00141350]
-      - [0x427D8, asm, text_001417D8]
+      - [0x42880, asm, text_00141880]  # ends of unused functions
+      - [0x428C8, cpp, game/001418C8]
+      - [0x42B78, asm, text_00141B78]
+      - [0x51F80, cpp, game/00150F80]
+      - [0x521F0, asm, text_001511F0]
+      - [0x523B8, cpp, game/001513B8]
+      - [0x52420, asm, text_00151420]
       - [0x6C120, cpp, game/0016B120]
       - [0x6C1F0, asm, text_0016B1F0]
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
@@ -212,7 +218,11 @@ segments:
       - [0x13BD30, asm, text_0023AD30]
       - [0x13C0D8, cpp, game/0023B0D8]
       - [0x13C108, asm, text_0023B108]
-      - [0x13C5B0, cpp, game/0023B5B0]
+      - [0x13C170, cpp, game/0023B170]
+      - [0x13C278, asm, text_0023B278]
+      - [0x13C2A8, cpp, game/0023B2A8]
+      - [0x13C310, asm, text_0023B310]
+      - [0x13C520, cpp, game/0023B520]
       - [0x13C5B8, asm, text_0023B5B8]
       - [0x13C870, cpp, game/0023B870]
       - [0x13C8E8, asm, text_0023B8E8]
@@ -240,6 +250,8 @@ segments:
       - [0x13E7F0, asm, text_0023D7F0]
       - [0x13E800, cpp, game/0023D800]
       - [0x13E898, asm, text_0023D898]
+      - [0x13F000, cpp, game/0023E000]
+      - [0x13F140, asm, text_0023E140]
       - [0x140830, cpp, game/0023F830]
       - [0x140838, asm, text_0023F838]
       - [0x141E50, cpp, game/00240E50]
@@ -269,12 +281,16 @@ segments:
       - [0x153C38, asm, text_00252C38]
       - [0x153C40, cpp, game/00252C40]
       - [0x153F48, asm, text_00252F48]
+      - [0x158E20, cpp, game/00257E20]
+      - [0x158E48, asm, text_00257E48]
       - [0x159B18, cpp, game/00258B18]
       - [0x159B98, asm, text_00258B98]
       - [0x159D60, cpp, game/00258D60]
       - [0x159DD8, asm, text_00258DD8]
       - [0x15A220, cpp, game/00259220]
       - [0x15A268, asm, text_00259268]
+      - [0x15A2F8, cpp, game/002592F8]
+      - [0x15A380, asm, text_00259380]
       - [0x15A798, cpp, game/00259798]
       - [0x15A7E8, cpp, game/002597E8]
       - [0x15A818, cpp, game/00259818]
@@ -330,6 +346,8 @@ segments:
       - [0x1BCA28, .rodata, game/002BBA28]  # vtable of Class_002BBA28
       - [0x1BCB08, .rodata, game/002BBB08]  # vtable of Class_002BBB08
       - [0x1BCBE8, rodata, rodata_002BBBE8]
+      - [0x1BE1D8, .rodata, game/002BD1D8]  # vtable of Class_002BD1D8
+      - [0x1BE2A8, rodata, rodata_002BD2A8]
       - [0x1BE8A8, .rodata, game/002BD8A8]  # vtable of Class_002BD8A8
       - [0x1BE8E0, .rodata, game/002BD8E0]  # vtable of Class_002BD8E0
       - [0x1BE910, rodata, rodata_002BD910]
@@ -351,6 +369,8 @@ segments:
       - [0x1BFA18, rodata, rodata_002BEA18]
       - [0x1C0448, .rodata, game/002BF448]  # vtable of Class_002BF448
       - [0x1C0460, rodata, rodata_002BF460]
+      - [0x1C0880, .rodata, game/002BF880]  # vtable of Class_002BF880
+      - [0x1C0970, rodata, rodata_002BF970]
       - [0x1C0C10, .rodata, game/002BFC10]  # vtable of Class_002BFC10
       - [0x1C0CF0, .rodata, game/002BFCF0]  # vtable of Class_002BFCF0
       - [0x1C0D10, .rodata, game/002BFD10]  # vtable of Class_002BFD10
@@ -366,11 +386,15 @@ segments:
       - [0x1C1898, rodata, rodata_002C0898]
       - [0x1C1978, .rodata, game/002C0978]  # vtable of Class_002C0978
       - [0x1C1A18, rodata, rodata_002C0A18]
+      - [0x1C3998, .rodata, game/002C2998]  # vtable of Class_002C2998
+      - [0x1C3A78, rodata, rodata_002C2A78]
       - [0x1C3C48, .rodata, game/002C2C48]  # vtable of Class_002C2C48
       - [0x1C3C60, .rodata, game/002C2C60]  # vtable of Class_002C2C60
       - [0x1C3C78, rodata, rodata_002C2C78]
       - [0x1C3E18, .rodata, game/002C2E18]  # vtable of Class_002C2E18
       - [0x1C3E30, rodata, rodata_002C2E30]
+      - [0x1C3E68, .rodata, game/002C2E68]  # vtable of Class_002C2E68
+      - [0x1C3F38, rodata, rodata_002C2F38]
       - [0x1C3F80, .rodata, game/002C2F80]  # vtable of Class_002C2F80
       - [0x1C4040, rodata, rodata_002C3040]
       - [0x1C4120, .rodata, game/002C3120]  # vtable of Class_002C3120

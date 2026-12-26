@@ -21,16 +21,16 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 533 / 5,935 | 6 | 108,336 / 1,488,080 | 7.28% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 553 / 5,935 | 6 | 110,928 / 1,488,080 | 7.45% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 533 / 6,839 | 6 | 108,336 / 1,686,436 | 6.42% |
+| All of `.text` |  | 553 / 6,839 | 6 | 110,928 / 1,686,436 | 6.58% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 51 / 85 | 4,868 / 89,368 | 5.45% |
+| `.rodata` | 55 / 93 | 5,748 / 89,368 | 6.43% |
 
 <!-- progress: end -->
 
@@ -45,7 +45,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, six switch tables and 31 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, six switch tables and 35 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -73,9 +73,11 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Follow the vertex packets in `src/game/primInstance.cpp` to `func_001417D8`,
-  which builds an item on demand and returns a pointer into a vertex stream.
-  `renEEPrimContext::ProcessServer` picks the packet by the last written index.
+- Follow the packets from `PrimInstance::func_001417D8` into
+  `renEEPrimContext::ProcessServer` (slot 3), which selects the last written
+  buffer and tests the view mask against each instance. The group calls
+  slot 27 through its manager before the loop over views in `func_00152E28` and
+  slot 28 afterwards.
 - Follow the three kicks in `src/game/flipPackets.cpp` into the code that
   builds their packets. `func_00143008` can reuse the previous flip packet,
   `func_001431F8` clears both buffers to black and `func_00143620` copies the
