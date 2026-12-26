@@ -78,9 +78,13 @@ Functions marked `FAKEMATCH`: 0.
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
   but `func_0023DC10` allocates only 1,024 heads per array.
 - Follow the three kicks in `src/game/flipPackets.cpp` into the code that
-  builds their packets. `func_00143008` can reuse the previous flip packet,
+  builds their packets. `func_00143008` can reuse the previous flip packet.
+  Trace how `D_0029BFE0` and the display mode select the copies in
+  `src/game/displayCopy.cpp`. When `D_0029BFE0` is 2, `func_001429E8` blends
+  the previous image into the drawing buffer before the copy.
   `func_001431F8` clears both buffers to black and `func_00143620` copies the
-  last movie image. Each new packet ends with the FINISH request from
+  last movie image.
+  Each new packet ends with the FINISH request from
   `func_00140878` and a DMA end tag. The GS interrupt handler `func_00182DD8`
   signals completion to `vid::WaitForDMAComplete` through `D_0029C7D0`.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in

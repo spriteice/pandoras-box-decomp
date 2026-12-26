@@ -27,12 +27,15 @@ inline PacketHalf GsScissor(unsigned int maxX, unsigned int maxY) {
     return (PacketHalf)maxX << 16 | (PacketHalf)maxY << 48;
 }
 
-// The order in func_00140660 shows the assert. Without it the compiler loads this
-// value before storing the pointer to the end of the GIF tag, and drops a copy of
-// that pointer.
-inline PacketHalf GsTest(unsigned int depthTest, unsigned int depthMethod) {
+// Only the order shows the assert. TEST follows the tag pointer store in
+// func_00140660 and the ZBUF pair in the display copies.
+inline PacketHalf GsTest(unsigned int alphaTest, unsigned int alphaMethod, unsigned int reference,
+                         unsigned int fail, unsigned int destTest, unsigned int destAlpha,
+                         unsigned int depthTest, unsigned int depthMethod) {
     GAME_ASSERT();
-    return (PacketHalf)depthTest << 16 | (PacketHalf)depthMethod << 17;
+    return alphaTest | (PacketHalf)alphaMethod << 1 | (PacketHalf)reference << 4 | (PacketHalf)fail << 12
+        | (PacketHalf)destTest << 14 | (PacketHalf)destAlpha << 15
+        | (PacketHalf)depthTest << 16 | (PacketHalf)depthMethod << 17;
 }
 
 inline void WritePacketWord(unsigned int word) {
@@ -96,7 +99,7 @@ extern "C" void func_00140660(void) {
     PacketHalf offset = GsXYOffset(x << 4, y << 4);
     PacketHalf scissor = GsScissor(width - 1, height - 1);
     PacketHalf *p = (PacketHalf *)D_0032F168;
-    PacketHalf test = GsTest(1, GS_Z_GEQUAL);
+    PacketHalf test = GsTest(0, 0, 0, 0, 0, 0, 1, GS_Z_GEQUAL);
     for (unsigned int i = 0; i < GS_CONTEXT_COUNT; i++) {
         WriteRegisterValue(p, frame, GS_FRAME_1 + i);
         WriteRegisterValue(p, zbuf, GS_ZBUF_1 + i);

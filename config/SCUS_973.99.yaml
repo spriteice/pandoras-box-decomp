@@ -136,7 +136,7 @@ segments:
       - [0x42350, cpp, game/00141350]
       - [0x42880, asm, text_00141880]  # ends of unused functions
       - [0x428C8, cpp, game/001418C8]
-      - [0x439E8, asm, text_001429E8]
+      - [0x43DA0, asm, text_00142DA0]
       - [0x51F80, cpp, game/00150F80]
       - [0x521F0, asm, text_001511F0]
       - [0x523B8, cpp, game/001513B8]
