@@ -91,19 +91,19 @@ why = "Pack the low words of two register pairs into one vector with the EE ppac
 file = "include/game/vector.h"
 function = "GetX"
 uses = ["asm"]
-why = "Take the low word of a 128-bit value as a float, which C++ cannot express without a trip through memory."
+why = "Take the low word of a 128-bit value as a float, which C++ cannot express without a trip through memory. A value in VU0 that goes to a general register comes out with qmfc2."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "GetY"
 uses = ["asm"]
-why = "Bring the second component to the low word with the EE prot3w instruction and take it as a float."
+why = "Bring the second component to the low word with the EE prot3w instruction and take it as a float. A value in VU0 that goes to a general register is moved to x with vaddy before the transfer."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "GetZ"
 uses = ["asm"]
-why = "Bring the third component to the low word with the EE pexew instruction and take it as a float."
+why = "Bring the third component to the low word with the EE pexew instruction and take it as a float. A value in VU0 that goes to a general register is moved to x with vaddz before the transfer."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -302,3 +302,51 @@ file = "src/game/soundEmitter.cpp"
 function = "ToInt"
 uses = ["asm"]
 why = "An exception spriteice approved on 2026-12-26 for func_00170EA8 only: C++ has a cast for this conversion. The original converts within one FPU register and moves the result to a general register. Every cast tried converts into a second register, and more than 100 other C++ forms do not give the original's code. 142 conversions in the game have this form beside 260 like a cast, which points to a helper in the original."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AbsoluteVector"
+uses = ["asm"]
+why = "VU0's vabs takes the absolute value of all four lanes. C++ can only do that for a float in the FPU."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "NegativeX"
+uses = ["asm"]
+why = "VU0's vsubx subtracts x from the zero x component of vf0 and writes x only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyXByW"
+uses = ["asm"]
+why = "VU0's vmulw multiplies the x lane by the w of another vector and writes x only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyYByW"
+uses = ["asm"]
+why = "VU0's vmulw multiplies the y lane by the w of another vector and writes y only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyZByW"
+uses = ["asm"]
+why = "VU0's vmulw multiplies the z lane by the w of another vector and writes z only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractXFromX"
+uses = ["asm"]
+why = "VU0's vsubx subtracts the x lanes of two vectors and writes x only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractYFromY"
+uses = ["asm"]
+why = "VU0's vsuby subtracts the y lanes of two vectors and writes y only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractZFromZ"
+uses = ["asm"]
+why = "VU0's vsubz subtracts the z lanes of two vectors and writes z only."
