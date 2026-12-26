@@ -291,6 +291,13 @@ struct ServerNodeHead : RenderLink {
         Reset();
     }
 
+    // Only the order in func_00172D60 shows the assert. Unlink reads the next link
+    // again before the previous one.
+    void PushBack(RenderLink *link) {
+        GAME_ASSERT();
+        link->InsertBefore(this);
+    }
+
     // Advance before the pool overwrites the link.
     void Clear() {
         ServerNodeIterator it(this);
@@ -1182,8 +1189,12 @@ struct ServerItemListIterator {
     }
 };
 
-struct ServerItemListBase {
+// Child servers and emitter servers use the same pool and list operations.
+struct ServerItemList {
     ServerNodeHead head;            // 0x0
+
+    // Inline the empty head into each list's implicit constructor.
+    ServerItemList() {}
 
     // Advance before the pool overwrites the link.
     void Clear() {
@@ -1232,7 +1243,10 @@ struct ServerItemListBase {
         node->Unlink();
         func_0013DB18(D_002C7910.pool, node);
     }
+};
 
+// The child server list has its own out-of-line constructor.
+struct ServerItemListBase : ServerItemList {
     ~ServerItemListBase() {
         Clear();
     }

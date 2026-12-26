@@ -40,8 +40,9 @@ enum SoundState {
     SOUND_STOPPING = 4
 };
 
-// Bits 0 to 3 select a bank slot, 4 to 15 hold its serial number and
-// 28 to 31 select the volume group.
+// Bits 0 to 3 select a bank slot, 4 to 15 hold its serial number,
+// 16 to 26 take the low 11 bits of the bank record's last word,
+// and 28 to 31 select the volume group.
 struct SoundId {
     unsigned int value;             // 0x0
 
@@ -59,6 +60,8 @@ struct SoundId {
 // by name. The additional fields of kind 2 are omitted here.
 struct Sound : ItemHeader {
     SoundId id;                     // 0x4
+
+    Sound(unsigned int kind = 1);
 };
 
 // The emitter uses a second link, separate from the server's at 0x8.
@@ -239,6 +242,13 @@ struct SoundListener : RenderLink {
     SoundListener(PlacedInstance *instance);
     void Update();
 
+    // The loop exit in Slot3 of the emitters' group is padded. Without the assert before the copy,
+    // the compiler removes the read of the position as well.
+    void GetPosition(Vector &position) const {
+        GAME_ASSERT();
+        position = world.w;
+    }
+
     void *operator new(unsigned int size) {
         return AllocateAligned(size, sizeof(Vector));
     }
@@ -343,6 +353,11 @@ extern float soundDoppler;
 extern float soundDopplerLimit;
 extern float soundSlowMoScale;
 extern float soundSlowMoMaxSlew;
+extern float D_0029C384;            // the slow-motion offset before truncation
+extern float D_0029C644;            // the offset follows the log of these two multiplied
+extern float D_0029C648;
+extern float D_0029C64C;            // scales soundSlowMoMaxSlew, probably a time step
+extern int D_00334F18;              // the reverb value that Slot3 of the emitters' group picks
 
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);

@@ -25,12 +25,21 @@ struct Class_002BE1F0 : Class_002BFC10 {
     void func_001722E0();
 };
 
+// The list in Slot22 has its own out-of-line constructor for the empty head.
+struct EmitterServerList : ServerItemList {
+    // Return the nodes to the pool before destroying the manager.
+    ~EmitterServerList() {
+        Clear();
+    }
+};
+
 // The manager of the emitter servers. It keeps a list of its own, in the order the
 // servers were made. func_00172458 passes each of them to func_00172230.
 struct Class_002BE110 : Class_002C3040 {
-    ServerItemListBase list;        // 0x3C
+    EmitterServerList list;         // 0x3C
 
-    Class_002BE110(const ServerRecord *record);
+    // Use the group defaults and start with an empty list of servers.
+    Class_002BE110(const ServerGroupRecord *record) : Class_002C3040(record) {}
     virtual Class_002C0978 *Slot19(ItemHeader *header);
     virtual void Slot21(Class_002C0978 *server);
     virtual int Slot24(Class_002C0978 *server);
@@ -39,8 +48,7 @@ struct Class_002BE110 : Class_002C3040 {
     void func_00172458(SoundListener *listener);
 };
 
-// The emitters' group. Its default manager is a Class_002BE110. Slots 3, 12, 13
-// and 22 are still in assembly.
+// The emitters' group. Its default manager is a Class_002BE110.
 struct Class_002BE050 : Class_002C2F80 {
     Class_002BE050(const ServerGroupRecord *record);
     virtual ~Class_002BE050();

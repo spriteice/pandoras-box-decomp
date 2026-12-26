@@ -1,0 +1,77 @@
+#ifndef GAME_SOUNDBANK_H
+#define GAME_SOUNDBANK_H
+
+#include "game/serverManager.h"
+#include "game/soundEmitter.h"
+
+// The sound server. The load callback moves a bank to its list if the load failed.
+struct Class_002BE470 : Class_002BFC10 {
+    char pad48[4];                  // 0x48
+    ServerNodeHead banks;           // 0x4C
+    char pad54[0x10];               // 0x54
+
+    Class_002BE470(const ServerRecord *record);
+};
+
+const int SOUND_BANK_NAME_SIZE = 24;
+
+struct SoundBankRecord {
+    char name[SOUND_BANK_NAME_SIZE]; // 0x0
+    unsigned int unk18;             // 0x18
+
+    // The bank constructor adds the scaled index to the file address
+    // before skipping the header to reach the name.
+    const char *Name() const {
+        return name;
+    }
+};
+
+// The records are followed by the data for the driver.
+struct SoundBankFile : ItemHeader {
+    int count;                      // 0x4
+    SoundBankRecord records[1];     // 0x8  `count` of them
+};
+
+struct SoundBankData {
+    char pad0[8];                   // 0x0
+    int offset;                     // 0x8  of a SoundBankInfo, from here
+};
+
+struct SoundBankInfo {
+    char pad0[0x2C];                // 0x0
+    int unk2C;                      // 0x2C
+};
+
+// Sent to the driver to load a bank.
+struct SoundBankRequest {
+    char name[16];                  // 0x0
+    const SoundBankData *data;      // 0x10
+    int unk14;                      // 0x14  unk2C of the SoundBankInfo
+};
+
+struct SoundBank : ItemHeader, ServerItemLink {
+    char name[SOUND_BANK_NAME_SIZE]; // 0xC
+    int handle;                     // 0x24  from the driver, 0 if the load failed
+    int count;                      // 0x28
+    Sound *sounds;                  // 0x2C
+    Class_002BE470 *owner;          // 0x30
+    int state;                      // 0x34  1 load sent, 2 has a handle, 5 load failed
+
+    SoundBank(const char *name, const SoundBankFile *file, Class_002BE470 *owner);
+    ~SoundBank();
+    Sound *SoundAt(int index);
+};
+
+// func_001742D0 uses the same file slot for banks and for type 4.
+extern const ItemHeader *D_0029C388;
+extern int D_0029C38C;              // the file is freed after use
+extern const SoundBankData *D_0029C390;
+extern int D_0029C804;              // files held in the slot
+extern ServerNodeHead D_002FD8C8;   // banks being loaded
+
+extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
+extern "C" void func_00172D08(void);
+extern "C" void func_00172D50(int value, long user);
+extern "C" void func_00172D60(int handle, long user);
+
+#endif

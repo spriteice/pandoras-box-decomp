@@ -2,6 +2,7 @@
 #include "game/Class_002BE1F0.h"
 #include "game/ballHull.h"
 #include "game/serverItem4.h"
+#include "game/libc.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/wadContext.h"
@@ -908,6 +909,45 @@ void func_00172870(int value, float weight) {
     D_0029C374 += weight;
 }
 
+// Only the order shows the assert. The accumulated pitch is read between
+// the two limits on the change.
+static inline void SlewPitch(float &pitch, float step, float limit) {
+    step = step >? -limit;
+    GAME_ASSERT();
+    float current = pitch;
+    pitch = current + (step <? limit);
+}
+
+// Limit the slow-motion change, then update listeners and average the reverb offsets.
+void Class_002BE050::Slot3() {
+    float pitch = logf(D_0029C648 * D_0029C644) / logf(2.0f) * 1524.0f * soundSlowMoScale;
+    float dt = D_0029C64C;
+    float limit = soundSlowMoMaxSlew * dt;
+    SlewPitch(D_0029C384, pitch - D_0029C320, limit);
+    D_0029C320 = (int)D_0029C384;
+    // Only the order shows the assert. The pitch store precedes both sums' addresses.
+    GAME_ASSERT();
+
+    D_0029C370 = 0.0f;
+    D_0029C374 = 0.0f;
+    for (SoundListenerIterator it(&D_002FD8C0); !it.Done(); it.Advance()) {
+        it.Get()->Update();
+        Vector position;
+        it.Get()->GetPosition(position);
+        // The loop head and exit are padded. Only the order shows the second
+        // assert. The iterator reads the next link before the list head.
+        GAME_ASSERT();
+    }
+    Class_002C2F80::Slot3();
+
+    int base = (int)D_00334ED4;
+    int reverb = base;
+    if (D_0029C374 != 0.0f) {
+        reverb += (int)(D_0029C370 / D_0029C374);
+    }
+    D_00334F18 = overrideReverb ? base : reverb;
+}
+
 // Make a listener and add it to the list. One without an owner is not given to the
 // emitters.
 SoundListener *Class_002BE050::func_00172A60(PlacedInstance *instance) {
@@ -930,3 +970,15 @@ void func_00172B20(SoundEmitter *emitter) {
         }
     }
 }
+
+// Use the group's own id for both halves of the new manager's tag.
+Class_002C3040 *Class_002BE050::Slot22() {
+    ServerGroupRecord record(id, unk18, unk14, unkCC, unkD0);
+    return new Class_002BE110(&record);
+}
+
+// The group ignores suspend.
+void Class_002BE050::Slot12() {}
+
+// The group ignores resume.
+void Class_002BE050::Slot13() {}
