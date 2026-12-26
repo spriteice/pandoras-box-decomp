@@ -76,8 +76,8 @@ void PrimInstance::func_00141030() {
     func_00141710(!drawn);
 }
 
-// Only the instruction order shows the assert. The context is fetched before
-// the division finishes, its write pointer only after the size is in bytes.
+// Only the instruction order shows the assert. The write pointer is read only
+// after the size is in bytes.
 inline void AdvancePacket(Class_002BFD30 *context, int quadwords) {
     GAME_ASSERT();
     context->start = context->write += quadwords * 4;
@@ -117,8 +117,8 @@ void PrimInstance::func_001410E8() {
 #ifdef NONMATCHING
 // Make an empty packet, in the shared context if it is rebuilt in each frame.
 // In the first arm the compiler swaps the registers of the context and the packet's
-// address, and in both arms it copies the result after the constructor's last
-// store, where the original copies it just after the first ones.
+// address, and in both arms it copies the result at the end of the constructor,
+// where the original copies it after the first one or two stores.
 PrimPacket *PrimInstance::func_001411B8() {
     DrawBits bits(0, ~0);
     if (Header()->flags & PRIM_COLORS) {
@@ -167,8 +167,9 @@ inline int AnyPartFlag(const DrawHeader *draw) {
     return any;
 }
 
-// The next of the three places in VU1's memory. The original tests 0x2AB on its
-// own although it gives the same result as any other value.
+// The next of the three addresses that items take in turn, relative to VIF1's
+// TOPS register. The original still loads 0x2AB for a test that is gone, which
+// shows a case of its own.
 inline unsigned int NextVuAddress(unsigned int address) {
     switch (address) {
     case 0:
@@ -183,8 +184,9 @@ inline unsigned int NextVuAddress(unsigned int address) {
 }
 
 // Build one item: its vertex streams, left empty for other code to fill, and the
-// DMA tag that sends it. The tag after it ends the chain and starts the program
-// for the item's place in VU1's memory.
+// DMA tag that sends it. The tag after it returns to the calling chain until the
+// next item is built, and starts one of three VU1 programs, chosen by the item's
+// number.
 void PrimInstance::func_001413E8(int index, int buffer) {
     packets[buffer]->count++;
     unsigned int *p = write;

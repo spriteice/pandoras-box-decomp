@@ -7,7 +7,7 @@
 // These names are ours and describe only the structure of the objects.
 const unsigned int PRIM_STREAM_COUNT = 4;
 const int PRIM_BUFFER_COUNT = 2;
-const int PRIM_SLOT_COUNT = 3;  // places for an item in VU1's memory
+const int PRIM_SLOT_COUNT = 3;  // addresses that items take in turn, and VU1 programs
 
 // Flags of a PrimHeader. The builders pair 1 with GIF register 5 (XYZ2),
 // add register 1 (RGBAQ) for 2 and register 2 (ST) for 8.
@@ -86,9 +86,9 @@ struct DmaTag {
     }
 };
 
-// func_00158548 reads the low half of type and uses the halfword at 8 as
-// an index. For types 0xE, 0x1D and 0x24, func_00159B28 relocates the tag
-// addresses in unk18 * unkC groups of count tags.
+// func_00158548 reads the low half of type. unk8 is the index of the model. For
+// types 0xE, 0x1D and 0x24, func_00159B28 relocates the tag addresses in
+// unk18 * unkC groups of count tags.
 struct DrawPacket {
     unsigned int type;             // 0x0
     unsigned int count;            // 0x4
@@ -158,7 +158,7 @@ struct PrimInstance : DrawInstance {
     unsigned int *write;                         // 0x13C
     PrimItem *items;                             // 0x140
     unsigned char built;                         // 0x144
-    signed char unk145;                          // 0x145
+    signed char unk145;                          // 0x145  part to draw, -1 for all
     // func_001417D8 sets written. renEEPrimContext::ProcessServer selects
     // that packet and copies its index to drawn, even if the packet is null.
     signed char written;                         // 0x146
