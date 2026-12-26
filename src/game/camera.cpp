@@ -150,8 +150,8 @@ void Class_002BBB08::Slot21(Class_002C0978 *item) {
     func_0013DB18(pool, item);
 }
 
-// Stop each server that has one of the two low flags, unless it is suspended. No server gets
-// an update of its own here.
+// Request a stop for each server that has one of the two low flags, unless it is suspended.
+// Slot 8 stops it with the last start gone. No server gets an update of its own here.
 void Class_002BBA28::Slot3() {
     ManagerIterator it(first);
     while (!it.Done()) {
