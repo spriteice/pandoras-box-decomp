@@ -45,7 +45,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, six switch tables and 27 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, six switch tables and 28 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -118,8 +118,8 @@ Functions marked `FAKEMATCH`: 0.
   have a base each with the same methods over different items, probably one
   template. The tools refuse templates, so the source writes the two bases as
   separate plain classes. The bases of their managers are another such set:
-  `ItemServerManager`, `ContextServerManager` and `Class_002C3040` (still in
-  assembly). So are the bases of the managers' groups: `Class_002C2A78` (still in
+  `ItemServerManager`, `ContextServerManager` and `Class_002C3040` (all but its slot 3).
+  So are the bases of the managers' groups: `Class_002C2A78` (still in
   assembly), `Class_002C3120` and `Class_002C2F80`. The array
   `Class_002BF448` and its base `Class_002C2E18` were probably templates too:
   16 and 8 other functions have the code of their destructors.

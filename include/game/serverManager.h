@@ -3,6 +3,8 @@
 
 #include "game/serverItem4.h"
 
+struct Class_002BFC10;
+
 // The file contains the parent's name. The wad entry supplies the other name.
 struct ItemServerFile : ServerRecord {
     unsigned int unshared;          // 0x14
@@ -18,6 +20,9 @@ struct ItemServerRecord : ServerRecord {
     Class_002C2B38 *Server() const {
         return static_cast<Class_002C2B38 *>(server);
     }
+
+    // The manager Class_002C3040 keeps servers with this layout instead.
+    Class_002BFC10 *PlainServer() const;
 
     // Only the order in Slot23 shows the assert. The new top of the free slots
     // is stored before the record is loaded.
@@ -112,13 +117,13 @@ struct ServerManager : Class_002C0978 {
 };
 
 // A server of one wad for items in a plain list, like Class_002C0700 for
-// instances. Its constructor sets the same fields, and slots 22, 23 and 26 of the
-// manager Class_002BE110 use them the same way. The slots declared without a body
+// instances. Its constructor sets the same fields, and slots 22 to 26 of the manager
+// Class_002C3040 use them the same way. The slots declared without a body
 // stay in assembly. The parameters of slots 21 to 25 have ServerManager's type,
 // although these servers hold other items.
 struct Class_002BFC10 : ServerManager {
     unsigned int references;        // 0x30
-    unsigned int unk34;             // 0x34  where Class_002C0700 has starts
+    unsigned int starts;            // 0x34
     ItemServerRecord *record;       // 0x38
     ServerItemListBase list;        // 0x3C  child servers
     wadContext *wad;                // 0x44
@@ -127,7 +132,7 @@ struct Class_002BFC10 : ServerManager {
         id = record->tag;
         unk6 = 0xFFFF;
         references = 1;
-        unk34 = 0;
+        starts = 0;
     }
 
     // See ServerManager's destructor.
@@ -145,6 +150,10 @@ struct Class_002BFC10 : ServerManager {
     // Slot5 tries this before creating a new item.
     virtual Class_002C0978 *Slot26(ItemHeader *header) { return 0; }
 };
+
+inline Class_002BFC10 *ItemServerRecord::PlainServer() const {
+    return static_cast<Class_002BFC10 *>(server);
+}
 
 // The base of the child servers of types 15, 19, 28 and 39. Their shared
 // constructor sets unk48.
@@ -194,9 +203,8 @@ struct ItemServerManager : ServerManager {
 };
 
 // The manager of servers with the layout of Class_002BFC10, in a Class_002C2F80
-// group. Slots 22 and 23 repeat the code of ItemServerManager's with that layout.
-// Class_002BE110 takes slots 2, 3, 10, 14, 22, 23 and 26 from here, all still in
-// assembly.
+// group. The code of slots 2, 10, 14 and 22 to 26 repeats ItemServerManager's with that
+// layout, probably from one template over the server's type. The tools refuse templates.
 struct Class_002C3040 : ServerManager {
     Class_002C2F80 *group;          // 0x30
     unsigned int unk34;             // 0x34
@@ -209,17 +217,37 @@ struct Class_002C3040 : ServerManager {
     }
     // See ServerManager's destructor.
     virtual ~Class_002C3040() {}
-    virtual inline void Slot2();
+    // No additional setup.
+    virtual void Slot2() {}
     virtual inline void Slot3();
-    virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
-    virtual inline ItemHeader *Slot14(int);
+    // Make the record from the file and mark it as a server.
+    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) {
+        // Only the order shows the assert. The argument saves precede the allocation size.
+        GAME_ASSERT();
+        const ItemServerFile *file = static_cast<const ItemServerFile *>(data);
+        return new ItemServerRecord(file->tag & 0xFFFF, (file->tag >> 16) & 0xFFF,
+                                    file->unk8, file->unkC, file->magic, file->unshared,
+                                    file->parentName, entry->name);
+    }
+    // Supply the manager's defaults for an unnamed server.
+    virtual ItemHeader *Slot14(int) {
+        return new ItemServerRecord(id, id, unk38, unk34);
+    }
     virtual inline ServerItem *Slot19(ItemHeader *header);
     virtual inline void Slot21(Class_002C0978 *server);
     virtual inline int Slot22(Class_002C0978 *server, ItemHeader *header);
     virtual inline int Slot23(Class_002C0978 *server);
     virtual inline int Slot24(Class_002C0978 *server);
     virtual inline int Slot25(Class_002C0978 *server);
-    virtual inline Class_002C0978 *Slot26(ItemHeader *header);
+    // Slot5 tries to share a server before allocating one.
+    virtual Class_002C0978 *Slot26(ItemHeader *header) {
+        ItemServerRecord *record = static_cast<ItemServerRecord *>(header);
+        if (record->server && !record->unshared) {
+            record->PlainServer()->references++;
+            return record->server;
+        }
+        return 0;
+    }
 };
 
 // Manager of the script servers, one per loaded wad.
