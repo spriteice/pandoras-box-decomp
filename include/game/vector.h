@@ -226,12 +226,11 @@ struct FloatVector : Vector {
     ".if %A2\n\tsw " source ", %0\n\t.endif"
 
 // The first component needs no shuffle, so the text writes the scratch register
-// only in the last alternative. The game's code shows it all the same: reads of x,
-// y and z leave $v0 alone, where reads of w use it. func_00130D28 does not match
-// without it. The last alternative takes a value that is still in VU0 to a general
-// register, as for the coordinates that func_0013CFF0 packs. The emitters' update
-// needs it too. Only then does the compiler compute the negated z in a VU0
-// register and copy it out like the others.
+// only in the last alternative. The game's code shows it all the same: func_00130D28
+// does not match without it. The last alternative takes a value that is still in VU0
+// to a general register, as for the coordinates that func_0013CFF0 packs. Other
+// functions need it too. In the emitters' update the negated z leaves VU0 through
+// another general register without it.
 inline float GetX(Quadword q) {
     Quadword scratch;
     float value;
@@ -409,7 +408,7 @@ inline Quadword ScaleVector(Quadword v, Quadword scale) {
 }
 
 // Scale a row by reference. The copy that ScaleRow passes stays on the stack
-// only with the assert.
+// only with the assert, and it pads the join at 0013D218 in func_0013CFF0.
 inline Quadword MultiplyRowX(const Vector &row, Quadword scale) {
     GAME_ASSERT();
     return ScaleVector(row.q, scale);
@@ -526,9 +525,10 @@ inline Quadword ScaleX(Quadword x, Quadword scale) {
     return x;
 }
 
-// Normalize xyz in a copy, preserving w. Only the instruction order shows the
-// assert. The emitter update converts the angle before the squares are summed,
-// and the ball hull's segment test stores the raw plane first.
+// Normalize xyz in a copy, preserving w. The padded exit of func_0013CFF0 shows the
+// assert, and so does the instruction order elsewhere. The emitter update converts
+// the angle before the squares are summed, and the ball hull's segment test stores
+// the raw plane first.
 inline Vector NormalizeDirection(Vector result) {
     Quadword squared = Multiply(result.q, result.q);
     GAME_ASSERT();

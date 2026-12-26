@@ -1187,7 +1187,8 @@ static inline bool IsLargestY(Quadword squares) {
 
 // Find a point and the unit direction of the line where two planes meet. The largest
 // component of the direction is the divisor, and that coordinate of the point is 0.
-// Returns 0 for parallel planes. The join after the three cases is padded at 0013D218
+// Returns 0 for planes that are parallel or nearly so. The direction is then not a unit
+// vector, and the point is untouched. The join after the three cases is padded at 0013D218
 // and the exit at 0013D260. MultiplyRowX and NormalizeDirection have the asserts.
 extern "C" int func_0013CFF0(Vector a, Vector b, Vector *point, Vector *direction) {
     direction->q = Cross(a, b);
@@ -1225,7 +1226,7 @@ extern "C" int func_0013CFF0(Vector a, Vector b, Vector *point, Vector *directio
 
 // Find the point where three planes meet, on the line of the first two. Returns 0,
 // with the point untouched, if the first two are parallel or the third is parallel to
-// their line.
+// their line, or nearly so.
 extern "C" int func_0013D268(Vector a, Vector b, Vector c, Vector *point) {
     Vector origin, direction;
     // The output pointer is saved before the third plane goes on the stack.
@@ -1257,8 +1258,8 @@ static inline Vector SegmentOffset(const Vector &start, const Vector &centre) {
 static inline void SetSegmentPoint(CollisionHit &hit, Quadword start, Quadword displacement,
                                    float t) {
     Quadword scale = PackX(t);
-    // The hit address starts before the transfer of t. Without this assert it
-    // comes after scaling the displacement.
+    // The hit address is complete before t enters VU0. Without this assert it starts
+    // after that.
     GAME_ASSERT();
     hit.unk0.q = Add(start, ScaleVector(displacement, scale));
     // The first store precedes setting w, the second precedes the subtraction.

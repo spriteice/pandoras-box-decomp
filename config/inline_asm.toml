@@ -91,19 +91,19 @@ why = "Pack the low words of two register pairs into one vector with the EE ppac
 file = "include/game/vector.h"
 function = "GetX"
 uses = ["asm"]
-why = "Take the low word of a 128-bit value as a float, which C++ cannot express without a trip through memory. A value in VU0 comes out with qmfc2."
+why = "Take the low word of a 128-bit value as a float, which C++ cannot express without a trip through memory. A value in VU0 that goes to a general register comes out with qmfc2."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "GetY"
 uses = ["asm"]
-why = "Bring the second component to the low word with the EE prot3w instruction and take it as a float. For a value in VU0, vaddy moves it to x before the transfer."
+why = "Bring the second component to the low word with the EE prot3w instruction and take it as a float. A value in VU0 that goes to a general register is moved to x with vaddy before the transfer."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "GetZ"
 uses = ["asm"]
-why = "Bring the third component to the low word with the EE pexew instruction and take it as a float. For a value in VU0, vaddz moves it to x before the transfer."
+why = "Bring the third component to the low word with the EE pexew instruction and take it as a float. A value in VU0 that goes to a general register is moved to x with vaddz before the transfer."
 
 [[allow]]
 file = "include/game/vector.h"

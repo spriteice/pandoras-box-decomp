@@ -611,10 +611,10 @@ itself is in [classes.md](classes.md#layout).
   operands. The one with four needs them. Without them `func_00130D28` and the
   constructor of `Class_002BDC50` do not match. No single set of constraints
   tried serves both.
-- Two loads of one constant for two `asm` statements, where the compiler loads it
-  once for both, can mean an early-clobbered scratch register (`"=&r"`) in the first.
-  `func_0013CFF0` packs a zero in each pair and needs it in the first pair of the
-  same three-component `PackFloats`. `func_0013A570` matches either way.
+- One constant put in a register for each of two `asm` statements, where the compiler
+  uses one register for both, can mean an early-clobbered scratch register (`"=&r"`) in the first.
+  Two of the three cases of `func_0013CFF0` pack a zero in each pair, and need it in
+  the first pair of the same three-component `PackFloats`. `func_0013A570` matches either way.
 - Inline functions that return a `bool` made with `&&` leave a 0 or 1 in a register
   that is tested again (`IsLargestZ` in `src/game/ballHull.cpp`). A plain `if` with
   the same tests branches directly.
