@@ -67,11 +67,17 @@ struct PacketState {
         return masks[0] + masks[1] != 0;
     }
 
-    // No register value has all 64 bits set, so the next flush sends them all.
+    // Mark the cache unknown. The flush still checks the masks and compares
+    // each marked value with the all-ones sentinel.
     void Invalidate() {
-        for (int i = 0; i < GS_REGISTER_COUNT; i++) {
+        for (unsigned int i = 0; i < GS_REGISTER_COUNT; i++) {
             current[i] = ~(PacketHalf)0;
         }
+    }
+
+    void Reset() {
+        Invalidate();
+        masks[0] = masks[1] = 0;
     }
 };
 
@@ -93,14 +99,10 @@ struct Class_002BFD30 {
 
     Class_002BFD30(unsigned int size) {
         flags = 0;
-        state.Invalidate();
-        state.masks[0] = 0;
-        state.masks[1] = 0;
-        unsigned int *memory = (unsigned int *)AllocateAligned(RoundPacketSize(size), PACKET_ALIGNMENT);
-        end = memory + size / sizeof(*memory);
-        buffer = memory;
-        write = memory;
-        start = memory;
+        state.Reset();
+        start = write = buffer = (unsigned int *)AllocateAligned(RoundPacketSize(size),
+                                                                 PACKET_ALIGNMENT);
+        end = start + size / sizeof(*buffer);
         SetFlags(CONTEXT_OWNS_BUFFER);
     }
 
@@ -119,39 +121,30 @@ struct Class_002BFD30 {
 struct Class_002BFD10 : Class_002BFD30 {
     unsigned int halfSize;         // 0x660  in words
     int firstHalf;                 // 0x664  1 while the first half is filled
-    int used;                      // 0x668  words, at the last swap
+    unsigned int used;             // 0x668  words, at the last swap
     unsigned int mostUsed;         // 0x66C
 
     Class_002BFD10(unsigned int size) : Class_002BFD30(RoundPacketSize(size) * 2) {
         halfSize = RoundPacketSize(size) / sizeof(*buffer);
-        firstHalf = 1;
         start = write = buffer;
         end = buffer + halfSize;
-        used = 0;
-        mostUsed = 0;
+        firstHalf = 1;
+        used = mostUsed = 0;
     }
 
     virtual void SwapBuffers();
 };
 
-// Free functions, because the compiler would write methods out.
-inline unsigned int *HalfStart(const Class_002BFD10 *context) {
-    return context->firstHalf ? context->buffer : context->buffer + context->halfSize;
-}
-
-inline unsigned int *HalfEnd(const Class_002BFD10 *context) {
-    return context->firstHalf ? context->buffer + context->halfSize
-                              : context->buffer + context->halfSize + context->halfSize;
-}
-
 inline unsigned int *OtherHalfStart(const Class_002BFD10 *context) {
     return context->firstHalf ? context->buffer + context->halfSize : context->buffer;
 }
 
-// A double-buffered context that also counts what is taken from the end.
+// Both the destructor and SwapBuffers call Class_002BFD10's versions.
+// The inlined constructor in func_0013FCA8 skips the intermediate vptr store.
+// Count space reserved before start and after end, outside the packet.
 struct Class_002BFCF0 : Class_002BFD10 {
-    int endUsed;                   // 0x670  quadwords, at the last swap
-    int mostEndUsed;               // 0x674
+    int reservedQuadwords;         // 0x670  at the last swap
+    int mostReservedQuadwords;     // 0x674
 
     Class_002BFCF0(unsigned int size) : Class_002BFD10(size) {
         ResetCounts();
@@ -159,9 +152,9 @@ struct Class_002BFCF0 : Class_002BFD10 {
 
     virtual void SwapBuffers() {
         unsigned int *half = OtherHalfStart(this);
-        endUsed = ((start - half) + (half + halfSize - end)) >> 2;
-        if (endUsed > mostEndUsed) {
-            mostEndUsed = endUsed;
+        reservedQuadwords = ((start - half) + (half + halfSize - end)) >> 2;
+        if (reservedQuadwords > mostReservedQuadwords) {
+            mostReservedQuadwords = reservedQuadwords;
         }
         Class_002BFD10::SwapBuffers();
     }

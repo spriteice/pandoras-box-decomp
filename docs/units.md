@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 37 parts. Its one object supplies 112
-  `cpp` ranges, six jump tables, 28 vtables, 26 strings and three constants
+- `src/game.cpp` includes 38 parts. Its one object supplies 111
+  `cpp` ranges, six jump tables, 31 vtables, 26 strings and three constants
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -234,8 +234,8 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Twenty-eight tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
-one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
+Thirty-one tables link this way, starting with `Class_002BE9F8` (an ordinary
+virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
 `Class_002BD9D0` (the manager of the script servers), `Class_002C0540` (the
@@ -254,10 +254,16 @@ with its bases `Class_002C2C48` and `Class_002C2C60`, and the emitter server
 still in assembly. The next are `Class_002BE110` (the manager of the
 emitter servers, which takes one slot still in assembly from its base),
 `Class_002BE050` (the emitters' group) and its base `Class_002C2F80`, whose own
-virtuals are all inline or pure. The last two are `Class_002BBB08` (the camera
+virtuals are all inline or pure. The next two are `Class_002BBB08` (the camera
 server), which also has the base `Class_002BFC10` and takes 22 of its 26 slots from its
 bases, and `Class_002BBA28` (the manager of the camera servers), which shares the base of
 `Class_002BE110` and defines three slots and a destructor of its own.
+The three packet contexts each have a destructor and a buffer swap.
+`Class_002BFD30` leaves the swap empty, `Class_002BFD10` alternates between
+two halves of a buffer and `Class_002BFCF0` also counts the space reserved
+outside the packet. Its destructor and swap both call the corresponding
+method of `Class_002BFD10`, though its constructor leaves no store of that
+class's vtable pointer.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

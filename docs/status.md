@@ -45,7 +45,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, six switch tables and 28 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, six switch tables and 31 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -103,11 +103,7 @@ Functions marked `FAKEMATCH`: 0.
   match. An assert after those two stores brings the masks forward and leaves
   about nine words out of place. Masks in a union also bring them forward. Nothing else
   shows either, so the source uses neither.
-- Reach every path of `func_0013FE10` in the behaviour check. It walks a
-  circular list twice, and one align loop runs only when the first pass finds
-  no callback and the write pointer starts off a 16-byte boundary. Its draft
-  waits for that.
-- Reach every path of `func_00137AF8` too. It is `func_00137508` with one more
+- Reach every path of `func_00137AF8`. It is `func_00137508` with one more
   test, and its draft differs in 39 of 388 words. The check compared 1,260
   inputs without a difference but missed 7 instructions. They need a mask word
   with only bit 31 left, and an element whose parent was computed just before

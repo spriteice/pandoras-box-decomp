@@ -198,14 +198,20 @@ extern "C" void func_0013F730(int channel, int interrupt) {
 }
 
 // Count the words written from both ends of the half in use, then start on the
-// other half. The next flush sends every register again.
+// other half. Only the order shows the asserts. The buffer is read before
+// the half selector, and end is stored before computing the new selector.
 void Class_002BFD10::SwapBuffers() {
-    used = (write - HalfStart(this)) + (HalfEnd(this) - end);
+    unsigned int *base = buffer;
+    GAME_ASSERT();
+    int first = firstHalf;
+    used = (write - (first ? base : base + halfSize))
+         + ((first ? base + halfSize : base + halfSize * 2) - end);
     if (used > mostUsed) {
         mostUsed = used;
     }
     start = write = OtherHalfStart(this);
     end = start + halfSize;
+    GAME_ASSERT();
     firstHalf = 1 - firstHalf;
     state.Invalidate();
 }
@@ -303,11 +309,30 @@ extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, Re
     return context;
 }
 
+inline bool AtRenderEnd(RenderLink *pos) {
+    return pos == &D_002CBBB0;
+}
+
+inline RenderLink *AdvanceRenderLink(RenderLink *&pos) {
+    pos = pos->next;
+    return pos;
+}
+
+// Only the order in func_0013FE10 shows the assert. Both tag words and
+// the new write pointer are stored before the pop starts aligning it.
+inline void WriteDmaTag(unsigned int code, unsigned int address) {
+    unsigned int *p = AlignPacket(D_0032F168);
+    *p++ = code;
+    *p++ = address;
+    D_0032F168 = p;
+    GAME_ASSERT();
+}
+
 // Run the callbacks, each in its own context, then end each packet that has
 // data with a jump to the next one.
 extern "C" void func_0013FE10(void) {
     RenderLink *pos;
-    for (pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {
+    for (pos = D_002CBBB0.next; !AtRenderEnd(pos); AdvanceRenderLink(pos)) {
         RenderEntry *entry = ((RenderNode *)pos)->entry;
         if (entry->callback) {
             PushPacketContext(entry->context);
@@ -317,27 +342,23 @@ extern "C" void func_0013FE10(void) {
     }
 
     pos = D_002CBBB0.next;
-    while (pos != &D_002CBBB0) {
+    while (!AtRenderEnd(pos)) {
         RenderEntry *entry = ((RenderNode *)pos)->entry;
         if (entry->Flag2() || (entry->flags & RENDER_UNCHAINED)
             || entry->context->start == entry->context->write) {
-            pos = pos->next;
+            AdvanceRenderLink(pos);
             continue;
         }
-        while ((pos = pos->next) != &D_002CBBB0) {
+        while (!AtRenderEnd(AdvanceRenderLink(pos))) {
             RenderEntry *next = ((RenderNode *)pos)->entry;
             if (!(next->Flag2() || (next->flags & RENDER_UNCHAINED)
-                  || next->context->write == next->context->start)) {
+                  || next->context->start == next->context->write)) {
                 break;
             }
         }
-        if (pos != &D_002CBBB0) {
+        if (!AtRenderEnd(pos)) {
             PushPacketContext(entry->context);
-            unsigned int *address = ((RenderNode *)pos)->entry->context->start;
-            unsigned int *p = AlignPacket(D_0032F168);
-            *p++ = DMA_NEXT;
-            *p++ = (unsigned int)address;
-            D_0032F168 = p;
+            WriteDmaTag(DMA_NEXT, (unsigned int)((RenderNode *)pos)->entry->context->start);
             PopPacketContext();
         }
     }

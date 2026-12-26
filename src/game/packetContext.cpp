@@ -7,6 +7,6 @@ inline void Class_002BFD30::SetFlags(unsigned int bits) {
 }
 
 inline void Class_002BFCF0::ResetCounts() {
-    endUsed = 0;
-    mostEndUsed = 0;
+    reservedQuadwords = 0;
+    mostReservedQuadwords = 0;
 }
