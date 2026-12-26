@@ -356,7 +356,6 @@ extern float soundSlowMoMaxSlew;
 extern float D_0029C384;            // the slow-motion offset before truncation
 extern float D_0029C644;            // the offset follows the log of these two multiplied
 extern float D_0029C648;
-extern float D_0029C64C;            // scales soundSlowMoMaxSlew, probably a time step
 extern int D_00334F18;              // the reverb value that Slot3 of the emitters' group picks
 
 extern "C" int func_00171318(int start, int end, float amount);

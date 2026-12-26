@@ -38,8 +38,10 @@ const int GIF_ADDRESS_DATA = 0xE;
 enum GifTagWord {
     GIF_SET_PRIM = 1 << 14,
     GIF_ONE_REGISTER = 1 << 28,
+    GIF_TWO_REGISTERS = 2 << 28,
     GIF_FOUR_REGISTERS = 4 << 28,
     GIF_XYZ2 = 5,
+    GIF_XYZ2_TWICE = 0x55,
     GIF_UV_XYZ2_TWICE = 0x5353,
 };
 
@@ -296,6 +298,22 @@ extern unsigned int D_0029BFD4;
 extern unsigned int D_0029BFD8;
 extern int D_0029BFDC;
 
+// An effect that runs through three segments, from each color and margin to the next.
+// x, y, z and w of a color are red, green, blue and the share of the new picture.
+struct DisplayEffect {
+    Vector colors[4];              // 0x0
+    float durations[3];            // 0x40
+    int margins[4];                // 0x4C
+    int unk5C;                     // 0x5C
+};
+
+extern DisplayEffect D_002CBC00;    // the running effect
+extern float D_0029BFC8;           // time since the effect started, negative when none runs
+extern int D_0029BFE0;             // which copy func_00143008 builds, 0 to 3
+extern float D_0029BFE4;           // time left of the effect
+extern short D_0029BFE8;           // the copy to return to after the effect, 0 or 1
+extern int D_0029BFEC;             // the flip packet must be rebuilt
+
 extern int D_0029C7CC;
 // The GS interrupt handler func_00182DD8 sets this to 2 on FINISH.
 // vid::WaitForDMAComplete and func_0017A2A0 poll it while it is 1.
@@ -386,6 +404,10 @@ extern "C" void func_00140948(void);
 extern "C" void func_001421E0(void);
 extern "C" void func_001426C0(int blend);
 extern "C" void func_001429E8(int plainCopy);
+extern "C" void func_00142DA0(const DisplayEffect *effect);
+extern "C" void func_00142E00(void);
+extern "C" void func_00143008(void);
+extern "C" void func_001431F8(void);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
 inline bool PacketStackEmpty() {
@@ -422,6 +444,14 @@ inline void PopPacketContext() {
         func_0013F8C8(D_0032ED68[D_0032ED60]);
     }
     D_002CBB98.Pop();
+}
+
+// Empty the current context and mark its registers unknown. The masks stay.
+inline void RestartPacketContext() {
+    Class_002BFD30 *context = TopPacketContext();
+    context->write = context->start;
+    context->state.Invalidate();
+    func_0013F8C8(TopPacketContext());
 }
 
 // A virtual call can change the current context. Read the top again afterward.

@@ -5,6 +5,7 @@
 #include "game/libc.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
+#include "game/timeStep.h"
 #include "game/wadContext.h"
 
 // Several tables and another constructor also use "None".

@@ -1,4 +1,5 @@
 #include "game/packet.h"
+#include "game/timeStep.h"
 #include "game/vid.h"
 
 // GS coordinates have four fractional bits. Each sprite covers one strip.
@@ -14,6 +15,8 @@ const unsigned int GS_Z_ALWAYS = 1;
 const unsigned int GS_BLEND_FIXED = 0x64;   // (source - destination) * FIX + destination
 const unsigned int GS_BLEND_REVERSE_FIXED = 0x21;    // (destination - source) * FIX + source
 const unsigned int GS_BLEND_FULL = 0x80;
+const unsigned int GS_BLEND_HALF = 0x40;
+const unsigned int GS_BLEND_SOURCE_ALPHA = 0x44;    // (source - destination) * alpha + destination
 const unsigned int GS_ALPHA_ONE = 0x80;
 const unsigned int GS_Q_ONE = 0x3F800000;
 const PacketHalf GS_COLOR_NEUTRAL = (PacketHalf)GS_Q_ONE << 32 | 0x80808080;
@@ -23,6 +26,7 @@ const unsigned int GS_CLAMP_BOTH = 5;
 const unsigned int GS_MASK_ALPHA = 0xFF000000;
 const unsigned int GS_SPRITE_UV = 0x316;    // textured sprite with UV coordinates, context 2
 const unsigned int GS_BLEND_ENABLE = 0x40;
+const unsigned int GS_SPRITE = 0x206;       // plain sprite, context 2
 const unsigned int GS_LINE = 0x201;         // line in context 2
 
 inline PacketHalf GsTex0(unsigned int page, unsigned int width64, unsigned int format,
@@ -243,4 +247,163 @@ extern "C" void func_001429E8(int plainCopy) {
     } else {
         func_001421E0();
     }
+}
+
+// Start an effect.
+extern "C" void func_00142DA0(const DisplayEffect *effect) {
+    D_002CBC00 = *effect;
+    D_0029BFC8 = 0.0f;
+    D_0029BFE0 = 2;
+    D_0029BFE4 = D_002CBC00.durations[0] + D_002CBC00.durations[1] + D_002CBC00.durations[2];
+}
+
+inline Quadword Mix(const Vector &a, const Vector &b, float t) {
+    Quadword start = a.q;
+    Vector difference;
+    difference.q = Subtract(b.q, start);
+    return Add(ScaleRow(difference, PackX(t)), start);
+}
+
+inline int MixInt(int a, int b, float t) {
+    return (int)((float)(b - a) * t + (float)a);
+}
+
+// Advance the effect and set how func_001429E8 draws the last image.
+extern "C" void func_00142E00(void) {
+    float t = D_0029BFC8;
+    D_0029BFC8 = t + D_0029C64C;
+    Quadword color;
+    int margin;
+    if (D_002CBC00.durations[0] > 0.0f && t < D_002CBC00.durations[0]) {
+        float f = t / D_002CBC00.durations[0];
+        color = Mix(D_002CBC00.colors[0], D_002CBC00.colors[1], f);
+        margin = MixInt(D_002CBC00.margins[0], D_002CBC00.margins[1], f);
+    } else {
+        t -= D_002CBC00.durations[0];
+        if (D_002CBC00.durations[1] > 0.0f && t < D_002CBC00.durations[1]) {
+            float f = t / D_002CBC00.durations[1];
+            color = Mix(D_002CBC00.colors[1], D_002CBC00.colors[2], f);
+            margin = MixInt(D_002CBC00.margins[1], D_002CBC00.margins[2], f);
+        } else {
+            t -= D_002CBC00.durations[1];
+            if (D_002CBC00.durations[2] > 0.0f && t < D_002CBC00.durations[2]) {
+                float f = t / D_002CBC00.durations[2];
+                color = Mix(D_002CBC00.colors[2], D_002CBC00.colors[3], f);
+                margin = MixInt(D_002CBC00.margins[2], D_002CBC00.margins[3], f);
+            } else {
+                color = D_002CBC00.colors[3].q;
+                margin = D_002CBC00.margins[3];
+            }
+        }
+    }
+    Quadword scale = PackX(255.0f);
+    D_0029BFCC = (int)GetX(MultiplyXByX(color, scale));
+    D_0029BFD0 = (int)GetY(MultiplyYByX(color, scale));
+    D_0029BFD4 = (int)GetZ(MultiplyZByX(color, scale));
+    D_0029BFDC = margin;
+    D_0029BFD8 = (int)GetW(MultiplyWByX(color, PackX(128.0f)));
+}
+
+// Rebuild the flip packet when D_0029BFEC asks for it, otherwise keep the last one.
+extern "C" void func_00143008(void) {
+    if (D_0029BFE4 > 0.0f) {
+        D_0029BFEC = 1;
+        D_0029BFE4 = D_0029BFE4 - D_0029C64C >? 0.0f;
+    } else {
+        D_0029BFE4 = 0.0f;
+        if (D_0029BFE0 != D_0029BFE8) {
+            D_0029BFEC = 1;
+            D_0029BFE0 = D_0029BFE8;
+        }
+    }
+    if (!D_0029BFEC) {
+        return;
+    }
+    RestartPacketContext();
+    D_0029BFEC = 0;
+    if (D_0029BFC8 >= 0.0f) {
+        func_00142E00();
+    } else {
+        D_0029BFC8 = -1.0f;
+    }
+    switch (D_0029BFE0) {
+    case 0:
+        func_001426C0(GS_BLEND_FULL);
+        break;
+    case 1:
+        if (D_00331078 == DISPLAY_480P) {
+            func_001426C0(GS_BLEND_FULL);
+        } else {
+            func_001421E0();
+        }
+        break;
+    case 2:
+        func_001429E8(!(D_0029BFE8 == 1 && D_00331078 != DISPLAY_480P));
+        D_0029BFEC = 1;
+        break;
+    case 3:
+        func_001426C0(GS_BLEND_HALF);
+        break;
+    }
+    func_00140878();
+    func_0013F648();
+}
+
+inline void WriteRectangle(unsigned int width, unsigned int height) {
+    WritePacketWord(0);
+    func_0013FA20();
+    unsigned int *tag = D_0032F168;
+    tag[0] = 1 | (1 << GIF_EOP_SHIFT);
+    tag[1] = GIF_TWO_REGISTERS | GS_SPRITE << 15 | GIF_SET_PRIM;
+    tag[2] = GIF_XYZ2_TWICE;
+    tag[3] = 0;
+    D_0032F168 += 4;
+    WritePackedPair(0, 0);
+    WritePackedPair(width << GS_SUBPIXEL_BITS, height << GS_SUBPIXEL_BITS);
+    func_0013FA48();
+    func_0013F5E0();
+}
+
+// Clear the display, drawing and depth buffers.
+extern "C" void func_001431F8(void) {
+    D_0029BFEC = 1;
+    RestartPacketContext();
+    func_0013F540(DMA_CNT);
+    WritePacketWord(0);
+    func_0013FA20();
+    WriteGifTag(1, GIF_ADDRESS_DATA, 11);
+    PacketHalf *p = (PacketHalf *)D_0032F168;
+    WriteRegisterValue(p, GsFrame(D_00331074, (D_002FDD50.width >> 6) & 0x3F, D_00331070, 0), GS_FRAME_2);
+    WriteRegisterValue(p, GsZbuf(D_0032F1A0, D_0032F19C, 1), GS_ZBUF_2);
+    WriteRegisterValue(p, 0, GS_XYOFFSET_2);
+    WriteRegisterValue(p, GsScissor(D_002FDD50.width - 1, D_002FDD50.height - 1), GS_SCISSOR_2);
+    WriteRegisterValue(p, GsTest(0, 0, 0, 0, 0, 0, 1, GS_Z_ALWAYS), GS_TEST_2);
+    WriteRegisterValue(p, (PacketHalf)0x80 << 32 | 0x8080, GS_TEXA);
+    WriteRegisterValue(p, 1, GS_PRMODECONT);
+    WriteRegisterValue(p, 1, GS_COLCLAMP);
+    WriteRegisterValue(p, 0, GS_DTHE);
+    WriteRegisterValue(p, GS_BLEND_SOURCE_ALPHA, GS_ALPHA_2);
+    WriteRegisterValue(p, GsRgbaq(0, 0, 0, GS_ALPHA_ONE, GS_Q_ONE), GS_RGBAQ);
+    D_0032F168 = (unsigned int *)p;
+    func_0013FA48();
+    func_0013F5E0();
+
+    func_0013F540(DMA_CNT);
+    WriteRectangle(D_002FDD50.width, D_002FDD50.height);
+
+    func_0013F540(DMA_CNT);
+    WritePacketWord(0);
+    func_0013FA20();
+    WriteGifTag(1, GIF_ADDRESS_DATA, 2);
+    p = (PacketHalf *)D_0032F168;
+    WriteRegisterValue(p, GsFrame(D_0032F1AC, (D_002FDD58.width >> 6) & 0x3F, D_0032F1A8, 0), GS_FRAME_2);
+    WriteRegisterValue(p, GsZbuf(D_0032F1A0, D_0032F19C, 0), GS_ZBUF_2);
+    D_0032F168 = (unsigned int *)p;
+    func_0013FA48();
+    func_0013F5E0();
+
+    func_0013F540(DMA_CNT);
+    WriteRectangle(D_002FDD58.width, D_002FDD58.height);
+    func_00140878();
+    func_0013F648();
 }
