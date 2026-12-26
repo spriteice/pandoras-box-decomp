@@ -1192,7 +1192,7 @@ static inline void ReadContact(Vector &centre, Vector &normal, float &depth) {
     depth = D_002C7790.depth;
 }
 
-// The signed distance from a plane to the nearest point of the ball.
+// The signed distance from the plane to the ball's lowest point along the plane's normal.
 static inline float PlaneDistance(const Vector &centre, Quadword plane, float radius) {
     Quadword distance = PackedDot4(centre.q, plane);
     // Both partial sums are stored before the radius enters VU0.
@@ -1208,20 +1208,23 @@ static inline bool IsContactOutside(Quadword normal, Quadword plane, float radiu
     // The sum finishes before 1 is loaded.
     GAME_ASSERT();
     float limit = GetX(ScaleX(SubtractXFromX(dot, PackX(1.0f)), PackX(radius)));
-    // The join after the result is padded at 0013CBB8.
+    // The result is set to 1 only after the comparison. Without this assert it is set
+    // before the multiplication by the radius.
     GAME_ASSERT();
     return limit < distance;
 }
 
-// Report a ball and a part with several planes, for the plane that the pair names. The depth
-// is the pair's t, or 0 below -2, where func_0013C6A0 has 2. Returns 0 if the ball is outside
-// another plane. If its contact is outside others, the ball should touch an edge or a corner
-// instead, and a segment test looks for that with the first one or two. But the displacement
-// is always 0. Run in an interpreter with that, both of the original's tests return 0 for
-// starts inside, on and outside a unit sphere or cylinder. So these contacts are probably
-// never reported.
-// The asserts in ZeroVector pad the shared return at 0013CC68 and the join after both cases
-// at 0013CCE0. Those in HitSurface pad the joins at 0013CE00 and 0013CF28.
+// Report a ball and a part with several planes, for the plane that the pair names, and return
+// how many callbacks did not ask to continue. The depth is the pair's t, or 0 below -2, where
+// func_0013C6A0 has 2. A ball outside another plane is not reported. If the contact is outside
+// others, the ball should touch an edge or a corner instead. A segment test looks for that
+// with the first one or two, and its hit would replace the contact and the depth. But its
+// displacement is always 0. Run in an interpreter with that, both of the original's tests
+// return 0 for starts inside, on and outside a unit sphere or cylinder. So these contacts are
+// probably never reported.
+// The asserts in the two cases pad the shared return at 0013CC68 and the read-back of the hit
+// at 0013CCE0. Those in the plane tests pad the join at 0013CBB8, and the one in HitSurface
+// the joins at 0013CE00 and 0013CF28.
 extern "C" int func_0013CA50(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
                              BallHullState *stateB, HullPair *pair) {
     Quadword ball = a->unk88[pair->elementA].q;
@@ -1282,7 +1285,7 @@ extern "C" int func_0013CA50(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
         Vector own = b->unk8C[pair->elementB];
         Vector other = b->unk8C[outside[0]];
         Vector third = b->unk8C[outside[1]];
-        // The third plane's address is ready before the address of the result.
+        // The third plane's address is formed before the address of the result.
         GAME_ASSERT();
         if (!func_0013D268(own, other, third, &corner)) {
             return 0;
@@ -1310,7 +1313,8 @@ extern "C" int func_0013CA50(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     if (stateB->unk8) {
         Quadword zero = ZeroVector();
         D_0032F170 = *stateB;
-        // Without the reference the stores come in another order, as in func_0013C6A0.
+        // Without the reference, the item is read before the normal is stored and its
+        // owner before the depth, as in func_0013C6A0.
         CollisionHit &hit = D_002C7790;
         hit.unk0 = point;
         // The point is stored before the normal is read back.
