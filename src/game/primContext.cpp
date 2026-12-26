@@ -30,10 +30,12 @@ inline void *TakeContextSpace(Class_002BFD30 *context, unsigned int size) {
     return context->end;
 }
 
+// Put one part of a model at the head of its bucket. If the bucket was empty, the
+// object at unk38, probably a texture, goes to func_00166BE8 first.
 inline void LinkPart(RenderList *list, int pass, unsigned int layer, unsigned int key, int index,
-                     DrawPacket *packet, DrawNode *node, DrawPart *part, int clip) {
-    // The single-part path has padding before the bucket store. The part
-    // is read before the arena offset on both paths.
+                     DrawPacket *packet, DrawNode *node, const DrawModel *model, int clip) {
+    DrawPart *part = model->Part(index);
+    // The label before the bucket store is padded in the copy for a single part.
     GAME_ASSERT();
     DrawItem *item = static_cast<DrawItem *>(TakeRenderSpace(sizeof(DrawItem)));
     DrawItem **head = &list->layers[pass][layer].buckets[(key + index) & DRAW_BUCKET_MASK];
@@ -50,6 +52,15 @@ inline void LinkPart(RenderList *list, int pass, unsigned int layer, unsigned in
     item->unk14 = 0;
     item->unk15 = 0;
     item->clip = clip;
+}
+
+// The lights near the instance's position. The label after the call is padded, and
+// the position is ready before the other arguments are. Both show the assert.
+inline LightBlock *LightsNear(const Matrix &world, int flag) {
+    Vector position;
+    position.q = WithUnitW(world.w.q);
+    GAME_ASSERT();
+    return func_00152110(D_0029C084, 0, position, flag);
 }
 
 // Link the packets of the visible instances into the render lists.
@@ -93,32 +104,18 @@ void renEEPrimContext::Slot3() {
             TakeContextSpace(D_00331048, sizeof(RenderMatrices)));
         node->views = D_00331068;
         node->instance = instance;
-        // Only the order shows this assert. The instance store precedes
-        // the matrix pointer and the copies.
-        GAME_ASSERT();
-        node->matrices = matrices;
-        matrices->unk40 = product;
-        const Matrix &source = matrices->unk40;
-        matrices->unk0 = source;
+        node->SetMatrices(matrices, product);
 
         unsigned long set = instance->set;
         LightBlock *lights;
         if (set & 0x800) {
-            int flag = (int)(set & 8);  // passed through to the light lookup
-            Vector position;
-            position.q = WithUnitW(world.w.q);
-            // The else label is padded. The position is read before the lights.
-            GAME_ASSERT();
-            lights = func_00152110(D_0029C084, 0, position, flag);
+            lights = LightsNear(world, (int)(set & 8));
         } else {
             lights = 0;
         }
         node->lights = lights;
 
-        // Only the order shows this assert. The light store comes before
-        // the model lookup.
-        GAME_ASSERT();
-        DrawModel *model = instance->draw->models[packet->unk8];
+        DrawModel *model = instance->Model(packet);
         ModelExtra *extra = model->unk44;
         if (extra && (extra->flags & 4)) {
             RenderServer3 *server = static_cast<RenderServer3 *>(ServerOf(3));
@@ -128,10 +125,8 @@ void renEEPrimContext::Slot3() {
         // A guess from the test of w. The 0x80000 flag also selects the model layer.
         unsigned int key = model->sortKey;
         int opaque = 0;
-        if (GetW(instance->unkB0.q) == 1.0f) {
-            if (!(instance->set & 0x80000)) {
-                opaque = 1;
-            }
+        if (GetW(instance->unkB0.q) == 1.0f && !(instance->set & 0x80000)) {
+            opaque = 1;
         }
         if (!opaque) {
             key |= DRAW_KEY_USE_LAYER;
@@ -143,13 +138,11 @@ void renEEPrimContext::Slot3() {
         if (index == -1) {
             list->CountParts(pass, layer, model->partCount);
             for (int i = model->partCount - 1; i >= 0; i--) {
-                DrawPart *part = model->Part(i);
-                LinkPart(list, pass, layer, key, i, packet, node, part, clip);
+                LinkPart(list, pass, layer, key, i, packet, node, model, clip);
             }
         } else {
             list->CountPart(pass, layer);
-            DrawPart *part = model->Part(index);
-            LinkPart(list, pass, layer, key, index, packet, node, part, clip);
+            LinkPart(list, pass, layer, key, index, packet, node, model, clip);
         }
     }
 }

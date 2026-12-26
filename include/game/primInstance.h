@@ -46,8 +46,8 @@ struct DrawModel {
     char pad48[0x18];              // 0x48
     DrawPart *parts[1];            // 0x60  partCount entries
 
-    // Only the order shows this assert. Slot3 finishes the count before
-    // looking up a single part.
+    // Only the order in renEEPrimContext::Slot3 shows the assert. The count of
+    // the list is stored before a single part is looked up.
     DrawPart *Part(int index) const {
         GAME_ASSERT();
         return parts[index];
@@ -67,6 +67,8 @@ struct DrawHeader {
     char pad8[0x10];               // 0x8
 };
 
+struct DrawPacket;
+
 // Five constructors call this base, including the one for PrimInstance.
 struct DrawInstance : PlacedInstance {
     Vector unkB0;                  // 0xB0  four 1.0s
@@ -78,6 +80,8 @@ struct DrawInstance : PlacedInstance {
 
     DrawInstance(ServerHeader *header, DrawHeader *draw);
     ~DrawInstance() {}
+
+    DrawModel *Model(const DrawPacket *packet) const;
 };
 
 struct PrimHeader : ItemHeader {
@@ -129,6 +133,13 @@ struct DrawPacket {
     DrawPacket(unsigned int count, DrawBits bits, unsigned short a, unsigned int groups)
         : type(0xE), count(count), unkA(a), unkC(groups), bits(bits), unk18(1) {}
 };
+
+// The model that a packet draws. Only the order in renEEPrimContext::Slot3 shows
+// the assert. The lights are stored before the packet's index is read.
+inline DrawModel *DrawInstance::Model(const DrawPacket *packet) const {
+    GAME_ASSERT();
+    return draw->models[packet->unk8];
+}
 
 struct PrimPacket : DrawPacket {
     DmaTag tags[1];                // 0x20
@@ -215,6 +226,7 @@ struct DrawView {
     char pad368[0x44];             // 0x368
     unsigned int drawMask;         // 0x3AC
 
+    // A getter of its own keeps the null result on the empty list's path.
     static Camera *CameraAt(const RenderLink *node) {
         return static_cast<Camera *>(static_cast<const ServerItemNode *>(node)->item);
     }
@@ -233,15 +245,29 @@ struct DrawView {
 struct RenderMatrices {
     Matrix unk0;                   // 0x0
     Matrix unk40;                  // 0x40
+
+    // The second copy reads the first one again.
+    void Set(const Matrix &m) {
+        unk40 = m;
+        CopyMatrix(unk0, unk40);
+    }
 };
 
 // What all linked parts of one instance share.
 struct DrawNode {
-    void **views;                  // 0x0   both blocks from func_00169D70
+    void **views;                  // 0x0   the view's two blocks
     LightBlock *lights;            // 0x4
     RenderMatrices *matrices;      // 0x8
     unsigned int unkC;             // 0xC
     DrawInstance *instance;        // 0x10
+
+    // Only the order shows the assert. The instance is stored before the
+    // matrices are.
+    void SetMatrices(RenderMatrices *block, const Matrix &m) {
+        GAME_ASSERT();
+        matrices = block;
+        block->Set(m);
+    }
 };
 
 // One part in a render list.
@@ -275,14 +301,15 @@ const int RENDER_LAYER_COUNTERS = 8;
 const unsigned int DRAW_KEY_USE_LAYER = 0x8000;
 const unsigned int DRAW_BUCKET_MASK = 0x7FFF;
 
-// Both lists have the base at 002BD548. func_0023DD00 clears eight
-// counters per pass but func_0023DC10 builds just two bucket arrays.
+// The class has its table at 002BD548. The two lists here are of two derived
+// classes. func_0023DD00 clears eight counters per pass, but func_0023DC10
+// allocates only two bucket arrays.
 struct RenderList : Class_002C0978 {
     RenderList(const ServerRecord *record);
     unsigned int counts[RENDER_PASS_COUNT][RENDER_LAYER_COUNTERS]; // 0x24
     RenderBuckets layers[RENDER_PASS_COUNT][RENDER_LAYER_COUNT];   // 0x64
 
-    // Count against the model's layer before limiting the bucket array index.
+    // Count for the model's own layer, then limit the layer to the bucket arrays.
     void CountParts(int pass, unsigned int &layer, int count) {
         counts[pass][layer] += count;
         if (layer >= RENDER_LAYER_COUNT) {
@@ -297,6 +324,8 @@ struct RenderList : Class_002C0978 {
         return layer;
     }
 
+    // The same for one part. The copy in a variable is a guess the code needs.
+    // Slot3 of renEEPrimContext differs in 3 words with CountParts here.
     void CountPart(int pass, unsigned int &layer) {
         unsigned int index = layer;
         counts[pass][index]++;
@@ -308,13 +337,16 @@ struct RenderList : Class_002C0978 {
 extern int D_00331058;             // pass
 extern char *D_0033105C;           // arena of the nodes and items
 extern unsigned int D_00331060;    // bytes used in it
-extern void *D_00331068[2];
+extern void *D_00331068[2];        // func_00152E28 fills it for each view
 extern LightObject *D_0029C084;
 extern RenderList *D_0029C2B8;
 extern RenderList *D_0029C2BC;
 
+// Pick the lights near a point and describe them in a block of the shared context.
 extern "C" LightBlock *func_00152110(LightObject *lights, Vector *, Vector position, int);
 extern "C" void func_00166BE8(RenderTexture *texture);
+// Test a sphere against the view. The result is 0 inside, 0x80000000 outside, and
+// other bits for the planes that it crosses.
 extern "C" int func_00169120(DrawView *view, float x, float y, float z, float radius);
 
 extern DrawView *D_0033104C;

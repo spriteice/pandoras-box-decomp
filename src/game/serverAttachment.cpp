@@ -348,12 +348,6 @@ void ServerAttachment::func_00137290(Matrix *out, const Matrix &root, float limi
     }
 }
 
-// func_00137508 loads each world matrix from memory again before it stores a
-// copy. A plain assignment there reuses the rows still in registers.
-static inline void CopyMatrix(Matrix &out, const Matrix &m) {
-    out = m;
-}
-
 // Multiply one row by a matrix.
 static inline void MultiplyRowInto(Vector &out, const Matrix &m, Quadword row) {
     out.q = MultiplyRow(m.x.q, m.y.q, m.z.q, m.w.q, row);

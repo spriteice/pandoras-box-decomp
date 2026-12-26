@@ -125,8 +125,8 @@ struct Camera : PlacedInstance {
         return matrixB0;
     }
 
-    // View readers such as func_00169D70 test this together with unk104.
-    // func_001697F0 clears it after rebuilding the view matrices.
+    // Defined after its caller, this stays out of line. func_00169D70 tests the value
+    // together with unk104, and func_001697F0 clears it after rebuilding the matrices.
     void func_0023B5B8(int value) {
         unk100 = value;
     }
