@@ -197,7 +197,7 @@ extern "C" void func_0013F730(int channel, int interrupt) {
     }
 }
 
-// Count the words written from both ends of the half in use, then start on the
+// Count the words used at both ends of the half in use, then start on the
 // other half. Only the order shows the asserts. The buffer is read before
 // the half selector, and end is stored before computing the new selector.
 void Class_002BFD10::SwapBuffers() {
@@ -309,9 +309,9 @@ extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, Re
     return context;
 }
 
-// Step to the next entry, or return false at the list's head. func_0013FE10
-// shows this function: its search has the step and the end test at the bottom.
-// With both written in the loop, the compiler puts them at the top.
+// Step to the next entry, or return false at the list's head. The search in
+// func_0013FE10 suggests an inline function. It has the step and the end test at
+// the bottom. With both written in the loop, the compiler puts them at the top.
 inline bool NextRenderLink(RenderLink *&pos) {
     pos = pos->next;
     if (pos == &D_002CBBB0) {
@@ -330,8 +330,9 @@ inline void WriteDmaTag(unsigned int code, unsigned int address) {
     GAME_ASSERT();
 }
 
-// Run the callbacks, each in its own context, then end each packet that has
-// data with a jump to the next one.
+// Run the callbacks, each in its own context. Then end each packet with a jump to
+// the next one, except the last. Empty packets and entries with either flag are
+// left out.
 extern "C" void func_0013FE10(void) {
     RenderLink *pos;
     for (pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {

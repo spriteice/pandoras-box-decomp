@@ -67,8 +67,8 @@ struct PacketState {
         return masks[0] + masks[1] != 0;
     }
 
-    // Mark the cache unknown. The flush still checks the masks and compares
-    // each marked value with the all-ones sentinel.
+    // Mark the cache unknown. The next flush then sends every register whose mask
+    // bit is set, unless its pending value is all ones.
     void Invalidate() {
         for (unsigned int i = 0; i < GS_REGISTER_COUNT; i++) {
             current[i] = ~(PacketHalf)0;
@@ -117,7 +117,7 @@ struct Class_002BFD30 {
     void SetFlags(unsigned int bits);
 };
 
-// A context with two halves. One is filled while the other is sent.
+// A context with two halves. One is filled at a time.
 struct Class_002BFD10 : Class_002BFD30 {
     unsigned int halfSize;         // 0x660  in words
     int firstHalf;                 // 0x664  1 while the first half is filled
@@ -207,8 +207,8 @@ struct RenderEntry {
     RenderEntry(Class_002BFD30 *context, unsigned int key, RenderCallback callback, int flags)
         : context(context), key(key), callback(callback), flags(flags) {}
 
-    // func_0013FE10 and func_001401A0 skip an entry with this flag. Its meaning
-    // is unknown.
+    // func_001401A0 skips an entry with this flag, func_0013FE10 only when it
+    // chains the packets. Its meaning is unknown.
     bool Flag2() const {
         return flags & 2;
     }
