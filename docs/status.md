@@ -73,6 +73,12 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
+- Follow the three kicks in `src/game/flipPackets.cpp` into the code that
+  builds their packets. `func_00143008` can reuse the previous flip packet,
+  `func_001431F8` clears both buffers to black and `func_00143620` copies the
+  last movie image. Each new packet ends with the FINISH request from
+  `func_00140878` and a DMA end tag. The GS interrupt handler `func_00182DD8`
+  signals completion to `vid::WaitForDMAComplete` through `D_0029C7D0`.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

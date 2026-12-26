@@ -7,15 +7,23 @@ const unsigned int SETUP_PACKET_SIZE = 0x200;
 const unsigned int KICK_PACKET_SIZE = 0x1400;
 const unsigned int VIF_MARK_1234 = 0x07001234;
 const unsigned int GS_CONTEXT_COUNT = 2;
+const unsigned int GS_COORD_CENTER = 0x800;
+const unsigned int GS_TEST_Z_GEQUAL = 0x50000;
 
-// Start a packed GIF tag that ends the packet and sets a number of GS registers.
-inline void WriteRegisterTag(unsigned int count) {
-    unsigned int *tag = D_0032F168;
-    tag[0] = count | (1 << GIF_EOP_SHIFT);
-    tag[1] = GIF_ONE_REGISTER;
-    tag[2] = GIF_ADDRESS_DATA;
-    tag[3] = 0;
-    D_0032F168 += 4;
+inline PacketHalf GsFrame(unsigned int page, unsigned int width64, unsigned int format) {
+    return page | (PacketHalf)width64 << 16 | (PacketHalf)format << 24;
+}
+
+inline PacketHalf GsZbuf(unsigned int page, unsigned int format) {
+    return page | (PacketHalf)format << 24;
+}
+
+inline PacketHalf GsXYOffset(unsigned int x, unsigned int y) {
+    return x | (PacketHalf)y << 32;
+}
+
+inline PacketHalf GsScissor(unsigned int maxX, unsigned int maxY) {
+    return (PacketHalf)maxX << 16 | (PacketHalf)maxY << 48;
 }
 
 inline void WritePacketWord(unsigned int word) {
@@ -28,21 +36,18 @@ inline void WriteRegisterValue(PacketHalf *&p, PacketHalf value, unsigned int re
     *p++ = reg;
 }
 
-// The first entry that func_0013FE10 chains, or 0.
-inline RenderEntry *FirstChainedEntry() {
-    for (RenderLink *pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {
-        RenderEntry *entry = ((RenderNode *)pos)->entry;
-        if (!(entry->Flag2() || (entry->flags & RENDER_UNCHAINED)
-              || entry->context->start == entry->context->write)) {
-            return entry;
-        }
-    }
-    return 0;
-}
-
-// Send the chain of packets, called after a flip.
+// After vid::Flip, find the first packet in the chain built by func_0013FE10
+// and send the chain through VIF1.
 extern "C" void func_001403C8(void) {
-    RenderEntry *entry = FirstChainedEntry();
+    RenderLink *pos = &D_002CBBB0;
+    RenderEntry *entry = 0;
+    while (NextRenderLink(pos)) {
+        entry = ((RenderNode *)pos)->entry;
+        if (!(entry->Flag2() || (entry->flags & RENDER_UNCHAINED) || entry->context->Empty())) {
+            break;
+        }
+        entry = 0;
+    }
     if (entry) {
         PushPacketContext(entry->context);
         func_0013F730(DMA_VIF1, 0);
@@ -64,19 +69,28 @@ extern "C" void func_00140660(void) {
     func_0013F540(DMA_CNT);
     WritePacketWord(0);
     func_0013FA20();
-    WriteRegisterTag(14);
-    PacketHalf *p = (PacketHalf *)D_0032F168;
+    // Five registers per context and four shared by both.
+    WriteGifTag(1, GIF_ADDRESS_DATA, 5 * GS_CONTEXT_COUNT + 4);
+
     unsigned int width = D_002FDD58.width;
     unsigned int height = D_002FDD58.height;
+    unsigned int x = GS_COORD_CENTER - width / 2;
+    unsigned int y = GS_COORD_CENTER - height / 2;
+    PacketHalf frame = GsFrame(D_0032F1AC, (width >> 6) & 0x3F, D_0032F1A8);
+    PacketHalf zbuf = GsZbuf(D_0032F1A0, D_0032F19C);
+    PacketHalf offset = GsXYOffset(x << 4, y << 4);
+    PacketHalf scissor = GsScissor(width - 1, height - 1);
+    PacketHalf *p = (PacketHalf *)D_0032F168;
+    // Only the instruction order shows the assert. Without it the compiler
+    // loads TEST before storing the pointer to the end of the tag.
+    GAME_ASSERT();
+    PacketHalf test = GS_TEST_Z_GEQUAL;
     for (unsigned int i = 0; i < GS_CONTEXT_COUNT; i++) {
-        WriteRegisterValue(p, D_0032F1AC | (PacketHalf)((width >> 6) & 0x3F) << 16
-                              | (PacketHalf)D_0032F1A8 << 24, GS_FRAME_1 + i);
-        WriteRegisterValue(p, D_0032F1A0 | (PacketHalf)D_0032F19C << 24, GS_ZBUF_1 + i);
-        WriteRegisterValue(p, (PacketHalf)((0x800 - width / 2) << 4)
-                              | (PacketHalf)((0x800 - height / 2) << 4) << 32, GS_XYOFFSET_1 + i);
-        WriteRegisterValue(p, (PacketHalf)(width - 1) << 16 | (PacketHalf)(height - 1) << 48,
-                           GS_SCISSOR_1 + i);
-        WriteRegisterValue(p, 0x50000, GS_TEST_1 + i);
+        WriteRegisterValue(p, frame, GS_FRAME_1 + i);
+        WriteRegisterValue(p, zbuf, GS_ZBUF_1 + i);
+        WriteRegisterValue(p, offset, GS_XYOFFSET_1 + i);
+        WriteRegisterValue(p, scissor, GS_SCISSOR_1 + i);
+        WriteRegisterValue(p, test, GS_TEST_1 + i);
     }
     WriteRegisterValue(p, (PacketHalf)0x80 << 32 | 0x8080, GS_TEXA);
     WriteRegisterValue(p, 1, GS_PRMODECONT);
@@ -87,12 +101,12 @@ extern "C" void func_00140660(void) {
     func_0013F5E0();
 }
 
-// Mark the end of the frame's drawing: a VIF mark and the GS's FINISH event.
+// Append a VIF mark and request a GS FINISH interrupt for the preceding drawing.
 extern "C" void func_00140878(void) {
     func_0013F540(DMA_CNT);
     WritePacketWord(VIF_MARK_1234);
     func_0013FA20();
-    WriteRegisterTag(1);
+    WriteGifTag(1, GIF_ADDRESS_DATA, 1);
     unsigned int *p = D_0032F168;
     p[0] = 0x10001;
     p[1] = 0x10001;
@@ -112,7 +126,7 @@ extern "C" void func_00140918(void) {
 extern "C" void func_00140948(void) {
     PushPacketContext(D_00331044);
     func_00143008();
-    D_0029C7D0 = 1;
+    D_0029C7D0 = GS_FINISH_PENDING;
     func_0013F730(DMA_VIF1, 0);
     vid::WaitForDMAComplete("Flip And Kick Lock");
     PopPacketContext();
@@ -121,7 +135,7 @@ extern "C" void func_00140948(void) {
 extern "C" void func_00140AB8(void) {
     PushPacketContext(D_00331044);
     func_001431F8();
-    D_0029C7D0 = 1;
+    D_0029C7D0 = GS_FINISH_PENDING;
     func_0013F730(DMA_VIF1, 0);
     vid::WaitForDMAComplete("Black Screen Kick");
     PopPacketContext();
@@ -130,7 +144,7 @@ extern "C" void func_00140AB8(void) {
 extern "C" void func_00140C28(void) {
     PushPacketContext(D_00331044);
     func_00143620();
-    D_0029C7D0 = 1;
+    D_0029C7D0 = GS_FINISH_PENDING;
     func_0013F730(DMA_VIF1, 0);
     vid::WaitForDMAComplete("MPEG End Copy Kick");
     PopPacketContext();

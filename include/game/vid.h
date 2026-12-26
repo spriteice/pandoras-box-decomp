@@ -14,6 +14,8 @@ struct ScreenSize {
     unsigned int height;            // 0x4
 };
 
+// Size of the drawing and depth buffers. func_00183820 sets both words
+// from the mode. The display buffer has its own size at D_002FDD50.
 extern ScreenSize D_002FDD58;
 extern DisplayMode D_002FD900;      // NTSC, mode 2
 extern DisplayMode D_002FD938;      // 480p
@@ -22,8 +24,8 @@ extern DisplayMode D_002FD938;      // 480p
 extern unsigned int D_0032F1A0;
 extern int D_00331074;
 extern unsigned int D_0032F1AC;
-extern unsigned int D_0032F19C;     // the depth format, for ZBUF (guess)
-extern unsigned int D_0032F1A8;     // the pixel format, for FRAME (guess)
+extern unsigned int D_0032F19C;     // ZBUF depth format, set by func_00183810
+extern unsigned int D_0032F1A8;     // FRAME pixel format, set by func_00183850
 extern int D_0033382C;              // the first page after them
 extern int D_00331078;              // number of the current display mode
 
@@ -32,6 +34,7 @@ extern "C" void func_001830D8(DisplayMode *mode, int reset);
 
 namespace vid {
 void Flip();
+// Callers pass a diagnostic string. The wait ignores it in this build.
 void WaitForDMAComplete(const char *name);
 }
 

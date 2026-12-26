@@ -30,9 +30,11 @@ void func_0017A1D0(int target);
 // Send the packets "Black Screen Kick" and "MPEG End Copy Kick" and wait for DMA.
 void func_00140AB8(void);
 void func_00140C28(void);
-// Fill the packets that func_00140948, func_00140AB8 and func_00140C28 send.
+// Rebuild the flip packet if the settings changed, otherwise reuse it.
 void func_00143008(void);
+// Clear the display and drawing buffers to black.
 void func_001431F8(void);
+// Copy the final movie image to the display buffer.
 void func_00143620(void);
 // Empty in the original.
 void func_0017E770(void);

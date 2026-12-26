@@ -114,6 +114,10 @@ struct Class_002BFD30 {
     }
     virtual void SwapBuffers() {}
 
+    bool Empty() const {
+        return start == write;
+    }
+
     // Every caller calls it, so its body comes after them (src/game/packetContext.cpp).
     void SetFlags(unsigned int bits);
 };
@@ -266,9 +270,11 @@ struct NodePool {
     }
 };
 
+const int GS_FINISH_PENDING = 1;
+
 extern int D_0029C7CC;
-// 1 before each kick around a flip. vid::WaitForDMAComplete reads it again on every
-// pass of its wait, so an interrupt probably changes it.
+// The GS interrupt handler func_00182DD8 sets this to 2 on FINISH.
+// vid::WaitForDMAComplete and func_0017A2A0 poll it while it is 1.
 extern volatile int D_0029C7D0;
 extern NodePool D_002C7910;
 extern PacketStateStack D_002CBB98;
@@ -291,6 +297,27 @@ extern unsigned int D_00331038;
 extern Class_002BFD30 *D_0033103C;  // the packet of func_00140660
 extern Class_002BFD30 *D_00331040;  // the packet of func_00140918
 extern Class_002BFD30 *D_00331044;  // the packets sent around a flip
+
+// Step to the next entry, or return false at the list's head. The search in
+// func_0013FE10 suggests an inline function. It has the step and the end test at
+// the bottom. With both written in the loop, the compiler puts them at the top.
+inline bool NextRenderLink(RenderLink *&pos) {
+    pos = pos->next;
+    if (pos == &D_002CBBB0) {
+        return false;
+    }
+    return true;
+}
+
+// Packed GIF tag with one register per loop.
+inline void WriteGifTag(int eop, unsigned int reg, unsigned int count) {
+    unsigned int *tag = D_0032F168;
+    tag[0] = count | (eop << GIF_EOP_SHIFT);
+    tag[1] = GIF_ONE_REGISTER;
+    tag[2] = reg;
+    tag[3] = 0;
+    D_0032F168 += 4;
+}
 
 inline unsigned int *AlignPacket(unsigned int *p) {
     while ((unsigned int)p & (sizeof(PacketQuad) - 1)) {
@@ -355,8 +382,9 @@ inline void PushPacketContext(Class_002BFD30 *context) {
     D_002CBB98.Push(&context->state);
 }
 
-// The kicks around a flip show the assert (func_00140948). The packet pointer is
-// not read before the call ahead of the pop returns.
+// Only the instruction order in the three kicks shows the assert. In
+// func_00140948 both arguments of func_0013F730 are ready before the store
+// of GS_FINISH_PENDING. Without the assert the second moves into the delay slot.
 inline void PopPacketContext() {
     GAME_ASSERT();
     D_0032F168 = AlignPacket(D_0032F168);
