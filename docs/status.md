@@ -84,11 +84,12 @@ Functions marked `FAKEMATCH`: 0.
   original's instruction order, because it computes the address of the word at the pad's
   index before the assert in `HeapBlock::Use`. Only its registers differ: the original keeps
   four times the pad in `$a1`, the draft in `$v0`, and the others move around it. The original
-  uses the same registers for four of the values there in `func_0013DC78`, so one answer may
+  uses the same registers for most of the values there in `func_0013DC78`, so one answer may
   serve both.
-- The behaviour check cannot take that draft yet. It accepts an unreached trap for a zero
-  divisor only directly beside its division, and here the compiler moves them apart. It
-  compared 471 inputs without a difference but missed those five traps.
+- The behaviour check cannot take such a draft yet. It accepts an unreached trap for a zero
+  divisor only directly beside its division, and here the compiler moves five of them away.
+  With the draft of the GPT run it compared 471 inputs without a difference but missed
+  those five traps.
 - A fourth near miss, `func_00188688` in `src/game/movie.cpp`, differs in 18 of
   108 words, all where it computes the free space from the play position. An
   assert between the remainder and the rounding brings the end of that part

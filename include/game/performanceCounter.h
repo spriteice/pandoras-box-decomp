@@ -1,8 +1,8 @@
 #ifndef GAME_PERFORMANCE_COUNTER_H
 #define GAME_PERFORMANCE_COUNTER_H
 
-// Probably counts two events of the EE. The name and purpose are our reading of the control word. The
-// one instance is called "fieldtest". The 0x7FFFFFFF values are probably minima.
+// Probably counts two events of the EE. The name and purpose are our reading of the control
+// word. The one instance is called "fieldtest". The 0x7FFFFFFF values are probably minima.
 struct PerformanceCounter {
     char pad0[0x10];                // 0x0
     unsigned int control;           // 0x10  for the performance counter control register
