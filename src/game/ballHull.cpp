@@ -1243,8 +1243,17 @@ extern "C" int func_0013C020(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     return func_0013B7E8(b, a, stateB, stateA);
 }
 
-// Identify the other hull and report the depth measured from the bounding sphere.
-static inline int ReportBoundsHit(Class_002BDC50 *other, BallHullState *state, float depth) {
+// Test the sphere against the hull's balls for the state's query, without its callback.
+static inline int TestSphere(Class_002BDC50 *hull, Vector &centre, float radius,
+                             BallHullState *state) {
+    centre.q = WithUnitW(centre.q);
+    D_0032F170 = *state;
+    D_0032F170.unk8 = 0;
+    return hull->Slot6(centre, radius);
+}
+
+// Name the other hull and call the callback. Slot 6 has filled in the rest of the hit.
+static inline int ReportSphereHit(Class_002BDC50 *other, BallHullState *state, float depth) {
     D_002C7790.depth = depth;
     D_002C7790.owner = other->item->owner;
     D_002C7790.server = static_cast<BallHullItem *>(other->item)->server;
@@ -1254,46 +1263,41 @@ static inline int ReportBoundsHit(Class_002BDC50 *other, BallHullState *state, f
     return state->unk8() != COLLISION_CONTINUE;
 }
 
-// Test each hull against the other's bounds without callbacks, then report both hits.
-// Slot 6 only tests balls, so this entry for two hulls with parts alone probably returns 0.
+// Test two hulls that have only parts by their bounding spheres. Both must hit before either
+// callback runs. The first hit is kept for the second callback. Without a callback, a count
+// stays as slot 6 returned it. Slot 6 only tests balls, so this probably always returns 0.
 extern "C" int func_0013C050(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
                              BallHullState *stateB) {
-    // Both reports use the same 1.0, loaded before either sphere.
+    // Both depths use one 1.0, loaded before either sphere is read. With a literal in each,
+    // the function does not match.
     float one = 1.0f;
     Vector centre = b->bounds;
-    // Only the order shows the assert. The radius calculation starts before the state copy.
+    // Only the order shows this assert and the next. The radius is taken before the query
+    // is copied.
     GAME_ASSERT();
     float radiusB = GetW(centre.q);
-    centre.q = WithUnitW(centre.q);
-    D_0032F170 = *stateB;
-    D_0032F170.unk8 = 0;
-    int countA = a->Slot6(centre, radiusB);
+    int countA = TestSphere(a, centre, radiusB, stateB);
     CollisionHit saved = D_002C7790;
     if (!countA) {
         return 0;
     }
 
     centre = a->bounds;
-    // Only the order shows the assert. The radius calculation starts before the state copy.
     GAME_ASSERT();
     float radiusA = GetW(centre.q);
-    centre.q = WithUnitW(centre.q);
-    D_0032F170 = *stateA;
-    D_0032F170.unk8 = 0;
-    int countB = b->Slot6(centre, radiusA);
+    int countB = TestSphere(b, centre, radiusA, stateA);
     D_0032F170.unk8 = stateA->unk8;
     if (!countB) {
         return 0;
     }
 
-    // Without a callback the count stays as the sphere test returned it.
     if (stateA->unk8) {
-        countA = ReportBoundsHit(b, stateA, (one - D_002C7790.depth) * radiusA);
+        countA = ReportSphereHit(b, stateA, (one - D_002C7790.depth) * radiusA);
     }
     if (stateB->unk8) {
         D_0032F170 = *stateB;
         D_002C7790 = saved;
-        countB = ReportBoundsHit(a, stateB, (one - D_002C7790.depth) * radiusB);
+        countB = ReportSphereHit(a, stateB, (one - D_002C7790.depth) * radiusB);
     }
     return countA + countB;
 }

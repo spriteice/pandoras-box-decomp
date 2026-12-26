@@ -1,7 +1,7 @@
 #include "game/random.h"
 #include "game/Class_002BA1B0.h"
 
-// Seed from the frame counter and return the seed for reuse.
+// Seed from the frame counter and return the seed.
 extern "C" unsigned int func_0013E3E0(Random *random) {
     unsigned int seed = D_0032ED58 + 46183644U;
     func_0013E420(random, seed);
@@ -14,7 +14,7 @@ extern "C" void func_0013E420(Random *random, unsigned int seed) {
 }
 
 // Marsaglia and Zaman's RANMAR. Build each of the 97 fractions one bit at a time.
-// The outer loop has a padded head at 0013E4C0.
+// The outer loop's head is padded at 0013E4C0.
 extern "C" void func_0013E460(Random *random, unsigned int ij, unsigned int kl) {
     int i = (ij / 177) % 177 + 2;
     int j = ij % 177 + 2;

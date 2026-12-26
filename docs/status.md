@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 456 / 5,933 | 4 | 93,952 / 1,488,080 | 6.31% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 469 / 5,933 | 4 | 95,872 / 1,488,080 | 6.44% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 456 / 6,837 | 4 | 93,952 / 1,686,436 | 5.57% |
+| All of `.text` |  | 469 / 6,837 | 4 | 95,872 / 1,686,436 | 5.68% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -79,6 +79,15 @@ Functions marked `FAKEMATCH`: 0.
   one pointer reused for the addresses of `unk38` and `unk3C` brings the 50
   differing words down to 42, and integer links between the entries to 17.
   Nothing else shows such a type, so the source does not use it.
+- `func_0013DE28`, which allocates from the top of a heap and stays in assembly. The best
+  draft differs in 11 of 150 words, all where it takes a whole block. The address of the
+  word at the pad's index has to be computed before the assert in `HeapBlock::Use` to give the
+  original's instruction order. After that only registers differ: the original keeps four
+  times the pad in `$a1`, the draft in `$v0`, and the others move around it. The original
+  uses nearly the same registers there in `func_0013DC78`, so one answer may serve both.
+- The behaviour check cannot take that draft yet. It accepts an unreached trap for a zero
+  divisor only directly beside its division, and here the compiler moves them apart. It
+  compared 471 inputs without a difference but missed those five traps.
 - A fourth near miss, `func_00188688` in `src/game/movie.cpp`, differs in 18 of
   108 words, all where it computes the free space from the play position. An
   assert between the remainder and the rounding brings the end of that part

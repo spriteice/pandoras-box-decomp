@@ -4,7 +4,8 @@ const unsigned int COUNTER_USER_MODE = (1 << 4) | (1 << 14);
 const unsigned int COUNTER_ENABLE = 1U << 31;
 const int COUNTER_INITIAL_MINIMUM = 0x7FFFFFFF;
 
-// The control word looks like the EE performance counter setup for two user-mode events.
+// Clear the statistics. The control word has the EE's bits for both counters in user mode and
+// for counting. The order and grouping of the statements follow the original's stores.
 PerformanceCounter::PerformanceCounter(const char *name, int count, unsigned int event0,
                                        unsigned int event1) {
     control = event0 | COUNTER_USER_MODE;

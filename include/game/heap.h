@@ -14,8 +14,7 @@ const unsigned int BLOCK_USED = 0x40000000;
 const unsigned int BLOCK_USED_MASK = 0xC0000000;
 const unsigned int HEAP_END_MARKER = BLOCK_USED | 1;
 const unsigned int MIN_BLOCK_WORDS = 4;
-const unsigned int DEFAULT_ALLOCATION_ALIGNMENT = 8;
-const unsigned int POOL_ALLOCATION_ALIGNMENT = DEFAULT_ALLOCATION_ALIGNMENT;
+const unsigned int ALLOCATION_ALIGNMENT = 8;
 const unsigned int HEAP_STACK_CAPACITY = 128;
 
 // Sizes include the header and its copy in the last word. Only free blocks
@@ -176,7 +175,6 @@ extern "C" void *__builtin_new(unsigned int size);
 extern "C" void __builtin_delete(void *p);
 extern "C" void *__builtin_vec_new(unsigned int size);
 extern "C" void __builtin_vec_delete(void *p);
-
 extern "C" void func_0013D6E0(void);
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count);
 extern "C" void func_0013D8A0(Heap *heap);

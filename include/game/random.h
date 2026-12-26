@@ -8,7 +8,7 @@ struct Random {
     float cd;                       // 0xC
     float cm;                       // 0x10
     float u[98];                    // 0x14  index zero unused
-    char pad19C[4];                 // end of the range in bss
+    char pad19C[4];                 // 0x19C
 };
 
 extern Random D_002CB950;

@@ -669,6 +669,15 @@ itself is in [classes.md](classes.md#layout).
 - A value made before a struct copy and used only after it needs a statement of its
   own before the copy, as the zero vector in the second half of `func_0013C3C0`.
   Made after the copy, 26 words differ.
+- A constant in a saved register from the start of a function, although only code far
+  below uses it, can be a named local. `func_0013C050` in the same file keeps 1.0 that way.
+  With a literal at each use, in the caller or in the helper, it does not match.
+- Whether steps are one expression or separate statements can show in the code. In
+  `func_0013E1F8` (`src/game/heap.cpp`) the size is masked in one statement and
+  reduced by 2 in the next. In the constructor of `PerformanceCounter` the control
+  word is built in three. As one expression, neither matches.
+- A check for a zero divisor can also stay at some divisions by a constant without an inline
+  function. The seeding in `src/game/random.cpp` matches with plain expressions.
 
 ## Running the survey
 
