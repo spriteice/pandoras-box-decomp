@@ -196,6 +196,15 @@ Slot10__14Class_002BBB08PC8WadEntryPC10ItemHeader = 0x0013EE98; // type:func siz
 Slot19__14Class_002BBB08P10ItemHeader = 0x0013EEE8; // type:func size:0x38
 Slot21__14Class_002BBB08P14Class_002C0978 = 0x0013EF20; // type:func size:0x48
 Slot3__14Class_002BBA28 = 0x0013EF68; // type:func size:0x88
+func_0013EFF0 = 0x0013EFF0; // type:func size:0x4F0
+func_0013F4E0 = 0x0013F4E0; // type:func size:0x58
+func_0013F540 = 0x0013F540; // type:func size:0x50
+func_0013F590 = 0x0013F590; // type:func size:0x50
+func_0013F5E0 = 0x0013F5E0; // type:func size:0x68
+func_0013F648 = 0x0013F648; // type:func size:0x60
+func_0013F6B8 = 0x0013F6B8; // type:func size:0x78
+func_0013F730 = 0x0013F730; // type:func size:0x98
+func_0013F8A0 = 0x0013F8A0; // type:func size:0x28
 func_0013F8C8 = 0x0013F8C8; // type:func size:0x20
 func_0013F970 = 0x0013F970; // type:func size:0x58
 func_0013F9C8 = 0x0013F9C8; // type:func size:0x58
@@ -675,8 +684,10 @@ snd_DoExternCall = 0x0026C940; // type:func
 // The person's SDK 3.0.3 gives this name (libkernl, timer.o).
 cbTimerHandler = 0x00299D08; // type:func
 
-// Read already ends on an 8-byte boundary. The two nops are the end of
-// an unused function with a nop delay slot followed by its alignment nop.
+// The preceding functions already end on 8-byte boundaries. Each pair of
+// nops is an unused function's delay slot followed by its alignment nop.
+func_0013F538 = 0x0013F538; // type:func
+func_0013F6A8 = 0x0013F6A8; // type:func
 func_0017B0C0 = 0x0017B0C0; // type:func
 
 // The same after Class_002C2F80's slot 13.

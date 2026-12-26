@@ -16,6 +16,7 @@ int AddDmacHandler(int channel, void (*handler)(void), int next);
 int DIntr(void);
 int EIntr(void);
 void FlushCache(int mode);
+void iFlushCache(int mode);
 int sceSifSetDma(SifDmaPacket *packets, int count);
 int sceSifDmaStat(int id);
 }

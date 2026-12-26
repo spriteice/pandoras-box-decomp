@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 37 parts. Its one object supplies 109
+- `src/game.cpp` includes 37 parts. Its one object supplies 112
   `cpp` ranges, six jump tables, 28 vtables, 26 strings and three constants
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
@@ -74,9 +74,9 @@ What follows from it:
 
 ## Leftovers of unused functions
 
-243 short runs in the game have no caller and no address use, and their last
-instruction falls through to a `nop`. In two, at `0x17B0C0` and `0x241AE0`, that
-instruction is a `nop` itself, which was a delay slot. Each instruction and `nop` pair is the
+245 short runs in the game have no caller and no address use, and their last
+instruction falls through to a `nop`. In four, at `0x13F538`, `0x13F6A8`,
+`0x17B0C0` and `0x241AE0`, that instruction is a `nop` itself, which was a delay slot. Each instruction and `nop` pair is the
 end of an unused function with an odd number of instructions. The linker
 removed the function in steps of 8 bytes and left its last instruction with
 the alignment `nop`. Six libkernl objects show this for 96 functions, by

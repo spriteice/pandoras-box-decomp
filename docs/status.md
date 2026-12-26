@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 497 / 5,933 | 4 | 100,640 / 1,488,080 | 6.76% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 505 / 5,935 | 5 | 101,400 / 1,488,080 | 6.81% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 497 / 6,837 | 4 | 100,640 / 1,686,436 | 5.97% |
+| All of `.text` |  | 505 / 6,839 | 5 | 101,400 / 1,686,436 | 6.01% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -96,6 +96,13 @@ Functions marked `FAKEMATCH`: 0.
   into order. The best of about 122,000 shapes still differs in 14 words, and
   its extra asserts and variables have no other evidence, so the source leaves
   them out.
+- A fifth near miss, `func_0013EFF0` in `src/game/packet.cpp`, has the original's
+  instructions and registers, but 17 of 315 words stand in another order, all where it
+  writes the GIF tag. The original loads the two masks before it stores the loop size
+  and the tag's address, the draft after the whole tag. About 45,000 shapes gave no
+  match. An assert after those two stores brings the masks forward and leaves
+  about nine words out of place. Masks in a union also bring them forward. Nothing else
+  shows either, so the source uses neither.
 - Reach every path of `func_0013FE10` in the behaviour check. It walks a
   circular list twice, and one align loop runs only when the first pass finds
   no callback and the write pointer starts off a 16-byte boundary. Its draft
