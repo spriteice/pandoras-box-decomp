@@ -10,6 +10,7 @@ const int EMITTER_NAME_SIZE = 24;
 const int EMITTER_BIND_COUNT = 9;
 const int SOUND_GROUP_COUNT = 16;
 const int SOUND_SCALE_ONE = 0x400;
+const int REVERB_PRESET_COUNT = 8;
 const unsigned int EMITTER_REGISTER_BY_NAME = 2;
 const unsigned int EMITTER_PLAY_WHEN_SILENT = 4;
 const unsigned int EMITTER_RESTART = 0x20;
@@ -333,13 +334,30 @@ extern float D_0029C370;            // weighted sum of func_00172870
 extern float D_0029C374;            // sum of the weights
 extern float D_00334ED4;
 extern int D_0032EC50;              // nonzero blocks sound selection in the update
-extern float D_0029C308;            // directionality of type 1 emitters
+extern float soundDirectionality;   // of type 1 emitters
 extern int D_0029C320;              // slow-motion offset, except for groups 1 and 11
-extern int D_0029C350[8];           // reverb presets 1 to 7, index 0 uses unk20
+extern const char *reverbPresetNames[REVERB_PRESET_COUNT];
+extern int reverbPresets[REVERB_PRESET_COUNT]; // index 0 uses unk20
+extern int overrideReverb;
+extern float soundDoppler;
+extern float soundDopplerLimit;
+extern float soundSlowMoScale;
+extern float soundSlowMoMaxSlew;
 
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);
 extern "C" void func_00172870(int value, float weight);
+
+struct Setting;
+struct SettingList;
+extern "C" void func_00172778(SettingList *list);
+// Both return the entry they make for the value.
+extern "C" Setting *func_0017DB30(SettingList *list, const char *name, float *value);
+extern "C" Setting *func_0017DDB0(SettingList *list, const char *name, int *value);
+extern "C" void func_0017E0A8(SettingList *list, const char *name, int *value);
+// Does nothing.
+extern "C" void func_0017E528(SettingList *list);
+
 // Zero makes the update drop a sound with this id.
 extern "C" int func_00173430(const SoundId *id);
 // The angle of a direction, in radians.
