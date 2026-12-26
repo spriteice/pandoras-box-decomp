@@ -117,9 +117,9 @@ inline int ItemServerManager::Slot25(Class_002C0978 *object) {
 }
 
 // A record without a server and a missing record both give zero.
-inline Class_002BFC10 *FindPlainServer(const char *name) {
+inline Class_002BFC10 *FindListServer(const char *name) {
     ItemServerRecord *found = static_cast<ItemServerRecord *>(func_0017A658(name));
-    return found ? found->PlainServer() : 0;
+    return found ? found->ListServer() : 0;
 }
 
 // Assign the server a table slot, attach it to its parent and create the
@@ -143,8 +143,7 @@ inline int Class_002C3040::Slot22(Class_002C0978 *object, ItemHeader *header) {
         if (*parent == '*') {
             static_cast<Class_002BFC10 *>(group->objects.Top())->list.PushFront(server);
         } else {
-            Class_002BFC10 *owner = FindPlainServer(parent);
-            owner->list.PushFront(server);
+            FindListServer(parent)->list.PushFront(server);
         }
     }
     RenderLink *headers = record->headers;
@@ -203,7 +202,7 @@ inline int Class_002C3040::Slot24(Class_002C0978 *object) {
         while (!it.Done()) {
             ServerItem *item = static_cast<ServerItemNode *>(it.current)->item;
             it.Advance();
-            if (item->flags & 4) {
+            if (item->flags & SERVER_ITEM_ACTIVE) {
                 ServerOf(item->type)->Slot8(item);
             }
         }
@@ -219,7 +218,7 @@ inline int Class_002C3040::Slot24(Class_002C0978 *object) {
 inline int Class_002C3040::Slot25(Class_002C0978 *object) {
     Class_002BFC10 *server = static_cast<Class_002BFC10 *>(object);
     server->starts++;
-    if (server->flags & 4) {
+    if (server->flags & SERVER_ITEM_ACTIVE) {
         return 0;
     }
     ServerItemListIterator it(&server->list.head);

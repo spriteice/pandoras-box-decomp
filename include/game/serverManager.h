@@ -21,8 +21,8 @@ struct ItemServerRecord : ServerRecord {
         return static_cast<Class_002C2B38 *>(server);
     }
 
-    // The manager Class_002C3040 keeps servers with this layout instead.
-    Class_002BFC10 *PlainServer() const;
+    // Class_002C3040 manages servers that keep their items in a list.
+    Class_002BFC10 *ListServer() const;
 
     // Only the order in Slot23 shows the assert. The new top of the free slots
     // is stored before the record is loaded.
@@ -151,7 +151,7 @@ struct Class_002BFC10 : ServerManager {
     virtual Class_002C0978 *Slot26(ItemHeader *header) { return 0; }
 };
 
-inline Class_002BFC10 *ItemServerRecord::PlainServer() const {
+inline Class_002BFC10 *ItemServerRecord::ListServer() const {
     return static_cast<Class_002BFC10 *>(server);
 }
 
@@ -202,9 +202,9 @@ struct ItemServerManager : ServerManager {
     }
 };
 
-// The manager of servers with the layout of Class_002BFC10, in a Class_002C2F80
-// group. The code of slots 2, 10, 14 and 22 to 26 repeats ItemServerManager's with that
-// layout, probably from one template over the server's type. The tools refuse templates.
+// Manages Class_002BFC10 servers in a Class_002C2F80 group. Slots 2, 10, 14 and
+// 22 to 26 repeat ItemServerManager's code for this server layout. Both managers
+// probably came from one template over the server type. The tools refuse templates.
 struct Class_002C3040 : ServerManager {
     Class_002C2F80 *group;          // 0x30
     unsigned int unk34;             // 0x34
@@ -243,7 +243,7 @@ struct Class_002C3040 : ServerManager {
     virtual Class_002C0978 *Slot26(ItemHeader *header) {
         ItemServerRecord *record = static_cast<ItemServerRecord *>(header);
         if (record->server && !record->unshared) {
-            record->PlainServer()->references++;
+            record->ListServer()->references++;
             return record->server;
         }
         return 0;

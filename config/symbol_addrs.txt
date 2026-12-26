@@ -601,7 +601,7 @@ Slot22__14Class_002BFC10P14Class_002C0978P10ItemHeader = 0x00240818; // type:fun
 Slot24__14Class_002BFC10P14Class_002C0978 = 0x0023CFA8; // type:func
 Slot25__14Class_002BFC10P14Class_002C0978 = 0x0023D7F8; // type:func
 
-// The only slot of this base still in assembly. The emitter servers' manager inherits it.
+// The emitter manager inherits this slot from Class_002C3040. It remains in assembly.
 Slot3__14Class_002C3040 = 0x0023B310; // type:func
 
 // Constructors of a sound in a bank and of the sound server, still in assembly.
