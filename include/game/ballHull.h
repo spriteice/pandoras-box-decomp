@@ -63,6 +63,18 @@ struct BallHullState;
 
 const int BALL_HULL_HEAP_SIZE = 256;
 
+// The direction bytes in the variable-sized surface record used for point depth.
+struct BallHullSurface {
+    char pad0[0x20];                // 0x0
+    signed char unk20;              // 0x20  use the direction
+    signed char unk21;              // 0x21  x
+    signed char unk22;              // 0x22  y
+    signed char unk23;              // 0x23  z
+};
+
+float func_0013A570(Quadword point, const BallHullSurface *surface,
+                    const Vector *planes, int count);
+
 // Ordered by the parameter of the first intersection with a part.
 struct BallHullHit {
     float t;                        // 0x0
@@ -84,7 +96,7 @@ extern BallHullHeapEntry D_0032F408[BALL_HULL_HEAP_SIZE];
 // with its radius in w and returns whether there is one. Slot 5 tests a segment,
 // 6 a sphere, 7 a moving sphere with its radius in w, 8 a point and 9 another
 // shape. They return 0 for no hit, 1 for a hit or a callback's result of 12.
-// Slot 9 can return a count, and slot 10 counts the parts that a sphere hits.
+// Slot 9 can return a count, and slot 10 counts the balls that a sphere hits.
 struct Class_002BDD10 {
     LinkedItem *item;               // 0x0
 
@@ -148,12 +160,13 @@ struct Class_002BDC50 : Class_002BDD10 {
     unsigned long unk80;            // 0x80  last attachment serial
     Vector *unk88;                  // 0x88  world balls
     Vector *unk8C;                  // 0x8C  world spheres and planes
-    unsigned int unk90;             // 0x90
+    unsigned int unk90;             // 0x90  frame of the last check in func_0013AED0
     char pad94[0xC];                // 0x94
 
     Class_002BDC50(BallHullHeader *header, LinkedItem *owner);
     virtual ~Class_002BDC50();
     void func_0013AA68();
+    void func_0013AED0();
     virtual CollisionShapeType Slot2() { return shapeType; }
     virtual int Slot3(Vector *sphere);
     virtual int Slot4() { return unk30; }
@@ -237,9 +250,9 @@ struct Class_002BDE90 : ServerManager {
 
 // The hit that a query's callback looks at.
 struct CollisionHit {
-    Vector unk0;                    // 0x0
+    Vector unk0;                    // 0x0  hit point or ball centre in slot 10
     Vector unk10;                   // 0x10
-    float depth;                    // 0x20  for COLLISION_QUERY_DEPTH
+    float depth;                    // 0x20  point depth, hit parameter or ball radius
     ServerContext *owner;           // 0x24
     Class_002C0978 *server;         // 0x28  the item's, which is its wad
     void *unk2C;                    // 0x2C  the record of the part

@@ -257,6 +257,12 @@ why = "VU0 broadcasts x into an addition masked to w, which adds a float to a pa
 
 [[allow]]
 file = "include/game/vector.h"
+function = "SubtractXFromW"
+uses = ["asm"]
+why = "VU0 broadcasts the distance in x into a subtraction masked to the radius in w."
+
+[[allow]]
+file = "include/game/vector.h"
 function = "SubtractWFromX"
 uses = ["asm"]
 why = "VU0 broadcasts w into a subtraction masked to x, keeping the squared radius and distance in packed registers."

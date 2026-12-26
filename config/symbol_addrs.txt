@@ -139,7 +139,9 @@ func_00138E78 = 0x00138E78; // type:func size:0x100
 func_00138F78__14BallHullHeaderPC13BallHullDebug = 0x00138F78; // type:func size:0x60
 __14Class_002BDC50P14BallHullHeaderP10LinkedItem = 0x00138FD8; // type:func size:0x1D0
 _$_14Class_002BDC50 = 0x001391A8; // type:func size:0x78
+func_0013A570__FUxPC15BallHullSurfacePC6Vectori = 0x0013A570; // type:func size:0x1E8
 func_0013AA68__14Class_002BDC50 = 0x0013AA68; // type:func size:0x468
+func_0013AED0__14Class_002BDC50 = 0x0013AED0; // type:func size:0x90
 __builtin_vec_delete = 0x0013D6C0; // type:func size:0x20
 func_0013D6E0 = 0x0013D6E0; // type:func size:0x28
 func_0013D8A0 = 0x0013D8A0; // type:func size:0x70
@@ -559,14 +561,14 @@ Slot26__14Class_002C3040P10ItemHeader = 0x0024FE10; // type:func
 __5SoundUi = 0x001734A8; // type:func size:0x18
 __14Class_002BE470PC12ServerRecord = 0x001738F0; // type:func size:0x130
 
-// The ball hull's methods in assembly, in the slots of its table.
-Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func
+// The ball hull's virtual methods. Only slot 9 remains in assembly.
+Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func size:0x110
 Slot5__14Class_002BDC50G6VectorT1 = 0x00139220; // type:func size:0xA08
 Slot6__14Class_002BDC50G6Vectorf = 0x00139C28; // type:func size:0x570
-Slot7__14Class_002BDC50G6VectorT1 = 0x0013A198; // type:func
-Slot8__14Class_002BDC50G6Vector = 0x0013A1A0; // type:func
+Slot7__14Class_002BDC50G6VectorT1 = 0x0013A198; // type:func size:0x8
+Slot8__14Class_002BDC50G6Vector = 0x0013A1A0; // type:func size:0x3D0
 Slot9__14Class_002BDC50P14Class_002BDD10P13BallHullStateT2 = 0x0013AF60; // type:func
-Slot10__14Class_002BDC50G6Vectorf = 0x0013A758; // type:func
+Slot10__14Class_002BDC50G6Vectorf = 0x0013A758; // type:func size:0x200
 
 // Strings used by the sound emitter header. Several tables also use "None".
 D_002B13D8 = 0x002B13D8; // size:0x5
