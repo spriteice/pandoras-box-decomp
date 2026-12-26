@@ -242,3 +242,9 @@ file = "src/game/moviePlayer.cpp"
 function = "func_001898C0"
 uses = ["asm"]
 why = "The original has a nop of its own between the copy of the version string and the first call. It is outside a delay slot, and with no label in the function it cannot be padding. C++ cannot ask for the instruction, and none of the other declarations and empty statements tried makes the compiler emit it."
+
+[[allow]]
+file = "src/game/soundEmitter.cpp"
+function = "ToInt"
+uses = ["asm"]
+why = "An exception spriteice approved on 2026-12-26 for func_00170EA8 only: C++ has a cast for this conversion. The original converts within one FPU register and moves the result to a general register. Every cast tried converts into a second register, and more than 100 other C++ forms do not give the original's code. 142 conversions in the game have this form beside 260 like a cast, which points to a helper in the original."
