@@ -285,7 +285,7 @@ itself is in [classes.md](classes.md#layout).
   (`ContextMapNode::Next` in `include/game/contextPool.h`). Inlined into a
   constructor behind a null test, it keeps the two paths apart and stores the
   result through a copy of the stack address.
-- A search whose entry and result share one register, cleared before each step,
+- A search whose entry and result share one register, cleared before each end test,
   has one variable that it sets back to 0 after a skipped entry
   (`FirstChainedEntry` in `src/game/flipPackets.cpp`). Returning the entry or 0
   from inside the loop gives two registers and a copy.

@@ -26,8 +26,9 @@ inline PacketHalf GsScissor(unsigned int maxX, unsigned int maxY) {
     return (PacketHalf)maxX << 16 | (PacketHalf)maxY << 48;
 }
 
-// Only the order in func_00140660 shows the assert. Without it the compiler loads
-// this value before storing the pointer to the end of the GIF tag.
+// The order in func_00140660 shows the assert. Without it the compiler loads this
+// value before storing the pointer to the end of the GIF tag, and drops a copy of
+// that pointer.
 inline PacketHalf GsTest(unsigned int depthTest, unsigned int depthMethod) {
     GAME_ASSERT();
     return (PacketHalf)depthTest << 16 | (PacketHalf)depthMethod << 17;
