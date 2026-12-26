@@ -1,4 +1,190 @@
 #include "game/packet.h"
+#include "game/dmaChannel.h"
+#include "game/libkernl.h"
+
+// Cache one pending value and append it as a pair of data and address.
+inline void WriteRegister(PacketState *state, PacketHalf *&p, int reg) {
+    state->current[reg] = state->pending[reg];
+    p[0] = state->pending[reg];
+    p[1] = reg;
+    p += 2;
+}
+
+inline void UpdateRegister(PacketState *state, PacketHalf *&p, int reg) {
+    if (state->current[reg] != state->pending[reg]) {
+        WriteRegister(state, p, reg);
+    }
+}
+
+// Send the registers whose pending values differ from the cached ones. RGBAQ
+// always goes out.
+extern "C" void func_0013EFF0(PacketState *state, int eop) {
+    func_0013F540(DMA_CNT);
+    *D_0032F168++ = 0;
+    func_0013FA20();
+    D_00331010 = sizeof(PacketQuad);
+    D_00331014 = D_0032F168;
+    PacketHalf low = state->masks[0];
+    PacketHalf high = state->masks[1];
+    D_0032F168[0] = eop << GIF_EOP_SHIFT;
+    D_0032F168[1] = GIF_ONE_REGISTER;
+    D_0032F168[2] = GIF_ADDRESS_DATA;
+    D_0032F168[3] = 0;
+    D_0032F168 += 4;
+    PacketHalf *p = (PacketHalf *)D_0032F168;
+    WriteRegister(state, p, GS_RGBAQ);
+    if (low & ((PacketHalf)1 << GS_TEX0_1)) {
+        UpdateRegister(state, p, GS_TEX0_1);
+    }
+    if (low & ((PacketHalf)1 << GS_TEX0_2)) {
+        UpdateRegister(state, p, GS_TEX0_2);
+    }
+    if (low & ((PacketHalf)1 << GS_CLAMP_1)) {
+        UpdateRegister(state, p, GS_CLAMP_1);
+    }
+    if (low & ((PacketHalf)1 << GS_CLAMP_2)) {
+        UpdateRegister(state, p, GS_CLAMP_2);
+    }
+    if (low & ((PacketHalf)1 << GS_TEX1_1)) {
+        UpdateRegister(state, p, GS_TEX1_1);
+    }
+    if (low & ((PacketHalf)1 << GS_TEX1_2)) {
+        UpdateRegister(state, p, GS_TEX1_2);
+    }
+    if (low & ((PacketHalf)1 << GS_XYOFFSET_1)) {
+        UpdateRegister(state, p, GS_XYOFFSET_1);
+    }
+    if (low & ((PacketHalf)1 << GS_XYOFFSET_2)) {
+        UpdateRegister(state, p, GS_XYOFFSET_2);
+    }
+    if (low & ((PacketHalf)1 << GS_PRMODECONT)) {
+        UpdateRegister(state, p, GS_PRMODECONT);
+    }
+    if (low & ((PacketHalf)1 << GS_TEXA)) {
+        UpdateRegister(state, p, GS_TEXA);
+    }
+    if (high & ((PacketHalf)1 << (GS_SCISSOR_1 - 64))) {
+        UpdateRegister(state, p, GS_SCISSOR_1);
+    }
+    if (high & ((PacketHalf)1 << (GS_SCISSOR_2 - 64))) {
+        UpdateRegister(state, p, GS_SCISSOR_2);
+    }
+    if (high & ((PacketHalf)1 << (GS_ALPHA_1 - 64))) {
+        UpdateRegister(state, p, GS_ALPHA_1);
+    }
+    if (high & ((PacketHalf)1 << (GS_ALPHA_2 - 64))) {
+        UpdateRegister(state, p, GS_ALPHA_2);
+    }
+    if (high & ((PacketHalf)1 << (GS_DIMX - 64))) {
+        UpdateRegister(state, p, GS_DIMX);
+    }
+    if (high & ((PacketHalf)1 << (GS_DTHE - 64))) {
+        UpdateRegister(state, p, GS_DTHE);
+    }
+    if (high & ((PacketHalf)1 << (GS_COLCLAMP - 64))) {
+        UpdateRegister(state, p, GS_COLCLAMP);
+    }
+    if (high & ((PacketHalf)1 << (GS_TEST_1 - 64))) {
+        UpdateRegister(state, p, GS_TEST_1);
+    }
+    if (high & ((PacketHalf)1 << (GS_TEST_2 - 64))) {
+        UpdateRegister(state, p, GS_TEST_2);
+    }
+    if (high & ((PacketHalf)1 << (GS_FRAME_1 - 64))) {
+        UpdateRegister(state, p, GS_FRAME_1);
+    }
+    if (high & ((PacketHalf)1 << (GS_FRAME_2 - 64))) {
+        UpdateRegister(state, p, GS_FRAME_2);
+    }
+    if (high & ((PacketHalf)1 << (GS_ZBUF_1 - 64))) {
+        UpdateRegister(state, p, GS_ZBUF_1);
+    }
+    if (high & ((PacketHalf)1 << (GS_ZBUF_2 - 64))) {
+        UpdateRegister(state, p, GS_ZBUF_2);
+    }
+    D_0032F168 = (unsigned int *)p;
+    func_0013FA78();
+    func_0013FA48();
+    func_0013F5E0();
+    state->masks[0] = 0;
+    state->masks[1] = 0;
+}
+
+extern "C" void func_0013F4E0(int eop) {
+    PacketState *state = D_002CBB98.entries[D_002CBB98.top];
+    if (state->Changed()) {
+        func_0013EFF0(state, eop);
+    }
+}
+
+// Open a DMA tag. func_0013F5E0 fills in its length.
+extern "C" void func_0013F540(unsigned int code) {
+    unsigned int *p = AlignPacket(D_0032F168);
+    D_00331018 = p;
+    D_0032F168 = p + 2;
+    p[0] = code;
+    p[1] = 0;
+}
+
+// The same with an address.
+extern "C" void func_0013F590(unsigned int code, unsigned int address) {
+    unsigned int *p = AlignPacket(D_0032F168);
+    D_00331018 = p;
+    D_0032F168 = p + 2;
+    p[0] = code;
+    p[1] = address;
+}
+
+// Fill in the number of quadwords after the open tag and return the packet's size
+// so far in bytes.
+extern "C" unsigned int func_0013F5E0(void) {
+    unsigned int *p = AlignPacket(D_0032F168);
+    D_0032F168 = p;
+    *D_00331018 |= ((unsigned int)p - (unsigned int)D_00331018 - sizeof(PacketQuad)) / sizeof(PacketQuad);
+    return (unsigned int)p - (unsigned int)D_0033101C;
+}
+
+// Write an end tag and return the packet's size in bytes.
+extern "C" unsigned int func_0013F648(void) {
+    unsigned int *p = AlignPacket(D_0032F168);
+    *p++ = DMA_END;
+    *p++ = 0;
+    *p++ = 0;
+    *p++ = 0;
+    D_0032F168 = p;
+    return (unsigned int)D_0032F168 - (unsigned int)D_0033101C;
+}
+
+extern "C" void func_0013F6B8(void) {
+    sceDmaReset(1);
+    D_00331020 = sceDmaGetChan(1);
+    D_00331024 = sceDmaGetChan(2);
+    D_00331028 = sceDmaGetChan(8);
+    D_0033102C = sceDmaGetChan(9);
+    D_00331020->control |= DMA_TRANSFER_TAG;
+}
+
+// Send the current packet to VIF1 (channel 1) or the GIF (channel 2).
+extern "C" void func_0013F730(int channel, int interrupt) {
+    if (interrupt == 1) {
+        iFlushCache(0);
+    } else {
+        FlushCache(0);
+    }
+    switch (channel) {
+    case 1:
+        sceDmaSend(D_00331020, D_0033101C);
+        break;
+    case 2:
+        sceDmaSend(D_00331024, D_0033101C);
+        break;
+    }
+}
+
+extern "C" void func_0013F8A0(void) {
+    D_0032ED60 = CONTEXT_STACK_CAPACITY;
+    func_0013F6B8();
+}
 
 extern "C" void func_0013F8C8(PacketContext *context) {
     D_0032F168 = context->write;

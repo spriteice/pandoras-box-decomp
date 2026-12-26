@@ -5,10 +5,16 @@
 #include "game/heap.h"
 #include "game/vector.h"
 
+struct DmaChannel;
+
 typedef unsigned long PacketHalf;
 typedef Quadword PacketQuad;
 
+const int DMA_CNT = 0x10000000;
 const int DMA_REF = 0x30000000;
+const int DMA_END = 0x70000000;
+// Transfer the tags too.
+const int DMA_TRANSFER_TAG = 0x40;
 const int VIF_ITOP = 0x04000000;
 const int VIF_UNPACK_V4_32 = 0x6C000000;
 const int VIF_DIRECT = 0x50000000;
@@ -18,11 +24,47 @@ const int VIF_VL_SHIFT = 24;
 const int VIF_VN_SHIFT = 26;
 const int GS_REGISTER_COUNT = 99;
 
+const int GIF_EOP_SHIFT = 15;
+const int GIF_ONE_REGISTER = 0x10000000;
+const int GIF_ADDRESS_DATA = 0xE;
+
+// GS registers the flush below can send, by address.
+enum GsRegister {
+    GS_RGBAQ = 1,
+    GS_TEX0_1 = 6,
+    GS_TEX0_2 = 7,
+    GS_CLAMP_1 = 8,
+    GS_CLAMP_2 = 9,
+    GS_TEX1_1 = 20,
+    GS_TEX1_2 = 21,
+    GS_XYOFFSET_1 = 24,
+    GS_XYOFFSET_2 = 25,
+    GS_PRMODECONT = 26,
+    GS_TEXA = 59,
+    GS_SCISSOR_1 = 64,
+    GS_SCISSOR_2 = 65,
+    GS_ALPHA_1 = 66,
+    GS_ALPHA_2 = 67,
+    GS_DIMX = 68,
+    GS_DTHE = 69,
+    GS_COLCLAMP = 70,
+    GS_TEST_1 = 71,
+    GS_TEST_2 = 72,
+    GS_FRAME_1 = 76,
+    GS_FRAME_2 = 77,
+    GS_ZBUF_1 = 78,
+    GS_ZBUF_2 = 79,
+};
+
 // The register flush compares pending values with their cached copies.
 struct PacketState {
     PacketHalf current[GS_REGISTER_COUNT];  // 0x0
     PacketHalf pending[GS_REGISTER_COUNT];  // 0x318
     PacketHalf masks[2];                   // 0x630
+
+    bool Changed() const {
+        return masks[0] + masks[1] != 0;
+    }
 };
 
 struct PacketContext {
@@ -134,7 +176,12 @@ extern PacketContext *D_0032ED68[CONTEXT_STACK_CAPACITY];
 extern unsigned int *D_0032F168;
 extern unsigned int D_00331010;
 extern unsigned int *D_00331014;
+extern unsigned int *D_00331018;
 extern unsigned int *D_0033101C;
+extern DmaChannel *D_00331020;
+extern DmaChannel *D_00331024;
+extern DmaChannel *D_00331028;
+extern DmaChannel *D_0033102C;
 extern unsigned int D_00331030;
 extern unsigned int D_00331034;
 extern unsigned int D_00331038;
@@ -152,6 +199,15 @@ inline PacketQuad PackTag(PacketHalf dma, PacketHalf vif) {
     return tag;
 }
 
+extern "C" void func_0013EFF0(PacketState *state, int eop);
+extern "C" void func_0013F4E0(int eop);
+extern "C" void func_0013F540(unsigned int code);
+extern "C" void func_0013F590(unsigned int code, unsigned int address);
+extern "C" unsigned int func_0013F5E0(void);
+extern "C" unsigned int func_0013F648(void);
+extern "C" void func_0013F6B8(void);
+extern "C" void func_0013F730(int channel, int interrupt);
+extern "C" void func_0013F8A0(void);
 extern "C" void func_0013F8C8(PacketContext *context);
 extern "C" void func_0013F8E8(unsigned int address, int count, int vuAddress, int offset);
 extern "C" void func_0013F970(unsigned int address, unsigned int code, unsigned int flags);

@@ -119,8 +119,11 @@ segments:
       - [0x3F3E0, cpp, game/0013E3E0]
       - [0x3FE90, asm, text_0013EE90]  # end of an unused function
       - [0x3FE98, cpp, game/0013EE98]
-      - [0x3FFF0, asm, text_0013EFF0]
-      - [0x408C8, cpp, game/0013F8C8]
+      - [0x3FFF0, cpp, game/0013EFF0]
+      - [0x406B0, asm, text_0013F6B0]  # end of an unused function
+      - [0x406B8, cpp, game/0013F6B8]
+      - [0x407C8, asm, text_0013F7C8]
+      - [0x408A0, cpp, game/0013F8A0]
       - [0x408E8, asm, text_0013F8E8]
       - [0x40970, cpp, game/0013F970]
       - [0x40A70, asm, text_0013FA70]
