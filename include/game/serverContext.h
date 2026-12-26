@@ -641,6 +641,16 @@ struct ServerAttachment {
 
     const Matrix &World(int number);
 
+    // Compute just this matrix if the attachment is stale. The copy path
+    // in slot 3 of the ball hull is padded at 0013A9C0.
+    Matrix WorldCopy(int number) {
+        GAME_ASSERT();
+        if (serial != D_0029BDF8) {
+            return func_00136BD8(number);
+        }
+        return worlds[number];
+    }
+
     const Matrix &Own() const {
         if (pose->unk18 >= 0) {
             return matrix;

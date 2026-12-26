@@ -134,7 +134,7 @@ inline AttachmentHeader *HeaderItem::func_00239260() const {
 void ServerContext::func_00130D28() {
     ServerHeader *h = static_cast<ServerHeader *>(header);
     Vector position = FloatVector(h->params.position.x, h->params.position.y, h->params.position.z, h->params.position.w);
-    Vector angles = FloatVector(h->params.angleX, h->params.angleY, h->params.angleZ);
+    Vector angles = FloatVector(h->params.angleX, h->params.angleY, h->params.angleZ, 0.0f);
     float scale = h->params.scale;
     Matrix m;
     SetRotation(m, angles);

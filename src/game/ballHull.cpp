@@ -1,4 +1,5 @@
 #include "game/ballHull.h"
+#include "game/Class_002BA1B0.h"
 
 // Copy the file. The debug data comes in a file of its own.
 BallHullHeader::BallHullHeader(const BallHullFile *file) {
@@ -80,6 +81,13 @@ Class_002BDC50::~Class_002BDC50() {
 }
 
 const float BALL_HULL_PLANE_TOLERANCE = 0.001f;
+const float BALL_HULL_PARALLEL_TOLERANCE = 1.0e-5f;
+const float BALL_HULL_DEPTH_LIMIT = 1.0e10f;
+
+// Clear all four components, as for an inactive shape.
+static inline void ClearVector(Vector &v) {
+    v.q = ZeroVector();
+}
 
 // Bring the world shapes up to date with their attachment.
 static inline void RefreshHull(Class_002BDC50 &hull) {
@@ -178,16 +186,29 @@ static inline int PopHit(BallHullHit &hit) {
 }
 
 // Each element selects a variable-sized surface record.
+static inline char *SurfaceRecord(const Class_002BDC50 &hull, const unsigned char *table,
+                                  unsigned short element) {
+    return hull.unk4C + table[element] * hull.unk48;
+}
+
+// Find the surface of the element being tested.
 static inline char *HullSurface(const Class_002BDC50 &hull, unsigned char *const &indices,
                                 unsigned short element) {
     if (!hull.unk44) {
         return 0;
     }
-    unsigned char *table = indices;
-    // The two calls align the surface lookup targets at 00139958 and 00139970.
+    return SurfaceRecord(hull, indices, element);
+}
+
+// Look up a surface for a hit removed from the heap.
+static inline char *HullSurface(const Class_002BDC50 &hull, unsigned char *const &indices,
+                                const BallHullHit &hit) {
+    if (!hull.unk44) {
+        return 0;
+    }
+    // The lookups align 00139958 and 00139970 in slot 5 and 0013A050 in slot 6.
     GAME_ASSERT();
-    unsigned int stride = hull.unk48;
-    return hull.unk4C + table[element] * stride;
+    return SurfaceRecord(hull, indices, hit.element);
 }
 
 // Both kinds of normal are unit directions with w cleared.
@@ -298,8 +319,8 @@ int Class_002BDC50::Slot5(Vector start, Vector end) {
     }
 
     while (PopHit(hit)) {
-        char *surface = hasParts ? HullSurface(*this, unk70, hit.element)
-                                 : HullSurface(*this, unk58, hit.element);
+        char *surface = hasParts ? HullSurface(*this, unk70, hit)
+                                 : HullSurface(*this, unk58, hit);
         if (surface) {
             unsigned int *mask = (unsigned int *)(surface + D_0029BCFC);
             // The surface mask address is formed before the query mask is read.
@@ -430,14 +451,8 @@ int Class_002BDC50::Slot6(Vector centre, float radius) {
     }
 
     while (PopHit(hit)) {
-        char *surface;
-        if (!unk44) {
-            surface = 0;
-        } else {
-            // The join after the surface lookup is padded at 0013A050.
-            GAME_ASSERT();
-            surface = unk4C + (hasParts ? unk70 : unk58)[hit.element] * unk48;
-        }
+        char *surface = hasParts ? HullSurface(*this, unk70, hit)
+                                 : HullSurface(*this, unk58, hit);
         if (surface) {
             unsigned int *mask = (unsigned int *)(surface + D_0029BCFC);
             // The surface mask address is formed before the query mask is read.
@@ -501,9 +516,187 @@ int Class_002BDC50::Slot6(Vector centre, float radius) {
     return 0;
 }
 
-// An inactive shape has all four components cleared.
-static inline void ClearVector(Vector &v) {
-    v.q = ZeroVector();
+// The moving sphere test always misses this hull.
+int Class_002BDC50::Slot7(Vector sphere, Vector displacement) {
+    return 0;
+}
+
+// Test a point against active balls or parts, optionally measuring its depth.
+// The plane loop has a padded head at 0013A3F8 and Dot4 aligns its exit at 0013A450.
+int Class_002BDC50::Slot8(Vector point) {
+    CollisionCallback callback = D_0032F170.unk8;
+    bool hasParts = unk40 != 0;
+    int wantDepth = D_0032F170.unkC & COLLISION_QUERY_DEPTH;
+    unsigned char count = hasParts ? unk40 : unk3C;
+    Vector *shapes = hasParts ? unk8C : unk88;
+    RefreshHull(*this);
+
+    unsigned short element = 0;
+    unsigned short part = 0;
+    float depth = 0.0f;
+    for (int i = 0; i < count; i++, part++) {
+        Quadword zero = ZeroVector();
+        // Only the order shows this assert. Zero precedes the element address.
+        GAME_ASSERT();
+        if (EqualWords(shapes[element].q, zero)) {
+            element += unk60[part];
+            continue;
+        }
+        unsigned short first = element;
+        int planes = unk60[part];
+        char *surface = hasParts ? HullSurface(*this, unk70, element)
+                                 : HullSurface(*this, unk58, element);
+        if (surface) {
+            unsigned int *mask = (unsigned int *)(surface + D_0029BCFC);
+            // The surface mask address is formed before the query mask is read.
+            GAME_ASSERT();
+            if (*mask & D_0032F170.unk4) {
+                element = first + planes;
+                continue;
+            }
+        }
+        if (!hasParts || planes == 1) {
+            Quadword ball = shapes[element].q;
+            element++;
+            // The element increment finishes before the point is loaded.
+            GAME_ASSERT();
+            Quadword delta = Subtract(point.q, ball);
+            float distanceSquared = Dot(delta, delta);
+            float radiusSquared = GetW(MultiplyW(ball, ball));
+            bool inside = distanceSquared < radiusSquared;
+            if (!inside) {
+                continue;
+            }
+            if (wantDepth) {
+                // The assert in Dot aligns the plane case at 0013A3E8.
+                float length = SquareRoot(Dot(delta, delta));
+                depth = GetW(SubtractXFromW(ball, PackX(length)));
+            }
+        } else {
+            // The depth call keeps its own start index apart from the step on a miss.
+            unsigned short planeStart = element;
+            for (int j = 0; j < planes; j++) {
+                Quadword plane = shapes[element].q;
+                element++;
+                if (Dot4(point.q, plane) > 0.0f) {
+                    goto outside;
+                }
+            }
+            if (wantDepth) {
+                depth = func_0013A570(point.q, (BallHullSurface *)surface, shapes + planeStart,
+                                      planes);
+            }
+        }
+        // A point has no surface normal.
+        D_002C7790.unk0 = point;
+        ClearVector(D_002C7790.unk10);
+        D_002C7790.depth = depth;
+        D_002C7790.unk34 = hasParts ? unk64[part] : unk50[part];
+        D_002C7790.unk2C = surface;
+        D_002C7790.unk38 = hasParts ? unk68[part] : unk54[part];
+        if (callback) {
+            int result = D_0032F170.unk8();
+            if (result == COLLISION_CONTINUE) {
+                continue;
+            }
+            if (result == COLLISION_STOP) {
+                return result;
+            }
+        }
+        return 1;
+    outside:
+        element = first + planes;
+    }
+    return 0;
+}
+
+// Normalize the direction in place. One stack slot holds the raw direction and
+// then the normalized one.
+static inline Vector SurfaceDirection(const BallHullSurface *surface) {
+    FloatVector v(surface->unk21, surface->unk22, surface->unk23);
+    v.q = NormalizeDirection(v).q;
+    return v;
+}
+
+// Measure a point's depth as a fraction along the surface direction, or
+// as its shortest distance to a bounding plane. The first loop is padded at
+// 0013A628 and the asserts in the second align the return at 0013A750.
+float func_0013A570(Quadword point, const BallHullSurface *surface,
+                    const Vector *planes, int count) {
+    float depth = BALL_HULL_DEPTH_LIMIT;
+    if (surface->unk20) {
+        Vector direction = SurfaceDirection(surface);
+        float low = -depth;
+        float high = depth;
+        while (count--) {
+            Quadword plane = planes++->q;
+            float den = Dot4(plane, direction.q);
+            if (__builtin_fabsf(den) < BALL_HULL_PARALLEL_TOLERANCE) {
+                continue;
+            }
+            float t = Dot4(plane, point) / den;
+            if (t < 0.0f) {
+                low = low >? t;
+            } else {
+                high = high <? t;
+            }
+        }
+        depth = high < low ? 0.0f : high / (high - low);
+    } else {
+        while (count--) {
+            Quadword plane = planes++->q;
+            float d = Dot4(point, plane);
+            float length = SquareRoot(Dot(plane, plane));
+            depth = depth <? -(d / length);
+        }
+    }
+    return depth;
+}
+
+// Report the overlapping ball's centre and radius and the direction to the query.
+static inline void SetBallHit(CollisionHit &hit, Quadword ball, const Vector &delta) {
+    hit.unk0.q = WithUnitW(ball);
+    HullNormal(hit.unk10, delta);
+    // The normal is stored with w cleared before the radius is read.
+    GAME_ASSERT();
+    hit.depth = GetW(ball);
+}
+
+// Count overlapping balls in file order, reporting each centre and radius.
+// The assert in SetBallHit aligns the join after the surface lookup at 0013A8F0.
+int Class_002BDC50::Slot10(Vector centre, float radius) {
+    if (!unk3C) {
+        return 0;
+    }
+    RefreshHull(*this);
+    int hits = 0;
+    unsigned short element = 0;
+    for (unsigned int i = 0; i < unk3C; i++, element++) {
+        Quadword ball = unk88[element].q;
+        Vector delta;
+        delta.q = Subtract(centre.q, ball);
+        Quadword squared = SquaredLength(delta.q);
+        // The sum finishes before the radius reaches VU0.
+        GAME_ASSERT();
+        Quadword packedRadius = PackX(radius);
+        float distance = GetX(squared);
+        // The squared distance reaches the FPU before the radii are added.
+        GAME_ASSERT();
+        float reach = GetW(AddXToW(ball, packedRadius));
+        if (distance < reach * reach) {
+            hits++;
+            if (D_0032F170.unk8) {
+                SetBallHit(D_002C7790, ball, delta);
+                D_002C7790.unk34 = unk50[element];
+                D_002C7790.unk2C = HullSurface(*this, unk58, element);
+                D_002C7790.unk38 = unk54[element];
+                if (D_0032F170.unk8() == COLLISION_STOP) {
+                    return hits;
+                }
+            }
+        }
+    }
+    return hits;
 }
 
 // Scale the plane equation by the reciprocal length of its normal.
@@ -538,6 +731,23 @@ static inline void TransformSphere(Vector *const &out, Vector *const &in,
 // The function does not match with Length.
 static inline float UniformScale(const Matrix &world) {
     return SquareRoot(Dot(world.x.q, world.x.q));
+}
+
+// Transform the bounding sphere and keep a copy for the segment test.
+int Class_002BDC50::Slot3(Vector *sphere) {
+    ServerAttachment *attachment = item->owner->attached;
+    Matrix world = attachment->WorldCopy(Slot4());
+    Quadword point = WithUnitW(unk10.q);
+    // The point is ready before the first matrix row is loaded.
+    GAME_ASSERT();
+    TransformPoint(bounds, world, point);
+    Quadword scale = PackX(UniformScale(world));
+    // The scale reaches VU0 before any saved register is restored.
+    GAME_ASSERT();
+    Quadword radius = ScaleW(unk10.q, scale);
+    bounds.q = CopyW(bounds.q, radius);
+    *sphere = bounds;
+    return 1;
 }
 
 // Update the working arrays in world space. Consecutive shapes can share
@@ -613,4 +823,15 @@ void Class_002BDC50::func_0013AA68() {
         }
         part++;
     }
+}
+
+// Check for a newer attachment serial at most once per frame. The assert in
+// ServerAttachment::Update aligns the join at 0013AF30.
+void Class_002BDC50::func_0013AED0() {
+    unsigned int frame = D_0032ED58;
+    if (unk90 == frame) {
+        return;
+    }
+    unk90 = frame;
+    RefreshHull(*this);
 }

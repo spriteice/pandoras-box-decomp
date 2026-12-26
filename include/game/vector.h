@@ -155,27 +155,40 @@ inline void Scale(Matrix &m, const Vector &scale) {
 }
 
 // Join two floats in general registers. SN's compiler replaces %A<n> with 1 if
-// it chose constraint alternative n and with 0 otherwise. The last alternative
-// takes two constants and loads them here. In the others the operands are
-// already in registers. The game's packs show the split: a zero beside another
-// constant is an immediate load, a zero beside a variable a register move. That
-// the first alternative ties the operands to the scratch registers is a guess
-// the code needs.
-#define PACK_PAIR(out, high, low, scratchHigh, scratchLow) \
-    asm(".if %A2\n\t" \
+// it chose constraint alternative n and with 0 otherwise. Alternative 1 takes
+// two constants and loads them here. In the others the operands are already in
+// registers. The game's packs show the split: a zero beside another constant is
+// an immediate load, a zero beside a variable a register move. The callers give
+// the constraints, because no single set tried serves both.
+#define PACK_PAIR(out, high, low, scratchHigh, scratchLow, outRegs, inHigh, inLow) \
+    asm(".if %A1\n\t" \
         "li.s %1, %3\n\t" \
         "li.s %2, %4\n\t" \
         "pcpyld %0, %1, %2\n\t" \
         ".else\n\t" \
         "pcpyld %0, %3, %4\n\t" \
         ".endif" \
-        : "=r,r,r"(out), "=r,r,r"(scratchHigh), "=r,r,r"(scratchLow) \
-        : "1,r,F"(high), "2,r,F"(low))
+        : outRegs(out), outRegs(scratchHigh), outRegs(scratchLow) \
+        : inHigh(high), inLow(low))
 
+// That the first alternative ties the operands to the scratch registers is a
+// guess the code needs. Without it func_00130D28 and the constructor of
+// Class_002BDC50 do not match.
 inline void PackFloats(Quadword &q, float x, float y, float z, float w) {
     Quadword xy, zw, high, low;
-    PACK_PAIR(xy, y, x, high, low);
-    PACK_PAIR(zw, w, z, high, low);
+    PACK_PAIR(xy, y, x, high, low, "=r,r,r", "1,F,r", "2,F,r");
+    PACK_PAIR(zw, w, z, high, low, "=r,r,r", "1,F,r", "2,F,r");
+    asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
+}
+
+// Pack a direction, with w 0. func_0013A570 converts its components from bytes.
+// With the operands tied, ee-gcc stops there with an impossible reload. The
+// scratch registers must be floats for it to match.
+inline void PackFloats(Quadword &q, float x, float y, float z) {
+    Quadword xy, zw;
+    float high, low;
+    PACK_PAIR(xy, y, x, high, low, "=r,r", "r,F", "r,F");
+    PACK_PAIR(zw, 0.0f, z, high, low, "=r,r", "r,F", "r,F");
     asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
 }
 
@@ -189,7 +202,7 @@ struct FloatVector : Vector {
 
     FloatVector(float x, float y, float z) {
         GAME_ASSERT();
-        PackFloats(q, x, y, z, 0.0f);
+        PackFloats(q, x, y, z);
     }
 
     FloatVector(float scale) {
@@ -409,13 +422,14 @@ inline Quadword Add(Quadword a, Quadword b) {
     return sum;
 }
 
-// Read the w component through the x component of a VU0 register.
+// Read the w component through the x component of a VU0 register. Slot 10 of the
+// ball hull only stores a ball's radius, and even that passes through the FPU.
 inline float GetW(Quadword q) {
     Quadword x, component;
     float value;
     asm("vaddw.x %0, $vf0, %1w" : "=j"(x) : "j"(q));
     asm("qmfc2 %0, %1" : "=r"(component) : "j"(x));
-    asm(COMPONENT_OUTPUT("%1") : "=f,r,m"(value) : "r,r,r"(component));
+    asm("mtc1 %1, %0" : "=f"(value) : "r"(component));
     return value;
 }
 
@@ -510,6 +524,13 @@ inline Quadword AddXToW(Quadword a, Quadword b) {
     Quadword sum;
     asm("vaddx.w %0, %1, %2x" : "=j"(sum) : "j"(a), "j"(b));
     return sum;
+}
+
+// Subtract a distance in x from the radius in w.
+inline Quadword SubtractXFromW(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubx.w %0, %1, %2x" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
 }
 
 // Subtract the w component of b from the x component of a.

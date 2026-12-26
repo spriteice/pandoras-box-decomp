@@ -79,7 +79,7 @@ why = "VU0 vmulz broadcasts the scale vector's z component across all four compo
 file = "include/game/vector.h"
 scope = "file"
 uses = ["asm"]
-why = "The PACK_PAIR macro joins two floats in general registers with the EE pcpyld instruction. Both pairs in PackFloats use it with the same scratch registers. As an inline function it does not match func_00130D28."
+why = "The PACK_PAIR macro joins two floats in general registers with the EE pcpyld instruction. Both pairs in each PackFloats use it with the same scratch registers. As an inline function it does not match func_00130D28."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -254,6 +254,12 @@ file = "include/game/vector.h"
 function = "AddXToW"
 uses = ["asm"]
 why = "VU0 broadcasts x into an addition masked to w, which adds a float to a packed radius."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractXFromW"
+uses = ["asm"]
+why = "VU0 broadcasts the distance in x into a subtraction masked to the radius in w."
 
 [[allow]]
 file = "include/game/vector.h"
