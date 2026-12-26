@@ -155,12 +155,23 @@ inline Class_002BFC10 *ItemServerRecord::ListServer() const {
     return static_cast<Class_002BFC10 *>(server);
 }
 
-// The base of the child servers of types 15, 19, 28 and 39. Their shared
-// constructor sets unk48.
+// The first value of unk48 in each Class_002BF880.
+extern unsigned int D_0029C080;
+
+// The base of the child servers of types 15, 19, 28 and 39. All its slots are
+// still in assembly.
 struct Class_002BF880 : Class_002BFC10 {
-    unsigned int unk48;             // 0x48
+    unsigned int unk48;             // 0x48  starts with the value of D_0029C080
+    unsigned int unk4C;             // 0x4C  starts at 2
 
     Class_002BF880(const ServerRecord *record);
+    virtual inline ~Class_002BF880();
+    virtual void Slot3();
+    virtual inline ItemHeader *Slot14(int);
+    // The groups call these two through func_00151150 and func_001513B8. Both are
+    // empty here.
+    virtual inline void Slot27();
+    virtual inline void Slot28();
 };
 
 // A group keeps the table of servers for this item type.
@@ -247,6 +258,33 @@ struct Class_002C3040 : ServerManager {
             return record->server;
         }
         return 0;
+    }
+};
+
+// The base of the managers of Class_002BF880 servers. In its table, still in
+// assembly, slots 19 and 21 hold the methods of Class_002BFC10, which return no
+// item and do nothing.
+struct Class_002BF7A0 : Class_002C3040 {
+    Class_002BF7A0(const ServerGroupRecord *record) : Class_002C3040(record) {}
+    // Make each started server current, together with its wad, for its update.
+    virtual void Slot3();
+};
+
+extern "C" void func_00151150(ServerManager *manager);
+extern "C" void func_001513B8(ServerManager *manager);
+
+// The base of the groups whose servers derive from Class_002BF880. All of its own
+// methods work through the default manager.
+struct Class_002C2E68 : Class_002C2F80 {
+    Class_002C2E68(const ServerGroupRecord *record) : Class_002C2F80(record) {}
+    virtual inline ~Class_002C2E68();
+    // The same as in the base, but the original has a copy of its own.
+    virtual void Slot3() { DefaultServer()->Slot3(); }
+    virtual void Slot23() {
+        func_00151150(static_cast<ServerManager *>(DefaultServer()));
+    }
+    virtual void Slot24() {
+        func_001513B8(static_cast<ServerManager *>(DefaultServer()));
     }
 };
 

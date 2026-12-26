@@ -174,6 +174,7 @@ struct PrimInstance : DrawInstance {
     void func_001413E8(int item, int buffer);
     void func_00141710(int buffer);
     void func_00141768(int buffer);
+    Vector *func_001417D8(int stream, int vertex, unsigned int item, int buffer);
 
     PrimHeader *Header() const {
         return (PrimHeader *)header;
