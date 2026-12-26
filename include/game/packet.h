@@ -139,9 +139,11 @@ inline unsigned int *OtherHalfStart(const Class_002BFD10 *context) {
     return context->firstHalf ? context->buffer + context->halfSize : context->buffer;
 }
 
-// Both the destructor and SwapBuffers call Class_002BFD10's versions.
-// The inlined constructor in func_0013FCA8 skips the intermediate vptr store.
-// Count space reserved before start and after end, outside the packet.
+// A double-buffered context that also counts the part of a half outside start to
+// end: data placed before the packet and data allocated down from the end.
+// Its destructor and SwapBuffers call those of Class_002BFD10, which shows the
+// base. func_0013FCA8 has no store of that class's table, because the inlined
+// constructors overwrite it with no call in between.
 struct Class_002BFCF0 : Class_002BFD10 {
     int reservedQuadwords;         // 0x670  at the last swap
     int mostReservedQuadwords;     // 0x674
@@ -151,6 +153,7 @@ struct Class_002BFCF0 : Class_002BFD10 {
     }
 
     virtual void SwapBuffers() {
+        // The half that is not in use, as in the original. Its address cancels out.
         unsigned int *half = OtherHalfStart(this);
         reservedQuadwords = ((start - half) + (half + halfSize - end)) >> 2;
         if (reservedQuadwords > mostReservedQuadwords) {

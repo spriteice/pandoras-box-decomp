@@ -309,13 +309,15 @@ extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, Re
     return context;
 }
 
-inline bool AtRenderEnd(RenderLink *pos) {
-    return pos == &D_002CBBB0;
-}
-
-inline RenderLink *AdvanceRenderLink(RenderLink *&pos) {
+// Step to the next entry, or return false at the list's head. func_0013FE10
+// shows this function: its search has the step and the end test at the bottom.
+// With both written in the loop, the compiler puts them at the top.
+inline bool NextRenderLink(RenderLink *&pos) {
     pos = pos->next;
-    return pos;
+    if (pos == &D_002CBBB0) {
+        return false;
+    }
+    return true;
 }
 
 // Only the order in func_0013FE10 shows the assert. Both tag words and
@@ -332,7 +334,7 @@ inline void WriteDmaTag(unsigned int code, unsigned int address) {
 // data with a jump to the next one.
 extern "C" void func_0013FE10(void) {
     RenderLink *pos;
-    for (pos = D_002CBBB0.next; !AtRenderEnd(pos); AdvanceRenderLink(pos)) {
+    for (pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {
         RenderEntry *entry = ((RenderNode *)pos)->entry;
         if (entry->callback) {
             PushPacketContext(entry->context);
@@ -342,21 +344,21 @@ extern "C" void func_0013FE10(void) {
     }
 
     pos = D_002CBBB0.next;
-    while (!AtRenderEnd(pos)) {
+    while (pos != &D_002CBBB0) {
         RenderEntry *entry = ((RenderNode *)pos)->entry;
         if (entry->Flag2() || (entry->flags & RENDER_UNCHAINED)
             || entry->context->start == entry->context->write) {
-            AdvanceRenderLink(pos);
+            pos = pos->next;
             continue;
         }
-        while (!AtRenderEnd(AdvanceRenderLink(pos))) {
+        while (NextRenderLink(pos)) {
             RenderEntry *next = ((RenderNode *)pos)->entry;
             if (!(next->Flag2() || (next->flags & RENDER_UNCHAINED)
                   || next->context->start == next->context->write)) {
                 break;
             }
         }
-        if (!AtRenderEnd(pos)) {
+        if (pos != &D_002CBBB0) {
             PushPacketContext(entry->context);
             WriteDmaTag(DMA_NEXT, (unsigned int)((RenderNode *)pos)->entry->context->start);
             PopPacketContext();
