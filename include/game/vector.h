@@ -552,6 +552,13 @@ inline Quadword AddW(Quadword a, Quadword b) {
     return sum;
 }
 
+// Subtract the two w components, a ball's radius from a plane's offset.
+inline Quadword SubtractW(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubw.w %0, %1, %2w" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
 // Multiply only the w components, used for the squared radius.
 inline Quadword MultiplyW(Quadword a, Quadword b) {
     Quadword product;

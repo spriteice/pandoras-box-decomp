@@ -1051,6 +1051,210 @@ extern "C" int func_0013B648(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     return 0;
 }
 
+// Sift the pair up the heap by t. The loop head of the first copy is padded at 0013B9C8.
+static inline void PushHit(const HullPair &hit) {
+    // The sphere hit is stored before the heap index is read.
+    GAME_ASSERT();
+    D_00330010[D_0033000C].hit = hit;
+    float t = hit.t;
+    int index = D_0033000C;
+    int parent = index >> 1;
+    while (parent > 0 && !(D_00330010[parent].hit.t <= t)) {
+        // The parent offset is computed again for the copies, as for HullShapeHit.
+        GAME_ASSERT();
+        D_00330010[index].hit = D_00330010[parent].hit;
+        D_00330010[parent].hit = hit;
+        index = parent;
+        parent >>= 1;
+    }
+    D_0033000C++;
+}
+
+// Replace the pair with the lowest t with the last, then sift it down. On equal t it
+// chooses the left child, as for HullShapeHit. The loop head is padded at 0013BE80.
+static inline int PopHit(HullPair &hit) {
+    if (D_0033000C < 2) {
+        return 0;
+    }
+    D_0033000C--;
+    hit = D_00330010[1].hit;
+    if (D_0033000C == 1) {
+        return 1;
+    }
+    D_00330010[1].hit = D_00330010[D_0033000C].hit;
+    int index = 1;
+    int child = index << 1;
+    while (child < D_0033000C) {
+        int next = child + 1;
+        if (next >= D_0033000C || D_00330010[child].hit.t <= D_00330010[next].hit.t) {
+            next = child;
+        }
+        if (D_00330010[index].hit.t <= D_00330010[next].hit.t) {
+            break;
+        }
+        HullPair temp = D_00330010[next].hit;
+        D_00330010[next].hit = D_00330010[index].hit;
+        D_00330010[index].hit = temp;
+        index = next;
+        child = index << 1;
+    }
+    return 1;
+}
+
+// Fill in the pair of a ball and one plane of a part.
+static inline void SetPlaneHit(HullPair &pair, float t, int ball, int part, int elementA,
+                               int elementB, int firstB) {
+    pair.elementA = elementA;
+    pair.firstB = firstB;
+    pair.t = t;
+    pair.ballA = ball;
+    pair.partB = part;
+    // The plane is stored after the part, for a crossing and for a ball inside.
+    GAME_ASSERT();
+    pair.elementB = elementB;
+}
+
+// The same for the plane that a ball crosses at t. The plane is the i-th of its part.
+static inline void SetCrossing(HullPair &pair, float t, int ball, int part, int elementA,
+                               int elementB, int i) {
+    int first = elementB - i;
+    // Without this assert the compiler keeps the pair in registers during the plane loop
+    // and stores it afterwards.
+    GAME_ASSERT();
+    SetPlaneHit(pair, t, ball, part, elementA, elementB, first);
+}
+
+// The signed distance from the ball's centre to the plane, less the ball's radius.
+static inline float BallPlaneDistance(Quadword ball, Quadword plane) {
+    float offset = GetW(SubtractW(plane, ball));
+    Quadword product = Multiply(ball, plane);
+    // The offset reaches the FPU before the sum starts. An assert in the first distance
+    // also pads the start of the second at 0013BB30.
+    GAME_ASSERT();
+    Quadword sum = SumXYZ(product);
+    Quadword w = PackX(offset);
+    // The offset is added before the FPU gets zero for the comparison.
+    GAME_ASSERT();
+    return GetX(AddToX(sum, w));
+}
+
+// Test the active balls of a against the parts of b, then report the pairs in the order of
+// t. Returns 1 at the first pair with a callback that does not ask to continue.
+// The code allows for a moving ball, but the movement is zero. Both distances to a plane are
+// the same, so no ball crosses one, and a part with planes gives a pair if the ball's centre is
+// less than its radius outside each plane. A zero plane is skipped but not counted, so a part
+// that has one gives none. A part without elements pushes whatever the pair still holds. The
+// sphere test gets a zero displacement and probably always misses, see func_0013CA50.
+// The head of the ball loop is padded at 0013B848.
+extern "C" int func_0013B7E8(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB) {
+    HullPair pair;
+    unsigned short elementA = 0, ball = 0;
+    int balls = a->unk3C;
+    D_0033000C = 1;
+    for (int i = 0; i < balls; i++, ball++) {
+        Vector start = a->unk88[elementA];
+        elementA++;
+        if (EqualWords(start.q, ZeroVector())) {
+            continue;
+        }
+        int parts = b->unk40;
+        unsigned short elementB = 0, part = 0;
+        for (int j = 0; j < parts; j++, part++) {
+            if (b->unk60[part] == 1) {
+                Vector displacement;
+                displacement.q = ZeroVector();
+                Vector sphere = b->unk8C[elementB];
+                elementB++;
+                if (EqualWords(sphere.q, ZeroVector())) {
+                    continue;
+                }
+                float reach = GetW(AddW(start.q, sphere.q));
+                if (func_0013D328(start, displacement, sphere, reach, 0)) {
+                    pair.elementA = elementA - 1;
+                    pair.elementB = elementB - 1;
+                    pair.t = D_002C7790.depth;
+                    pair.ballA = ball;
+                    pair.partB = part;
+                    PushHit(pair);
+                }
+            } else {
+                int planes = b->unk60[part];
+                float closest = HULL_PAIR_LOWEST_T;
+                float best = -1.0f;
+                int inside = 0;
+                for (int k = 0; k < planes; k++) {
+                    Quadword plane = b->unk8C[elementB].q;
+                    elementB++;
+                    if (EqualWords(plane, ZeroVector())) {
+                        continue;
+                    }
+                    float first = BallPlaneDistance(start.q, plane);
+                    if (first < 0.0f) {
+                        inside++;
+                        if (closest < first) {
+                            closest = first;
+                            int planeIndex = elementB - 1;
+                            SetPlaneHit(pair, HULL_PAIR_LOWEST_T, ball, part, elementA - 1,
+                                        planeIndex, planeIndex - k);
+                        }
+                    } else {
+                        float second = BallPlaneDistance(start.q, plane);
+                        if (second >= 0.0f) {
+                            continue;
+                        }
+                        float t = first / (first - second);
+                        if (best < t) {
+                            best = t;
+                            SetCrossing(pair, t, ball, part, elementA - 1, elementB - 1, k);
+                        }
+                    }
+                }
+                if (best >= 0.0f) {
+                    PushHit(pair);
+                }
+                if (inside >= b->unk60[part]) {
+                    PushHit(pair);
+                }
+            }
+        }
+    }
+
+    while (PopHit(pair)) {
+        int result;
+        if (b->unk60[pair.partB] == 1) {
+            result = func_0013C6A0(a, b, stateA, stateB, &pair);
+        } else {
+            result = func_0013CA50(a, b, stateA, stateB, &pair);
+        }
+        if (result) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// Test the balls of b against the parts of a.
+extern "C" int func_0013C020(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB) {
+    return func_0013B7E8(b, a, stateB, stateA);
+}
+
+// The result is a bool that the caller tests again. A direct comparison there does not match.
+static inline bool HasLargerBounds(const Class_002BDC50 &a, const Class_002BDC50 &b) {
+    return GetW(a.bounds.q) > GetW(b.bounds.q);
+}
+
+// Test the balls of the hull with the smaller bounding sphere against the parts of the
+// other. If both have the same radius, the balls are those of a.
+extern "C" int func_0013C348(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB) {
+    if (HasLargerBounds(*a, *b)) {
+        return func_0013B7E8(b, a, stateB, stateA);
+    }
+    return func_0013B7E8(a, b, stateA, stateB);
+}
+
 // The normal points from the other centre to the first. Find the contact on the first ball.
 static inline Quadword BallContact(Vector &normal, Quadword ball, Quadword other) {
     Vector delta;

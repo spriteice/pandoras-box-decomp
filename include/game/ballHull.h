@@ -210,6 +210,14 @@ struct HullPair {
     unsigned short firstB;          // 0xE  first element of the part
 };
 
+// As in the other two heaps, only the heap reads t as an unaligned word.
+struct HullPairHeapEntry {
+    HullPair hit __attribute__((packed)); // 0x0
+};
+
+extern int D_0033000C;
+extern HullPairHeapEntry D_00330010[BALL_HULL_HEAP_SIZE];
+
 // Hull pair tests, indexed by two bits per hull (1 for balls, 2 for parts).
 // The first hull selects the row and the other selects the column.
 // The ball test stops if either callback returns a value other than COLLISION_CONTINUE.
@@ -222,6 +230,10 @@ extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
                              BallHullState *state, BallHullState *otherState);
 
 extern "C" int func_0013C3C0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB, HullPair *pair);
+extern "C" int func_0013C6A0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB, HullPair *pair);
+extern "C" int func_0013CA50(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
                              BallHullState *stateB, HullPair *pair);
 extern "C" int func_0013CFF0(Vector a, Vector b, Vector *point, Vector *direction);
 extern "C" int func_0013D268(Vector a, Vector b, Vector c, Vector *point);

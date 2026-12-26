@@ -638,12 +638,25 @@ itself is in [classes.md](classes.md#layout).
   `Class_002BDC50::Slot8` keeps the first element of a part once for the step to
   the next part and once for the depth call, and matches only with both.
 - A choice between two variables can need a third that is set on both sides.
-  The two heaps in `src/game/ballHull.cpp` differ here: slots 5 and 6 match with
-  the next child updated in place, and `func_0013B048` only with one assigned in
-  each case.
+  The three heaps in `src/game/ballHull.cpp` differ here: slots 5 and 6 and
+  `func_0013B7E8` match with the next child updated in place, and `func_0013B048`
+  only with one assigned in each case.
 - An address computed twice, for a loop's test and again in its body, can mean
   an assert at the start of the body (`PushHit` for `HullShapeHit` in the same
-  file).
+  file). An unaligned label after the loop does not speak against it. In
+  `func_0013B7E8` none of the labels after the three copies of its push loop is
+  padded, and it matches only with the assert.
+- One calculation that appears twice with the same inputs, but shares its first part, can
+  be two calls of an inline function with an assert in the middle. In `func_0013B7E8` the
+  two distances to a plane (`BallPlaneDistance`) share the product, which one `asm`
+  makes. The sums after it are repeated, because their `asm` changes its operand in
+  place. The source probably had two positions of a moving ball, of which one was left.
+- A struct on the stack that is filled inside a loop, where the compiler would keep its
+  fields in registers and store them after the loop, can show an assert before the
+  stores. `SetCrossing` in the same file needs it in an inline function of its own,
+  after a value is computed from the arguments. In the caller it does not match.
+- An index that is stepped only after the address is formed can be a statement of its own.
+  In `func_0013B7E8`, `[element++]` in the subscript adds register moves.
 - A float constant that code loads from `.rodata` can be a plain literal. Build
   136 writes most floats as immediates, but puts very large ones (1.0e38 is one,
   9.0e37 is not) and denormals there, one copy for each function. The lowest float
