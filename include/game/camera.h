@@ -37,21 +37,33 @@ struct CameraElement {
     int unk1C;                      // 0x1C
 };
 
+// The header's constructor lowers unk14, unk1C, unk2C and unk30 to their limits. In a
+// record nothing holds them to that.
 struct CameraSettings {
     float fov;                      // 0x0  in radians
-    char pad4[0xC];                 // 0x4
-    float unk10;                    // 0x10
-    float unk14;                    // 0x14  at most unk10
-    float unk18;                    // 0x18
-    float unk1C;                    // 0x1C  at most unk18
-    char pad20[8];                  // 0x20
-    float unk28;                    // 0x28
-    float unk2C;                    // 0x2C  at most unk28
-    float unk30;                    // 0x30  at most unk34
-    float unk34;                    // 0x34
-    char pad38[0x10];               // 0x38
+    unsigned int unk4;              // 0x4  flags
+    short unk8;                     // 0x8
+    short unkA;                     // 0xA
+    char padC[4];                   // 0xC
+    float unk10;                    // 0x10  limit of unk14
+    float unk14;                    // 0x14
+    float unk18;                    // 0x18  limit of unk1C
+    float unk1C;                    // 0x1C
+    float unk20;                    // 0x20  probably in degrees, compared with 90
+    float unk24;                    // 0x24  probably in degrees, compared with 180
+    float unk28;                    // 0x28  limit of unk2C
+    float unk2C;                    // 0x2C
+    float unk30;                    // 0x30
+    float unk34;                    // 0x34  limit of unk30
+    float unk38;                    // 0x38
+    float unk3C;                    // 0x3C
+    int unk40;                      // 0x40  key for func_00182BD8
+    char pad44[4];                  // 0x44
     float unk48;                    // 0x48  default for CameraElement::unk18
-    char pad4C[0x10];               // 0x4C
+    int unk4C;                      // 0x4C  func_001EDD28 takes the camera with the highest
+    float unk50;                    // 0x50  a point in units of 16, with the next two
+    float unk54;                    // 0x54
+    float unk58;                    // 0x58
 };
 
 // The record copy reads and writes even the last word of this block as unaligned.
@@ -77,7 +89,7 @@ struct CameraHeader : InstanceHeader {
     CameraHeader(const char *name);
     CameraHeader(const WadEntry *entry, const CameraRecord *record);
 
-    // Headers come from the current heap.
+    // Headers made from a file come from the current heap.
     void *operator new(unsigned int size) {
         return AllocateAligned(size, sizeof(Vector));
     }
@@ -114,7 +126,7 @@ struct Camera : PlacedInstance {
         return func_0013DA10(pool);
     }
 
-    // The server returns the instance to its pool.
+    // Destroying a camera leaves its storage alone. Slot 21 returns it to the pool.
     void operator delete(void *) {}
 };
 

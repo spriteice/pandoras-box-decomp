@@ -8,7 +8,8 @@ const char D_002B1300[] = "";
 const char D_002B16B0[] = "RCM_%s";
 const char D_002B16B8[] = "RCM_";
 
-// Give a camera without a file the default field of view and no elements.
+// Make a header without a file: the prefix and the given name, the default field of view and
+// no elements.
 CameraHeader::CameraHeader(const char *base) : InstanceHeader(CAMERA_TYPE, 0) {
     unk74 = 0;
     func_0028A2B0(name, D_002B16B0, base);
@@ -18,8 +19,9 @@ CameraHeader::CameraHeader(const char *base) : InstanceHeader(CAMERA_TYPE, 0) {
     count = 0;
 }
 
-// Replace the first four characters of the wad name and copy the elements
-// through the last nonempty name. Empty names inside that range stay in it.
+// Copy the settings and lower four of them to their limits. The header takes the name of the
+// wad entry with the prefix over its first four characters. Copy the elements through the last
+// nonempty name. Empty names inside that range stay in it.
 CameraHeader::CameraHeader(const WadEntry *entry, const CameraRecord *record)
     : InstanceHeader(record, 0) {
     params = record->params;
@@ -118,7 +120,7 @@ float Camera::func_0013EC48() {
     return sine / cosine / unkFC;
 }
 
-// Reuse the camera pool from the wad chain or create one that grows by four.
+// Use the camera pool of the last wad in the chain. If it has none, make one in the current wad.
 Class_002BBB08::Class_002BBB08(const ServerRecord *record) : Class_002BFC10(record) {
     wadContext *current = CurrentWad();
     ServerNodeHead *list = current->PoolList(CAMERA_TYPE);
