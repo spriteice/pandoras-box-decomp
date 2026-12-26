@@ -193,6 +193,31 @@ struct ItemServerManager : ServerManager {
     }
 };
 
+// The manager of servers with the layout of Class_002BFC10, in a Class_002C2F80
+// group. Slots 22 and 23 repeat the code of ItemServerManager's with that layout.
+// Class_002BE110 takes slots 2, 3, 10, 14, 22, 23 and 26 from here, all still in
+// assembly.
+struct Class_002C3040 : ServerManager {
+    Class_002C2F80 *group;          // 0x30
+    unsigned int unk34;             // 0x34
+    unsigned int unk38;             // 0x38
+
+    Class_002C3040(const ServerRecord *record);
+    // See ServerManager's destructor.
+    virtual ~Class_002C3040() {}
+    virtual inline void Slot2();
+    virtual inline void Slot3();
+    virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual inline ItemHeader *Slot14(int);
+    virtual inline ServerItem *Slot19(ItemHeader *header);
+    virtual inline void Slot21(Class_002C0978 *server);
+    virtual inline int Slot22(Class_002C0978 *server, ItemHeader *header);
+    virtual inline int Slot23(Class_002C0978 *server);
+    virtual inline int Slot24(Class_002C0978 *server);
+    virtual inline int Slot25(Class_002C0978 *server);
+    virtual inline Class_002C0978 *Slot26(ItemHeader *header);
+};
+
 // Manager of the script servers, one per loaded wad.
 struct Class_002BD9D0 : ItemServerManager {
     Class_002BD9D0(const ServerRecord *record);

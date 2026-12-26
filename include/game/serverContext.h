@@ -999,9 +999,12 @@ struct Class_002C2A78 : Class_002C07E0 {
     Class_002C2A78(const ServerGroupRecord *record);
 };
 
+struct Class_002C3040;
+
 // The base of the sound server's group, the emitters' group and the group of type 12.
-// It has the layout and the constructor of Class_002C3120, but its own table
-// and virtuals, which are still in assembly and not declared here.
+// It repeats Class_002C3120 with another type of manager. Both were probably
+// instances of one template over that type. The tools refuse templates, so the
+// code is repeated.
 struct Class_002C2F80 : Class_002C07E0 {
     ServerObjectStack objects;      // 0x48
     unsigned int unkCC;             // 0xCC
@@ -1017,10 +1020,43 @@ struct Class_002C2F80 : Class_002C07E0 {
         magic.value = record->magic;
     }
 
-    // Slot 2 installs the manager in this slot.
+    // Slot2 installs the manager in this slot.
     Class_002C0978 *DefaultServer() {
         return ServerAt(defaultIndex);
     }
+
+    // Install this table before calling the group destructor.
+    virtual inline ~Class_002C2F80();
+    virtual inline void Slot2();
+    // Update through the default manager.
+    virtual void Slot3() { DefaultServer()->Slot3(); }
+    // Suspend through the default manager.
+    virtual void Slot12() { DefaultServer()->Slot12(); }
+    // Resume through the default manager.
+    virtual void Slot13() { DefaultServer()->Slot13(); }
+    // Ask the current server or the default manager for a record.
+    virtual ItemHeader *Slot14(int useDefault) {
+        if (useDefault) {
+            return DefaultServer()->Slot14(0);
+        }
+        return ServerAt(objects.Top()->unk1C)->Slot14(0);
+    }
+    // Make the server current.
+    virtual void Slot16(ServerItem *object) {
+        objects.Push(static_cast<Class_002C0978 *>(object));
+    }
+    // Restore the preceding server.
+    virtual Class_002C0978 *Slot17() { return objects.Pop(); }
+    // Return null when the stack is empty.
+    virtual Class_002C0978 *Slot18() { return objects.Current(); }
+    // Only server records go to the default manager.
+    virtual unsigned int Slot19(const ItemHeader *header) {
+        if (header->tag & (SERVER_RECORD_FLAG << 16)) {
+            return defaultIndex;
+        }
+        return objects.Top()->unk1C;
+    }
+    virtual Class_002C3040 *Slot22() = 0;
 };
 
 // The current servers and the slot of the default manager.
@@ -1094,10 +1130,6 @@ struct Class_002C0480 : Class_002C3120 {
     virtual inline Class_002C0978 *Slot17();
     virtual inline ContextServerManager *Slot22();
 };
-
-// Each derived destructor calls its base out of line.
-inline Class_002C3120::~Class_002C3120() {}
-inline Class_002C07E0::~Class_002C07E0() {}
 
 // This list owns its nodes, unlike the tree that links the items directly.
 struct ServerItemNode : RenderLink {

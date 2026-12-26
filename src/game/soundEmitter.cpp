@@ -720,7 +720,7 @@ void Class_002BE1F0::Slot3() {
                         angle = (int)((1.0f - level) * degrees);
                     } else {
                         angle = (int)degrees;
-                        float k = D_0029C308;
+                        float k = soundDirectionality;
                         Vector direction = NormalizeDirection(local);
                         Quadword gain = SubtractZ(PackX(1.0f), direction.q);
                         // Only the order shows these two asserts. The multiply by k
@@ -746,7 +746,7 @@ void Class_002BE1F0::Slot3() {
         if (level > 0.0f && (emitter->params.flags & 1)) {
             int value = emitter->params.settings.unk20;
             if (emitter->params.unk25) {
-                value = D_0029C350[emitter->params.unk25];
+                value = reverbPresets[emitter->params.unk25];
             }
             func_00172870(value, level);
             // The join at the first load of the sound list is padded.
@@ -866,12 +866,40 @@ int Class_002BE110::Slot24(Class_002C0978 *server) {
     return 1;
 }
 
+// Register the group, then look up the new manager by its assigned slot.
+inline void Class_002C2F80::Slot2() {
+    Class_002C07E0::Slot2();
+    unsigned int slot = Add(Slot22());
+    defaultIndex = slot;
+    Class_002C3040 *manager = static_cast<Class_002C3040 *>(DefaultServer());
+    manager->group = this;
+    manager->unk6 = slot;
+    manager->Slot2();
+}
+
 // Assign the next context list to emitters, make the listener that has no owner and
 // set every sound group to unit scale without an offset.
 Class_002BE050::Class_002BE050(const ServerGroupRecord *record) : Class_002C2F80(record) {
     func_00135FC0(SOUND_EMITTER_TYPE);
     D_003053EC = func_00172A60(0);
     func_00170300(-1, SOUND_SCALE_ONE, 0);
+}
+
+Class_002BE050::~Class_002BE050() {}
+
+// Add the sound settings to a list, probably a debug menu. Preset 0 is "Custom", an
+// emitter's own value, and has no entry.
+void func_00172778(SettingList *list) {
+    func_0017E0A8(list, "Override Reverb", &overrideReverb);
+    for (int i = 1; i < REVERB_PRESET_COUNT; i++) {
+        func_0017DDB0(list, reverbPresetNames[i], &reverbPresets[i]);
+    }
+    func_0017E528(list);
+    func_0017DB30(list, "Doppler", &soundDoppler);
+    func_0017DB30(list, "Directionality", &soundDirectionality);
+    func_0017DB30(list, "Doppler Limit", &soundDopplerLimit);
+    func_0017DB30(list, "Slow Mo Scale", &soundSlowMoScale);
+    func_0017DB30(list, "Slow Mo Max Slew", &soundSlowMoMaxSlew);
 }
 
 // Add a value, relative to the whole part of D_00334ED4, to a weighted sum.
