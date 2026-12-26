@@ -359,67 +359,132 @@ int Class_002BDC50::Slot6(Vector centre, float radius) {
     if (D_0032F170.unkC & COLLISION_QUERY_SKIP_HULLS) {
         return 0;
     }
-    unsigned char count = unk3C;
-    Vector *balls = unk88;
+    // Only the balls are tested. The switched-off case for the parts shows in
+    // the frame, which keeps its stack slots. Its text follows the segment
+    // test. Nothing left in the function shows the text itself.
+    const bool hasParts = false;
+    unsigned char count = hasParts ? unk40 : unk3C;
+    Vector *shapes = hasParts ? unk8C : unk88;
     D_0032F400 = 1;
     CollisionCallback callback = D_0032F170.unk8;
     RefreshHull(*this);
 
     BallHullHit hit;
-    unsigned short element = 0;
     unsigned short part = 0;
+    unsigned short element = 0;
     for (int i = 0; i < count; i++, part++) {
         Quadword zero = ZeroVector();
         // The zero vector precedes the load of the ball.
         GAME_ASSERT();
-        Quadword ball = balls[element].q;
+        Quadword ball = shapes[element].q;
         if (EqualWords(ball, zero)) {
+            // The step reads the part's element count although the shape is a ball.
             element += unk60[part];
             continue;
         }
-        Quadword delta = Subtract(centre.q, ball);
-        element++;
-        Quadword squared = SquaredLength(delta);
-        // The distance is summed before the radius is added.
-        GAME_ASSERT();
-        Quadword grown = AddXToW(ball, PackX(radius));
-        float distance = GetX(squared);
-        float reach = GetW(grown);
-        if (distance < reach * reach) {
-            float t = GetX(SubtractWFromX(PackX(SquareRoot(distance)), ball)) / radius;
-            hit.part = part;
-            hit.element = element - 1;
-            hit.t = t;
-            PushHit(hit);
+        if (!hasParts || unk60[part] == 1) {
+            element++;
+            Quadword delta = Subtract(centre.q, ball);
+            // The element increment starts before the centre is loaded.
+            GAME_ASSERT();
+            Quadword squared = SquaredLength(delta);
+            // The distance is summed before the radius is added.
+            GAME_ASSERT();
+            Quadword packedRadius = PackX(radius);
+            float distance = GetX(squared);
+            // The squared distance reaches the FPU before the radii are added.
+            GAME_ASSERT();
+            Quadword grown = AddXToW(ball, packedRadius);
+            float reach = GetW(grown);
+            if (distance < reach * reach) {
+                // Measure the gap to the ball's surface in query radii.
+                Quadword length = PackX(SquareRoot(distance));
+                // The square root reaches VU0 before the hit stores begin.
+                GAME_ASSERT();
+                float t = GetX(SubtractWFromX(length, ball)) / radius;
+                hit.part = part;
+                hit.element = element - 1;
+                hit.t = t;
+                PushHit(hit);
+            }
+        } else {
+            int planes = unk60[part];
+            float best = -1.0f;
+            for (int i = 0; i < planes; i++) {
+                Quadword plane = shapes[element].q;
+                element++;
+                float distance = Dot4(centre.q, plane);
+                if (distance > radius) {
+                    continue;
+                }
+                float t = distance / radius;
+                if (t > best) {
+                    best = t;
+                    SetPlaneHit(hit, best, part, element - 1, i);
+                }
+            }
+            if (best >= 0.0f) {
+                PushHit(hit);
+            }
         }
     }
 
     while (PopHit(hit)) {
-        char *surface = HullSurface(*this, unk58, hit.element);
+        char *surface;
+        if (!unk44) {
+            surface = 0;
+        } else {
+            // The join after the surface lookup is padded at 0013A050.
+            GAME_ASSERT();
+            surface = unk4C + (hasParts ? unk70 : unk58)[hit.element] * unk48;
+        }
         if (surface) {
             unsigned int *mask = (unsigned int *)(surface + D_0029BCFC);
+            // The surface mask address is formed before the query mask is read.
+            GAME_ASSERT();
             if (*mask & D_0032F170.unk4) {
                 continue;
             }
         }
-        Quadword ball = balls[hit.element].q;
-        Vector normal;
-        normal.q = Subtract(centre.q, ball);
-        // The centre is loaded again after the difference is taken.
-        GAME_ASSERT();
-        float s = radius * hit.t;
-        Quadword grown = AddXToW(ball, PackX(s));
-        float k = s / GetW(grown);
-        D_002C7790.unk0.q = Subtract(centre.q, MultiplyRowX(normal, PackX(k)));
-        // The contact point is stored before the normal is squared.
-        GAME_ASSERT();
-        HullNormal(D_002C7790.unk10, normal);
-        // The cleared normal is stored before the parameter.
-        GAME_ASSERT();
+
+        // Only the switched-off case reads this. Set inside that case, it changes
+        // the registers of the first loop.
+        element = hit.first;
+        if (!hasParts || unk60[hit.part] == 1) {
+            // Locate the contact along the line between the two centres.
+            Quadword ball = shapes[hit.element].q;
+            Vector normal;
+            normal.q = Subtract(centre.q, ball);
+            // The centre is loaded again after the difference is taken.
+            GAME_ASSERT();
+            float s = radius * hit.t;
+            Vector &point = D_002C7790.unk0;
+            Quadword grown = AddXToW(ball, PackX(s));
+            float k = s / GetW(grown);
+            Quadword offset = ScaleVector(normal.q, PackX(k));
+            // The centre is read only after the offset has been scaled.
+            GAME_ASSERT();
+            point.q = Subtract(centre.q, offset);
+            // The contact point is stored before the normal is squared.
+            GAME_ASSERT();
+            HullNormal(D_002C7790.unk10, normal);
+        } else {
+            int planes = unk60[hit.part];
+            Quadword plane = shapes[hit.element].q;
+            Quadword point = Subtract(centre.q, ScaleVector(plane, PackX(radius * hit.t)));
+            for (int i = 0; i < planes; i++, element++) {
+                if (element != hit.element && Dot4(point, shapes[element].q) > BALL_HULL_PLANE_TOLERANCE) {
+                    goto nextHit;
+                }
+            }
+            D_002C7790.unk0.q = point;
+            D_002C7790.unk10 = shapes[hit.element];
+            HullNormal(D_002C7790.unk10, D_002C7790.unk10);
+        }
         D_002C7790.depth = hit.t;
-        D_002C7790.unk34 = unk50[hit.part];
+        D_002C7790.unk34 = hasParts ? unk64[hit.part] : unk50[hit.part];
         D_002C7790.unk2C = surface;
-        D_002C7790.unk38 = unk54[hit.part];
+        D_002C7790.unk38 = hasParts ? unk68[hit.part] : unk54[hit.part];
         if (callback) {
             int result = D_0032F170.unk8();
             if (result == COLLISION_CONTINUE) {
@@ -430,6 +495,8 @@ int Class_002BDC50::Slot6(Vector centre, float radius) {
             }
         }
         return 1;
+    nextHit:
+        continue;
     }
     return 0;
 }

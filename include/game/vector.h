@@ -376,13 +376,18 @@ inline Quadword Cross(const Vector &a, const Vector &b) {
     return product;
 }
 
-// Multiply all four components by the x component of the scale. The copy that
-// ScaleRow passes stays on the stack only with the assert.
+// Multiply all four components by the x component of the scale.
+inline Quadword ScaleVector(Quadword v, Quadword scale) {
+    Quadword product;
+    asm("vmulx.xyzw %0, %1, %2x" : "=j"(product) : "j"(v), "j"(scale));
+    return product;
+}
+
+// Scale a row by reference. The copy that ScaleRow passes stays on the stack
+// only with the assert.
 inline Quadword MultiplyRowX(const Vector &row, Quadword scale) {
     GAME_ASSERT();
-    Quadword product;
-    asm("vmulx.xyzw %0, %1, %2x" : "=j"(product) : "j"(row.q), "j"(scale));
-    return product;
+    return ScaleVector(row.q, scale);
 }
 
 // Scale a copy of a row.
@@ -533,10 +538,14 @@ inline Quadword ClearW(Quadword q) {
     return q;
 }
 
-// Compare all four words, packing the four halfword masks into one long.
+// Compare all four words. The compare and the packing of its four masks are two
+// statements. As one statement they change the registers of Slot6 of the ball
+// hull (0x00139C28).
 inline int EqualWords(Quadword a, Quadword b) {
+    Quadword equal;
     unsigned long mask;
-    asm("pceqw %0, %1, %2\n\tppach %0, $0, %0" : "=r"(mask) : "r"(a), "r"(b));
+    asm("pceqw %0, %1, %2" : "=r"(equal) : "r"(a), "r"(b));
+    asm("ppach %0, $0, %1" : "=r"(mask) : "r"(equal));
     return mask == ~0UL;
 }
 

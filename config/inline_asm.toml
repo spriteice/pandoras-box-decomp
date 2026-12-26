@@ -155,7 +155,7 @@ why = "VU0's outer product, vopmula and vopmsub, and a masked vsub that clears w
 
 [[allow]]
 file = "include/game/vector.h"
-function = "MultiplyRowX"
+function = "ScaleVector"
 uses = ["asm"]
 why = "VU0 vmulx broadcasts the packed scale's x component across all four components of a matrix row, straight into a quadword. MultiplyX returns a Vector."
 

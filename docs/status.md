@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 421 / 5,933 | 4 | 76,696 / 1,488,080 | 5.15% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 423 / 5,933 | 4 | 80,656 / 1,488,080 | 5.42% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 421 / 6,837 | 4 | 76,696 / 1,686,436 | 4.55% |
+| All of `.text` |  | 423 / 6,837 | 4 | 80,656 / 1,686,436 | 4.78% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -100,15 +100,6 @@ Functions marked `FAKEMATCH`: 0.
   helpers probably expand to more code there. Splitting the vector arithmetic
   into one helper for each instruction adds 16, and all the shapes tried that
   keep `func_00137508` matched add at most 28.
-- Match slot 5 of the ball hull, the segment test at `0x00139220`. Its draft has
-  the right size and differs in 7 of 642 words, all vector registers of one
-  four-component dot product, in the check of a hit point against the other
-  planes. The recorded hash confirms that nothing else differs. The original's
-  sum is a variable of its own there, and the compiler gives it a VU0 register.
-  Ours gets one only when it shares the variable of the product. About 8,000
-  shapes gave no match. The behaviour check reaches 149 of the draft's 639
-  instructions, so the function stays in assembly. Slot 6, at `0x00139C28`,
-  has most of the same code and may show the helper's form.
 - Give `ServerItem` a base with the tag and the server's link but no magic word.
   `PlayingSound` (`include/game/soundEmitter.h`) has only those two, so the
   source casts it where the server slots take a `ServerItem *`.
