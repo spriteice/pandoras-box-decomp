@@ -100,7 +100,7 @@ struct Camera : PlacedInstance {
     unsigned long unkF0;            // 0xF0
     float fov;                      // 0xF8
     float unkFC;                    // 0xFC
-    int unk100;                     // 0x100
+    int unk100;                     // 0x100  view needs rebuilding
     int unk104;                     // 0x104
     int unk108;                     // 0x108
     float unk10C;                   // 0x10C
@@ -113,6 +113,23 @@ struct Camera : PlacedInstance {
     ServerItem3 *func_0013EBA8();
     void Bind();
     float func_0013EC48();
+
+    // The view matrix is the inverse of the world matrix. Compute it again after a move.
+    const Matrix &View() {
+        const Matrix &world = World();
+        if (serial > unkF0) {
+            unkF0 = serial;
+            matrixB0 = func_00185318(world);
+            func_0023B5B8(1);
+        }
+        return matrixB0;
+    }
+
+    // Defined after its caller, this stays out of line. func_00169D70 tests the value
+    // together with unk104, and func_001697F0 clears it after rebuilding the matrices.
+    void func_0023B5B8(int value) {
+        unk100 = value;
+    }
 
     // The instance stores its header through the base type.
     CameraHeader *Header() const {

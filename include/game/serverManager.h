@@ -136,13 +136,19 @@ struct Class_002BFC10 : ServerManager {
     // No additional setup.
     virtual void Slot2() {}
     virtual inline void Slot3();
-    virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    // No header from a file.
+    virtual ItemHeader *Slot10(const WadEntry *, const ItemHeader *) { return 0; }
     virtual inline ServerItem *Slot19(ItemHeader *header);
     virtual inline void Slot21(Class_002C0978 *item);
-    virtual inline int Slot22(Class_002C0978 *item, ItemHeader *header);
+    // Give the item the server's index.
+    virtual int Slot22(Class_002C0978 *item, ItemHeader *) {
+        unsigned int index = unk1C;
+        item->unk6 = index;
+        return 1;
+    }
     virtual int Slot23(Class_002C0978 *item) { return 1; }
-    virtual inline int Slot24(Class_002C0978 *item);
-    virtual inline int Slot25(Class_002C0978 *item);
+    virtual int Slot24(Class_002C0978 *) { return 1; }
+    virtual int Slot25(Class_002C0978 *) { return 1; }
     // Slot5 tries this before creating a new item.
     virtual Class_002C0978 *Slot26(ItemHeader *header) { return 0; }
 };

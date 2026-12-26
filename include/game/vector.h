@@ -31,6 +31,12 @@ struct Matrix {
     }
 };
 
+// func_00137508 loads each world matrix from memory again before it stores a
+// copy. A plain assignment there reuses the rows still in registers.
+inline void CopyMatrix(Matrix &out, const Matrix &m) {
+    out = m;
+}
+
 inline Vector UnitW() {
     Vector v;
     asm("vmove.xyzw %0, $vf0" : "=j"(v.q));

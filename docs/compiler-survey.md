@@ -710,6 +710,9 @@ itself is in [classes.md](classes.md#layout).
   store and pad a later branch target. In `PrimInstance::func_001417D8` it
   aligns the target after the call to `func_001413E8` even without a second
   assert inside the branch.
+- In `DrawView::FirstCamera` (`include/game/primInstance.h`), an inline
+  getter for the list item keeps the null return on the empty branch.
+  A direct field read clears the camera pointer before the list test.
 
 ## Running the survey
 

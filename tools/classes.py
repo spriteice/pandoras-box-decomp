@@ -72,6 +72,8 @@ def tables(mapping, problems):
 
 # An origin and a byte displacement. An instruction address denotes a
 # particular call result. Missing registers have no known value.
+SECOND_HAND_LISTED = re.compile(r"Second-hand (\w+?)__(\w+) in config/symbol_addrs\.txt")
+SECOND_HAND_PLACED = re.compile(r"Second-hand (\w+?)__(\w+) at (0x[0-9A-F]{8})")
 THIS = ("this", 0)
 CHARGE = ("charge", 0)
 BIT = ("low bit", 0)
@@ -606,16 +608,26 @@ def catalogue(records, existing):
     return validate({"class": result})
 
 
-def name_proofs(item):
-    """Second-hand method names that can name the class itself.
-
-    An inherited slot names a base, so only installers and slots this
-    class overrides or adds count."""
+def own_methods(item):
+    """The class's installers and the slots it overrides or adds."""
     own = {i["function"] for i in item["installers"]}
     own.update(s["function"] for s in item["slots"] if s.get("override", True))
-    for method in item["symbols"]:
-        if method in own:
-            yield method.split("__")[0], f"Second-hand {method} in config/symbol_addrs.txt"
+    return own
+
+
+def name_proven(name, evidence, item, mapping):
+    """Whether a second-hand method name can name the class itself.
+
+    An inherited slot names a base, so only the class's own methods count. A method
+    built from source has its compiled name in config/symbol_addrs.txt, so its
+    second-hand name is cited with the address."""
+    own = own_methods(item)
+    listed = SECOND_HAND_LISTED.fullmatch(evidence)
+    if listed:
+        return listed[1] == name and f"{listed[1]}__{listed[2]}" in own & set(item["symbols"])
+    placed = SECOND_HAND_PLACED.fullmatch(evidence)
+    return bool(placed) and placed[1] == name and int(placed[3], 16) in {
+        mapping.symbols.get(function) for function in own}
 
 
 def registered_proofs(item, mapping, registrations):
@@ -806,7 +818,7 @@ def main(argv=None):
         if args.check:
             for a, row in rows.items():
                 if (row["name"] != placeholder(a)
-                        and (row["name"], row["evidence"]) not in name_proofs(records[a])):
+                        and not name_proven(row["name"], row["evidence"], records[a], mapping)):
                     differences.append(f"{row['name']} evidence does not match the map")
                 registered = row.get("registered")
                 if registered and ((registered["name"], registered["evidence"]) not in
