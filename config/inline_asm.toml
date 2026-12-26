@@ -257,6 +257,12 @@ why = "VU0 adds the two packed radii in the w lane alone before squaring the sum
 
 [[allow]]
 file = "include/game/vector.h"
+function = "SubtractW"
+uses = ["asm"]
+why = "VU0 subtracts a ball's radius from a plane's offset in the w lane alone, both still packed."
+
+[[allow]]
+file = "include/game/vector.h"
 function = "MultiplyW"
 uses = ["asm"]
 why = "VU0 multiplies only the w lanes to square a packed sphere radius."

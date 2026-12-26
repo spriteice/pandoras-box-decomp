@@ -501,7 +501,8 @@ itself is in [classes.md](classes.md#layout).
   `Class_002BE810` is at `0x23CC18`. The derived destructor at `0x257DD8` calls
   it, and the other derived destructors have it inlined.
 - A padded label needs a loop statement just before it in the source, and an
-  unpadded one must not have one; where no real loop fits, the original had
+  unaligned one without padding usually has none (`PushHit` for `HullPair` below
+  is an exception). Where no real loop fits, the original had
   an empty one, such as a compiled-out debug macro
   ([above](#branch-target-alignment)). This is the original's shape, not
   steering: the padding shows the loop note was there. Where only the
@@ -638,17 +639,30 @@ itself is in [classes.md](classes.md#layout).
   `Class_002BDC50::Slot8` keeps the first element of a part once for the step to
   the next part and once for the depth call, and matches only with both.
 - A choice between two variables can need a third that is set on both sides.
-  The two heaps in `src/game/ballHull.cpp` differ here: slots 5 and 6 match with
-  the next child updated in place, and `func_0013B048` only with one assigned in
-  each case.
+  The three heaps in `src/game/ballHull.cpp` differ here: slots 5 and 6 and
+  `func_0013B7E8` match with the next child updated in place, and `func_0013B048`
+  only with one assigned in each case.
 - An address computed twice, for a loop's test and again in its body, can mean
   an assert at the start of the body (`PushHit` for `HullShapeHit` in the same
-  file).
+  file). An unaligned label after the loop does not speak against it. In
+  `func_0013B7E8` none of the labels after the three copies of its push loop is
+  padded, and it matches only with the assert. The reason is not known.
+- One calculation that appears twice with the same inputs, but shares its first part, can
+  be two calls of one inline function. In `func_0013B7E8` the two distances to a plane
+  (`BallPlaneDistance`) share the product and the offset, which stay in registers. The
+  sums are repeated, probably because each step overwrites the last one. The source
+  probably measured the start and the end of a movement, which is zero here.
+- A struct on the stack that is filled inside a loop, where the compiler would keep its
+  fields in registers and store them after the loop, can show an assert before the
+  stores. `SetCrossing` in the same file needs it in an inline function of its own,
+  after a value is computed from the arguments. In the caller it does not match.
+- The step of an index after its use can be a statement of its own.
+  In `func_0013B7E8`, `[element++]` in the subscript adds register moves.
 - A float constant that code loads from `.rodata` can be a plain literal. Build
   136 writes most floats as immediates, but puts very large ones (1.0e38 is one,
   9.0e37 is not) and denormals there, one copy for each function. The lowest float
-  is at `0x2B16A0` and again at `0x2B16A4`, for `func_0013B648` and the function
-  after it.
+  is at `0x2B16A0` and again at `0x2B16A4`, for `func_0013B648` and
+  `func_0013B7E8`.
 - A field read that waits for the stores before it can show a reference for those
   stores. Without one, the second half of `func_0013C6A0` in the same file reads
   the item and its owner earlier. The first half matches either way.
