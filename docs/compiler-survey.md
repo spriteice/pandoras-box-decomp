@@ -678,6 +678,18 @@ itself is in [classes.md](classes.md#layout).
   word is built in three. As one expression, neither matches.
 - A check for a zero divisor can also stay at some divisions by a constant without an inline
   function. The seeding in `src/game/random.cpp` matches with plain expressions.
+- A struct copy whose last word is unaligned too, although the struct holds only floats
+  and words, can be a packed member (`CameraParams` in `include/game/camera.h`). It is 8
+  bytes longer than the plain copy.
+- A constant and a parameter that share one saved register can show an assert as a
+  constructor's first statement. Without it in the constructor of `Camera`
+  (`src/game/camera.cpp`) the constant gets a register of its own.
+- A loop that copies array elements and moves only the source pointer can come from an
+  ordinary index. `CameraHeader`'s file constructor in the same file reads the destination
+  array from a field again in every pass, so only the source becomes a pointer.
+- An empty string with a one-byte size in `config/symbol_addrs.txt` leaves its padding
+  without a label, and the class and reference maps refuse the split. `D_002B1300` has no
+  size for that reason.
 
 ## Running the survey
 

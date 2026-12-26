@@ -16,5 +16,9 @@ extern Random D_002CB950;
 extern "C" unsigned int func_0013E3E0(Random *random);
 extern "C" void func_0013E420(Random *random, unsigned int seed);
 extern "C" void func_0013E460(Random *random, unsigned int ij, unsigned int kl);
+// The next random number from 0 to 1, 1 excluded.
+extern "C" float func_0013E5C0(Random *random);
+// Scale by the unsigned count and truncate to an integer.
+extern "C" int func_0013E670(Random *random, unsigned int count);
 
 #endif

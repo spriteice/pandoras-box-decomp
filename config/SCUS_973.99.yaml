@@ -117,7 +117,9 @@ segments:
       - [0x3F2C8, cpp, game/0013E2C8]
       - [0x3F3D0, asm, text_0013E3D0]
       - [0x3F3E0, cpp, game/0013E3E0]
-      - [0x3F5C0, asm, text_0013E5C0]
+      - [0x3FE90, asm, text_0013EE90]  # end of an unused function
+      - [0x3FE98, cpp, game/0013EE98]
+      - [0x3FF68, asm, text_0013EF68]
       - [0x408C8, cpp, game/0013F8C8]
       - [0x408E8, asm, text_0013F8E8]
       - [0x40970, cpp, game/0013F970]
@@ -199,6 +201,8 @@ segments:
       - [0x13BD30, asm, text_0023AD30]
       - [0x13C0D8, cpp, game/0023B0D8]
       - [0x13C108, asm, text_0023B108]
+      - [0x13C5B0, cpp, game/0023B5B0]
+      - [0x13C5B8, asm, text_0023B5B8]
       - [0x13C870, cpp, game/0023B870]
       - [0x13C8E8, asm, text_0023B8E8]
       - [0x13D850, cpp, game/0023C850]
@@ -273,7 +277,8 @@ segments:
       # entry links a piece of the compiled unit at its address. Each
       # runs to the next entry, so the zero padding that aligns the next
       # block is covered too.
-      - [0x1B2300, rodata, rodata_002B1300]
+      - [0x1B2300, .rodata, game/002B1300]  # the empty string of the camera header and others
+      - [0x1B2308, rodata, rodata_002B1308]
       - [0x1B23D8, .rodata, game/002B13D8]  # "None"
       - [0x1B23E0, rodata, rodata_002B13E0]
       - [0x1B24E0, .rodata, game/002B14E0]  # 0x2B14E0 the mirror script's callback
@@ -286,6 +291,8 @@ segments:
       - [0x1B2690, rodata, rodata_002B1690]
       - [0x1B26A0, .rodata, game/002B16A0]  # the lowest float, a copy each for func_0013B648 and func_0013B7E8
       - [0x1B26A8, rodata, rodata_002B16A8]
+      - [0x1B26B0, .rodata, game/002B16B0]  # camera name format and prefix
+      - [0x1B26C0, rodata, rodata_002B16C0]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix
@@ -305,6 +312,8 @@ segments:
       - [0x1B7B00, rodata, rodata_002B6B00]
       - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string
       - [0x1BBFE8, rodata, rodata_002BAFE8]
+      - [0x1BCB08, .rodata, game/002BBB08]  # vtable of Class_002BBB08
+      - [0x1BCBE8, rodata, rodata_002BBBE8]
       - [0x1BE8A8, .rodata, game/002BD8A8]  # vtable of Class_002BD8A8
       - [0x1BE8E0, .rodata, game/002BD8E0]  # vtable of Class_002BD8E0
       - [0x1BE910, rodata, rodata_002BD910]

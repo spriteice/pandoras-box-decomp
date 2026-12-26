@@ -17,6 +17,7 @@
 #include "game/func_0013E2C8.cpp"
 #include "game/performanceCounter.cpp"
 #include "game/random.cpp"
+#include "game/camera.cpp"
 #include "game/packet.cpp"
 #include "game/ringBuffer.cpp"
 #include "game/func_0016D148.cpp"

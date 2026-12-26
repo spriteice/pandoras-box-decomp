@@ -1,4 +1,5 @@
 #include "game/serverContext.h"
+#include "game/camera.h"
 #include "game/serverItem4.h"
 #include "game/soundEmitter.h"
 #include "game/wadContext.h"
@@ -72,8 +73,8 @@ void ServerContext::func_001309C0(int flag) {
             for (ServerIterator it(*head); !it.Done(); it.Advance()) {
                 LinkedItem *entry = it.Get();
                 switch (entry->type) {
-                case 9:
-                    func_0013EBD0(entry);
+                case CAMERA_TYPE:
+                    static_cast<Camera *>(entry)->Bind();
                     break;
                 case 30:
                     static_cast<ServerItem30 *>(entry)->Slot4();

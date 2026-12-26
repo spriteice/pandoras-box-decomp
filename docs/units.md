@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 36 parts. Its one object supplies 105
-  `cpp` ranges, six jump tables, 26 vtables, 23 strings and three constants
+- `src/game.cpp` includes 37 parts. Its one object supplies 107
+  `cpp` ranges, six jump tables, 27 vtables, 26 strings and three constants
   in separate `.rodata` ranges.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -234,7 +234,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Twenty-six tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
+Twenty-seven tables link this way: `Class_002BE9F8` (an ordinary virtual and an inline
 one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -251,10 +251,11 @@ base `Class_002BDD10`, whose own virtuals are all inline or pure. Then
 come `Class_002BE7D8` (the owner of a growing array), the array `Class_002BE7F0`
 with its bases `Class_002C2C48` and `Class_002C2C60`, and the emitter server
 `Class_002BE1F0` with its base `Class_002BFC10`. Most slots of the last two are
-still in assembly. The last are `Class_002BE110` (the manager of the
+still in assembly. The next are `Class_002BE110` (the manager of the
 emitter servers, which takes seven slots still in assembly from its base),
 `Class_002BE050` (the emitters' group) and its base `Class_002C2F80`, whose own
-virtuals are all inline or pure.
+virtuals are all inline or pure. The last is `Class_002BBB08` (the camera server),
+which also has the base `Class_002BFC10` and takes 22 of its 26 slots from its bases.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`
