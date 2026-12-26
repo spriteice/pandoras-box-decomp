@@ -211,6 +211,19 @@ static inline char *HullSurface(const Class_002BDC50 &hull, unsigned char *const
     return SurfaceRecord(hull, indices, hit.element);
 }
 
+// Slot 9 passes the popped element by value. Passing it by reference as in
+// slots 5 and 6 moves its load past the test for a surface table. A value
+// in slot 6 loses the second load of the element after the surface test.
+static inline char *HitSurface(const Class_002BDC50 &hull, unsigned char *const &indices,
+                               unsigned short element) {
+    if (!hull.unk44) {
+        return 0;
+    }
+    // The join after the lookup is padded at 0013B4B8.
+    GAME_ASSERT();
+    return SurfaceRecord(hull, indices, element);
+}
+
 // Both kinds of normal are unit directions with w cleared.
 static inline void HullNormal(Vector &normal, const Vector &v) {
     normal = NormalizeDirection(v);
@@ -834,4 +847,160 @@ void Class_002BDC50::func_0013AED0() {
     }
     unk90 = frame;
     RefreshHull(*this);
+}
+
+// Sift a ball contact up the heap by depth. The loop head is padded at 0013B1F0.
+static inline void PushHit(const HullShapeHit &hit) {
+    // The local contact is complete before the next heap index is read.
+    GAME_ASSERT();
+    D_002C7940[D_00330008].hit = hit;
+    int index = D_00330008;
+    int parent = index >> 1;
+    while (parent > 0 && !(D_002C7940[parent].hit.t <= hit.t)) {
+        // The parent's offset is computed again for the copies.
+        GAME_ASSERT();
+        D_002C7940[index].hit = D_002C7940[parent].hit;
+        D_002C7940[parent].hit = hit;
+        index = parent;
+        parent >>= 1;
+    }
+    D_00330008++;
+}
+
+// Replace the nearest contact with the last, then sift it down. On equal depths
+// it chooses the left child, unlike the heap of slots 5 and 6.
+static inline int PopHit(HullShapeHit &hit) {
+    if (D_00330008 < 2) {
+        return 0;
+    }
+    D_00330008--;
+    hit = D_002C7940[1].hit;
+    if (D_00330008 == 1) {
+        return 1;
+    }
+    D_002C7940[1].hit = D_002C7940[D_00330008].hit;
+    int index = 1;
+    int child = index << 1;
+    while (child < D_00330008) {
+        int right = child + 1;
+        int next;
+        if (right >= D_00330008 || D_002C7940[child].hit.t <= D_002C7940[right].hit.t) {
+            next = child;
+        } else {
+            next = right;
+        }
+        if (D_002C7940[index].hit.t <= D_002C7940[next].hit.t) {
+            break;
+        }
+        HullShapeHit temp = D_002C7940[next].hit;
+        D_002C7940[next].hit = D_002C7940[index].hit;
+        D_002C7940[index].hit = temp;
+        index = next;
+        child = index << 1;
+    }
+    return 1;
+}
+
+// Report a contact as a point with w = 1 and a direction with w = 0.
+static inline void SetContact(CollisionHit &hit, const Vector &point, const Vector &normal) {
+    hit.unk0 = point;
+    hit.unk0.q = WithUnitW(hit.unk0.q);
+    // The point is stored with w set before the normal is read.
+    GAME_ASSERT();
+    hit.unk10 = normal;
+    hit.unk10.q = ClearW(hit.unk10.q);
+    // The normal is stored before the depth is read in func_0013B048.
+    // The next branch target there is padded at 0013B498.
+    GAME_ASSERT();
+}
+
+// Refresh this hull. Another hull is refreshed too, and the table has the test for
+// the pair. Against shape 4, test the balls, or the bounds without any.
+int Class_002BDC50::Slot9(Class_002BDD10 *other, BallHullState *state, BallHullState *otherState) {
+    func_0013AED0();
+    if (other->Slot2() != SHAPE_002BDB90) {
+        Class_002BDC50 *hull = static_cast<Class_002BDC50 *>(other);
+        hull->func_0013AED0();
+        unsigned int index = (unk78 << 2) | hull->unk78;
+        // The shape 4 path is padded at 0013AFF8.
+        GAME_ASSERT();
+        return D_0029BE70[index](this, hull, state, otherState);
+    }
+    if (unk3C) {
+        return func_0013B048(this, other, state, otherState);
+    }
+    return func_0013B538(this, other, state, otherState);
+}
+
+// Test the active balls against the other shape, then report the contacts nearest
+// first. Returns how many callbacks did not ask to continue. The two loops have
+// padded heads at 0013B100 and 0013B2A0.
+extern "C" int func_0013B048(Class_002BDC50 *hull, Class_002BDD10 *other,
+                             BallHullState *state, BallHullState *otherState) {
+    unsigned short element = 0, part = 0;
+    HullShapeHit hit;
+    D_00330008 = 1;
+    D_0032F170 = *state;
+    unsigned int balls = hull->unk3C;
+    for (unsigned int i = 0; i < balls; i++, element++, part++) {
+        Vector zero;
+        zero.q = ZeroVector();
+        Vector ball = hull->unk88[element];
+        if (EqualWords(ball.q, zero.q)) {
+            continue;
+        }
+        if (other->Slot7(ball, zero)) {
+            hit.part = part;
+            hit.element = element;
+            hit.t = D_002C7790.depth;
+            hit.point.q = D_002C7790.unk0.q;
+            hit.normal.q = D_002C7790.unk10.q;
+            hit.surface = D_002C7790.unk2C;
+            PushHit(hit);
+        }
+    }
+
+    int count = 0;
+    while (PopHit(hit)) {
+        SetContact(D_002C7790, hit.point, hit.normal);
+        D_002C7790.depth = hit.t;
+        D_002C7790.owner = 0;
+        D_002C7790.unk2C = hit.surface;
+        D_002C7790.unk30 = HitSurface(*hull, hull->unk58, hit.element);
+        D_002C7790.unk34 = 0;
+        D_002C7790.unk36 = hull->unk50[hit.part];
+        D_002C7790.server = static_cast<BallHullItem *>(other->item)->server;
+        D_002C7790.unk38 = 0;
+        int result = state->unk8();
+        if (result != COLLISION_CONTINUE) {
+            count++;
+            if (result == COLLISION_STOP) {
+                return count;
+            }
+        }
+    }
+    return count;
+}
+
+// Without balls, test the bounding sphere. The depth and the other shape's surface
+// stay as its slot 7 left them. Returns whether the callback did not ask to
+// continue. The bounds are read before the query is copied.
+extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
+                             BallHullState *state, BallHullState *otherState) {
+    Vector bounds = hull->bounds;
+    Vector zero;
+    zero.q = ZeroVector();
+    int count = 0;
+    D_0032F170 = *state;
+    if (other->Slot7(bounds, zero)) {
+        SetContact(D_002C7790, D_002C7790.unk0, D_002C7790.unk10);
+        D_002C7790.owner = 0;
+        D_002C7790.server = static_cast<BallHullItem *>(other->item)->server;
+        D_002C7790.unk34 = 0;
+        D_002C7790.unk36 = 0;
+        D_002C7790.unk30 = 0;
+        D_002C7790.unk38 = 0;
+        count = state->unk8() != COLLISION_CONTINUE;
+    }
+    return count;
 }

@@ -91,12 +91,33 @@ struct BallHullHeapEntry {
 extern int D_0032F400;
 extern BallHullHeapEntry D_0032F408[BALL_HULL_HEAP_SIZE];
 
+// A contact of a ball with the other shape, kept until slot 9's callback sees it.
+// The members' written empty constructor gives it an implicit one, which stays
+// out of line at 00241418.
+struct HullShapeHit {
+    float t;                        // 0x0
+    FloatVector point;              // 0x10
+    FloatVector normal;             // 0x20
+    void *surface;                  // 0x30  the other shape's
+    unsigned short part;            // 0x34
+    unsigned short element;         // 0x36
+};
+
+// As in BallHullHeapEntry, only the heap reads t as an unaligned word.
+struct HullShapeHeapEntry {
+    HullShapeHit hit __attribute__((packed)); // 0x0
+};
+
+extern int D_00330008;
+extern HullShapeHeapEntry D_002C7940[BALL_HULL_HEAP_SIZE];
+
 // The base of two shapes. The methods that are empty here take what their
 // overrides in the sibling class and the callers show. Slot 3 fills in a sphere
 // with its radius in w and returns whether there is one. Slot 5 tests a segment,
 // 6 a sphere, 7 a moving sphere with its radius in w, 8 a point and 9 another
-// shape. They return 0 for no hit, 1 for a hit or a callback's result of 12.
-// Slot 9 can return a count, and slot 10 counts the balls that a sphere hits.
+// shape. Slots 5 to 8 return 0 for no hit, 1 for a hit or a callback's result
+// of 12. Against shape 4 the hull's slot 9 counts hits whose callback does
+// not return COLLISION_CONTINUE. Slot 10 counts the balls that a sphere hits.
 struct Class_002BDD10 {
     LinkedItem *item;               // 0x0
 
@@ -155,7 +176,7 @@ struct Class_002BDC50 : Class_002BDD10 {
     char *unk6C;                    // 0x6C
     unsigned char *unk70;           // 0x70
     Vector *unk74;                  // 0x74  local spheres and planes, in part order
-    unsigned int unk78;             // 0x78
+    unsigned int unk78;             // 0x78  1 for balls, 2 for parts, 3 for both
     char pad7C[4];                  // 0x7C
     unsigned long unk80;            // 0x80  last attachment serial
     Vector *unk88;                  // 0x88  world balls
@@ -177,6 +198,16 @@ struct Class_002BDC50 : Class_002BDD10 {
     virtual int Slot9(Class_002BDD10 *other, BallHullState *state, BallHullState *otherState);
     virtual int Slot10(Vector centre, float radius);
 };
+
+// Hull pair tests, indexed by two bits per hull (1 for balls, 2 for parts).
+// The first hull selects the row and the other selects the column.
+typedef int (*HullPairTest)(Class_002BDC50 *, Class_002BDC50 *, BallHullState *, BallHullState *);
+extern HullPairTest D_0029BE70[16];
+
+extern "C" int func_0013B048(Class_002BDC50 *hull, Class_002BDD10 *other,
+                             BallHullState *state, BallHullState *otherState);
+extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
+                             BallHullState *state, BallHullState *otherState);
 
 // Called for each hit. A result of 12 ends the query.
 typedef int (*CollisionCallback)(void);
@@ -254,11 +285,11 @@ struct CollisionHit {
     Vector unk10;                   // 0x10
     float depth;                    // 0x20  point depth, hit parameter or ball radius
     ServerContext *owner;           // 0x24
-    Class_002C0978 *server;         // 0x28  the item's, which is its wad
+    Class_002C0978 *server;         // 0x28  the item's wad. Slot 9 stores the other item's
     void *unk2C;                    // 0x2C  the record of the part
-    unsigned int unk30;             // 0x30
+    void *unk30;                    // 0x30  surface of the hull's own ball or part in slot 9
     unsigned short unk34;           // 0x34
-    unsigned short unk36;           // 0x36
+    unsigned short unk36;           // 0x36  matrix index of that ball or part
     unsigned int unk38;             // 0x38
 };
 

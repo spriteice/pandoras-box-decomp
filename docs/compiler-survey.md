@@ -272,6 +272,10 @@ itself is in [classes.md](classes.md#layout).
   register, is a base or member constructor inside a written one. `new` alone
   uses the result. `func_00131460` needs this for `ServerNodeList` in
   `include/game/serverContext.h`.
+- A call of an empty constructor for a plain local struct shows an implicit
+  constructor, needed by a member whose empty one is written. It stays out of
+  line, and a written one in the struct is inlined (`HullShapeHit` in
+  `include/game/ballHull.h`).
 - A getter for a linked node's successor also begins with an assert
   (`ContextMapNode::Next` in `include/game/contextPool.h`). Inlined into a
   constructor behind a null test, it keeps the two paths apart and stores the
@@ -612,6 +616,13 @@ itself is in [classes.md](classes.md#layout).
 - One value in two saved registers can be two variables that hold it.
   `Class_002BDC50::Slot8` keeps the first element of a part once for the step to
   the next part and once for the depth call, and matches only with both.
+- A choice between two variables can need a third that is set on both sides.
+  The two heaps in `src/game/ballHull.cpp` differ here: slots 5 and 6 match with
+  the next child updated in place, and `func_0013B048` only with one assigned in
+  each case.
+- An address computed twice, for a loop's test and again in its body, can mean
+  an assert at the start of the body (`PushHit` for `HullShapeHit` in the same
+  file).
 
 ## Running the survey
 
