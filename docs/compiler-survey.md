@@ -623,6 +623,17 @@ itself is in [classes.md](classes.md#layout).
 - An address computed twice, for a loop's test and again in its body, can mean
   an assert at the start of the body (`PushHit` for `HullShapeHit` in the same
   file).
+- A float constant that code loads from `.rodata` can be a plain literal. Build
+  136 writes most floats as immediates, but puts very large ones (1.0e38 is one,
+  9.0e37 is not) and denormals there, one copy for each function. The lowest float
+  is at `0x2B16A0` and again at `0x2B16A4`, for `func_0013B648` and the function
+  after it.
+- A field read that waits for the stores before it can show a reference for those
+  stores. Without one, the second half of `func_0013C6A0` in the same file reads
+  the item and its owner earlier. The first half matches either way.
+- A value made before a struct copy and used only after it needs a statement of its
+  own before the copy, as the zero vector in the second half of `func_0013C3C0`.
+  Made after the copy, 26 words differ.
 
 ## Running the survey
 

@@ -83,6 +83,8 @@ Class_002BDC50::~Class_002BDC50() {
 const float BALL_HULL_PLANE_TOLERANCE = 0.001f;
 const float BALL_HULL_PARALLEL_TOLERANCE = 1.0e-5f;
 const float BALL_HULL_DEPTH_LIMIT = 1.0e10f;
+// The lowest finite float, the t of a pair of balls. Their report never reads it.
+const float HULL_PAIR_LOWEST_T = -3.402823466e+38f;
 
 // Clear all four components, as for an inactive shape.
 static inline void ClearVector(Vector &v) {
@@ -1003,4 +1005,169 @@ extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
         count = state->unk8() != COLLISION_CONTINUE;
     }
     return count;
+}
+
+// Test the pairs of active balls in file order. Touching balls count. Returns 1 at
+// the first pair with a callback that does not ask to continue. The loop heads are
+// padded at 0013B6A8 and 0013B6E8.
+extern "C" int func_0013B648(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB) {
+    HullPair pair;
+    unsigned int countA = a->unk3C;
+    Vector *ballsA = a->unk88;
+    unsigned int countB = b->unk3C;
+    Vector *ballsB = b->unk88;
+    for (unsigned int i = 0; i < countA; i++) {
+        Quadword zero = ZeroVector();
+        Vector ballA = ballsA[i];
+        if (EqualWords(ballA.q, zero)) {
+            continue;
+        }
+        for (unsigned int j = 0; j < countB; j++) {
+            Vector ballB = ballsB[j];
+            if (EqualWords(ballB.q, zero)) {
+                continue;
+            }
+            Quadword reach = AddW(ballA.q, ballB.q);
+            Quadword squared = MultiplyW(reach, reach);
+            Quadword delta = Subtract(ballA.q, ballB.q);
+            float reachSquared = GetW(squared);
+            // The FPU gets the squared reach before the components of delta are squared.
+            GAME_ASSERT();
+            float distanceSquared = Dot(delta, delta);
+            if (distanceSquared - reachSquared <= 0.0f) {
+                pair.ballA = i;
+                pair.elementA = i;
+                pair.t = HULL_PAIR_LOWEST_T;
+                pair.partB = j;
+                pair.elementB = j;
+                if (func_0013C3C0(a, b, stateA, stateB, &pair)) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// The normal points from the other centre to the first. Find the contact on the first ball.
+static inline Quadword BallContact(Vector &normal, Quadword ball, Quadword other) {
+    Vector delta;
+    delta.q = Subtract(ball, other);
+    HullNormal(normal, delta);
+    // The cleared normal is stored before scaling it by the radius.
+    GAME_ASSERT();
+    Quadword point = WithUnitW(Subtract(ball, ScaleVectorW(normal.q, ball)));
+    // The point is finished before func_0013C3C0 reads the numbers of the balls and
+    // func_0013C6A0 the first callback.
+    GAME_ASSERT();
+    return point;
+}
+
+// Reverse the direction for the callback on the second hull.
+static inline Quadword ReverseNormal(Quadword zero, Quadword normal) {
+    Quadword reverse = Subtract(zero, normal);
+    // Both reports store the reversed normal before reading the item's owner.
+    GAME_ASSERT();
+    return reverse;
+}
+
+// Report two touching balls to each hull's callback. Returns how many did not ask to
+// continue. The point and the depth of 0 are written once, even without a callback.
+// The first surface lookup is padded at 0013C4A0, the joins after both at 0013C4C0 and
+// 0013C4F0, and the end of the second callback's block at 0013C668.
+extern "C" int func_0013C3C0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB, HullPair *pair) {
+    unsigned short elementA = pair->elementA, elementB = pair->elementB;
+    Vector ball = a->unk88[elementA];
+    Vector other = b->unk88[elementB];
+    Vector normal, point;
+    point.q = BallContact(normal, ball.q, other.q);
+    int countA = 0, countB = 0;
+    unsigned short ballA = pair->ballA, ballB = pair->partB;
+    unsigned short matrixA = a->unk50[ballA], matrixB = b->unk50[ballB];
+    char *surfaceA = HitSurface(*a, a->unk58, elementA);
+    char *surfaceB = HitSurface(*b, b->unk58, elementB);
+    D_002C7790.unk0 = point;
+    D_002C7790.depth = 0.0f;
+    if (stateA->unk8) {
+        D_0032F170 = *stateA;
+        LinkedItem *item = b->item;
+        D_002C7790.unk10 = normal;
+        D_002C7790.owner = item->owner;
+        D_002C7790.unk2C = surfaceB;
+        D_002C7790.unk30 = surfaceA;
+        D_002C7790.unk34 = matrixB;
+        D_002C7790.unk36 = matrixA;
+        D_002C7790.server = static_cast<BallHullItem *>(item)->server;
+        D_002C7790.unk38 = b->unk54[ballB];
+        countA = stateA->unk8() != COLLISION_CONTINUE;
+    }
+    if (stateB->unk8) {
+        Quadword zero = ZeroVector();
+        D_0032F170 = *stateB;
+        LinkedItem *item = a->item;
+        // The zero vector is made before the state is copied, and the normal is read
+        // back only after the item.
+        GAME_ASSERT();
+        D_002C7790.unk10.q = ReverseNormal(zero, normal.q);
+        D_002C7790.owner = item->owner;
+        D_002C7790.unk2C = surfaceA;
+        D_002C7790.unk30 = surfaceB;
+        D_002C7790.unk34 = matrixA;
+        D_002C7790.unk36 = matrixB;
+        D_002C7790.server = static_cast<BallHullItem *>(item)->server;
+        D_002C7790.unk38 = a->unk54[ballA];
+        countB = stateB->unk8() != COLLISION_CONTINUE;
+    }
+    return countA + countB;
+}
+
+// Report a ball and a part with one element in the same way. The depth is the pair's t,
+// or 0 below 2. Here the whole hit is written for each callback. The first surface
+// lookup of each block is padded at 0013C800 and 0013C968, and the joins after the
+// ball's at 0013C858 and 0013C988. The join after the part's at 0013C81C is not.
+extern "C" int func_0013C6A0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB, HullPair *pair) {
+    float depth = pair->t;
+    if (depth < 2.0f) {
+        depth = 0.0f;
+    }
+    Vector ball = a->unk88[pair->elementA];
+    Vector other = b->unk8C[pair->elementB];
+    Vector normal, point;
+    point.q = BallContact(normal, ball.q, other.q);
+    int countA = 0, countB = 0;
+    if (stateA->unk8) {
+        D_0032F170 = *stateA;
+        D_002C7790.unk0 = point;
+        D_002C7790.unk10 = normal;
+        D_002C7790.depth = depth;
+        D_002C7790.owner = b->item->owner;
+        D_002C7790.unk2C = HullSurface(*b, b->unk70, pair->elementB);
+        D_002C7790.unk30 = HitSurface(*a, a->unk58, pair->elementA);
+        D_002C7790.unk34 = b->unk64[pair->partB];
+        D_002C7790.unk36 = a->unk50[pair->ballA];
+        D_002C7790.server = static_cast<BallHullItem *>(b->item)->server;
+        D_002C7790.unk38 = b->unk68[pair->partB];
+        countA = stateA->unk8() != COLLISION_CONTINUE;
+    }
+    if (stateB->unk8) {
+        D_0032F170 = *stateB;
+        // Without the reference, the item is read before the normal is stored and its
+        // owner before the depth.
+        CollisionHit &hit = D_002C7790;
+        hit.unk0 = point;
+        hit.unk10.q = ReverseNormal(ZeroVector(), normal.q);
+        hit.depth = depth;
+        D_002C7790.owner = a->item->owner;
+        D_002C7790.unk2C = HitSurface(*a, a->unk58, pair->elementA);
+        D_002C7790.unk30 = HullSurface(*b, b->unk70, pair->elementB);
+        D_002C7790.unk34 = a->unk50[pair->ballA];
+        D_002C7790.unk36 = b->unk64[pair->partB];
+        D_002C7790.server = static_cast<BallHullItem *>(a->item)->server;
+        D_002C7790.unk38 = a->unk54[pair->ballA];
+        countB = stateB->unk8() != COLLISION_CONTINUE;
+    }
+    return countA + countB;
 }

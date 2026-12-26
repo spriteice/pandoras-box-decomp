@@ -245,6 +245,18 @@ why = "The original has a nop of its own between the copy of the version string 
 
 [[allow]]
 file = "include/game/vector.h"
+function = "ScaleVectorW"
+uses = ["asm"]
+why = "VU0 scales all four lanes of a contact normal by the radius in the ball's w lane."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddW"
+uses = ["asm"]
+why = "VU0 adds the two packed radii in the w lane alone before squaring the sum."
+
+[[allow]]
+file = "include/game/vector.h"
 function = "MultiplyW"
 uses = ["asm"]
 why = "VU0 multiplies only the w lanes to square a packed sphere radius."

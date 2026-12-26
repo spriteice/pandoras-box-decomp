@@ -102,7 +102,10 @@ segments:
       - [0x3BA68, cpp, game/0013AA68]
       - [0x3BED0, cpp, game/0013AED0]
       - [0x3BF60, cpp, game/0013AF60]
-      - [0x3C648, asm, text_0013B648]
+      - [0x3C648, cpp, game/0013B648]
+      - [0x3C7E8, asm, text_0013B7E8]
+      - [0x3D3C0, cpp, game/0013C3C0]
+      - [0x3DA50, asm, text_0013CA50]
       - [0x3E6C0, cpp, game/0013D6C0]
       - [0x3E708, asm, text_0013D708]
       - [0x3E8A0, cpp, game/0013D8A0]
@@ -279,6 +282,8 @@ segments:
       - [0x1B2608, rodata, rodata_002B1608]
       - [0x1B2670, .rodata, game/002B1670]  # func_001389D8's jump table and the root heap's name
       - [0x1B2690, rodata, rodata_002B1690]
+      - [0x1B26A0, .rodata, game/002B16A0]  # 0x2B16A0 func_0013B648's lowest float
+      - [0x1B26A4, rodata, rodata_002B16A4]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix
