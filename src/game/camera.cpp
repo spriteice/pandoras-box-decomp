@@ -149,3 +149,18 @@ void Class_002BBB08::Slot21(Class_002C0978 *item) {
     static_cast<Camera *>(static_cast<ServerItem *>(item))->~Camera();
     func_0013DB18(pool, item);
 }
+
+// Request a stop for each server that has one of the two low flags, unless it is suspended.
+// Slot 8 stops it with the last start gone. No server gets an update of its own here.
+void Class_002BBA28::Slot3() {
+    ManagerIterator it(first);
+    while (!it.Done()) {
+        Class_002C0978 *server = it.Get();
+        it.Advance();
+        // The padded end of the loop body shows the assert after advancing.
+        GAME_ASSERT();
+        if (!(server->flags & SERVER_ITEM_SKIP_UPDATE) && (server->flags & 3)) {
+            Slot8(server);
+        }
+    }
+}
