@@ -224,7 +224,8 @@ extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
 extern "C" int func_0013C3C0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
                              BallHullState *stateB, HullPair *pair);
 
-// Called for each hit. A result of 12 ends the query, except in the reports of a hull pair.
+// Called for each hit. A result of 12 ends the query. The report of a hull pair still
+// calls the other hull's callback first.
 typedef int (*CollisionCallback)(void);
 
 struct BallHullState {

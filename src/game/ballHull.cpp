@@ -1154,7 +1154,8 @@ extern "C" int func_0013C6A0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     }
     if (stateB->unk8) {
         D_0032F170 = *stateB;
-        // Without the reference, the normal, the depth and the owner come in another order.
+        // Without the reference, the item is read before the normal is stored and its
+        // owner before the depth.
         CollisionHit &hit = D_002C7790;
         hit.unk0 = point;
         hit.unk10.q = ReverseNormal(ZeroVector(), normal.q);

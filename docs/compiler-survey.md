@@ -624,18 +624,16 @@ itself is in [classes.md](classes.md#layout).
   an assert at the start of the body (`PushHit` for `HullShapeHit` in the same
   file).
 - A float constant that code loads from `.rodata` can be a plain literal. Build
-  136 writes most floats as immediates, but puts very large ones, tried from
-  1.6e38 up, and denormals there, one copy for each function. The lowest float is
-  at `0x2B16A0` and again at `0x2B16A4`, for `func_0013B648` and the function
+  136 writes most floats as immediates, but puts very large ones (1.0e38 is one,
+  9.0e37 is not) and denormals there, one copy for each function. The lowest float
+  is at `0x2B16A0` and again at `0x2B16A4`, for `func_0013B648` and the function
   after it.
-- An address formed again after each inline lookup, where the first few stores
-  share one, can show a reference for those stores. The second half of
-  `func_0013C6A0` in the same file differs in a few words without it, the first half
-  matches either way.
-- A value made before a struct copy and used only after it can be an argument of
-  an inline function that its caller computes first. The second half of
-  `func_0013C3C0` needs the zero vector passed to `ReverseNormal`. None of
-  about 70 forms that make it inside the helper matches.
+- A field read that waits for the stores before it can show a reference for those
+  stores. Without one, the second half of `func_0013C6A0` in the same file reads
+  the item and its owner earlier. The first half matches either way.
+- A value made before a struct copy and used only after it needs a statement of its
+  own before the copy, as the zero vector in the second half of `func_0013C3C0`.
+  Made after the copy, 26 words differ.
 
 ## Running the survey
 

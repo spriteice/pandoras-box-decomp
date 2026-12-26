@@ -419,7 +419,7 @@ class Plan:
 
 
 def string_bytes(item):
-    """Return a string literal. The bytes of a float can look like one, but not in ASCII."""
+    """Return a string literal. Only ASCII counts, which rules out most floats that look like one."""
     if (item.section == ".rodata" and item.name.startswith("$LC")
             and not item.part.relocations and item.part.code.endswith(b"\0")):
         value = item.part.code.rstrip(b"\0")
