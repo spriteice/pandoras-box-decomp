@@ -100,7 +100,7 @@ struct Camera : PlacedInstance {
     unsigned long unkF0;            // 0xF0
     float fov;                      // 0xF8
     float unkFC;                    // 0xFC
-    int unk100;                     // 0x100
+    int unk100;                     // 0x100  view needs rebuilding
     int unk104;                     // 0x104
     int unk108;                     // 0x108
     float unk10C;                   // 0x10C
@@ -117,7 +117,7 @@ struct Camera : PlacedInstance {
     // The view matrix is the inverse of the world matrix. Compute it again after a move.
     const Matrix &View() {
         const Matrix &world = World();
-        if (unkF0 < serial) {
+        if (serial > unkF0) {
             unkF0 = serial;
             matrixB0 = func_00185318(world);
             func_0023B5B8(1);
@@ -125,7 +125,8 @@ struct Camera : PlacedInstance {
         return matrixB0;
     }
 
-    // Defined after its caller, this stays out of line.
+    // View readers such as func_00169D70 test this together with unk104.
+    // func_001697F0 clears it after rebuilding the view matrices.
     void func_0023B5B8(int value) {
         unk100 = value;
     }

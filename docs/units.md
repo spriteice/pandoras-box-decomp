@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 42 parts. Its one object supplies 121
-  `cpp` ranges and 55 `.rodata` ranges with six jump tables, 35 vtables,
+- `src/game.cpp` includes 42 parts. Its one object supplies 124
+  `cpp` ranges and 56 `.rodata` ranges with six jump tables, 36 vtables,
   29 non-empty strings, two empty strings and three other constants.
   Assembly supplies the remaining code.
 - Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
@@ -234,7 +234,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Thirty-five tables link this way, starting with `Class_002BE9F8` (an ordinary
+Thirty-six tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -270,7 +270,9 @@ the view mask against both the server and its instances. Their groups share
 `Class_002C2E68`, whose slots 23 and 24 run before and after the loop over
 views. The type 28 group `Class_002BD1D8` makes the manager `Class_002C2998`.
 Its table inherits 23 of 26 slots from `Class_002BF7A0`, whose own table
-remains in assembly.
+remains in assembly. The manager makes `renEEPrimContext`, whose table at
+`0x002BD2A8` overrides slot 3 of `Class_002BF880` to link the visible
+instances' parts into the render lists.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

@@ -16,6 +16,7 @@ const unsigned int PRIM_POSITIONS = 1;
 const unsigned int PRIM_COLORS = 2;
 const unsigned int PRIM_STREAM2 = 4;
 const unsigned int PRIM_TEXTURE_COORDS = 8;
+const unsigned int PRIM_CULL_SPHERE = 0x10;
 const unsigned int PRIM_REBUILT = 0x20;
 const unsigned int PRIM_ONE_BUFFER = 0x40;
 
@@ -44,6 +45,13 @@ struct DrawModel {
     ModelExtra *unk44;             // 0x44
     char pad48[0x18];              // 0x48
     DrawPart *parts[1];            // 0x60  partCount entries
+
+    // Only the order shows this assert. Slot3 finishes the count before
+    // looking up a single part.
+    DrawPart *Part(int index) const {
+        GAME_ASSERT();
+        return parts[index];
+    }
 
     // func_001413E8 matches only with a getter. It reads the count twice.
     int PartCount() const {
@@ -161,7 +169,7 @@ struct PrimItem {
 
 // Vertices that other code fills in, in packets this class builds.
 struct PrimInstance : DrawInstance {
-    Vector unkE0;                                // 0xE0
+    Vector unkE0;                                // 0xE0  local sphere, radius in w
     PrimPacket *packets[PRIM_BUFFER_COUNT];      // 0xF0
     unsigned int streamCycle;                    // 0xF8
     unsigned int plainCycle;                     // 0xFC
@@ -207,13 +215,17 @@ struct DrawView {
     char pad368[0x44];             // 0x368
     unsigned int drawMask;         // 0x3AC
 
+    static Camera *CameraAt(const RenderLink *node) {
+        return static_cast<Camera *>(static_cast<const ServerItemNode *>(node)->item);
+    }
+
     // The view draws through the first camera on its list.
     Camera *FirstCamera() const {
         const RenderLink *node = cameras.next;
         if (node == &cameras) {
             return 0;
         }
-        return static_cast<Camera *>(static_cast<const ServerItemNode *>(node)->item);
+        return CameraAt(node);
     }
 };
 
@@ -225,8 +237,8 @@ struct RenderMatrices {
 
 // What all linked parts of one instance share.
 struct DrawNode {
-    void **unk0;                   // 0x0
-    LightBlock *unk4;              // 0x4
+    void **views;                  // 0x0   both blocks from func_00169D70
+    LightBlock *lights;            // 0x4
     RenderMatrices *matrices;      // 0x8
     unsigned int unkC;             // 0xC
     DrawInstance *instance;        // 0x10
@@ -234,9 +246,9 @@ struct DrawNode {
 
 // One part in a render list.
 struct DrawItem {
-    DrawItem *next;              // 0x0
+    DrawItem *next;                // 0x0
     DrawPacket *packet;            // 0x4
-    DrawNode *node;              // 0x8
+    DrawNode *node;                // 0x8
     DrawPart *part;                // 0xC
     float unk10;                   // 0x10
     unsigned char unk14;           // 0x14
@@ -245,8 +257,8 @@ struct DrawItem {
 };
 
 struct RenderBuckets {
-    DrawItem **buckets;          // 0x0
-    unsigned int unk4;             // 0x4
+    unsigned int count;            // 0x0   func_0023DC10 sets this to 1024
+    DrawItem **buckets;            // 0x4
 };
 
 // The server at index 3 of the server table, as far as the drawables use it.
@@ -259,12 +271,38 @@ struct RenderServer3 : Class_002C0978 {
 
 const int RENDER_PASS_COUNT = 2;
 const int RENDER_LAYER_COUNT = 2;
+const int RENDER_LAYER_COUNTERS = 8;
+const unsigned int DRAW_KEY_USE_LAYER = 0x8000;
+const unsigned int DRAW_BUCKET_MASK = 0x7FFF;
 
-struct RenderList {
-    char pad0[0x24];               // 0x0
-    unsigned int counts[RENDER_PASS_COUNT][8]; // 0x24
-    unsigned int unk64;            // 0x64
-    RenderBuckets layers[RENDER_PASS_COUNT][RENDER_LAYER_COUNT]; // 0x68
+// Both lists have the base at 002BD548. func_0023DD00 clears eight
+// counters per pass but func_0023DC10 builds just two bucket arrays.
+struct RenderList : Class_002C0978 {
+    RenderList(const ServerRecord *record);
+    unsigned int counts[RENDER_PASS_COUNT][RENDER_LAYER_COUNTERS]; // 0x24
+    RenderBuckets layers[RENDER_PASS_COUNT][RENDER_LAYER_COUNT];   // 0x64
+
+    // Count against the model's layer before limiting the bucket array index.
+    void CountParts(int pass, unsigned int &layer, int count) {
+        counts[pass][layer] += count;
+        if (layer >= RENDER_LAYER_COUNT) {
+            layer = RENDER_LAYER_COUNT - 1;
+        }
+    }
+
+    static unsigned int BucketLayer(unsigned int layer) {
+        if (layer >= RENDER_LAYER_COUNT) {
+            return RENDER_LAYER_COUNT - 1;
+        }
+        return layer;
+    }
+
+    void CountPart(int pass, unsigned int &layer) {
+        unsigned int index = layer;
+        counts[pass][index]++;
+        index = BucketLayer(index);
+        layer = index;
+    }
 };
 
 extern int D_00331058;             // pass
