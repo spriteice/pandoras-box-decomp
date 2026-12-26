@@ -197,12 +197,31 @@ extern "C" void func_0013F730(int channel, int interrupt) {
     }
 }
 
+// Count the words used at both ends of the half in use, then start on the
+// other half. Only the order shows the asserts. The buffer is read before
+// the half selector, and end is stored before computing the new selector.
+void Class_002BFD10::SwapBuffers() {
+    unsigned int *base = buffer;
+    GAME_ASSERT();
+    int first = firstHalf;
+    used = (write - (first ? base : base + halfSize))
+         + ((first ? base + halfSize : base + halfSize * 2) - end);
+    if (used > mostUsed) {
+        mostUsed = used;
+    }
+    start = write = OtherHalfStart(this);
+    end = start + halfSize;
+    GAME_ASSERT();
+    firstHalf = 1 - firstHalf;
+    state.Invalidate();
+}
+
 extern "C" void func_0013F8A0(void) {
     D_0032ED60 = CONTEXT_STACK_CAPACITY;
     func_0013F6B8();
 }
 
-extern "C" void func_0013F8C8(PacketContext *context) {
+extern "C" void func_0013F8C8(Class_002BFD30 *context) {
     D_0032F168 = context->write;
     D_0033101C = context->start;
 }
@@ -276,6 +295,76 @@ extern "C" void func_0013FAB8(RenderEntry *entry) {
     RenderNode *node = (RenderNode *)func_0013DA10(D_002C7910.pool);
     node->Init(entry);
     node->InsertBefore(pos);
+}
+
+extern "C" Class_002BFD30 *func_0013FB48(unsigned int size, unsigned int key, RenderCallback callback, int flags) {
+    Class_002BFD30 *context = new Class_002BFD10(size);
+    func_0013FAB8(new RenderEntry(context, key, callback, flags));
+    return context;
+}
+
+extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, RenderCallback callback, int flags) {
+    Class_002BFD30 *context = new Class_002BFCF0(size);
+    func_0013FAB8(new RenderEntry(context, key, callback, flags));
+    return context;
+}
+
+// Step to the next entry, or return false at the list's head. The search in
+// func_0013FE10 suggests an inline function. It has the step and the end test at
+// the bottom. With both written in the loop, the compiler puts them at the top.
+inline bool NextRenderLink(RenderLink *&pos) {
+    pos = pos->next;
+    if (pos == &D_002CBBB0) {
+        return false;
+    }
+    return true;
+}
+
+// Only the order in func_0013FE10 shows the assert. Both tag words and
+// the new write pointer are stored before the pop starts aligning it.
+inline void WriteDmaTag(unsigned int code, unsigned int address) {
+    unsigned int *p = AlignPacket(D_0032F168);
+    *p++ = code;
+    *p++ = address;
+    D_0032F168 = p;
+    GAME_ASSERT();
+}
+
+// Run the callbacks, each in its own context. Then end each packet with a jump to
+// the next one, except the last. Empty packets and entries with either flag are
+// left out.
+extern "C" void func_0013FE10(void) {
+    RenderLink *pos;
+    for (pos = D_002CBBB0.next; pos != &D_002CBBB0; pos = pos->next) {
+        RenderEntry *entry = ((RenderNode *)pos)->entry;
+        if (entry->callback) {
+            PushPacketContext(entry->context);
+            entry->callback();
+            PopPacketContext();
+        }
+    }
+
+    pos = D_002CBBB0.next;
+    while (pos != &D_002CBBB0) {
+        RenderEntry *entry = ((RenderNode *)pos)->entry;
+        if (entry->Flag2() || (entry->flags & RENDER_UNCHAINED)
+            || entry->context->start == entry->context->write) {
+            pos = pos->next;
+            continue;
+        }
+        while (NextRenderLink(pos)) {
+            RenderEntry *next = ((RenderNode *)pos)->entry;
+            if (!(next->Flag2() || (next->flags & RENDER_UNCHAINED)
+                  || next->context->start == next->context->write)) {
+                break;
+            }
+        }
+        if (pos != &D_002CBBB0) {
+            PushPacketContext(entry->context);
+            WriteDmaTag(DMA_NEXT, (unsigned int)((RenderNode *)pos)->entry->context->start);
+            PopPacketContext();
+        }
+    }
 }
 
 // Recheck the mode after the first swap. Mode 2 requests another swap.

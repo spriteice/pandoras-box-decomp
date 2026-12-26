@@ -620,6 +620,11 @@ itself is in [classes.md](classes.md#layout).
   that is tested again (`IsLargestZ` in `src/game/ballHull.cpp`). A plain `if` with
   the same tests branches directly. One that returns a single float comparison leaves
   it too (`IsContactOutside` in the same file).
+- A list walk entered by a jump to its step, with the step and the end test at the
+  bottom, can be a `while` over an inline function that steps and returns `false` at the
+  end from an `if` (`NextRenderLink` in `src/game/packet.cpp`). With both in the
+  loop, or in one function that returns the comparison, the step and the test come
+  first. Two functions, one for each, also match.
 - A vector loaded once before a loop and kept in one register for its passes and for the
   code after it can be a copy of a copy. In `func_0013CA50` the loop reads `tested`, a copy
   of `centre`, itself a copy of `start`. The compiler replaces a copy across blocks by

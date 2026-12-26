@@ -126,14 +126,10 @@ segments:
       - [0x406A8, asm, text_0013F6A8]  # end of an unused function
       - [0x406B0, asm, text_0013F6B0]  # end of an unused function
       - [0x406B8, cpp, game/0013F6B8]
-      - [0x407C8, asm, text_0013F7C8]
-      - [0x408A0, cpp, game/0013F8A0]
       - [0x408E8, asm, text_0013F8E8]
       - [0x40970, cpp, game/0013F970]
       - [0x40A70, asm, text_0013FA70]
       - [0x40A78, cpp, game/0013FA78]
-      - [0x40B48, asm, text_0013FB48]
-      - [0x411A0, cpp, game/001401A0]
       - [0x413C8, asm, text_001403C8]
       - [0x6C120, cpp, game/0016B120]
       - [0x6C1F0, asm, text_0016B1F0]
@@ -184,6 +180,8 @@ segments:
       - [0xD9788, asm, text_001D8788]
       - [0x137108, cpp, game/00236108]
       - [0x137158, asm, text_00236158]
+      - [0x137358, cpp, game/00236358]
+      - [0x137378, asm, text_00236378]
       - [0x137860, cpp, game/00236860]
       - [0x137900, asm, text_00236900]
       - [0x137928, cpp, game/00236928]
@@ -204,7 +202,7 @@ segments:
       - [0x13A590, asm, text_00239590]
       - [0x13A5A0, cpp, game/002395A0]
       - [0x13A8B0, asm, text_002398B0]
-      - [0x13BBB0, cpp, game/0023ABB0]
+      - [0x13BA50, cpp, game/0023AA50]
       - [0x13BC50, asm, text_0023AC50]
       - [0x13BD08, cpp, game/0023AD08]
       - [0x13BD30, asm, text_0023AD30]
@@ -348,7 +346,10 @@ segments:
       - [0x1C0448, .rodata, game/002BF448]  # vtable of Class_002BF448
       - [0x1C0460, rodata, rodata_002BF460]
       - [0x1C0C10, .rodata, game/002BFC10]  # vtable of Class_002BFC10
-      - [0x1C0CF0, rodata, rodata_002BFCF0]
+      - [0x1C0CF0, .rodata, game/002BFCF0]  # vtable of Class_002BFCF0
+      - [0x1C0D10, .rodata, game/002BFD10]  # vtable of Class_002BFD10
+      - [0x1C0D30, .rodata, game/002BFD30]  # vtable of Class_002BFD30
+      - [0x1C0D50, rodata, rodata_002BFD50]
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, rodata, rodata_002C03D0]
       - [0x1C1480, .rodata, game/002C0480]  # vtable of Class_002C0480
