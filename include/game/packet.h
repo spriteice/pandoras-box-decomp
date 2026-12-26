@@ -13,7 +13,7 @@ typedef Quadword PacketQuad;
 const int DMA_CNT = 0x10000000;
 const int DMA_REF = 0x30000000;
 const int DMA_END = 0x70000000;
-// Transfer the tags too.
+// CHCR.TTE sends the upper 64 bits of each DMA tag to VIF1.
 const int DMA_TRANSFER_TAG = 0x40;
 const int VIF_ITOP = 0x04000000;
 const int VIF_UNPACK_V4_32 = 0x6C000000;
@@ -28,7 +28,7 @@ const int GIF_EOP_SHIFT = 15;
 const int GIF_ONE_REGISTER = 0x10000000;
 const int GIF_ADDRESS_DATA = 0xE;
 
-// GS registers the flush below can send, by address.
+// GS registers sent by func_0013EFF0, by address.
 enum GsRegister {
     GS_RGBAQ = 1,
     GS_TEX0_1 = 6,
@@ -87,6 +87,13 @@ const int STATE_STACK_CAPACITY = 4;
 struct PacketStateStack {
     PacketState *entries[STATE_STACK_CAPACITY];  // 0x0
     int top;                                   // 0x10
+
+    // Only the order in func_0013F4E0 shows the assert. It copies eop
+    // before finishing the address of the stack.
+    PacketState *Top() const {
+        GAME_ASSERT();
+        return entries[top];
+    }
 
     // The push assert keeps this code apart from the test that follows the
     // push. The pop assert aligns the test at the end of the walk.
@@ -175,7 +182,7 @@ extern unsigned int D_0032ED60;
 extern PacketContext *D_0032ED68[CONTEXT_STACK_CAPACITY];
 extern unsigned int *D_0032F168;
 extern unsigned int D_00331010;
-extern unsigned int *D_00331014;
+extern unsigned int D_00331014;
 extern unsigned int *D_00331018;
 extern unsigned int *D_0033101C;
 extern DmaChannel *D_00331020;

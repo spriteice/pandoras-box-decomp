@@ -1,6 +1,12 @@
 #ifndef GAME_DMACHANNEL_H
 #define GAME_DMACHANNEL_H
 
+const int DMA_VIF0 = 0;
+const int DMA_VIF1 = 1;
+const int DMA_GIF = 2;
+const int DMA_FROM_SPR = 8;
+const int DMA_TO_SPR = 9;
+
 // The registers of one DMA channel. Only the first is used directly.
 struct DmaChannel {
     unsigned int control;           // 0x0

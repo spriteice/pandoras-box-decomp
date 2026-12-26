@@ -2,10 +2,24 @@
 #include "game/dmaChannel.h"
 #include "game/libkernl.h"
 
+// Start a packed GIF tag with one register per loop. Save its address and
+// the loop size for func_0013FA78.
+inline void OpenGifTag(int eop, unsigned int reg, unsigned int size) {
+    unsigned int *tag = D_0032F168;
+    D_00331014 = (unsigned int)tag;
+    D_00331010 = size;
+    tag[0] = eop << GIF_EOP_SHIFT;
+    tag[1] = GIF_ONE_REGISTER;
+    tag[2] = reg;
+    tag[3] = 0;
+    D_0032F168 += 4;
+}
+
 // Cache one pending value and append it as a pair of data and address.
 inline void WriteRegister(PacketState *state, PacketHalf *&p, int reg) {
-    state->current[reg] = state->pending[reg];
-    p[0] = state->pending[reg];
+    PacketHalf value = state->pending[reg];
+    state->current[reg] = value;
+    p[0] = value;
     p[1] = reg;
     p += 2;
 }
@@ -16,21 +30,18 @@ inline void UpdateRegister(PacketState *state, PacketHalf *&p, int reg) {
     }
 }
 
-// Send the registers whose pending values differ from the cached ones. RGBAQ
-// always goes out.
+#ifdef NONMATCHING
+// Send RGBAQ and the marked registers whose pending values differ from the
+// cache. The compiler loads the masks after writing the GIF tag. The original
+// loads them before it. The tag stores and the advance past RGBAQ also move.
 extern "C" void func_0013EFF0(PacketState *state, int eop) {
     func_0013F540(DMA_CNT);
-    *D_0032F168++ = 0;
+    *D_0032F168 = 0;
+    D_0032F168++;
     func_0013FA20();
-    D_00331010 = sizeof(PacketQuad);
-    D_00331014 = D_0032F168;
     PacketHalf low = state->masks[0];
     PacketHalf high = state->masks[1];
-    D_0032F168[0] = eop << GIF_EOP_SHIFT;
-    D_0032F168[1] = GIF_ONE_REGISTER;
-    D_0032F168[2] = GIF_ADDRESS_DATA;
-    D_0032F168[3] = 0;
-    D_0032F168 += 4;
+    OpenGifTag(eop, GIF_ADDRESS_DATA, sizeof(PacketQuad));
     PacketHalf *p = (PacketHalf *)D_0032F168;
     WriteRegister(state, p, GS_RGBAQ);
     if (low & ((PacketHalf)1 << GS_TEX0_1)) {
@@ -106,12 +117,12 @@ extern "C" void func_0013EFF0(PacketState *state, int eop) {
     func_0013FA78();
     func_0013FA48();
     func_0013F5E0();
-    state->masks[0] = 0;
-    state->masks[1] = 0;
+    state->masks[0] = state->masks[1] = 0;
 }
+#endif
 
 extern "C" void func_0013F4E0(int eop) {
-    PacketState *state = D_002CBB98.entries[D_002CBB98.top];
+    PacketState *state = D_002CBB98.Top();
     if (state->Changed()) {
         func_0013EFF0(state, eop);
     }
@@ -157,25 +168,30 @@ extern "C" unsigned int func_0013F648(void) {
 
 extern "C" void func_0013F6B8(void) {
     sceDmaReset(1);
-    D_00331020 = sceDmaGetChan(1);
-    D_00331024 = sceDmaGetChan(2);
-    D_00331028 = sceDmaGetChan(8);
-    D_0033102C = sceDmaGetChan(9);
+    D_00331020 = sceDmaGetChan(DMA_VIF1);
+    D_00331024 = sceDmaGetChan(DMA_GIF);
+    D_00331028 = sceDmaGetChan(DMA_FROM_SPR);
+    D_0033102C = sceDmaGetChan(DMA_TO_SPR);
     D_00331020->control |= DMA_TRANSFER_TAG;
 }
 
 // Send the current packet to VIF1 (channel 1) or the GIF (channel 2).
+// Only the order shows the assert. Both saves precede loading the constant
+// for the interrupt test.
 extern "C" void func_0013F730(int channel, int interrupt) {
+    GAME_ASSERT();
     if (interrupt == 1) {
         iFlushCache(0);
     } else {
         FlushCache(0);
     }
     switch (channel) {
-    case 1:
+    case DMA_VIF0:
+        break;
+    case DMA_VIF1:
         sceDmaSend(D_00331020, D_0033101C);
         break;
-    case 2:
+    case DMA_GIF:
         sceDmaSend(D_00331024, D_0033101C);
         break;
     }
@@ -242,9 +258,9 @@ extern "C" void func_0013FA48(void) {
 // Fill in NLOOP, excluding the GIF tag itself, and return it. Two callers,
 // func_00154830 and func_00154C08, store the result.
 extern "C" unsigned int func_0013FA78(void) {
-    unsigned int count = ((unsigned int)D_0032F168 - (unsigned int)D_00331014 - sizeof(PacketQuad))
+    unsigned int count = ((unsigned int)D_0032F168 - D_00331014 - sizeof(PacketQuad))
                          / D_00331010;
-    *D_00331014 |= count;
+    *(unsigned int *)D_00331014 |= count;
     return count;
 }
 
