@@ -134,8 +134,6 @@ segments:
       - [0x41DA8, cpp, game/00140DA8]
       - [0x421B8, asm, text_001411B8]
       - [0x42350, cpp, game/00141350]
-      - [0x423E8, asm, text_001413E8]
-      - [0x42710, cpp, game/00141710]
       - [0x427D8, asm, text_001417D8]
       - [0x6C120, cpp, game/0016B120]
       - [0x6C1F0, asm, text_0016B1F0]

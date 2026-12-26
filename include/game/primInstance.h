@@ -7,6 +7,7 @@
 // These names are ours and describe only the structure of the objects.
 const unsigned int PRIM_STREAM_COUNT = 4;
 const int PRIM_BUFFER_COUNT = 2;
+const int PRIM_SLOT_COUNT = 3;  // places for an item in VU1's memory
 
 // Flags of a PrimHeader. The builders pair 1 with GIF register 5 (XYZ2),
 // add register 1 (RGBAQ) for 2 and register 2 (ST) for 8.
@@ -27,6 +28,11 @@ struct DrawModel {
     short partCount;               // 0x40
     char pad42[0x1E];              // 0x42
     DrawPart *parts[1];            // 0x60  partCount entries
+
+    // func_001413E8 matches only with a getter. It reads the count twice.
+    int PartCount() const {
+        return partCount;
+    }
 };
 
 // The model array in the header. func_0023DEF0 appends to it.
@@ -73,6 +79,11 @@ struct DmaTag {
     unsigned int code;             // 0x0
     unsigned int address;          // 0x4
     unsigned int vif[2];           // 0x8
+
+    void Ref(const void *data, int quadwords) {
+        code = DMA_REF | quadwords;
+        address = (unsigned int)data;
+    }
 };
 
 // func_00158548 reads the low half of type and uses the halfword at 8 as
@@ -109,8 +120,8 @@ struct PrimPacket : DrawPacket {
     PrimPacket(unsigned int count, DrawBits bits) : DrawPacket(count, bits, 1, 1) {
         type = 0x1D;
         unk19 = 0;
-        // The allocating arm of func_001411B8 has a padded label at
-        // 0x00141290. Both paths finish these stores before the join.
+        // A guess for func_001411B8. Without it the compiler shares the last three
+        // stores between the two arms.
         GAME_ASSERT();
         unk1C = 0;
         unk1E = 0;

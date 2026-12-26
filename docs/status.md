@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 524 / 5,935 | 5 | 106,136 / 1,488,080 | 7.13% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 533 / 5,935 | 6 | 108,336 / 1,488,080 | 7.28% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 524 / 6,839 | 5 | 106,136 / 1,686,436 | 6.29% |
+| All of `.text` |  | 533 / 6,839 | 6 | 108,336 / 1,686,436 | 6.42% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -76,23 +76,6 @@ Functions marked `FAKEMATCH`: 0.
 - Follow the vertex packets in `src/game/primInstance.cpp` to `func_001417D8`,
   which builds an item on demand and returns a pointer into a vertex stream.
   `renEEPrimContext::ProcessServer` picks the packet by the last written index.
-  The constructor, destructor, frame pair, code setup, stream reservation and
-  two buffer builders match.
-- The sixth near miss, `PrimInstance::func_001411B8`, builds the packet header.
-  The compiler gives the placement address the register used for the allocation
-  result and copies the result pointer later in both arms. The stack slots,
-  padding and arithmetic at the join match. Without the assert before the two
-  halfword stores the compiler shares the last three stores between the paths.
-- `PrimInstance::func_001413E8` stays in assembly. A trial differed in 4 of 202
-  words. The compiler cleared the last VIF word before the remainder was
-  available, the original after storing it. The behaviour check compared 769
-  inputs and missed only the zero-divisor trap at +0x240 in both versions.
-  A load separates the division from its guard, as in the heap case below.
-  To resume, use a getter for the signed part count. After alignment, read
-  the packet, take the signed item index modulo 3 and save the unsigned packet
-  count. Write the REF and RET codes and addresses, then the count modulo 3
-  at 0x1A and the two RET VIF words. Give 0x2AB and the default separate
-  returns of zero in the switch for the next VU1 address.
 - Follow the three kicks in `src/game/flipPackets.cpp` into the code that
   builds their packets. `func_00143008` can reuse the previous flip packet,
   `func_001431F8` clears both buffers to black and `func_00143620` copies the
@@ -129,6 +112,15 @@ Functions marked `FAKEMATCH`: 0.
   match. An assert after those two stores brings the masks forward and leaves
   about nine words out of place. Masks in a union also bring them forward. Nothing else
   shows either, so the source uses neither.
+- A sixth near miss, `PrimInstance::func_001411B8` in the same file as the vertex
+  packets above, differs in 36 of 102 words, all in its two arms. In the first
+  the original has the context in `$v0` and the packet's address in `$v1`, the draft
+  the other way round. In both it copies the result to `$a2` early in the
+  constructor, the draft at its end. Without the assert in `PrimPacket`'s
+  constructor both copies are in place, but the compiler then shares the last three
+  stores of the arms. The original cannot share them, because its arms use
+  different registers. So that assert is probably wrong, and what is missing is
+  what gives the first arm `$v1`. About 15,000 shapes gave no match.
 - Reach every path of `func_00137AF8`. It is `func_00137508` with one more
   test, and its draft differs in 39 of 388 words. The check compared 1,260
   inputs without a difference but missed 7 instructions. They need a mask word

@@ -60,11 +60,15 @@ PrimInstance::~PrimInstance() {
     func_0013DB98(items);
 }
 
+// Begin a frame of the rebuilt kind with an empty packet for the buffer that is not
+// drawn.
 void PrimInstance::func_00141030() {
     packets[0] = 0;
     packets[1] = 0;
     // Only the order shows this assert. Both pointers are cleared before reading drawn.
     GAME_ASSERT();
+    // The byte itself is kept over the call. With its opposite in the variable the
+    // test comes before the call.
     int current = drawn;
     PrimPacket *packet = func_001411B8();
     int buffer = !current;
@@ -79,6 +83,7 @@ inline void AdvancePacket(Class_002BFD30 *context, int quadwords) {
     context->start = context->write += quadwords * 4;
 }
 
+// End that frame and take the space it used from the shared context.
 void PrimInstance::func_00141090() {
     int size = (char *)write - (char *)packets[drawn ? 0 : 1];
     AdvancePacket(D_00331048, (size + 15) / 16);
@@ -93,6 +98,7 @@ inline unsigned int VifUnpack(unsigned int flags, unsigned int count, unsigned i
     return code | flags | (count & VIF_NUM_MASK) << VIF_NUM_SHIFT;
 }
 
+// Prepare the VIF codes and the GIF tag that every item repeats.
 void PrimInstance::func_001410E8() {
     PrimHeader *h = Header();
     streamCycle = VifCycle(vertexQuadwords);
@@ -109,8 +115,10 @@ void PrimInstance::func_001410E8() {
 }
 
 #ifdef NONMATCHING
-// The compiler keeps the placement address in a different register and
-// copies the result pointer later in both arms than the original does.
+// Make an empty packet, in the shared context if it is rebuilt in each frame.
+// In the first arm the compiler swaps the registers of the context and the packet's
+// address, and in both arms it copies the result after the constructor's last
+// store, where the original copies it just after the first ones.
 PrimPacket *PrimInstance::func_001411B8() {
     DrawBits bits(0, ~0);
     if (Header()->flags & PRIM_COLORS) {
@@ -135,6 +143,8 @@ PrimPacket *PrimInstance::func_001411B8() {
 }
 #endif
 
+// Start one stream with its unpack code, so that the data begins on a quadword.
+// Return the address after the data.
 unsigned int *PrimInstance::func_00141350(unsigned int *p, int stream, int item, int buffer) {
     while (((unsigned int)p & 0xF) != 0xC) {
         *p++ = 0;
@@ -145,6 +155,81 @@ unsigned int *PrimInstance::func_00141350(unsigned int *p, int stream, int item,
     return p + Header()->vertexCount * 4;
 }
 
+// Whether any part of the first model has bit 0 of its flags set.
+inline int AnyPartFlag(const DrawHeader *draw) {
+    int any = 0;
+    const DrawModel *model = draw->models[0];
+    for (int i = 0; i < model->PartCount(); i++) {
+        if (model->parts[i]->flags & 1) {
+            any = 1;
+        }
+    }
+    return any;
+}
+
+// The next of the three places in VU1's memory. The original tests 0x2AB on its
+// own although it gives the same result as any other value.
+inline unsigned int NextVuAddress(unsigned int address) {
+    switch (address) {
+    case 0:
+        return 0x155;
+    case 0x155:
+        return 0x2AB;
+    case 0x2AB:
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+// Build one item: its vertex streams, left empty for other code to fill, and the
+// DMA tag that sends it. The tag after it ends the chain and starts the program
+// for the item's place in VU1's memory.
+void PrimInstance::func_001413E8(int index, int buffer) {
+    packets[buffer]->count++;
+    unsigned int *p = write;
+    PrimItem *item = &items[index];
+    item->start[buffer] = p;
+    *p++ = streamCycle;
+    *p++ = VifUnpack(0xC000, 1, vuAddress);
+    item->tagOffset = p - item->start[buffer];
+    *p++ = gifTag[0];
+    *p++ = gifTag[1];
+    *p++ = gifTag[2];
+    *p++ = gifTag[3];
+    if (Header()->flags & PRIM_POSITIONS) {
+        p = func_00141350(p, 0, index, buffer);
+    }
+    if (Header()->flags & PRIM_STREAM2) {
+        p = func_00141350(p, 2, index, buffer);
+    }
+    if (Header()->flags & PRIM_COLORS) {
+        p = func_00141350(p, 1, index, buffer);
+    }
+    if (Header()->flags & PRIM_TEXTURE_COORDS) {
+        *p++ = VIF_STMOD | AnyPartFlag(draw);
+        p = func_00141350(p, 3, index, buffer);
+        *p++ = VIF_STMOD;
+    }
+    *p++ = plainCycle;
+    while (((unsigned int)p & 0xF) != ((unsigned int)item->start[buffer] & 0xF)) {
+        *p++ = 0;
+    }
+    PrimPacket *packet = packets[buffer];
+    packet->unk1A = packet->count % PRIM_SLOT_COUNT;
+    DmaTag *tag = &packet->tags[index];
+    tag->Ref(item->start[buffer], (int)p - (int)item->start[buffer] >> 4);
+    DmaTag *end = tag + 1;
+    end->code = DMA_RET;
+    end->address = 0;
+    end->vif[0] = VIF_MSCAL | (unsigned int)(index % PRIM_SLOT_COUNT * 0x18) >> 3;
+    end->vif[1] = 0;
+    unsigned int next = NextVuAddress(vuAddress);
+    write = p;
+    vuAddress = next;
+    built++;
+}
+
 inline void EndChain(DmaTag *tag) {
     tag->code = DMA_RET;
     tag->address = 0;
@@ -152,6 +237,7 @@ inline void EndChain(DmaTag *tag) {
     tag->vif[1] = 0;
 }
 
+// Start a buffer without items.
 void PrimInstance::func_00141710(int buffer) {
     built = 0;
     vuAddress = 0;
@@ -161,6 +247,7 @@ void PrimInstance::func_00141710(int buffer) {
     write = (unsigned int *)(((unsigned int)packet + PrimPacket::Size(count + 1) + 15) & ~15);
 }
 
+// Build all items of a buffer.
 void PrimInstance::func_00141768(int buffer) {
     func_00141710(buffer);
     int count = Header()->itemCount;
