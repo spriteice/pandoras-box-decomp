@@ -706,6 +706,10 @@ itself is in [classes.md](classes.md#layout).
   `PrimInstance::func_001413E8` (`src/game/primInstance.cpp`) matches with the count's
   remainder stored before the whole tag is written. Stored where the original's
   instruction stands, between the tag's words, the last word is cleared too early.
+- One assert at entry can both keep the register saves ahead of the first
+  store and pad a later branch target. In `PrimInstance::func_001417D8` it
+  aligns the target after the call to `func_001413E8` even without a second
+  assert inside the branch.
 
 ## Running the survey
 

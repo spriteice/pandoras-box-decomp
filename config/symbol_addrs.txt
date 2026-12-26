@@ -239,6 +239,7 @@ func_001417D8__12PrimInstanceiiUii = 0x001417D8; // type:func size:0xA8
 __14Class_002BD1D8PC17ServerGroupRecord = 0x001418C8; // type:func size:0x228
 Slot27__16renEEPrimContext = 0x00141AF0; // type:func size:0x88
 __14Class_002BF880PC12ServerRecord = 0x00150F80; // type:func size:0x100
+Slot3__14Class_002BF880 = 0x00151080; // type:func size:0xD0
 func_00151150 = 0x00151150; // type:func size:0xA0
 func_001513B8 = 0x001513B8; // type:func size:0x68
 GetBytes__10ringBufferiPc = 0x0016B120; // type:func size:0xD0
@@ -438,6 +439,10 @@ SwapBuffers__14Class_002BFCF0 = 0x0023AB38; // type:func size:0x78
 _$_14Class_002BFC10 = 0x0023ABB0; // type:func size:0xA0
 _$_14Class_002C2F80 = 0x0023AD08; // type:func size:0x28
 Size__16AttachmentSourceUiUiUi = 0x0023B0D8; // type:func size:0x30
+_$_14Class_002BF880 = 0x0023B170; // type:func size:0xA0
+Slot14__14Class_002BF880i = 0x0023B210; // type:func size:0x58
+Slot27__14Class_002BF880 = 0x0023B268; // type:func size:0x8
+Slot28__14Class_002BF880 = 0x0023B270; // type:func size:0x8
 _$_14Class_002C2E68 = 0x0023B2A8; // type:func size:0x28
 Slot23__14Class_002C2E68 = 0x0023B2D0; // type:func size:0x40
 Slot3__14Class_002C2E68 = 0x0023B520; // type:func size:0x50
@@ -571,6 +576,7 @@ _vt$14Class_002BE7F0 = 0x002BE7F0; // size:0x20
 _vt$14Class_002BE810 = 0x002BE810; // size:0x30
 _vt$14Class_002BE9F8 = 0x002BE9F8; // size:0x20
 _vt$14Class_002BF448 = 0x002BF448; // size:0x18
+_vt$14Class_002BF880 = 0x002BF880; // size:0xF0
 _vt$14Class_002BFC10 = 0x002BFC10; // size:0xE0
 _vt$14Class_002BFCF0 = 0x002BFCF0; // size:0x20
 _vt$14Class_002BFD10 = 0x002BFD10; // size:0x20
@@ -669,9 +675,6 @@ _$_14Class_002BF7A0 = 0x0023B278; // type:func
 
 // The table of the drawables' server. Its first ordinary virtual is still in assembly.
 _vt$16renEEPrimContext = 0x002BD2A8; // size:0xF0
-
-// The table of the server's base, for the same reason.
-_vt$14Class_002BF880 = 0x002BF880; // size:0xF0
 
 // Constructors of a sound in a bank and of the sound server, still in assembly.
 __5SoundUi = 0x001734A8; // type:func size:0x18

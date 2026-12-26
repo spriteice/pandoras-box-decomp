@@ -261,13 +261,11 @@ void PrimInstance::func_00141768(int buffer) {
 // The address of one vertex in a stream of an item, for code that fills it in. An
 // item that is not built yet must be the next one, because only that one is built.
 Vector *PrimInstance::func_001417D8(int stream, int vertex, unsigned int item, int buffer) {
-    // Only the order shows this assert. The buffer is stored after all the register
-    // saves.
+    // This assert keeps the register saves ahead of the store to written
+    // and pads the branch target after the call to func_001413E8.
     GAME_ASSERT();
     written = buffer;
     if (item >= built) {
-        // The padded target after the call shows this assert.
-        GAME_ASSERT();
         func_001413E8(item, buffer);
     }
     PrimItem *entry = &items[item];

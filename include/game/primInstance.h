@@ -181,6 +181,14 @@ struct PrimInstance : DrawInstance {
     }
 };
 
+// func_00152E28 selects each view in turn for the drawables' updates.
+struct DrawView {
+    char pad0[0x3AC];              // 0x0
+    unsigned int drawMask;         // 0x3AC
+};
+
+extern DrawView *D_0033104C;
+
 // Shared render context. Rebuilt packets grow from write. ProcessServer also
 // reserves space downwards from end.
 extern Class_002BFD30 *D_00331048;

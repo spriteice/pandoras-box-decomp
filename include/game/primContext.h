@@ -3,11 +3,12 @@
 
 #include "game/serverManager.h"
 
-// The servers, their manager and the group of the instances that build their own
-// vertex packets (game/primInstance.h).
+// func_0017D0A0 registers this type as "renEEPrimSvr".
 const unsigned int PRIM_SERVER_TYPE = 0x1C;
 
-// A server of such instances. Its name is second-hand (config/symbol_addrs.txt).
+// Server of instances that build their own vertex packets (game/primInstance.h).
+// The class name is second-hand, from the reported demo symbol for Slot3
+// (config/symbol_addrs.txt).
 struct renEEPrimContext : Class_002BF880 {
     renEEPrimContext(const ServerRecord *record) : Class_002BF880(record) {}
     // These four are still in assembly. Slot3 links the packets of the visible
