@@ -13,10 +13,14 @@ typedef Quadword PacketQuad;
 const int DMA_CNT = 0x10000000;
 const int DMA_NEXT = 0x20000000;
 const int DMA_REF = 0x30000000;
+const int DMA_RET = 0x60000000;
 const int DMA_END = 0x70000000;
 // CHCR.TTE sends the upper 64 bits of each DMA tag to VIF1.
 const int DMA_TRANSFER_TAG = 0x40;
+const int VIF_STCYCL = 0x01000000;
 const int VIF_ITOP = 0x04000000;
+const int VIF_STMOD = 0x05000000;
+const int VIF_MSCAL = 0x14000000;
 const int VIF_UNPACK_V4_32 = 0x6C000000;
 const int VIF_DIRECT = 0x50000000;
 const int VIF_NUM_SHIFT = 16;

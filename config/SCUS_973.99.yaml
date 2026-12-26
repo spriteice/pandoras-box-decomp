@@ -131,6 +131,8 @@ segments:
       - [0x40A70, asm, text_0013FA70]
       - [0x40A78, cpp, game/0013FA78]
       - [0x41D98, asm, text_00140D98]
+      - [0x41DA8, cpp, game/00140DA8]
+      - [0x427D8, asm, text_001417D8]
       - [0x6C120, cpp, game/0016B120]
       - [0x6C1F0, asm, text_0016B1F0]
       - [0x6E148, cpp, game/0016D148]  # 0x16D148 func_0016D148
