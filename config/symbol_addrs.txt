@@ -180,6 +180,21 @@ __18PerformanceCounterPCciUiUi = 0x0013E370; // type:func size:0x60
 func_0013E3E0 = 0x0013E3E0; // type:func size:0x40
 func_0013E420 = 0x0013E420; // type:func size:0x40
 func_0013E460 = 0x0013E460; // type:func size:0x160
+func_0013E5C0 = 0x0013E5C0; // type:func size:0xB0
+func_0013E670 = 0x0013E670; // type:func size:0x60
+__12CameraHeaderPCc = 0x0013E6D0; // type:func size:0x80
+__12CameraHeaderPC8WadEntryPC12CameraRecord = 0x0013E750; // type:func size:0x2D0
+__nw__6CameraUi = 0x0013EA20; // type:func size:0x38
+__6CameraP12CameraHeader = 0x0013EA58; // type:func size:0xF0
+_$_6Camera = 0x0013EB48; // type:func size:0x60
+func_0013EBA8__6Camera = 0x0013EBA8; // type:func size:0x28
+Bind__6Camera = 0x0013EBD0; // type:func size:0x78
+func_0013EC48__6Camera = 0x0013EC48; // type:func size:0x48
+__14Class_002BBB08PC12ServerRecord = 0x0013EC90; // type:func size:0x160
+_$_14Class_002BBB08 = 0x0013EDF0; // type:func size:0xA0
+Slot10__14Class_002BBB08PC8WadEntryPC10ItemHeader = 0x0013EE98; // type:func size:0x50
+Slot19__14Class_002BBB08P10ItemHeader = 0x0013EEE8; // type:func size:0x38
+Slot21__14Class_002BBB08P14Class_002C0978 = 0x0013EF20; // type:func size:0x48
 func_0013F8C8 = 0x0013F8C8; // type:func size:0x20
 func_0013F970 = 0x0013F970; // type:func size:0x58
 func_0013F9C8 = 0x0013F9C8; // type:func size:0x58
@@ -377,6 +392,7 @@ _$_12ContextEntry = 0x00239820; // type:func size:0x90
 _$_14Class_002BFC10 = 0x0023ABB0; // type:func size:0xA0
 _$_14Class_002C2F80 = 0x0023AD08; // type:func size:0x28
 Size__16AttachmentSourceUiUiUi = 0x0023B0D8; // type:func size:0x30
+__13CameraElement = 0x0023B5B0; // type:func size:0x8
 _$_14Class_002BF448 = 0x0023B870; // type:func size:0x68
 __10ServerHead = 0x0023B8D8; // type:func size:0x10
 _$_12ItemWithList = 0x0023C850; // type:func size:0x60
@@ -473,6 +489,7 @@ func_0025B6B0 = 0x0025B6B0; // type:func size:0x20
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
+_vt$14Class_002BBB08 = 0x002BBB08; // size:0xE0
 _vt$14Class_002BD8A8 = 0x002BD8A8; // size:0x38
 _vt$14Class_002BD8E0 = 0x002BD8E0; // size:0x30
 _vt$14Class_002BD9D0 = 0x002BD9D0; // size:0xE0
@@ -593,6 +610,12 @@ Slot8__14Class_002BDC50G6Vector = 0x0013A1A0; // type:func size:0x3D0
 Slot9__14Class_002BDC50P14Class_002BDD10P13BallHullStateT2 = 0x0013AF60; // type:func size:0xE8
 Slot10__14Class_002BDC50G6Vectorf = 0x0013A758; // type:func size:0x200
 
+// The camera header's strings. Other functions share all three.
+// Let the empty string extend to the next label so splat includes its alignment padding.
+D_002B1300 = 0x002B1300;
+D_002B16B0 = 0x002B16B0; // size:0x7
+D_002B16B8 = 0x002B16B8; // size:0x5
+
 // Strings used by the sound emitter header. Several tables also use "None".
 D_002B13D8 = 0x002B13D8; // size:0x5
 D_002B25E0 = 0x002B25E0; // size:0x5
@@ -666,7 +689,6 @@ func_002448B0 = 0x002448B0; // type:func
 // can require every non-null method pointer to name a real function.
 func_00117DA8 = 0x00117DA8; // type:func
 func_0012B0F0 = 0x0012B0F0; // type:func
-func_0013EE98 = 0x0013EE98; // type:func
 func_0016C4E0 = 0x0016C4E0; // type:func
 func_001BABA8 = 0x001BABA8; // type:func
 func_00227580 = 0x00227580; // type:func
