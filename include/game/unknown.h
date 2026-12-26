@@ -30,7 +30,7 @@ void func_0017A1D0(int target);
 // Send the packets "Black Screen Kick" and "MPEG End Copy Kick" and wait for DMA.
 void func_00140AB8(void);
 void func_00140C28(void);
-// Rebuild the flip packet if the settings changed, otherwise reuse it.
+// Rebuild the flip packet when D_0029BFEC asks for it, otherwise keep the last one.
 void func_00143008(void);
 // Clear the display and drawing buffers to black.
 void func_001431F8(void);

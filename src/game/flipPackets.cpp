@@ -8,7 +8,7 @@ const unsigned int KICK_PACKET_SIZE = 0x1400;
 const unsigned int VIF_MARK_1234 = 0x07001234;
 const unsigned int GS_CONTEXT_COUNT = 2;
 const unsigned int GS_COORD_CENTER = 0x800;
-const unsigned int GS_TEST_Z_GEQUAL = 0x50000;
+const unsigned int GS_Z_GEQUAL = 2;
 
 inline PacketHalf GsFrame(unsigned int page, unsigned int width64, unsigned int format) {
     return page | (PacketHalf)width64 << 16 | (PacketHalf)format << 24;
@@ -26,6 +26,13 @@ inline PacketHalf GsScissor(unsigned int maxX, unsigned int maxY) {
     return (PacketHalf)maxX << 16 | (PacketHalf)maxY << 48;
 }
 
+// Only the order in func_00140660 shows the assert. Without it the compiler loads
+// this value before storing the pointer to the end of the GIF tag.
+inline PacketHalf GsTest(unsigned int depthTest, unsigned int depthMethod) {
+    GAME_ASSERT();
+    return (PacketHalf)depthTest << 16 | (PacketHalf)depthMethod << 17;
+}
+
 inline void WritePacketWord(unsigned int word) {
     *D_0032F168 = word;
     D_0032F168++;
@@ -36,9 +43,9 @@ inline void WriteRegisterValue(PacketHalf *&p, PacketHalf value, unsigned int re
     *p++ = reg;
 }
 
-// After vid::Flip, find the first packet in the chain built by func_0013FE10
-// and send the chain through VIF1.
-extern "C" void func_001403C8(void) {
+// The first entry in the chain built by func_0013FE10, or 0. The original keeps the
+// entry and the result in one register and clears it after each skipped entry.
+inline RenderEntry *FirstChainedEntry() {
     RenderLink *pos = &D_002CBBB0;
     RenderEntry *entry = 0;
     while (NextRenderLink(pos)) {
@@ -48,6 +55,12 @@ extern "C" void func_001403C8(void) {
         }
         entry = 0;
     }
+    return entry;
+}
+
+// Send the chain through VIF1, called after vid::Flip.
+extern "C" void func_001403C8(void) {
+    RenderEntry *entry = FirstChainedEntry();
     if (entry) {
         PushPacketContext(entry->context);
         func_0013F730(DMA_VIF1, 0);
@@ -81,10 +94,7 @@ extern "C" void func_00140660(void) {
     PacketHalf offset = GsXYOffset(x << 4, y << 4);
     PacketHalf scissor = GsScissor(width - 1, height - 1);
     PacketHalf *p = (PacketHalf *)D_0032F168;
-    // Only the instruction order shows the assert. Without it the compiler
-    // loads TEST before storing the pointer to the end of the tag.
-    GAME_ASSERT();
-    PacketHalf test = GS_TEST_Z_GEQUAL;
+    PacketHalf test = GsTest(1, GS_Z_GEQUAL);
     for (unsigned int i = 0; i < GS_CONTEXT_COUNT; i++) {
         WriteRegisterValue(p, frame, GS_FRAME_1 + i);
         WriteRegisterValue(p, zbuf, GS_ZBUF_1 + i);
