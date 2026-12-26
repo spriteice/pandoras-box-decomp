@@ -91,19 +91,19 @@ why = "Pack the low words of two register pairs into one vector with the EE ppac
 file = "include/game/vector.h"
 function = "GetX"
 uses = ["asm"]
-why = "Take the low word of a 128-bit value as a float, which C++ cannot express without a trip through memory."
+why = "Take the low word of a 128-bit value as a float, which C++ cannot express without a trip through memory. A value in VU0 comes out with qmfc2."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "GetY"
 uses = ["asm"]
-why = "Bring the second component to the low word with the EE prot3w instruction and take it as a float."
+why = "Bring the second component to the low word with the EE prot3w instruction and take it as a float. For a value in VU0, vaddy moves it to x before the transfer."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "GetZ"
 uses = ["asm"]
-why = "Bring the third component to the low word with the EE pexew instruction and take it as a float."
+why = "Bring the third component to the low word with the EE pexew instruction and take it as a float. For a value in VU0, vaddz moves it to x before the transfer."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -307,58 +307,46 @@ why = "An exception spriteice approved on 2026-12-26 for func_00170EA8 only: C++
 file = "include/game/vector.h"
 function = "AbsoluteVector"
 uses = ["asm"]
-why = "VU0 takes the absolute value of all four lanes before the cylinder distance leaves VU0."
+why = "VU0's vabs takes the absolute value of all four lanes. C++ can only do that for a float in the FPU."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "NegativeX"
 uses = ["asm"]
-why = "VU0 subtracts x from the constant zero in vf0.x for the cylinder parameter."
+why = "VU0's vsubx subtracts x from the zero x component of vf0 and writes x only."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "MultiplyXByW"
 uses = ["asm"]
-why = "VU0 broadcasts the second plane's w into a product masked to x."
+why = "VU0's vmulw multiplies the x lane by the w of another vector and writes x only."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "MultiplyYByW"
 uses = ["asm"]
-why = "VU0 broadcasts the second plane's w into a product masked to y."
+why = "VU0's vmulw multiplies the y lane by the w of another vector and writes y only."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "MultiplyZByW"
 uses = ["asm"]
-why = "VU0 broadcasts the second plane's w into a product masked to z."
+why = "VU0's vmulw multiplies the z lane by the w of another vector and writes z only."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "SubtractXFromX"
 uses = ["asm"]
-why = "VU0 subtracts two plane products with the x broadcast and x mask."
+why = "VU0's vsubx subtracts the x lanes of two vectors and writes x only."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "SubtractYFromY"
 uses = ["asm"]
-why = "VU0 subtracts two plane products with the y broadcast and y mask."
+why = "VU0's vsuby subtracts the y lanes of two vectors and writes y only."
 
 [[allow]]
 file = "include/game/vector.h"
 function = "SubtractZFromZ"
 uses = ["asm"]
-why = "VU0 subtracts two plane products with the z broadcast and z mask."
-
-[[allow]]
-file = "include/game/vector.h"
-function = "YToX"
-uses = ["asm"]
-why = "VU0 adds the y numerator to vf0.x to put the result in the low word."
-
-[[allow]]
-file = "include/game/vector.h"
-function = "ZToX"
-uses = ["asm"]
-why = "VU0 adds the z numerator to vf0.x to put the result in the low word."
+why = "VU0's vsubz subtracts the z lanes of two vectors and writes z only."

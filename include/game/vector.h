@@ -159,8 +159,9 @@ inline void Scale(Matrix &m, const Vector &scale) {
 // two constants and loads them here. In the others the operands are already in
 // registers. The game's packs show the split: a zero beside another constant is
 // an immediate load, a zero beside a variable a register move. The callers give
-// the constraints, because no single set tried serves both.
-#define PACK_PAIR(out, high, low, scratchHigh, scratchLow, outRegs, inHigh, inLow) \
+// the constraints, because no single set tried serves both. outHigh is for the
+// high scratch and outRegs for the other two outputs.
+#define PACK_PAIR(out, high, low, scratchHigh, scratchLow, outRegs, outHigh, inHigh, inLow) \
     asm(".if %A1\n\t" \
         "li.s %1, %3\n\t" \
         "li.s %2, %4\n\t" \
@@ -168,7 +169,7 @@ inline void Scale(Matrix &m, const Vector &scale) {
         ".else\n\t" \
         "pcpyld %0, %3, %4\n\t" \
         ".endif" \
-        : outRegs(out), outRegs(scratchHigh), outRegs(scratchLow) \
+        : outRegs(out), outHigh(scratchHigh), outRegs(scratchLow) \
         : inHigh(high), inLow(low))
 
 // That the first alternative ties the operands to the scratch registers is a
@@ -176,19 +177,21 @@ inline void Scale(Matrix &m, const Vector &scale) {
 // Class_002BDC50 do not match.
 inline void PackFloats(Quadword &q, float x, float y, float z, float w) {
     Quadword xy, zw, high, low;
-    PACK_PAIR(xy, y, x, high, low, "=r,r,r", "1,F,r", "2,F,r");
-    PACK_PAIR(zw, w, z, high, low, "=r,r,r", "1,F,r", "2,F,r");
+    PACK_PAIR(xy, y, x, high, low, "=r,r,r", "=r,r,r", "1,F,r", "2,F,r");
+    PACK_PAIR(zw, w, z, high, low, "=r,r,r", "=r,r,r", "1,F,r", "2,F,r");
     asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
 }
 
-// Pack a direction, with w 0. func_0013A570 converts its components from bytes.
-// With the operands tied, ee-gcc stops there with an impossible reload. The
-// scratch registers must be floats for it to match.
+// Pack three components, with w 0. func_0013A570 converts its components from
+// bytes. With the operands tied, ee-gcc stops there with an impossible reload.
+// The scratch registers must be floats for it to match. That only the first
+// pair keeps its high scratch apart from the inputs (=&r) is a guess the code
+// needs. Without it func_0013CFF0 uses one zero twice where the game has two.
 inline void PackFloats(Quadword &q, float x, float y, float z) {
     Quadword xy, zw;
     float high, low;
-    PACK_PAIR(xy, y, x, high, low, "=r,r", "r,F", "r,F");
-    PACK_PAIR(zw, 0.0f, z, high, low, "=r,r", "r,F", "r,F");
+    PACK_PAIR(xy, y, x, high, low, "=r,r", "=&r,r", "r,F", "r,F");
+    PACK_PAIR(zw, 0.0f, z, high, low, "=r,r", "=r,r", "r,F", "r,F");
     asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
 }
 
@@ -222,35 +225,41 @@ struct FloatVector : Vector {
     ".if %A1\n\tmove %0, " source "\n\t.endif\n\t" \
     ".if %A2\n\tsw " source ", %0\n\t.endif"
 
-// The first component needs no shuffle, so the text never writes the scratch
-// register. The game's code shows it all the same: reads of x, y and z leave
-// $v0 alone, where reads of w use it. Presumably all three getters were written
-// to one pattern. func_00130D28 does not match without it. The last alternative
-// leaves a value that is in VU0 there. No code found so far takes it, and that the
-// getter has it is a guess the emitters' update needs. Only then does the
-// compiler compute the negated z in a VU0 register and copy it out like the others.
+// The first component needs no shuffle, so the text writes the scratch register
+// only in the last alternative. The game's code shows it all the same: reads of x,
+// y and z leave $v0 alone, where reads of w use it. func_00130D28 does not match
+// without it. The last alternative takes a value that is still in VU0 to a general
+// register, as for the coordinates that func_0013CFF0 packs. The emitters' update
+// needs it too. Only then does the compiler compute the negated z in a VU0
+// register and copy it out like the others.
 inline float GetX(Quadword q) {
     Quadword scratch;
     float value;
     asm(COMPONENT_OUTPUT("%2") "\n\t"
-        ".if %A3\n\tvmove.x %0, %2\n\t.endif"
-        : "=f,r,m,j"(value), "=r,r,r,r"(scratch) : "r,r,r,j"(q));
+        ".if %A3\n\tqmfc2 %1, %2\n\tmove %0, %1\n\t.endif"
+        : "=f,r,m,r"(value), "=r,r,r,r"(scratch) : "r,r,r,j"(q));
     return value;
 }
 
+// In the last alternative y and z go to x in VU0 before the transfer, by an
+// addition to the zero in vf0. The other alternatives never write the VU0 scratch
+// register. func_0013CFF0 shows it all the same: the squares that these getters
+// read do not take over the register of the vector they are computed from.
 inline float GetY(Quadword q) {
-    Quadword scratch;
+    Quadword scratch, lane;
     float value;
-    asm("prot3w %1, %2\n\t" COMPONENT_OUTPUT("%1")
-        : "=f,r,m"(value), "=r,r,r"(scratch) : "r,r,r"(q));
+    asm(".if %A3\n\tvaddy.x %2, $vf0, %3y\n\tqmfc2 %1, %2\n\tmove %0, %1\n\t"
+        ".else\n\tprot3w %1, %3\n\t.endif\n\t" COMPONENT_OUTPUT("%1")
+        : "=f,r,m,r"(value), "=r,r,r,r"(scratch), "=j,j,j,j"(lane) : "r,r,r,j"(q));
     return value;
 }
 
 inline float GetZ(Quadword q) {
-    Quadword scratch;
+    Quadword scratch, lane;
     float value;
-    asm("pexew %1, %2\n\t" COMPONENT_OUTPUT("%1")
-        : "=f,r,m"(value), "=r,r,r"(scratch) : "r,r,r"(q));
+    asm(".if %A3\n\tvaddz.x %2, $vf0, %3z\n\tqmfc2 %1, %2\n\tmove %0, %1\n\t"
+        ".else\n\tpexew %1, %3\n\t.endif\n\t" COMPONENT_OUTPUT("%1")
+        : "=f,r,m,r"(value), "=r,r,r,r"(scratch), "=j,j,j,j"(lane) : "r,r,r,j"(q));
     return value;
 }
 
@@ -590,20 +599,6 @@ inline Quadword SubtractZFromZ(Quadword a, Quadword b) {
     Quadword difference;
     asm("vsubz.z %0, %1, %2z" : "=j"(difference) : "j"(a), "j"(b));
     return difference;
-}
-
-// Add y to zero in x before packing the point.
-inline Quadword YToX(Quadword v) {
-    Quadword x;
-    asm("vaddy.x %0, $vf0, %1y" : "=j"(x) : "j"(v));
-    return x;
-}
-
-// Add z to zero in x before packing the point.
-inline Quadword ZToX(Quadword v) {
-    Quadword x;
-    asm("vaddz.x %0, $vf0, %1z" : "=j"(x) : "j"(v));
-    return x;
 }
 
 // Add the x component of b to the w component of a.

@@ -1173,67 +1173,59 @@ extern "C" int func_0013C6A0(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     return countA + countB;
 }
 
-#ifdef NONMATCHING
-// Find a point and unit direction on the line shared by two planes. The compiler
-// keeps one general-register copy of the squares across the tests. The original
-// takes three. Registers and order also differ in packing each point and moving
-// the first reciprocal. The asserts in MultiplyRowX and NormalizeDirection
-// account for the padding at the shared scale (0013D218) and exit (0013D260).
+// Whether the z component of the line's direction is the largest and not close to 0.
+static inline bool IsLargestZ(Quadword squares) {
+    float z = GetZ(squares);
+    return z > GetY(squares) && z > GetX(squares) && z > BALL_HULL_INTERSECTION_EPSILON;
+}
+
+// The same for y, once z is ruled out.
+static inline bool IsLargestY(Quadword squares) {
+    float y = GetY(squares);
+    return y > GetX(squares) && y > BALL_HULL_INTERSECTION_EPSILON;
+}
+
+// Find a point and the unit direction of the line where two planes meet. The largest
+// component of the direction is the divisor, and that coordinate of the point is 0.
+// Returns 0 for parallel planes. The join after the three cases is padded at 0013D218
+// and the exit at 0013D260. MultiplyRowX and NormalizeDirection have the asserts.
 extern "C" int func_0013CFF0(Vector a, Vector b, Vector *point, Vector *direction) {
     direction->q = Cross(a, b);
     Quadword squares = Multiply(direction->q, direction->q);
-    float z = GetZ(squares);
-    bool useZ = z > GetY(squares) && z > GetX(squares) && z > BALL_HULL_INTERSECTION_EPSILON;
-    if (useZ) {
-        Quadword ay = MultiplyYByW(a.q, b.q);
-        Quadword by = MultiplyYByW(b.q, a.q);
-        Quadword ax = MultiplyXByW(a.q, b.q);
-        // Only the order shows the asserts. All four products precede the subtractions.
-        GAME_ASSERT();
-        Quadword bx = MultiplyXByW(b.q, a.q);
-        Quadword pxNumerator = SubtractYFromY(ay, by);
-        // The y subtraction comes first.
-        GAME_ASSERT();
-        Quadword pyNumerator = SubtractXFromX(bx, ax);
-        float px = GetX(YToX(pxNumerator));
-        float py = GetX(pyNumerator);
-        Vector result;
-        PackFloats(result.q, px, py, 0.0f, 0.0f);
-        *point = result;
+    if (IsLargestZ(squares)) {
+        float x = GetY(SubtractYFromY(MultiplyYByW(a.q, b.q), MultiplyYByW(b.q, a.q)));
+        float y = GetX(SubtractXFromX(MultiplyXByW(b.q, a.q), MultiplyXByW(a.q, b.q)));
+        Vector packed;
+        PackFloats(packed.q, x, y, 0.0f);
+        *point = packed;
         point->q = MultiplyRowX(*point, PackX(1.0f / GetZ(direction->q)));
+    } else if (IsLargestY(squares)) {
+        // The other two cases take a plane as the points p with dot(plane, p) + w = 0.
+        // For that, both signs are wrong here.
+        float x = GetZ(SubtractZFromZ(MultiplyZByW(a.q, b.q), MultiplyZByW(b.q, a.q)));
+        float z = GetX(SubtractXFromX(MultiplyXByW(b.q, a.q), MultiplyXByW(a.q, b.q)));
+        Vector packed;
+        PackFloats(packed.q, x, 0.0f, z);
+        *point = packed;
+        point->q = MultiplyRowX(*point, PackX(1.0f / GetY(direction->q)));
+    } else if (GetX(squares) > BALL_HULL_INTERSECTION_EPSILON) {
+        float y = GetZ(SubtractZFromZ(MultiplyZByW(a.q, b.q), MultiplyZByW(b.q, a.q)));
+        float z = GetY(SubtractYFromY(MultiplyYByW(b.q, a.q), MultiplyYByW(a.q, b.q)));
+        Vector packed;
+        PackFloats(packed.q, 0.0f, y, z);
+        *point = packed;
+        point->q = MultiplyRowX(*point, PackX(1.0f / GetX(direction->q)));
     } else {
-        float y = GetY(squares);
-        bool useY = y > GetX(squares) && y > BALL_HULL_INTERSECTION_EPSILON;
-        if (useY) {
-            // The original uses the opposite signs for both numerators in the y case.
-            Quadword pxNumerator = SubtractZFromZ(MultiplyZByW(a.q, b.q), MultiplyZByW(b.q, a.q));
-            float px = GetX(ZToX(pxNumerator));
-            Quadword pzNumerator = SubtractXFromX(MultiplyXByW(b.q, a.q), MultiplyXByW(a.q, b.q));
-            float pz = GetX(pzNumerator);
-            Vector result;
-            PackFloats(result.q, px, 0.0f, pz, 0.0f);
-            *point = result;
-            point->q = MultiplyRowX(*point, PackX(1.0f / GetY(direction->q)));
-        } else if (GetX(squares) > BALL_HULL_INTERSECTION_EPSILON) {
-            Quadword pyNumerator = SubtractZFromZ(MultiplyZByW(a.q, b.q), MultiplyZByW(b.q, a.q));
-            float py = GetX(ZToX(pyNumerator));
-            Quadword pzNumerator = SubtractYFromY(MultiplyYByW(b.q, a.q), MultiplyYByW(a.q, b.q));
-            float pz = GetX(YToX(pzNumerator));
-            Vector result;
-            PackFloats(result.q, 0.0f, py, pz, 0.0f);
-            *point = result;
-            point->q = MultiplyRowX(*point, PackX(1.0f / GetX(direction->q)));
-        } else {
-            return 0;
-        }
+        return 0;
     }
     point->q = WithUnitW(point->q);
     *direction = NormalizeDirection(*direction);
     return 1;
 }
-#endif
 
-// Intersect two planes first and test their line against the third.
+// Find the point where three planes meet, on the line of the first two. Returns 0,
+// with the point untouched, if the first two are parallel or the third is parallel to
+// their line.
 extern "C" int func_0013D268(Vector a, Vector b, Vector c, Vector *point) {
     Vector origin, direction;
     // The output pointer is saved before the third plane goes on the stack.
@@ -1244,7 +1236,7 @@ extern "C" int func_0013D268(Vector a, Vector b, Vector c, Vector *point) {
             return 0;
         }
         Quadword dot = SumXYZ(Multiply(origin.q, c.q));
-        // Keep the original numerator sign even though the scaled direction is subtracted.
+        // With planes as in func_0013CFF0, this should be the sum of w and the product.
         float t = GetW(SubtractXFromW(c.q, dot)) / den;
         point->q = Subtract(origin.q, ScaleVector(direction.q, PackX(t)));
         return 1;
@@ -1275,7 +1267,8 @@ static inline void SetSegmentPoint(CollisionHit &hit, Quadword start, Quadword d
     GAME_ASSERT();
 }
 
-// Test the segment's entry into a sphere. A start inside the sphere is a miss.
+// Test where a segment enters a sphere. A start inside the sphere is a miss. A hit
+// always stores the parameter as the depth. The point and the normal are optional.
 extern "C" int func_0013D328(Vector start, Vector displacement, Vector centre,
                              float radius, int report) {
     Vector delta = SegmentOffset(start, centre);
@@ -1308,7 +1301,9 @@ extern "C" int func_0013D328(Vector start, Vector displacement, Vector centre,
     return 1;
 }
 
-// Test a segment against the infinite cylinder about the given axis.
+// Test where a segment enters the infinite cylinder about an axis, and store a hit as
+// func_0013D328 does. A segment nearly parallel to the axis is a miss, and so is one
+// without length. The code needs an axis of length 1.
 extern "C" int func_0013D458(Vector start, Vector displacement, Vector point, Vector axis,
                              float radius, int report) {
     Vector n;
@@ -1335,7 +1330,8 @@ extern "C" int func_0013D458(Vector start, Vector displacement, Vector point, Ve
     float t = GetX(NegativeX(SumXYZ(product))) / length;
     Vector offset;
     offset.q = Cross(n, axis);
-    // The original normalizes a copy but uses the unnormalized vector for the dot product.
+    // The result is lost, although the code computes and stores it. The product below
+    // uses the offset as it is.
     NormalizeDirection(offset);
     float s = __builtin_fabsf(SquareRoot(radius * radius - d * d) /
                               Dot(displacement.q, offset.q));

@@ -263,8 +263,13 @@ itself is in [classes.md](classes.md#layout).
   register than expected. The compiler then gave the value itself a general
   register, because the getter that reads it takes only those. Slot 3 of `Class_002BE1F0`
   (`src/game/soundEmitter.cpp`) differed in 2 of 490 words until `GetX` got an
-  alternative that leaves a VU0 value in VU0. No code takes that alternative, but
-  every function that uses `GetX` still matches with it.
+  alternative for a value in VU0. `func_0013CFF0` takes it, and shows what it is.
+  The value goes to a general register, and `GetY` and `GetZ` first move their
+  component to x in VU0. Only the general register has this alternative. The same
+  function reads components of a VU0 value into the FPU with the shuffles.
+- Two VU0 values in different registers, where the compiler puts the second in the
+  register of the first, can mean an `asm` with a VU0 scratch register that its text
+  does not use at that place. `func_0013CFF0` needs one in `GetY` and `GetZ`.
 - A `switch` whose code tests for 0 before the range of its other cases can have
   a `case 0` written beside `default`. Slot 3 of `Class_002BE1F0` does not match
   without it.
@@ -606,6 +611,13 @@ itself is in [classes.md](classes.md#layout).
   operands. The one with four needs them. Without them `func_00130D28` and the
   constructor of `Class_002BDC50` do not match. No single set of constraints
   tried serves both.
+- Two loads of one constant for two `asm` statements, where the compiler loads it
+  once for both, can mean an early-clobbered scratch register (`"=&r"`) in the first.
+  `func_0013CFF0` packs a zero in each pair and needs it in the first pair of the
+  same three-component `PackFloats`. `func_0013A570` matches either way.
+- Inline functions that return a `bool` made with `&&` leave a 0 or 1 in a register
+  that is tested again (`IsLargestZ` in `src/game/ballHull.cpp`). A plain `if` with
+  the same tests branches directly.
 - The w component always passes through the FPU, even when it is only stored
   (`GetW` in the same header, for `Class_002BDC50::Slot10`). `GetX` has an
   alternative that stores straight from a general register.
