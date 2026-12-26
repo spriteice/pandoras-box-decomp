@@ -33,7 +33,8 @@ const int GIF_EOP_SHIFT = 15;
 const int GIF_ONE_REGISTER = 0x10000000;
 const int GIF_ADDRESS_DATA = 0xE;
 
-// GS registers, by address. func_0013EFF0 sends all but the last.
+// GS registers, by address. func_0013EFF0 sends all but TEXFLUSH and
+// FINISH.
 enum GsRegister {
     GS_RGBAQ = 1,
     GS_TEX0_1 = 6,
@@ -46,6 +47,7 @@ enum GsRegister {
     GS_XYOFFSET_2 = 25,
     GS_PRMODECONT = 26,
     GS_TEXA = 59,
+    GS_TEXFLUSH = 63,
     GS_SCISSOR_1 = 64,
     GS_SCISSOR_2 = 65,
     GS_ALPHA_1 = 66,
@@ -363,6 +365,8 @@ extern "C" void func_00140660(void);
 extern "C" void func_00140878(void);
 extern "C" void func_00140918(void);
 extern "C" void func_00140948(void);
+extern "C" void func_001421E0(void);
+extern "C" void func_001426C0(int blend);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
 inline bool PacketStackEmpty() {

@@ -10,12 +10,13 @@ const unsigned int GS_CONTEXT_COUNT = 2;
 const unsigned int GS_COORD_CENTER = 0x800;
 const unsigned int GS_Z_GEQUAL = 2;
 
-inline PacketHalf GsFrame(unsigned int page, unsigned int width64, unsigned int format) {
-    return page | (PacketHalf)width64 << 16 | (PacketHalf)format << 24;
+// Bits set in mask are not written to the frame buffer.
+inline PacketHalf GsFrame(unsigned int page, unsigned int width64, unsigned int format, unsigned int mask) {
+    return page | (PacketHalf)width64 << 16 | (PacketHalf)format << 24 | (PacketHalf)mask << 32;
 }
 
-inline PacketHalf GsZbuf(unsigned int page, unsigned int format) {
-    return page | (PacketHalf)format << 24;
+inline PacketHalf GsZbuf(unsigned int page, unsigned int format, unsigned int noWrite) {
+    return page | (PacketHalf)format << 24 | (PacketHalf)noWrite << 32;
 }
 
 inline PacketHalf GsXYOffset(unsigned int x, unsigned int y) {
@@ -90,8 +91,8 @@ extern "C" void func_00140660(void) {
     unsigned int height = D_002FDD58.height;
     unsigned int x = GS_COORD_CENTER - width / 2;
     unsigned int y = GS_COORD_CENTER - height / 2;
-    PacketHalf frame = GsFrame(D_0032F1AC, (width >> 6) & 0x3F, D_0032F1A8);
-    PacketHalf zbuf = GsZbuf(D_0032F1A0, D_0032F19C);
+    PacketHalf frame = GsFrame(D_0032F1AC, (width >> 6) & 0x3F, D_0032F1A8, 0);
+    PacketHalf zbuf = GsZbuf(D_0032F1A0, D_0032F19C, 0);
     PacketHalf offset = GsXYOffset(x << 4, y << 4);
     PacketHalf scissor = GsScissor(width - 1, height - 1);
     PacketHalf *p = (PacketHalf *)D_0032F168;
