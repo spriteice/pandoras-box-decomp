@@ -6,6 +6,7 @@
 const unsigned int HEAP_MAGIC = 0xC0DE1111;
 const unsigned int HEAP_DESTROYED = 0x1E73CFBC;
 const unsigned int POOL_MAGIC = 0x31415927;
+const unsigned int POOL_DESTROYED = 0xEFEC878A;
 const unsigned int BLOCK_SIZE_MASK = 0x01FFFFFF;
 const unsigned int BLOCK_PAD_SHIFT = 25;
 const unsigned int BLOCK_PAD_MASK = 0x1F;
@@ -13,7 +14,8 @@ const unsigned int BLOCK_USED = 0x40000000;
 const unsigned int BLOCK_USED_MASK = 0xC0000000;
 const unsigned int HEAP_END_MARKER = BLOCK_USED | 1;
 const unsigned int MIN_BLOCK_WORDS = 4;
-const unsigned int POOL_ALLOCATION_ALIGNMENT = 8;
+const unsigned int DEFAULT_ALLOCATION_ALIGNMENT = 8;
+const unsigned int POOL_ALLOCATION_ALIGNMENT = DEFAULT_ALLOCATION_ALIGNMENT;
 const unsigned int HEAP_STACK_CAPACITY = 128;
 
 // Sizes include the header and its copy in the last word. Only free blocks
@@ -170,20 +172,27 @@ struct HeapStack {
 
 extern HeapStack D_002CB940;
 
+extern "C" void *__builtin_new(unsigned int size);
+extern "C" void __builtin_delete(void *p);
+extern "C" void *__builtin_vec_new(unsigned int size);
 extern "C" void __builtin_vec_delete(void *p);
+
 extern "C" void func_0013D6E0(void);
 extern "C" Heap *func_0013D710(void *mem, unsigned int size, const char *name, unsigned int count);
 extern "C" void func_0013D8A0(Heap *heap);
 extern "C" Pool *func_0013D910(Heap *heap, unsigned int itemSize, int count, int grow, unsigned int align);
 extern "C" void *func_0013DA10(Pool *pool);
 extern "C" void func_0013DB18(Pool *pool, void *item);
+extern "C" void func_0013DB28(Pool *pool);
 extern "C" void func_0013DB98(void *p);
 extern "C" void *func_0013DC78(Heap *heap, unsigned int size, unsigned int align);
+extern "C" void *func_0013DE28(Heap *heap, unsigned int size, unsigned int align);
 extern "C" Heap *func_0013E090(void);
 extern "C" Heap *func_0013E0C0(Heap *heap);
 extern "C" void func_0013E158(Heap *heap);
 extern "C" Heap *func_0013E180(void);
 extern "C" Heap *func_0013E1C0(void *p);
+extern "C" unsigned int func_0013E1F8(Heap *heap, unsigned int align);
 
 // Allocate on the current heap. Every caller computes the size before it asks
 // for the heap, which shows an inline function.

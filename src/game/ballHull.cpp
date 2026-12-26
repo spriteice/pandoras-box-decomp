@@ -1243,6 +1243,61 @@ extern "C" int func_0013C020(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState
     return func_0013B7E8(b, a, stateB, stateA);
 }
 
+// Identify the other hull and report the depth measured from the bounding sphere.
+static inline int ReportBoundsHit(Class_002BDC50 *other, BallHullState *state, float depth) {
+    D_002C7790.depth = depth;
+    D_002C7790.owner = other->item->owner;
+    D_002C7790.server = static_cast<BallHullItem *>(other->item)->server;
+    D_002C7790.unk36 = 0;
+    D_002C7790.unk30 = 0;
+    D_002C7790.unk38 = 0;
+    return state->unk8() != COLLISION_CONTINUE;
+}
+
+// Test each hull against the other's bounds without callbacks, then report both hits.
+// Slot 6 only tests balls, so this entry for two hulls with parts alone probably returns 0.
+extern "C" int func_0013C050(Class_002BDC50 *a, Class_002BDC50 *b, BallHullState *stateA,
+                             BallHullState *stateB) {
+    // Both reports use the same 1.0, loaded before either sphere.
+    float one = 1.0f;
+    Vector centre = b->bounds;
+    // Only the order shows the assert. The radius calculation starts before the state copy.
+    GAME_ASSERT();
+    float radiusB = GetW(centre.q);
+    centre.q = WithUnitW(centre.q);
+    D_0032F170 = *stateB;
+    D_0032F170.unk8 = 0;
+    int countA = a->Slot6(centre, radiusB);
+    CollisionHit saved = D_002C7790;
+    if (!countA) {
+        return 0;
+    }
+
+    centre = a->bounds;
+    // Only the order shows the assert. The radius calculation starts before the state copy.
+    GAME_ASSERT();
+    float radiusA = GetW(centre.q);
+    centre.q = WithUnitW(centre.q);
+    D_0032F170 = *stateA;
+    D_0032F170.unk8 = 0;
+    int countB = b->Slot6(centre, radiusA);
+    D_0032F170.unk8 = stateA->unk8;
+    if (!countB) {
+        return 0;
+    }
+
+    // Without a callback the count stays as the sphere test returned it.
+    if (stateA->unk8) {
+        countA = ReportBoundsHit(b, stateA, (one - D_002C7790.depth) * radiusA);
+    }
+    if (stateB->unk8) {
+        D_0032F170 = *stateB;
+        D_002C7790 = saved;
+        countB = ReportBoundsHit(a, stateB, (one - D_002C7790.depth) * radiusB);
+    }
+    return countA + countB;
+}
+
 // The result is a bool that the caller tests again. A direct comparison there does not match.
 static inline bool HasLargerBounds(const Class_002BDC50 &a, const Class_002BDC50 &b) {
     return GetW(a.bounds.q) > GetW(b.bounds.q);

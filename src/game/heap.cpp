@@ -1,7 +1,24 @@
 #include "game/heap.h"
 #include "game/libc.h"
 
+// Allocate on the current heap with the default alignment.
+extern "C" void *__builtin_new(unsigned int size) {
+    return AllocateAligned(size, DEFAULT_ALLOCATION_ALIGNMENT);
+}
+
 // Free a non-null allocation.
+extern "C" void __builtin_delete(void *p) {
+    if (p) {
+        func_0013DB98(p);
+    }
+}
+
+// Arrays use the same alignment as single objects.
+extern "C" void *__builtin_vec_new(unsigned int size) {
+    return AllocateAligned(size, DEFAULT_ALLOCATION_ALIGNMENT);
+}
+
+// Free a non-null array.
 extern "C" void __builtin_vec_delete(void *p) {
     if (p) {
         func_0013DB98(p);
@@ -140,6 +157,18 @@ extern "C" void func_0013DB18(Pool *pool, void *item) {
     ((PoolItem *)item)->next = old;
 }
 
+// Free every extra chunk before the pool that holds the initial items.
+extern "C" void func_0013DB28(Pool *pool) {
+    PoolChunk *chunk = pool->chunks;
+    while (chunk) {
+        PoolChunk *next = chunk->next;
+        func_0013DB98(chunk);
+        chunk = next;
+    }
+    pool->magic = POOL_DESTROYED;
+    func_0013DB98(pool);
+}
+
 // Merge free neighbours before inserting the block at the head of the list.
 // Only the instruction order shows the first assert.
 inline void Heap::Release(void *p) {
@@ -272,4 +301,35 @@ extern "C" Heap *func_0013E1C0(void *p) {
         heap = heap->next;
     }
     return heap;
+}
+
+// Largest free payload in bytes after aligning its first word.
+extern "C" unsigned int func_0013E1F8(Heap *heap, unsigned int align) {
+    if (!heap) {
+        // The empty-stack case is padded at 0013E230.
+        GAME_ASSERT();
+        heap = D_002CB940.Top();
+    }
+    // The join before the walk is padded at 0013E240.
+    GAME_ASSERT();
+    unsigned int best = 0;
+    for (HeapBlock *block = heap->freeList.next; block != &heap->freeList; block = block->next) {
+        unsigned int room = block->header & BLOCK_SIZE_MASK;
+        room -= 2;
+        if (align > sizeof(unsigned int)) {
+            unsigned int pad = (unsigned int)&block->next % align;
+            if (pad) {
+                pad = (align - pad) / 4;
+            }
+            if (pad < room) {
+                room -= pad;
+            } else {
+                room = 0;
+            }
+        }
+        if (room > best) {
+            best = room;
+        }
+    }
+    return best * sizeof(unsigned int);
 }
