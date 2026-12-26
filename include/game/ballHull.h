@@ -287,9 +287,9 @@ struct CollisionHit {
     ServerContext *owner;           // 0x24
     Class_002C0978 *server;         // 0x28  the item's wad. Slot 9 stores the other item's
     void *unk2C;                    // 0x2C  the record of the part
-    void *unk30;                    // 0x30  the hull's own surface in slot 9
+    void *unk30;                    // 0x30  surface of the hull's own ball or part in slot 9
     unsigned short unk34;           // 0x34
-    unsigned short unk36;           // 0x36  the ball's matrix index in slot 9
+    unsigned short unk36;           // 0x36  matrix index of that ball or part
     unsigned int unk38;             // 0x38
 };
 

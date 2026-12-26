@@ -868,7 +868,7 @@ static inline void PushHit(const HullShapeHit &hit) {
 }
 
 // Replace the nearest contact with the last, then sift it down. On equal depths
-// the left child moves up, unlike in the heap of slots 5 and 6.
+// it chooses the left child, unlike the heap of slots 5 and 6.
 static inline int PopHit(HullShapeHit &hit) {
     if (D_00330008 < 2) {
         return 0;
@@ -914,7 +914,8 @@ static inline void SetContact(CollisionHit &hit, const Vector &point, const Vect
     GAME_ASSERT();
 }
 
-// Refresh both hulls for a pair test. Against shape 4, test the balls or the bounds.
+// Refresh this hull. Another hull is refreshed too, and the table has the test for
+// the pair. Against shape 4, test the balls, or the bounds without any.
 int Class_002BDC50::Slot9(Class_002BDD10 *other, BallHullState *state, BallHullState *otherState) {
     func_0013AED0();
     if (other->Slot2() != SHAPE_002BDB90) {
@@ -981,8 +982,9 @@ extern "C" int func_0013B048(Class_002BDC50 *hull, Class_002BDD10 *other,
     return count;
 }
 
-// The same for a hull without balls, with its bounding sphere as the only ball.
-// The bounds are read before the query is copied.
+// Without balls, test the bounding sphere. The depth and the other shape's surface
+// stay as its slot 7 left them. Returns whether the callback did not ask to
+// continue. The bounds are read before the query is copied.
 extern "C" int func_0013B538(Class_002BDC50 *hull, Class_002BDD10 *other,
                              BallHullState *state, BallHullState *otherState) {
     Vector bounds = hull->bounds;
