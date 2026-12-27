@@ -210,6 +210,9 @@ class References(unittest.TestCase):
         self.assertEqual(m.functions["alpha"]["strings"], [
             dict(address=rm.hexaddr(DATA+4), text="b\n"), dict(address=rm.hexaddr(CONST), text="abc")])
 
+    def test_each_data_section_is_mapped_once(self):
+        self.assertEqual(rm.DATA, (".data", ".rodata", ".bss"))
+
     def test_bss_sizes(self):
         bss = (f"nonmatching x, 0x4\ndlabel x\n/* {BSS:08X} */ .space 4\n"
                f"nonmatching y, 12\ndlabel y\n/* {BSS+4:08X} */ .space 12\n")

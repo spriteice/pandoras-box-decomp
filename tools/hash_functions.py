@@ -203,7 +203,7 @@ def load_manifest(folder=MANIFEST):
 
 
 def load_layout(functions, elf=None, root=ROOT):
-    groups = read_records(root / "config/data", [key[1:] for key in unit_layout.DATA])
+    groups = read_records(root / "config/data", [key[1:] for key in unit_layout.RECORDED])
     bounds = {".text": range(min(functions), max(a + r.size for a, r in functions.items()))}
     data = {}
     for kind, records in groups.items():
@@ -211,6 +211,10 @@ def load_layout(functions, elf=None, root=ROOT):
         data.update((r.address, r) for r in records)
     layout = unit_layout.read(root, elf=elf, bounds=bounds)
     for seg in layout.data:
+        if seg.section == ".bss":
+            size = seg.end - seg.address
+            data[seg.address] = Record(seg.address, size, hashlib.sha256(bytes(size)).hexdigest())
+            continue
         r = data.get(seg.address)
         if not r or r.size != seg.end - seg.address:
             raise ValueError(f"{seg.name}: {seg.kind} range {seg.address:#x}..{seg.end:#x} "
@@ -220,7 +224,7 @@ def load_layout(functions, elf=None, root=ROOT):
 
 def data_files(elf, layout):
     groups = {}
-    for key in unit_layout.DATA:
+    for key in unit_layout.RECORDED:
         section = elf.section(key)
         records = []
         for seg in layout.data:
@@ -270,7 +274,8 @@ def main(argv=None):
         return 1
     for problem in problems:
         print(problem)
-    print(f"{len(records)} functions, {len(layout.data)} data ranges, "
+    hashed = sum(s.section in unit_layout.RECORDED for s in layout.data)
+    print(f"{len(records)} functions, {hashed} data ranges, "
           f"{len(files) + len(data)} files, {len(problems)} problems")
     return int(bool(problems))
 

@@ -21,6 +21,14 @@ class Reader(unittest.TestCase):
         self.assertEqual(obj.relocations, [elf32.Relocation(TEXT, 0, 4, 1, None),
                                            elf32.Relocation(TEXT, 4, 2, 1, -8)])
 
+    def test_nobits_zeros_in_memory_only(self):
+        def binary(size):
+            return object_file(words(1), bss=b"x"*size)
+
+        self.assertEqual(len(binary(1)), len(binary(256)))
+        section = elf32.Elf(binary(15)).section(".bss")
+        self.assertEqual((section.type, section.size, section.data), (elf32.SHT_NOBITS, 15, bytes(15)))
+
     def test_rejects_wrong_header_truncation_and_bad_indices(self):
         good = object_file(words(1))
         for offset in (0, 4, 5, 18, 50):

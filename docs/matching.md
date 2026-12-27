@@ -50,6 +50,12 @@ Together they cover both ELF sections exactly. The last range in each
 stops at the section end, excluding any gap before the next section.
 Never edit either set of records by hand.
 
+`.bss` has no bytes on disc. The checks make a record of zeros in memory
+for each range in the split. These records count towards progress and stay
+out of `config/data/` and the hash tool's range count. For a cut unit,
+a match shows that the pieces cover the range and the code refers to the
+recorded addresses. There are no initial values to compare.
+
 `config/constants.toml` lists each cut unit's unnamed constants and local
 objects in input order. Each row gives the address and first compiled
 function that refers to it, or an empty string. Named global objects use
@@ -75,7 +81,8 @@ sh tools/limit.sh python3 tools/check_matches.py --disc
   entire input section. It checks instructions outside relocated fields,
   reads the original targets from the disc and requires all users to agree.
   An unused constant must follow its predecessor at the input alignment
-  and match the bytes there. Every function and constant needs a range.
+  and match the bytes there. An unused `.bss` item fails. Every function
+  and constant needs a range.
   Ordinary functions must appear in address order before the inline block.
   The order within that block is still unknown.
 - `check_matches.py` runs on the PC and in CI. It checks the pinned compiler
@@ -149,7 +156,8 @@ The checker relocates each function and its unit's data, decodes both
 versions before execution and compares events in order. A new non-empty
 string gets its original address if its bytes including the terminator
 occur at just one aligned place in the original `.rodata`. Other unrecorded
-constants use scratch space outside program sections and configured ranges.
+read-only constants use scratch space outside program sections and configured
+ranges. Writable objects need known addresses in both versions.
 
 - Calls must agree on the target, argument registers and outgoing stack
   bytes after the delay slot. The final `-dd` compiler dump lists those
@@ -199,9 +207,10 @@ constants use scratch space outside program sections and configured ranges.
 ranges, return address outside code, minimum compared inputs, maximum
 attempts and per-run instruction budget. Each setting needs a reason.
 The executable supplies `$gp` and read-only memory. Input zero also uses
-the initial writable sections. The candidate overlays its compiled code,
-`.rodata` and `.data`. Other memory comes from a seed and aligned word
-address, so access order cannot affect it.
+the initial writable sections. The candidate overlays only its compiled
+code and `.rodata`. Both versions start with the same writable memory,
+including local statics and their guards. Other memory comes from a seed
+and aligned word address, so access order cannot affect it.
 
 Both runs start with the same generated registers. The generator mixes
 small integers, boundary values, float patterns, instruction immediates

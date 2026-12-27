@@ -11,12 +11,13 @@ import progress
 
 CONFIG = Path("config/SCUS_973.99.yaml")
 UNITS = Path("config/units.toml")
-DATA = (".data", ".rodata")
-SECTIONS = (".text", *DATA, ".bss")
+RECORDED = (".data", ".rodata")
+DATA = (*RECORDED, ".bss")
+SECTIONS = (".text", *DATA)
 HEX = r"0x[0-9a-fA-F]+"
 NAME = r"\w+(?:/\w+)*"
 ENTRY = re.compile(rf"      - \[({HEX}), *(asm|cpp|\.?rodata|\.?data), *({NAME})\]")
-BSS = re.compile(rf"      - \{{ type: bss, vram: ({HEX}), name: ({NAME}) \}}")
+BSS = re.compile(rf"      - \{{ type: (\.?bss), vram: ({HEX}), name: ({NAME}) \}}")
 
 
 @dataclass(frozen=True)
@@ -172,7 +173,7 @@ def parse(root, path, cut):
         if m := ENTRY.fullmatch(line):
             offset, kind, name = int(m[1], 16), m[2], m[3]
         elif m := BSS.fullmatch(line):
-            offset, kind, name = int(m[1], 16) - delta, "bss", m[2]
+            offset, kind, name = int(m[2], 16) - delta, m[1], m[3]
         else:
             raise ValueError(f"{where}: unsupported subsegment {line.strip()}")
         if (kind.lstrip("."), name) in seen:
@@ -192,7 +193,7 @@ def parse(root, path, cut):
         elif kind in DATA and ("cpp", name) not in seen:
             raise ValueError(f"{where}: no cpp unit for {kind} {name}")
         rows.append((where, offset, offset + delta, kind, name))
-    if not rows or rows[-1][3] != "bss":
+    if not rows or rows[-1][3].lstrip(".") != "bss":
         raise ValueError(f"{path}: expected subsegments ending in bss")
 
     for unit in cut:
@@ -208,7 +209,8 @@ def read(root, *, elf=None, bounds=None):
     rows, header = parse(root, path, cut)
     delta = header["vram"] - header["start"]
     spans = dict(bounds or {})
-    spans[".bss"] = range(rows[-1][2], rows[-1][2] + header["bss_size"])
+    bss = next(addr for _, _, addr, kind, _ in rows if kind.lstrip(".") == "bss")
+    spans[".bss"] = range(bss, bss + header["bss_size"])
     if elf is not None:
         for key in SECTIONS:
             section = elf.section(key)

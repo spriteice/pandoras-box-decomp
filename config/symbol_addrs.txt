@@ -886,6 +886,8 @@ func_00144790 = 0x00144790; // type:func size:0x50
 func_001447E0 = 0x001447E0; // type:func size:0xC0
 func_001448A0 = 0x001448A0; // type:func size:0x130
 func_001449D0 = 0x001449D0; // type:func size:0x50
+func_00144A20 = 0x00144A20; // type:func size:0x1C8
+func_00144BE8 = 0x00144BE8; // type:func size:0x138
 func_00144D20 = 0x00144D20; // type:func size:0xC8
 func_00144DE8 = 0x00144DE8; // type:func size:0x58
 func_00144E40 = 0x00144E40; // type:func size:0xD8
@@ -898,6 +900,7 @@ func_001811E0 = 0x001811E0; // type:func
 // The C library's memcpy: it copies forward and returns the destination. The next
 // function handles overlap.
 memcpy = 0x00289294; // type:func size:0xAC
+strlen = 0x00289A28; // type:func size:0x148
 
 // begin tools/libid.py
 // unit 0x0026f228

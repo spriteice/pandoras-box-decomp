@@ -21,7 +21,8 @@ import unit_layout as layout
 
 CONSTANTS = Path("config/constants.toml")
 HEADER = "# Written by tools/unit_pieces.py from the disc. Never edit by hand.\n"
-SECTIONS = {".text": elf_writer.TEXT, ".rodata": elf_writer.RODATA, ".data": elf_writer.DATA}
+SECTIONS = {".text": elf_writer.TEXT, ".rodata": elf_writer.RODATA, ".data": elf_writer.DATA,
+            ".bss": elf_writer.BSS}
 
 
 @dataclass
@@ -83,9 +84,10 @@ def constants(unit, key):
         start = sym.value
         limit = labels[i+1].value if i+1 < len(labels) else section.size
         end = start + sym.size if sym.size else limit
-        if not (sym.type == elf32.STT_OBJECT and sym.name and sym.size or
-                sym.type == elf32.STT_NOTYPE and sym.binding == elf32.STB_LOCAL
-                and not sym.size and re.fullmatch(r"\$LC?\d+", sym.name)):
+        local = sym.type == elf32.STT_NOTYPE and sym.binding == elf32.STB_LOCAL
+        sized = sym.type == elf32.STT_OBJECT or (local and key == ".bss")
+        literal = local and key != ".bss" and not sym.size and re.fullmatch(r"\$LC?\d+", sym.name)
+        if not (sized and sym.name and sym.size or literal):
             raise ValueError(f"{key}: unsupported constant label {sym.name}")
         if not start < end <= limit <= section.size:
             raise ValueError(f"{sym.name}: invalid or overlapping constant")
@@ -170,6 +172,11 @@ class Plan:
                     if source.section == ".text":
                         target.users.append((source.name, rel.offset))
                     self.references.append((source, rel, target, delta))
+
+        for item in self.constants:
+            if item.section == ".bss" and not item.users:
+                raise ValueError(f"{item.name}: unreferenced .bss item has no disc bytes "
+                                 "to verify its address")
 
     def index(self, key, items):
         by_offset = {item.offset: item for item in sorted(items, key=lambda x: x.offset)}
@@ -275,8 +282,14 @@ class Plan:
         placed.pieces = {}
         placed.dropped = self.dropped.keys()
         groups = defaultdict(list)
+        previous = {}
         for item in [*self.functions.values(), *self.constants]:
             addr = item.address
+            if item.section in (".data", ".bss"):
+                prev = previous.get(item.section)
+                if prev and addr <= prev.address:
+                    raise ValueError(f"{item.name}: out of order after {prev.name} in {item.section}")
+                previous[item.section] = item
             seg = next((s for s in self.cut.segments if s.section == item.section
                         and s.address <= addr < s.end), None)
             if not seg:
@@ -284,8 +297,12 @@ class Plan:
                 if not self.cut.segments:
                     raise ValueError(f"{item.name}: no ranges for {self.cut.name}")
                 delta = self.cut.segments[0].address - self.cut.segments[0].offset
-                raise ValueError(f"{item.name} outside {self.cut.name} ranges: add "
-                                 f"[{addr-delta:#x}, {kind}, {self.cut.name}/{addr:08X}]")
+                name = f"{self.cut.name}/{addr:08X}"
+                if kind == ".bss":
+                    row = f"{{ type: .bss, vram: {addr:#x}, name: {name} }}"
+                else:
+                    row = f"[{addr-delta:#x}, {kind}, {name}]"
+                raise ValueError(f"{item.name} outside {self.cut.name} ranges: add {row}")
             groups[seg].append(item)
             if item.section == ".text":
                 placed.functions[item.name] = self.rewrite(item)

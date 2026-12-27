@@ -10,11 +10,12 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 45 parts. Its one object supplies 126
-  `cpp` ranges and 58 `.rodata` ranges with 11 jump tables, 36 vtables,
-  39 non-empty strings, two empty strings and three other constants.
-  Assembly supplies the remaining code.
-- Assembly holds the rest of `.rodata` and all of `.data` and `.bss`.
+- `src/game.cpp` includes 45 parts. Its one object supplies 124
+  `cpp` ranges and 57 `.rodata` ranges with 11 jump tables, 36 vtables,
+  40 non-empty strings, two empty strings and three other constants.
+  One `.bss` range holds two local statics and their guards.
+- Assembly supplies the rest of the code, `.rodata` and `.bss`, and all
+  of `.data`.
 
 | Unit | Range | What it is |
 |---|---|---|
@@ -157,13 +158,20 @@ A source under `src/` is a unit unless it belongs to another unit's
 folder. For example, `src/game/` holds the parts of `src/game.cpp`.
 The parent includes each part once.
 
-`config/units.toml` names the units that need cutting. Each `cpp`, `.rodata`
-or `.data` entry for one of them names a range as `unit/XXXXXXXX`. The
-eight upper-case hex digits give that range's start address. The first
-field in the YAML is a file offset. Subtract the code segment's `start`
-and add its `vram` to get the address. A unit may have many ranges per
-section. Splat names the text inputs `.cpp.o` and separate data inputs
+`config/units.toml` names the units that need cutting. Each `cpp`, `.rodata`,
+`.data` or `.bss` entry for one of them names a range as `unit/XXXXXXXX`. The
+eight upper-case hex digits give that range's start address. For code and
+stored data, the first field in the YAML is a file offset. Subtract the code
+segment's `start` and add its `vram` to get the address. A unit may have many
+ranges per section. Splat names the text inputs `.cpp.o` and separate data inputs
 `.c.o`. It creates no source files.
+
+For `.bss`, give the address directly. Use braces and a dotted type for
+a compiled range. Plain `bss` links assembly.
+
+```yaml
+      - { type: .bss, vram: 0x2C7200, name: game/002C7200 }
+```
 
 For a whole object, give the `cpp` and dotted entries the unit name.
 There can be one entry per section. Plain `rodata` and `data` entries
@@ -174,7 +182,23 @@ comes first. Include the zeros that align the following block. A shorter
 compiled data section may leave fewer than 16 bytes of padding, and the
 gap must be smaller than the alignment of the end address. The limit is
 the largest input alignment measured on SN objects, including the switch
-tables. Both match checks compare the zeros too.
+tables. Both match checks include the padding.
+
+Within each of `.data` and `.bss`, items must occur in increasing address
+order in the compiled object. A different order can mean that declarations
+or functions are out of order. The cutter checks before sorting the pieces.
+Shared strings in `.rodata` can appear in a different order.
+
+The cutter finds a local static and its guard by the code that refers to
+each one. It refuses an unused `.bss` item. There are no bytes on disc to
+check a guess based on its predecessor. A near miss can share a static
+through a use in the normal compile. The behaviour check refuses writable
+items with unknown addresses because it compares the addresses of stores.
+
+The shared global initialiser and its stub still need all global objects
+in source. Common symbols have no fixed section offset. The checks refuse
+those symbols and relocations inside `.bss`. Other allocated sections such
+as `.sbss` and link-once sections have no range in the split.
 
 ## Vtables
 
@@ -204,7 +228,7 @@ had an undefined reference to it, even though it defined a later virtual.
 With only inline virtuals, the out-of-line constructor's object emitted the
 table. With an inline constructor too, two files constructing instances
 each emitted a weak copy. Inspect the objects before assigning ownership.
-The match checks refuse these link-once sections and per-unit `.bss`.
+The match checks refuse these link-once sections.
 
 The game's tables form one block after its last constant and before the
 library region's. **`-g` explains it.** What probes with build 136 at

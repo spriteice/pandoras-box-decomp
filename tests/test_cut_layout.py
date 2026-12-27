@@ -63,6 +63,19 @@ class Discovery(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing src/lib.cpp"):
             ul.read(self.root, bounds=self.bounds)
 
+    def test_cut_bss_owner_address_and_linker_input(self):
+        text = self.yaml.read_text().replace("name: storage }", "name: storage }\n"
+                "      - { type: .bss, vram: 0x97, name: lib/00000097 }")
+        self.yaml.write_text(text)
+        spec = ul.read(self.root, bounds=self.bounds).units["lib"]
+        self.assertEqual(list(spec.objects())[-1], "build/src/lib/00000097.c.o")
+        self.assertEqual(dict(ul.make_units(self.root))["src/lib.cpp"], list(spec.objects()))
+        for bad, reason in [("lib/00000096", "expected lib/00000097"), ("lib", "needs an address"),
+                            ("bad/00000097", "no cpp unit")]:
+            self.yaml.write_text(text.replace("lib/00000097", bad))
+            with self.assertRaisesRegex(ValueError, reason):
+                ul.read(self.root, bounds=self.bounds)
+
     def test_dropped_functions_need_a_reason_and_no_duplicate(self):
         units = self.config / "units.toml"
         text = units.read_text()
@@ -96,6 +109,14 @@ class Discovery(unittest.TestCase):
             (self.config / path).touch()
         result = list(ul.read(self.root, bounds=self.bounds).units["lib"].objects())
         cmd = ["make", "-n", *result]
+        assembly = self.root / "missing.s"
+        assembly.touch()
+        obj = self.root / "build/missing.s.o"
+        obj.parent.mkdir()
+        obj.touch()
+        out = subprocess.run(["make", "-n", "-W", "Makefile", "build/missing.s.o"], cwd=self.root,
+                             capture_output=True, text=True, check=True)
+        self.assertIn("--set-section-alignment .bss=1", out.stdout)
         (self.src / "detail.h").touch()
         for path in ["src/lib/sample.cpp", "include/head.h", "src/lib/detail.h"]:
             out = subprocess.run([*cmd, "-W", path], cwd=self.root, capture_output=True, text=True, check=True)

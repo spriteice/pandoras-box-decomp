@@ -86,7 +86,7 @@ class Elf:
         self.sections = []
         for index, row in enumerate(headers):
             name, kind, flags, addr, offset, size, link, info, align, entsize = row
-            payload = b"" if kind == SHT_NOBITS else read(offset, size)
+            payload = bytes(size) if kind == SHT_NOBITS else read(offset, size)
             self.sections.append(Section(index, string(strings, name), kind, flags,
                                          addr, offset, size, link, info, entsize, align, payload))
 

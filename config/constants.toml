@@ -1,6 +1,10 @@
 # Written by tools/unit_pieces.py from the disc. Never edit by hand.
 
 "game" = [
+    { address = 0x002c7200, first = "func_00144A20" },
+    { address = 0x002c7204, first = "func_00144A20" },
+    { address = 0x002c7208, first = "func_00144BE8" },
+    { address = 0x002c720c, first = "func_00144BE8" },
     { address = 0x002b15c8, first = "func_00131A58" },
     { address = 0x002b15d8, first = "func_00131A58" },
     { address = 0x002bafe0, first = "Slot14__17ItemServerManageri" },
@@ -25,6 +29,7 @@
     { address = 0x002b1800, first = "func_001448A0" },
     { address = 0x002b1808, first = "func_001448A0" },
     { address = 0x002b1810, first = "func_001448A0" },
+    { address = 0x002b1818, first = "func_00144A20" },
     { address = 0x002b1828, first = "func_00144E40" },
     { address = 0x002b1838, first = "func_00144E40" },
     { address = 0x002b23f0, first = "func_0016D148" },

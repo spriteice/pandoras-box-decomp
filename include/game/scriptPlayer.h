@@ -128,6 +128,8 @@ extern "C" void func_00144790(ScriptPlayer *player);
 extern "C" Class_002BF4C0 *func_001447E0(const char *name, Class_002BF4C0 *object);
 extern "C" Class_002BF4C0 *func_001448A0(const char *path, Class_002BF4C0 *object);
 extern "C" Class_002BF4C0 *func_001449D0(const char *text, int length, Class_002BF4C0 *object);
+extern "C" int func_00144A20(Class_002BF4C0 *object, const char *name, int *type, char **value);
+extern "C" int func_00144BE8(Class_002BF4C0 *object, const char *name, int type, const void *data);
 extern "C" int func_00144D20(const char *label, Class_002BF4C0 *object);
 extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object);
 extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target);

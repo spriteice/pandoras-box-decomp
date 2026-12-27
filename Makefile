@@ -70,16 +70,16 @@ register_unit = $(eval $(call unit,$(firstword $(1)),$(wordlist 2,$(words $(1)),
 $(foreach u,$(UNITS),$(call register_unit,$(subst :, ,$(u))))
 DIFF_TARGETS := $(patsubst $(BUILD)/src/%,$(BUILD)/objdiff/target/%.o,$(basename $(basename $(DIFF_BASES))))
 
-# GNU as gives every MIPS .text section 16-byte alignment. Functions here are
-# 8-aligned, so an assembly segment that starts on an 8-byte boundary would be
-# padded out of place; set the alignment the original objects had.
+# GNU as gives .text, .data and .bss 16-byte alignment. Functions are
+# 8-aligned. Data ranges already include padding up to the next range.
 define assemble
 	@mkdir -p $(dir $@)
 	$(AS) $(ASFLAGS) -o $@ $(1)
-	$(OBJCOPY) --set-section-alignment .text=8 $@
+	$(OBJCOPY) --set-section-alignment .text=8 \
+	    --set-section-alignment .data=1 --set-section-alignment .bss=1 $@
 endef
 
-$(BUILD)/%.s.o: %.s
+$(BUILD)/%.s.o: %.s Makefile
 	$(call assemble,$<)
 
 # Wine takes the relative paths as they are, so this must run from the

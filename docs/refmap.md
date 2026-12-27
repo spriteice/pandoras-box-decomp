@@ -50,7 +50,8 @@ If starts or sizes disagree, check for stale files in the split and run
   the same data in `asm/matchings/<unit>/` and `asm/data/`, the map uses
   the matching file once and checks the standalone copy against it.
   Conflicting copies and data outside the unit's range fail.
-- `config/data/*.toml` gives the required data subsegment starts and sizes.
+- `config/data/*.toml` gives the `.data` and `.rodata` starts and sizes.
+  The split gives the `.bss` ranges directly.
 - `config/functions/*.toml` supplies the required starts and sizes, including
   alignment. `config/regions.toml` assigns regions by function start.
 - `config/symbol_addrs.txt`, `config/undefined_funcs_auto.txt`,
