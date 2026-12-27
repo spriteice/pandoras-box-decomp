@@ -1,3 +1,4 @@
+#include "game/math.h"
 #include "game/packet.h"
 #include "game/timeStep.h"
 #include "game/vid.h"
@@ -257,58 +258,69 @@ extern "C" void func_00142DA0(const DisplayEffect *effect) {
     D_0029BFE4 = D_002CBC00.durations[0] + D_002CBC00.durations[1] + D_002CBC00.durations[2];
 }
 
+#ifdef NONMATCHING
+// The assert fits the margin loads after each color sum. The original pads
+// the join at 00142F30, while the compiler pads the next two segment starts.
 inline Quadword Mix(const Vector &a, const Vector &b, float t) {
     Quadword start = a.q;
     Vector difference;
     difference.q = Subtract(b.q, start);
-    return Add(ScaleRow(difference, PackX(t)), start);
+    Quadword color = Add(ScaleRow(difference, PackX(t)), start);
+    GAME_ASSERT();
+    return color;
 }
 
-inline int MixInt(int a, int b, float t) {
+// The compiler forms each starting margin's address separately. The
+// original reads both margins from the same base.
+inline int Mix(const int &a, const int &b, float t) {
     return (int)((float)(b - a) * t + (float)a);
 }
 
-// Advance the effect and set how func_001429E8 draws the last image.
+// Step the effect. Besides the margin loads and padding above, the compiler
+// converts into a second FPU register and stores the components from the FPU.
 extern "C" void func_00142E00(void) {
     float t = D_0029BFC8;
     D_0029BFC8 = t + D_0029C64C;
-    Quadword color;
+    Vector color;
     int margin;
     if (D_002CBC00.durations[0] > 0.0f && t < D_002CBC00.durations[0]) {
         float f = t / D_002CBC00.durations[0];
-        color = Mix(D_002CBC00.colors[0], D_002CBC00.colors[1], f);
-        margin = MixInt(D_002CBC00.margins[0], D_002CBC00.margins[1], f);
+        color.q = Mix(D_002CBC00.colors[0], D_002CBC00.colors[1], f);
+        margin = Mix(D_002CBC00.margins[0], D_002CBC00.margins[1], f);
     } else {
         t -= D_002CBC00.durations[0];
         if (D_002CBC00.durations[1] > 0.0f && t < D_002CBC00.durations[1]) {
             float f = t / D_002CBC00.durations[1];
-            color = Mix(D_002CBC00.colors[1], D_002CBC00.colors[2], f);
-            margin = MixInt(D_002CBC00.margins[1], D_002CBC00.margins[2], f);
+            color.q = Mix(D_002CBC00.colors[1], D_002CBC00.colors[2], f);
+            margin = Mix(D_002CBC00.margins[1], D_002CBC00.margins[2], f);
         } else {
             t -= D_002CBC00.durations[1];
             if (D_002CBC00.durations[2] > 0.0f && t < D_002CBC00.durations[2]) {
                 float f = t / D_002CBC00.durations[2];
-                color = Mix(D_002CBC00.colors[2], D_002CBC00.colors[3], f);
-                margin = MixInt(D_002CBC00.margins[2], D_002CBC00.margins[3], f);
+                color.q = Mix(D_002CBC00.colors[2], D_002CBC00.colors[3], f);
+                margin = Mix(D_002CBC00.margins[2], D_002CBC00.margins[3], f);
             } else {
-                color = D_002CBC00.colors[3].q;
+                color = D_002CBC00.colors[3];
                 margin = D_002CBC00.margins[3];
             }
         }
     }
-    Quadword scale = PackX(255.0f);
-    D_0029BFCC = (int)GetX(MultiplyXByX(color, scale));
-    D_0029BFD0 = (int)GetY(MultiplyYByX(color, scale));
-    D_0029BFD4 = (int)GetZ(MultiplyZByX(color, scale));
+    const float channelMax = 255.0f;
+    Quadword scale = PackX(channelMax);
+    D_0029BFCC = (int)GetX(MultiplyXByX(color.q, scale));
+    D_0029BFD0 = (int)GetY(MultiplyYByX(color.q, scale));
+    D_0029BFD4 = (int)GetZ(MultiplyZByX(color.q, scale));
+    float blend = GetW(MultiplyWByX(color.q, PackX(GS_BLEND_FULL)));
     D_0029BFDC = margin;
-    D_0029BFD8 = (int)GetW(MultiplyWByX(color, PackX(128.0f)));
+    D_0029BFD8 = (int)blend;
 }
+#endif
 
 // Rebuild the flip packet when D_0029BFEC asks for it, otherwise keep the last one.
 extern "C" void func_00143008(void) {
     if (D_0029BFE4 > 0.0f) {
         D_0029BFEC = 1;
-        D_0029BFE4 = D_0029BFE4 - D_0029C64C >? 0.0f;
+        D_0029BFE4 = AtLeast(D_0029BFE4 - D_0029C64C, 0.0f);
     } else {
         D_0029BFE4 = 0.0f;
         if (D_0029BFE0 != D_0029BFE8) {
@@ -338,7 +350,7 @@ extern "C" void func_00143008(void) {
         }
         break;
     case 2:
-        func_001429E8(!(D_0029BFE8 == 1 && D_00331078 != DISPLAY_480P));
+        func_001429E8(D_0029BFE8 == 1 && D_00331078 != DISPLAY_480P ? 0 : 1);
         D_0029BFEC = 1;
         break;
     case 3:
@@ -352,14 +364,9 @@ extern "C" void func_00143008(void) {
 inline void WriteRectangle(unsigned int width, unsigned int height) {
     WritePacketWord(0);
     func_0013FA20();
-    unsigned int *tag = D_0032F168;
-    tag[0] = 1 | (1 << GIF_EOP_SHIFT);
-    tag[1] = GIF_TWO_REGISTERS | GS_SPRITE << 15 | GIF_SET_PRIM;
-    tag[2] = GIF_XYZ2_TWICE;
-    tag[3] = 0;
-    D_0032F168 += 4;
+    WritePackedTag(1, 1, GS_SPRITE, GIF_TWO_REGISTERS, GIF_XYZ2_TWICE);
     WritePackedPair(0, 0);
-    WritePackedPair(width << GS_SUBPIXEL_BITS, height << GS_SUBPIXEL_BITS);
+    WritePackedPair(width, height);
     func_0013FA48();
     func_0013F5E0();
 }
@@ -371,39 +378,57 @@ extern "C" void func_001431F8(void) {
     func_0013F540(DMA_CNT);
     WritePacketWord(0);
     func_0013FA20();
-    WriteGifTag(1, GIF_ADDRESS_DATA, 11);
+    const int clearRegisterCount = 11;
+    WriteGifTag(1, GIF_ADDRESS_DATA, clearRegisterCount);
     PacketHalf *p = (PacketHalf *)D_0032F168;
-    WriteRegisterValue(p, GsFrame(D_00331074, (D_002FDD50.width >> 6) & 0x3F, D_00331070, 0), GS_FRAME_2);
-    WriteRegisterValue(p, GsZbuf(D_0032F1A0, D_0032F19C, 1), GS_ZBUF_2);
-    WriteRegisterValue(p, 0, GS_XYOFFSET_2);
-    WriteRegisterValue(p, GsScissor(D_002FDD50.width - 1, D_002FDD50.height - 1), GS_SCISSOR_2);
-    WriteRegisterValue(p, GsTest(0, 0, 0, 0, 0, 0, 1, GS_Z_ALWAYS), GS_TEST_2);
-    WriteRegisterValue(p, (PacketHalf)0x80 << 32 | 0x8080, GS_TEXA);
-    WriteRegisterValue(p, 1, GS_PRMODECONT);
-    WriteRegisterValue(p, 1, GS_COLCLAMP);
-    WriteRegisterValue(p, 0, GS_DTHE);
-    WriteRegisterValue(p, GS_BLEND_SOURCE_ALPHA, GS_ALPHA_2);
-    WriteRegisterValue(p, GsRgbaq(0, 0, 0, GS_ALPHA_ONE, GS_Q_ONE), GS_RGBAQ);
+    *p++ = GsFrame(D_00331074, (D_002FDD50.width >> 6) & GS_FRAME_WIDTH_MASK, D_00331070, 0);
+    *p++ = GS_FRAME_2;
+    *p++ = GsZbuf(D_0032F1A0, D_0032F19C, 1);
+    *p++ = GS_ZBUF_2;
+    *p++ = 0;
+    *p++ = GS_XYOFFSET_2;
+    *p++ = GsScissor(D_002FDD50.width - 1, D_002FDD50.height - 1);
+    *p++ = GS_SCISSOR_2;
+    *p++ = GsTest(0, 0, 0, 0, 0, 0, 1, GS_Z_ALWAYS);
+    *p++ = GS_TEST_2;
+    *p++ = GS_TEXA_BLACK_TRANSPARENT;
+    *p++ = GS_TEXA;
+    *p++ = 1;
+    *p++ = GS_PRMODECONT;
+    *p++ = 1;
+    *p++ = GS_COLCLAMP;
+    *p++ = 0;
+    *p++ = GS_DTHE;
+    *p++ = GS_BLEND_SOURCE_ALPHA;
+    *p++ = GS_ALPHA_2;
+    *p++ = GsRgbaq(0, 0, 0, GS_ALPHA_ONE, GS_Q_ONE);
+    *p++ = GS_RGBAQ;
     D_0032F168 = (unsigned int *)p;
     func_0013FA48();
     func_0013F5E0();
 
     func_0013F540(DMA_CNT);
-    WriteRectangle(D_002FDD50.width, D_002FDD50.height);
+    unsigned int width = D_002FDD50.width << GS_SUBPIXEL_BITS;
+    unsigned int height = D_002FDD50.height << GS_SUBPIXEL_BITS;
+    WriteRectangle(width, height);
 
     func_0013F540(DMA_CNT);
     WritePacketWord(0);
     func_0013FA20();
     WriteGifTag(1, GIF_ADDRESS_DATA, 2);
     p = (PacketHalf *)D_0032F168;
-    WriteRegisterValue(p, GsFrame(D_0032F1AC, (D_002FDD58.width >> 6) & 0x3F, D_0032F1A8, 0), GS_FRAME_2);
-    WriteRegisterValue(p, GsZbuf(D_0032F1A0, D_0032F19C, 0), GS_ZBUF_2);
+    *p++ = GsFrame(D_0032F1AC, (D_002FDD58.width >> 6) & GS_FRAME_WIDTH_MASK, D_0032F1A8, 0);
+    *p++ = GS_FRAME_2;
+    *p++ = GsZbuf(D_0032F1A0, D_0032F19C, 0);
+    *p++ = GS_ZBUF_2;
     D_0032F168 = (unsigned int *)p;
     func_0013FA48();
     func_0013F5E0();
 
     func_0013F540(DMA_CNT);
-    WriteRectangle(D_002FDD58.width, D_002FDD58.height);
+    width = D_002FDD58.width << GS_SUBPIXEL_BITS;
+    height = D_002FDD58.height << GS_SUBPIXEL_BITS;
+    WriteRectangle(width, height);
     func_00140878();
     func_0013F648();
 }

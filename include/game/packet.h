@@ -28,6 +28,9 @@ const int VIF_NUM_MASK = 0xFF;
 const int VIF_VL_SHIFT = 24;
 const int VIF_VN_SHIFT = 26;
 const int GS_REGISTER_COUNT = 99;
+const int GS_FRAME_WIDTH_MASK = 0x3F;
+// TEXA sets both alpha values to full and enables the transparent black test.
+const PacketHalf GS_TEXA_BLACK_TRANSPARENT = (PacketHalf)0x80 << 32 | 0x8080;
 
 const int GIF_EOP_SHIFT = 15;
 const int GIF_ADDRESS_DATA = 0xE;
@@ -308,9 +311,9 @@ struct DisplayEffect {
 };
 
 extern DisplayEffect D_002CBC00;    // the running effect
-extern float D_0029BFC8;           // time since the effect started, negative when none runs
+extern float D_0029BFC8;           // elapsed time, negative skips the effect step
 extern int D_0029BFE0;             // which copy func_00143008 builds, 0 to 3
-extern float D_0029BFE4;           // time left of the effect
+extern float D_0029BFE4;           // time left before the copy switches back
 extern short D_0029BFE8;           // the copy to return to after the effect, 0 or 1
 extern int D_0029BFEC;             // the flip packet must be rebuilt
 

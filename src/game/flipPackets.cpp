@@ -94,7 +94,7 @@ extern "C" void func_00140660(void) {
     unsigned int height = D_002FDD58.height;
     unsigned int x = GS_COORD_CENTER - width / 2;
     unsigned int y = GS_COORD_CENTER - height / 2;
-    PacketHalf frame = GsFrame(D_0032F1AC, (width >> 6) & 0x3F, D_0032F1A8, 0);
+    PacketHalf frame = GsFrame(D_0032F1AC, (width >> 6) & GS_FRAME_WIDTH_MASK, D_0032F1A8, 0);
     PacketHalf zbuf = GsZbuf(D_0032F1A0, D_0032F19C, 0);
     PacketHalf offset = GsXYOffset(x << 4, y << 4);
     PacketHalf scissor = GsScissor(width - 1, height - 1);
@@ -107,7 +107,7 @@ extern "C" void func_00140660(void) {
         WriteRegisterValue(p, scissor, GS_SCISSOR_1 + i);
         WriteRegisterValue(p, test, GS_TEST_1 + i);
     }
-    WriteRegisterValue(p, (PacketHalf)0x80 << 32 | 0x8080, GS_TEXA);
+    WriteRegisterValue(p, GS_TEXA_BLACK_TRANSPARENT, GS_TEXA);
     WriteRegisterValue(p, 1, GS_PRMODECONT);
     WriteRegisterValue(p, 1, GS_COLCLAMP);
     WriteRegisterValue(p, 0, GS_DTHE);

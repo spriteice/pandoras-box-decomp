@@ -3,6 +3,7 @@
 #include "game/ballHull.h"
 #include "game/serverItem4.h"
 #include "game/libc.h"
+#include "game/math.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/timeStep.h"
@@ -309,10 +310,6 @@ static inline int ToInt(float value) {
 
 static inline float Abs(float value) {
     return __builtin_fabsf(value);
-}
-
-static inline float AtLeast(float value, float low) {
-    return low >? value;
 }
 
 // Whether the emitter stays quiet because of the rate of the type 3 item on its

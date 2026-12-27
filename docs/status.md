@@ -77,16 +77,13 @@ Functions marked `FAKEMATCH`: 0.
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
   but `func_0023DC10` allocates only 1,024 heads per array.
-- Follow the three kicks in `src/game/flipPackets.cpp` into the code that
-  builds their packets. `func_00143008` can reuse the previous flip packet. By
-  `D_0029BFE0` and the display mode it picks one of the copies in
-  `src/game/displayCopy.cpp`. The value 2 picks `func_001429E8`, which first
-  blends the last displayed image into the drawing buffer. `func_00142DA0` starts
-  this effect and `func_00142E00` steps its color and margin. `func_001431F8`
-  clears both buffers to black and `func_00143620` copies the last movie image.
-  Each new packet ends with the FINISH request from `func_00140878` and a DMA
-  end tag. The GS interrupt handler `func_00182DD8` signals completion to
-  `vid::WaitForDMAComplete` through `D_0029C7D0`.
+- Follow the last movie image into `func_00143620`. It restarts the packet
+  context like the black screen clear in `func_001431F8`. Both tell
+  `func_00143008` to rebuild the flip packet on the next kick. During the
+  effect started by `func_00142DA0`, each flip blends the previous picture
+  into the new one. The first flip after the timer runs out switches back
+  to the copy selected by `func_0021D5E8`. The effect step `func_00142E00`
+  still differs in the margin loads, padding and five conversions to integers.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

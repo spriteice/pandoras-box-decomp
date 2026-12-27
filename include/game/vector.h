@@ -600,8 +600,10 @@ inline Quadword MultiplyXByX(Quadword a, Quadword b) {
     return product;
 }
 
-// Multiply just y by the second vector's x.
+// Only the order in func_00142E00 shows the asserts in the next three
+// products. Each component is stored before the next multiply.
 inline Quadword MultiplyYByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
     Quadword product;
     asm("vmulx.y %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
     return product;
@@ -609,6 +611,7 @@ inline Quadword MultiplyYByX(Quadword a, Quadword b) {
 
 // Multiply just z by the second vector's x.
 inline Quadword MultiplyZByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
     Quadword product;
     asm("vmulx.z %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
     return product;
@@ -616,6 +619,7 @@ inline Quadword MultiplyZByX(Quadword a, Quadword b) {
 
 // Multiply just w by the second vector's x.
 inline Quadword MultiplyWByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
     Quadword product;
     asm("vmulx.w %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
     return product;

@@ -717,6 +717,12 @@ itself is in [classes.md](classes.md#layout).
   their own type. `func_001421E0` matches with all four words as an enum
   (`GifTagWord` in `include/game/packet.h`). With any of them a plain integer it
   does not match.
+- A comparison used as an integer argument can come from an explicit
+  `condition ? 0 : 1`. With `!condition` in case 2 of `func_00143008`,
+  the compiler sets the argument in a different branch delay slot.
+- In `func_001431F8` the two rectangles share the variables for width and
+  height in subpixels. With a separate pair for each rectangle, the saved
+  registers change before the first DMA tag.
 
 ## Running the survey
 
