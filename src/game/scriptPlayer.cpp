@@ -62,7 +62,8 @@ extern "C" Class_002BF4C0 *func_001447E0(const char *name, Class_002BF4C0 *objec
 const int LEVEL_NAME_LENGTH = 6;
 
 // Follow a path from this clip, or from the root for "/" and "_level" prefixes.
-// An empty path keeps the clip. A missing part gives null.
+// A null or empty path keeps the clip. A missing part, or ".." above the root, gives null.
+// Only the first 255 characters count.
 extern "C" Class_002BF4C0 *func_001448A0(const char *path, Class_002BF4C0 *object) {
     ScriptPlayer *player = object->player;
     if (!path || !*path) {
@@ -132,7 +133,8 @@ extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object) {
 
 const int COMMAND_PREFIX_LENGTH = 10;
 
-// Dispatch an FSCommand and write its result variable's name to D_00304948.
+// Dispatch an FSCommand and write its result variable's name to D_00304948, whose size is
+// not checked. Other addresses, and commands without a handler, do nothing.
 // The padded exit and the order of the clear and format arguments suggest an assert.
 extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target) {
     if (strncmp(url, "FSCommand:", COMMAND_PREFIX_LENGTH) == 0) {
