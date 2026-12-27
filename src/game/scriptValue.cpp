@@ -218,3 +218,183 @@ extern "C" char *func_00143E98(int type, const void *data) {
 ScriptVariableTable::ScriptVariableTable() {
     buckets = 0;
 }
+
+// Free each name, value and node, then return the bucket array to its pool.
+ScriptVariableTable::~ScriptVariableTable() {
+    if (buckets) {
+        for (int i = 0; i < SCRIPT_BUCKET_COUNT; i++) {
+            ScriptVariable *node = buckets[i];
+            while (node) {
+                ScriptVariable *next = node->next;
+                func_00143C78(node->name);
+                func_00143C78(node->value);
+                func_0014C2F0(node);
+                node = next;
+            }
+        }
+        func_0013DB18(D_0029C06C, buckets);
+    }
+}
+
+// Hash the bytes of a name to select its bucket.
+unsigned int ScriptVariableTable::func_00144040(const unsigned char *name) {
+    unsigned int hash = 0;
+    while (*name) {
+        hash = hash * 31 + *name;
+        name++;
+    }
+    return hash % SCRIPT_BUCKET_COUNT;
+}
+
+// Find a variable. A hit returns 0 and gives the node's own text, always as a string.
+// A miss returns 1 and leaves both outputs alone.
+int ScriptVariableTable::func_00144088(const unsigned char *name, int *type, char **value) {
+    if (!buckets) {
+        return 1;
+    }
+    ScriptVariable *node = buckets[func_00144040(name)];
+    while (node) {
+        if (strcmp((const char *)name, node->name) == 0) {
+            *type = SCRIPT_STRING;
+            *value = node->value;
+            return 0;
+        }
+        node = node->next;
+    }
+    return 1;
+}
+
+// Replace the value or add a node at the head of the chain. Both paths return 0.
+// Nothing checks for a failed allocation.
+int ScriptVariableTable::func_00144138(const unsigned char *name, int type, const void *data) {
+    if (!buckets) {
+        buckets = static_cast<ScriptVariable **>(func_0013DA10(D_0029C06C));
+        for (int i = 0; i < SCRIPT_BUCKET_COUNT; i++) {
+            buckets[i] = 0;
+        }
+    }
+    unsigned int hash = func_00144040(name);
+    ScriptVariable *node = buckets[hash];
+    while (node) {
+        if (strcmp((const char *)name, node->name) == 0) {
+            func_00143C78(node->value);
+            node->value = func_00143E98(type, data);
+            return 0;
+        }
+        node = node->next;
+    }
+    node = static_cast<ScriptVariable *>(func_0014C278(sizeof(ScriptVariable)));
+    node->name = func_00143E98(SCRIPT_STRING, name);
+    node->value = func_00143E98(type, data);
+    node->next = buckets[hash];
+    buckets[hash] = node;
+    return 0;
+}
+
+const int SCRIPT_WORD_MASK = sizeof(int) - 1;
+
+// Append data and round the space used up to a word. Only the source alignment
+// is tested, so even a one-byte boolean at an aligned address copies a whole word.
+static inline void CopyScriptData(ScriptStack *stack, const void *src, int size) {
+    if (((unsigned int)src & SCRIPT_WORD_MASK) == 0) {
+        int *to = reinterpret_cast<int *>(&stack->data[stack->used]);
+        const int *from = static_cast<const int *>(src);
+        int last = (size - 1) >> 2;
+        for (int i = 0; i <= last; i++) {
+            to[i] = from[i];
+        }
+    } else {
+        unsigned char *to = &stack->data[stack->used];
+        const unsigned char *from = static_cast<const unsigned char *>(src);
+        for (int i = 0; i < size; i++) {
+            to[i] = from[i];
+        }
+    }
+    stack->used += (size + SCRIPT_WORD_MASK) & ~SCRIPT_WORD_MASK;
+}
+
+// Push a type and copy its value if it has one. Type 9 takes a word but its
+// meaning is unknown. None of the pushes checks for stack overflow.
+void ScriptStack::func_00144278(int type, const void *value) {
+    int size = 0;
+    switch (type) {
+    case SCRIPT_STRING:
+        if (!value) {
+            value = "(NULL)";
+        }
+        size = func_00289A28(static_cast<const char *>(value)) + 1;
+        break;
+    case SCRIPT_FLOAT:
+    case SCRIPT_INTEGER:
+    case 9:
+        size = sizeof(int);
+        break;
+    case SCRIPT_BOOLEAN:
+        size = sizeof(unsigned char);
+        break;
+    }
+    entries[count].type = type;
+    entries[count].offset = used;
+    count++;
+    if (size) {
+        CopyScriptData(this, value, size);
+    }
+}
+
+// Push a boolean as a whole word. The interpreter passes 0 or 1.
+void ScriptStack::func_001443C8(int value) {
+    entries[count].type = SCRIPT_BOOLEAN;
+    entries[count].offset = used;
+    count++;
+    *reinterpret_cast<int *>(data + used) = value;
+    used += 4;
+}
+
+// Push a float directly into the stack's data.
+void ScriptStack::func_00144410(float value) {
+    entries[count].type = SCRIPT_FLOAT;
+    entries[count].offset = used;
+    count++;
+    *reinterpret_cast<float *>(data + used) = value;
+    used += 4;
+}
+
+// Push a string whose size includes the terminator. A null pointer changes
+// the text to "(NULL)" but keeps the caller's size.
+void ScriptStack::func_00144450(const char *text, int size) {
+    entries[count].type = SCRIPT_STRING;
+    entries[count].offset = used;
+    count++;
+    if (!text) {
+        text = "(NULL)";
+    }
+    CopyScriptData(this, text, size);
+}
+
+// Pop the top value and convert it to a truth value. A boolean's byte stays as it is.
+extern "C" int func_00144520(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143C98(value.type, value.data);
+}
+
+// Pop the top value and convert it to a float.
+extern "C" float func_00144578(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143E00(value.type, value.data);
+}
+
+// Pop the top value and convert it to an integer.
+extern "C" int func_001445D0(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143D70(value.type, value.data);
+}
+
+// Pop the top value and return a newly allocated copy of its text.
+extern "C" char *func_00144628(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143E98(value.type, value.data);
+}

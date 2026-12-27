@@ -19,6 +19,8 @@
     { address = 0x002b1770, first = "func_00143E00" },
     { address = 0x002b1790, first = "func_00143E98" },
     { address = 0x002b17a0, first = "func_00143E98" },
+    { address = 0x002b17c0, first = "func_00144278__11ScriptStackiPCv" },
+    { address = 0x002b17d0, first = "func_00144278__11ScriptStackiPCv" },
     { address = 0x002b23f0, first = "func_0016D148" },
     { address = 0x002b25e8, first = "func_00172778" },
     { address = 0x002b25f8, first = "func_00172778" },
