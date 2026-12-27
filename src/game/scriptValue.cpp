@@ -22,9 +22,9 @@ extern "C" char *func_001439A0(int value) {
     return &D_00304928[i];
 }
 
-// The text of a float with up to three decimals. Zeros after the point are lost (1.0625
-// gives "1.62"). Between -1 and 0 the sign is lost too, and the negative fraction gives at
-// most one wrong character after the point.
+// The text of a float with up to three decimals, cut off and not rounded. Zeros directly
+// after the point are lost (1.0625 gives "1.62"). Between -1 and 0 the sign is lost too,
+// and the negative fraction gives at most one wrong character after the point.
 extern "C" char *func_00143A18(float value) {
     int negative = 0;
     int whole = (int)value;
@@ -107,7 +107,7 @@ extern "C" void func_00143C78(void *p) {
 }
 
 // Read a truth value. Boolean bytes pass through unchanged. Strings other than
-// "true" and "false" are read as numbers.
+// "true" and "false", in any case, are read as numbers.
 extern "C" int func_00143C98(int type, const void *data) {
     unsigned char result = 0;
     switch (type) {
@@ -186,8 +186,8 @@ extern "C" float func_00143E00(int type, const void *data) {
     return result;
 }
 
-// Allocate a copy of the value's text. The padded label before the length call
-// suggests an assert for unknown types.
+// Allocate a copy of the value's text, empty for a null string. The padded label
+// before the length call suggests an assert for unknown types.
 extern "C" char *func_00143E98(int type, const void *data) {
     const char *text = 0;
     switch (type) {

@@ -1,8 +1,9 @@
 #ifndef GAME_SCRIPTVALUE_H
 #define GAME_SCRIPTVALUE_H
 
-// Stack and property types handled by the conversions. The numbers and the
-// string and float forms of action 0x96 in func_001452F8 suggest ActionScript.
+// Stack and property types handled by the conversions. The numbers and
+// action 0x96 in func_001452F8, which reads a string for type 0 and otherwise a float,
+// suggest ActionScript.
 enum ScriptValueType {
     SCRIPT_STRING = 0,
     SCRIPT_FLOAT = 1,
@@ -28,7 +29,8 @@ extern "C" float func_00143B38(const char *text);
 extern "C" char *func_00143C08(unsigned char **stream, int *length);
 extern "C" void *func_00143C58(unsigned int size);
 extern "C" void func_00143C78(void *p);
-// A value as a boolean, an integer, a float or a new string.
+// A value as a boolean, an integer, a float or a new string. The first returns the byte of
+// a boolean unchanged, so its result can be other than 0 and 1.
 extern "C" int func_00143C98(int type, const void *data);
 extern "C" int func_00143D70(int type, const void *data);
 extern "C" float func_00143E00(int type, const void *data);
