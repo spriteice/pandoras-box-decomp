@@ -593,6 +593,40 @@ inline Quadword MultiplyZByW(Quadword a, Quadword b) {
     return product;
 }
 
+// Multiply just x by the second vector's x. Only the order in func_00142E00 shows the
+// asserts in the products of y, z and w. It stores each component before the next
+// multiply. The assert here is a guess that the function's registers need.
+inline Quadword MultiplyXByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    Quadword product;
+    asm("vmulx.x %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Multiply just y by the second vector's x.
+inline Quadword MultiplyYByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    Quadword product;
+    asm("vmulx.y %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Multiply just z by the second vector's x.
+inline Quadword MultiplyZByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    Quadword product;
+    asm("vmulx.z %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Multiply just w by the second vector's x.
+inline Quadword MultiplyWByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    Quadword product;
+    asm("vmulx.w %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
 // Subtract the two x components in x.
 inline Quadword SubtractXFromX(Quadword a, Quadword b) {
     Quadword difference;

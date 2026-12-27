@@ -341,6 +341,30 @@ why = "VU0's vmulw multiplies the z lane by the w of another vector and writes z
 
 [[allow]]
 file = "include/game/vector.h"
+function = "MultiplyXByX"
+uses = ["asm"]
+why = "VU0's vmulx multiplies the x lane by the x of another vector and writes x only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyYByX"
+uses = ["asm"]
+why = "VU0's vmulx multiplies the y lane by the x of another vector and writes y only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyZByX"
+uses = ["asm"]
+why = "VU0's vmulx multiplies the z lane by the x of another vector and writes z only."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyWByX"
+uses = ["asm"]
+why = "VU0's vmulx multiplies the w lane by the x of another vector and writes w only."
+
+[[allow]]
+file = "include/game/vector.h"
 function = "SubtractXFromX"
 uses = ["asm"]
 why = "VU0's vsubx subtracts the x lanes of two vectors and writes x only."
