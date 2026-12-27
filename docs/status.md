@@ -21,16 +21,16 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 580 / 5,935 | 7 | 119,816 / 1,488,080 | 8.05% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 592 / 5,935 | 7 | 121,616 / 1,488,080 | 8.17% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 580 / 6,839 | 7 | 119,816 / 1,686,436 | 7.10% |
+| All of `.text` |  | 592 / 6,839 | 7 | 121,616 / 1,686,436 | 7.21% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 57 / 95 | 6,156 / 89,368 | 6.89% |
+| `.rodata` | 57 / 95 | 6,212 / 89,368 | 6.95% |
 
 <!-- progress: end -->
 
@@ -45,7 +45,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, six switch tables and 36 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, 11 switch tables and 36 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -90,8 +90,9 @@ Functions marked `FAKEMATCH`: 0.
   the depth buffer's pages, over the display buffer.
 - Continue the script interpreter at `func_00144680`, which adds or removes
   a named handler in the list at 0xCE0 of `ScriptPlayer` (`include/game/scriptValue.h`).
-  `func_00144730` finds a handler by prefix. If none matches, `func_00144A20`
-  and `func_00144BE8` fall back to the variable table at 0x24 of the target object.
+  `func_00144730` finds the handler whose name is a prefix of the variable's. If there
+  is none, `func_00144A20` and `func_00144BE8` use the variable table at 0x24 of the
+  target object. They treat names that start with "FS_Result" in their own way.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

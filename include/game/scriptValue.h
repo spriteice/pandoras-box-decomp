@@ -34,7 +34,7 @@ struct ScriptVariableTable {
     int func_00144138(const unsigned char *name, int type, const void *data);
 };
 
-// A popped value. Its data stays in the stack until the next push.
+// A popped value. The pointer goes into the stack, where a later push can write over the data.
 struct ScriptValue {
     int type;                      // 0x0
     const void *data;              // 0x4
@@ -57,7 +57,8 @@ struct ScriptStack {
     void func_00144410(float value);
     void func_00144450(const char *text, int size);
 
-    // Rewind the data to the last entry and return a pointer into it.
+    // Remove the last entry and give its type and a pointer to its data. Nothing checks
+    // for an empty stack.
     void Pop(ScriptValue *value) {
         count--;
         used = entries[count].offset;
@@ -66,8 +67,8 @@ struct ScriptStack {
     }
 };
 
-// Our name for the object whose stack func_00146158 clears before running scripts.
-// Only the part through the stack is described here.
+// The object that runs the scripts, a name of ours. func_00146158 empties the stack once
+// before it runs all queued scripts. Only the part up to the end of the stack is described.
 struct ScriptPlayer {
     unsigned char pad0[0xC8];
     ScriptStack stack;             // 0xC8

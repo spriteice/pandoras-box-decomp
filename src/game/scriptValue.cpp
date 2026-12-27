@@ -246,7 +246,8 @@ unsigned int ScriptVariableTable::func_00144040(const unsigned char *name) {
     return hash % SCRIPT_BUCKET_COUNT;
 }
 
-// Return 0 and the stored string on a hit. A miss returns 1 and leaves both outputs alone.
+// Find a variable. A hit returns 0 and gives the node's own text, always as a string.
+// A miss returns 1 and leaves both outputs alone.
 int ScriptVariableTable::func_00144088(const unsigned char *name, int *type, char **value) {
     if (!buckets) {
         return 1;
@@ -370,7 +371,7 @@ void ScriptStack::func_00144450(const char *text, int size) {
     CopyScriptData(this, text, size);
 }
 
-// Pop a truth value, preserving the low byte of a stored boolean.
+// Pop the top value and convert it to a truth value. A boolean's byte stays as it is.
 extern "C" int func_00144520(ScriptPlayer *player) {
     ScriptValue value;
     player->stack.Pop(&value);
