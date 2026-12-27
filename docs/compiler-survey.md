@@ -723,6 +723,12 @@ itself is in [classes.md](classes.md#layout).
 - In `func_001431F8` the two rectangles share the variables for width and
   height in subpixels. With a separate pair for each rectangle, the saved
   registers change before the first DMA tag.
+- In `func_00143C98` an `unsigned char` result returned as an `int` preserves
+  the boolean byte. With a `bool` local the compiler reduces it to 0 or 1
+  and reverses the operands of the comparison shared by strings and floats.
+- In `func_00143620` the display page goes into a local before the call to
+  `GsFrame`. Reading it in the argument changes registers as far back as
+  the first GIF tag.
 
 ## Running the survey
 

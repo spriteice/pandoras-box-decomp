@@ -21,16 +21,16 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 568 / 5,935 | 7 | 117,424 / 1,488,080 | 7.89% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 580 / 5,935 | 7 | 119,816 / 1,488,080 | 8.05% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 568 / 6,839 | 7 | 117,424 / 1,686,436 | 6.96% |
+| All of `.text` |  | 580 / 6,839 | 7 | 119,816 / 1,686,436 | 7.10% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 56 / 94 | 5,988 / 89,368 | 6.70% |
+| `.rodata` | 57 / 95 | 6,156 / 89,368 | 6.89% |
 
 <!-- progress: end -->
 
@@ -77,16 +77,20 @@ Functions marked `FAKEMATCH`: 0.
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
   but `func_0023DC10` allocates only 1,024 heads per array.
-- Follow the last movie image into `func_00143620`. It restarts the packet
-  context like the black screen clear in `func_001431F8`. Both tell
-  `func_00143008` to rebuild the flip packet on the next kick. During the
-  effect started by `func_00142DA0`, each flip blends the previous picture
-  into the new one. The first flip after the timer runs out switches back
-  to the copy selected by `func_0021D5E8`. The effect step `func_00142E00`
-  is a near miss because of its five conversions from float to `int`. The
-  original converts within one FPU register, as in `func_00170EA8`. In a trial
-  the function matches with the helper from there and margins passed by value.
-  The helper needs a new approval for each function.
+- Decide on the effect step `func_00142E00`, a near miss because of its five
+  conversions from float to `int`. The original converts within one FPU
+  register, as in `func_00170EA8`. In a trial the function
+  matches with the helper from there and margins passed by value.
+  The helper needs a new approval for each function. During the effect started
+  by `func_00142DA0`, each flip blends the previous picture into the new one.
+  The first flip after the timer runs out switches back to the copy selected by
+  `func_0021D5E8`. The black screen clear in `func_001431F8` and the last movie
+  image in `func_00143620` make the next flip rebuild its packet. The latter
+  stretches the top 448 rows of the 640 by 480 playback buffer, which lies in
+  the depth buffer's pages, over the display buffer.
+- Match the rest of the script interpreter from `func_00143F78` on. Its
+  variable table has 357 chains of nodes with a name, a value and the next
+  node (`include/game/scriptValue.h`).
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

@@ -411,6 +411,7 @@ extern "C" void func_00142DA0(const DisplayEffect *effect);
 extern "C" void func_00142E00(void);
 extern "C" void func_00143008(void);
 extern "C" void func_001431F8(void);
+extern "C" void func_00143620(void);
 
 // Contexts grow down from capacity. The parallel state stack grows up from -1.
 inline bool PacketStackEmpty() {
