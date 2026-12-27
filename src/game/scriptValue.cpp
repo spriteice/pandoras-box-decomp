@@ -3,6 +3,7 @@
 #include "game/libc.h"
 #include "game/scriptValue.h"
 
+// Write a decimal integer backwards into the shared buffer and return its first character.
 extern "C" char *func_001439A0(int value) {
     int negative = 0;
     if (value < 0) {
@@ -21,6 +22,8 @@ extern "C" char *func_001439A0(int value) {
     return &D_00304928[i];
 }
 
+// Write thousandths but lose zeros after the point (1.0625 gives "1.62").
+// Between -1 and 0 the whole part is zero, so the sign is lost and the fraction stays negative.
 extern "C" char *func_00143A18(float value) {
     int negative = 0;
     int whole = (int)value;
@@ -52,32 +55,34 @@ extern "C" char *func_00143A18(float value) {
     return &D_00304928[i];
 }
 
+// Read a decimal with an optional minus sign. Neither loop checks for non-digits.
 extern "C" float func_00143B38(const char *text) {
-    int negative = 0;
     float value = 0.0f;
+    int negative = 0;
     int fraction = 0;
     float scale = 1.0f;
-    char c;
     if (*text == '-') {
         negative = 1;
         text++;
     }
-    while ((c = *text++) != 0 && c != '.') {
+    char c;
+    while ((c = *text) && c != '.') {
         value = value * 10.0f + (float)(c - '0');
+        text++;
     }
-    if (c == '.') {
-        while ((c = *text++) != 0) {
+    if (*text == '.') {
+        text++;
+        while ((c = *text)) {
             fraction = fraction * 10 + (c - '0');
             scale *= 10.0f;
+            text++;
         }
+        value += (float)fraction / scale;
     }
-    value += (float)fraction / scale;
-    if (negative) {
-        value = -value;
-    }
-    return value;
+    return negative ? -value : value;
 }
 
+// Return the string at the cursor and advance past its terminator, counting it in the length.
 extern "C" char *func_00143C08(unsigned char **stream, int *length) {
     unsigned char *start = *stream;
     while (*(*stream)++) {
@@ -88,18 +93,22 @@ extern "C" char *func_00143C08(unsigned char **stream, int *length) {
     return (char *)start;
 }
 
+// Allocate space for a script string from the fixed-size pools.
 extern "C" void *func_00143C58(unsigned int size) {
     return func_0014C278(size);
 }
 
+// Return a non-null string to its pool.
 extern "C" void func_00143C78(void *p) {
     if (p) {
         func_0014C2F0(p);
     }
 }
 
-extern "C" bool func_00143C98(int type, const void *data) {
-    bool result = false;
+// Read a truth value. Boolean bytes pass through unchanged. Strings other than
+// "true" and "false" are read as numbers.
+extern "C" int func_00143C98(int type, const void *data) {
+    unsigned char result = 0;
     switch (type) {
     case SCRIPT_STRING:
         if (func_0028D270((const char *)data, "true") == 0) {
@@ -126,6 +135,7 @@ extern "C" bool func_00143C98(int type, const void *data) {
     return result;
 }
 
+// Convert to an integer. A string's prefix selects the base.
 extern "C" int func_00143D70(int type, const void *data) {
     int result = 0;
     switch (type) {
@@ -150,6 +160,7 @@ extern "C" int func_00143D70(int type, const void *data) {
     return result;
 }
 
+// Convert to a float. The padded return label suggests an assert for unknown types.
 extern "C" float func_00143E00(int type, const void *data) {
     float result = 0.0f;
     switch (type) {
@@ -174,6 +185,8 @@ extern "C" float func_00143E00(int type, const void *data) {
     return result;
 }
 
+// Allocate a copy of the value's text. The padded label before the length call
+// suggests an assert for unknown types.
 extern "C" char *func_00143E98(int type, const void *data) {
     const char *text = 0;
     switch (type) {
@@ -200,6 +213,7 @@ extern "C" char *func_00143E98(int type, const void *data) {
     return copy;
 }
 
+// Start with no buckets. The first assignment allocates all 357 chain heads.
 ScriptVariableTable::ScriptVariableTable() {
     buckets = 0;
 }

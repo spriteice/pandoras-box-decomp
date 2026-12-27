@@ -77,8 +77,9 @@ Functions marked `FAKEMATCH`: 0.
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
   but `func_0023DC10` allocates only 1,024 heads per array.
-- Follow the last movie image into `func_00143620`. It restarts the packet
-  context like the black screen clear in `func_001431F8`. Both tell
+- At the end of playback, `func_00143620` copies the top 640 by 448 pixels
+  of the last movie image from the depth buffer's pages to the display buffer,
+  lower half first. It and the black screen clear in `func_001431F8` tell
   `func_00143008` to rebuild the flip packet on the next kick. During the
   effect started by `func_00142DA0`, each flip blends the previous picture
   into the new one. The first flip after the timer runs out switches back

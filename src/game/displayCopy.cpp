@@ -10,8 +10,9 @@ const int GS_HALF_PIXEL = GS_PIXEL / 2;
 const int STRIP_WIDTH = 32 * GS_PIXEL;
 const int COPY_REGISTER_COUNT = 10;
 const int COPY_TEXTURE_LOG2 = 10;      // TEX0 describes a 1024 by 1024 texture
-const int MOVIE_WIDTH = 640;
-const int MOVIE_HEIGHT = 448;
+// Playback sets up 640 by 480. The final copy samples only the first 448 rows.
+const int MOVIE_COPY_WIDTH = 640;
+const int MOVIE_COPY_HEIGHT = 448;
 const unsigned int GS_ALPHA_NEVER = 0;
 const unsigned int GS_FAIL_FRAME_ONLY = 1;
 const unsigned int GS_Z_ALWAYS = 1;
@@ -444,6 +445,7 @@ extern "C" void func_001431F8(void) {
     func_0013F648();
 }
 
+// Write the texture and screen coordinates of two opposite corners of a sprite.
 inline void WriteTexturedRectangle(int u0, int v0, int x0, int y0, int u1, int v1, int x1, int y1) {
     WritePackedPair(u0, v0);
     WritePackedPair(x0, y0);
@@ -451,8 +453,8 @@ inline void WriteTexturedRectangle(int u0, int v0, int x0, int y0, int u1, int v
     WritePackedPair(x1, y1);
 }
 
-// Draw the last movie image, which lies in the depth buffer's memory, to the display
-// buffer, the lower half first.
+// Copy the last movie image from the depth buffer's pages to the display buffer.
+// Draw the lower half first and ask for a fresh flip packet on the next kick.
 extern "C" void func_00143620(void) {
     D_0029BFEC = 1;
     RestartPacketContext();
@@ -468,9 +470,10 @@ extern "C" void func_00143620(void) {
     *p++ = GS_RGBAQ;
     *p++ = GS_LINEAR;
     *p++ = GS_TEX1_2;
-    *p++ = GsFrame(D_00331074, D_002FDD50.width >> 6, D_00331070, GS_MASK_ALPHA);
+    unsigned int page = D_00331074;
+    *p++ = GsFrame(page, D_002FDD50.width >> 6, D_00331070, GS_MASK_ALPHA);
     *p++ = GS_FRAME_2;
-    *p++ = GsTex0(D_0032F1A0, MOVIE_WIDTH >> 6, D_0032F1A8,
+    *p++ = GsTex0(D_0032F1A0, MOVIE_COPY_WIDTH >> 6, D_0032F1A8,
                   COPY_TEXTURE_LOG2, COPY_TEXTURE_LOG2, 1);
     *p++ = GS_TEX0_2;
     D_0032F168 = (unsigned int *)p;
@@ -478,8 +481,8 @@ extern "C" void func_00143620(void) {
     int w = D_002FDD50.width << GS_SUBPIXEL_BITS;
     int h = D_002FDD50.height << GS_SUBPIXEL_BITS;
     int half = h >> 1;
-    const int movieWidth = MOVIE_WIDTH << GS_SUBPIXEL_BITS;
-    const int movieHeight = MOVIE_HEIGHT << GS_SUBPIXEL_BITS;
+    const int movieWidth = MOVIE_COPY_WIDTH << GS_SUBPIXEL_BITS;
+    const int movieHeight = MOVIE_COPY_HEIGHT << GS_SUBPIXEL_BITS;
     WritePackedTag(1, 2, GS_SPRITE_UV | GS_BLEND_ENABLE, GIF_FOUR_REGISTERS, GIF_UV_XYZ2_TWICE);
     WriteTexturedRectangle(GS_HALF_PIXEL, movieHeight / 2 + GS_HALF_PIXEL, 0, half,
                            movieWidth + GS_HALF_PIXEL, movieHeight + GS_HALF_PIXEL, w, h);
