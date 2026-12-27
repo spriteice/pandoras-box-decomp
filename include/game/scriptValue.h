@@ -67,12 +67,7 @@ struct ScriptStack {
     }
 };
 
-// The object that runs the scripts, a name of ours. func_00146158 empties the stack once
-// before it runs all queued scripts. Only the part up to the end of the stack is described.
-struct ScriptPlayer {
-    unsigned char pad0[0xC8];
-    ScriptStack stack;             // 0xC8
-};
+struct ScriptPlayer;
 
 // The text of a number, in D_00304928.
 extern "C" char *func_001439A0(int value);
