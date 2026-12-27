@@ -298,16 +298,6 @@ bool SoundEmitter::IsPaused() const {
     return pauseDepth > 0;
 }
 
-// Truncate within one FPU register, then move the result to a general register.
-// spriteice allowed this exception for func_00170EA8 only. Use a cast elsewhere.
-static inline int ToInt(float value) {
-    float word;
-    int result;
-    asm("cvt.w.s %0, %1" : "=f"(word) : "f"(value));
-    asm("mfc1 %0, %1" : "=r"(result) : "f"(word));
-    return result;
-}
-
 static inline float Abs(float value) {
     return __builtin_fabsf(value);
 }
