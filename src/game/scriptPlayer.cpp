@@ -107,9 +107,12 @@ extern "C" Class_002BF4C0 *func_001449D0(const char *text, int length, Class_002
     return func_001448A0(buffer, object);
 }
 
-// Read a clip variable, optionally qualified by a path before a colon. Zero means found.
-// FS_Result gives the last result's variable name. A numbered name asks the handler
-// for its value. The separators are skipped without checking them.
+// Read a variable, optionally qualified by a path before a colon. The first handler whose
+// name starts the variable's gets it, otherwise the clip's table. Zero means found.
+// Exactly FS_Result gives the name of the last result's variable. FS_Result, two characters,
+// a handler's name, one character and a number give that command's result. It may be null and
+// still returns zero. Nothing checks the separators or the number. Without a handler such a
+// name is looked up like any other.
 extern "C" int func_00144A20(Class_002BF4C0 *object, const char *name, int *type, char **value) {
     static int length = strlen("FS_Result");
     if (*name == 'F' && strncmp(name, "FS_Result", length) == 0) {
@@ -152,8 +155,8 @@ extern "C" int func_00144A20(Class_002BF4C0 *object, const char *name, int *type
     return result;
 }
 
-// Set a clip variable through its handler or the clip's table. Zero means stored.
-// Reject names starting with FS_Result before looking for a path.
+// Set a variable through the first handler whose name starts the variable's, or in the clip's
+// table. Zero means stored. Names that start with FS_Result are rejected before looking for a path.
 extern "C" int func_00144BE8(Class_002BF4C0 *object, const char *name, int type, const void *data) {
     static int length = strlen("FS_Result");
     if (*name == 'F' && strncmp(name, "FS_Result", length) == 0) {
