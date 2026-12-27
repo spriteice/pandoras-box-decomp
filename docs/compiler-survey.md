@@ -729,6 +729,9 @@ itself is in [classes.md](classes.md#layout).
 - In `func_00143620` the display page goes into a local before the call to
   `GsFrame`. Reading it in the argument changes registers as far back as
   the first GIF tag.
+- In `CopyScriptData` (`src/game/scriptValue.cpp`), an indexed word copy with
+  `i <= last` counts down and steps both pointers when `last` holds
+  `(size - 1) >> 2`. Writing the shift in the test leaves the loop counting up.
 
 ## Running the survey
 

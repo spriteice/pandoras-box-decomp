@@ -57,6 +57,7 @@ struct ScriptStack {
     void func_00144410(float value);
     void func_00144450(const char *text, int size);
 
+    // Rewind the data to the last entry and return a pointer into it.
     void Pop(ScriptValue *value) {
         count--;
         used = entries[count].offset;
@@ -65,7 +66,8 @@ struct ScriptStack {
     }
 };
 
-// The object that runs a script (a guess). Only its stack is known.
+// Our name for the object whose stack func_00146158 clears before running scripts.
+// Only the part through the stack is described here.
 struct ScriptPlayer {
     unsigned char pad0[0xC8];
     ScriptStack stack;             // 0xC8

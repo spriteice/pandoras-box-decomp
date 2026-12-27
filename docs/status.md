@@ -88,9 +88,10 @@ Functions marked `FAKEMATCH`: 0.
   image in `func_00143620` make the next flip rebuild its packet. The latter
   stretches the top 448 rows of the 640 by 480 playback buffer, which lies in
   the depth buffer's pages, over the display buffer.
-- Match the rest of the script interpreter from `func_00143F78` on. Its
-  variable table has 357 chains of nodes with a name, a value and the next
-  node (`include/game/scriptValue.h`).
+- Continue the script interpreter at `func_00144680`, which adds or removes
+  a named handler in the list at 0xCE0 of `ScriptPlayer` (`include/game/scriptValue.h`).
+  `func_00144730` finds a handler by prefix. If none matches, `func_00144A20`
+  and `func_00144BE8` fall back to the variable table at 0x24 of the target object.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

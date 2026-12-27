@@ -219,6 +219,7 @@ ScriptVariableTable::ScriptVariableTable() {
     buckets = 0;
 }
 
+// Free each name, value and node, then return the bucket array to its pool.
 ScriptVariableTable::~ScriptVariableTable() {
     if (buckets) {
         for (int i = 0; i < SCRIPT_BUCKET_COUNT; i++) {
@@ -235,6 +236,7 @@ ScriptVariableTable::~ScriptVariableTable() {
     }
 }
 
+// Hash the bytes of a name to select its bucket.
 unsigned int ScriptVariableTable::func_00144040(const unsigned char *name) {
     unsigned int hash = 0;
     while (*name) {
@@ -244,6 +246,7 @@ unsigned int ScriptVariableTable::func_00144040(const unsigned char *name) {
     return hash % SCRIPT_BUCKET_COUNT;
 }
 
+// Return 0 and the stored string on a hit. A miss returns 1 and leaves both outputs alone.
 int ScriptVariableTable::func_00144088(const unsigned char *name, int *type, char **value) {
     if (!buckets) {
         return 1;
@@ -260,6 +263,8 @@ int ScriptVariableTable::func_00144088(const unsigned char *name, int *type, cha
     return 1;
 }
 
+// Replace the value or add a node at the head of the chain. Both paths return 0.
+// Nothing checks for a failed allocation.
 int ScriptVariableTable::func_00144138(const unsigned char *name, int type, const void *data) {
     if (!buckets) {
         buckets = static_cast<ScriptVariable **>(func_0013DA10(D_0029C06C));
@@ -285,20 +290,30 @@ int ScriptVariableTable::func_00144138(const unsigned char *name, int type, cons
     return 0;
 }
 
-static inline void CopyScriptData(void *dest, const void *src, int size) {
-    if (((unsigned int)src & 3) == 0) {
-        int *to = static_cast<int *>(dest);
+const int SCRIPT_WORD_MASK = sizeof(int) - 1;
+
+// Append data and round the space used up to a word. Only the source alignment
+// is tested, so even a one-byte boolean at an aligned address copies a whole word.
+static inline void CopyScriptData(ScriptStack *stack, const void *src, int size) {
+    if (((unsigned int)src & SCRIPT_WORD_MASK) == 0) {
+        int *to = reinterpret_cast<int *>(&stack->data[stack->used]);
         const int *from = static_cast<const int *>(src);
-        for (int i = 0; i <= (size - 1) >> 2; i++) {
-            *to++ = *from++;
+        int last = (size - 1) >> 2;
+        for (int i = 0; i <= last; i++) {
+            to[i] = from[i];
         }
     } else {
+        unsigned char *to = &stack->data[stack->used];
+        const unsigned char *from = static_cast<const unsigned char *>(src);
         for (int i = 0; i < size; i++) {
-            static_cast<unsigned char *>(dest)[i] = static_cast<const unsigned char *>(src)[i];
+            to[i] = from[i];
         }
     }
+    stack->used += (size + SCRIPT_WORD_MASK) & ~SCRIPT_WORD_MASK;
 }
 
+// Push a type and copy its value if it has one. Type 9 takes a word but its
+// meaning is unknown. None of the pushes checks for stack overflow.
 void ScriptStack::func_00144278(int type, const void *value) {
     int size = 0;
     switch (type) {
@@ -311,28 +326,21 @@ void ScriptStack::func_00144278(int type, const void *value) {
     case SCRIPT_FLOAT:
     case SCRIPT_INTEGER:
     case 9:
-        size = 4;
+        size = sizeof(int);
         break;
     case SCRIPT_BOOLEAN:
-        size = 1;
-        break;
-    case SCRIPT_NULL:
-    case 3:
-    case 4:
-    case 6:
-    case 8:
-        size = 0;
+        size = sizeof(unsigned char);
         break;
     }
     entries[count].type = type;
     entries[count].offset = used;
     count++;
     if (size) {
-        CopyScriptData(data + used, value, size);
-        used += (size + 3) & ~3;
+        CopyScriptData(this, value, size);
     }
 }
 
+// Push a boolean as a whole word. The interpreter passes 0 or 1.
 void ScriptStack::func_001443C8(int value) {
     entries[count].type = SCRIPT_BOOLEAN;
     entries[count].offset = used;
@@ -341,6 +349,7 @@ void ScriptStack::func_001443C8(int value) {
     used += 4;
 }
 
+// Push a float directly into the stack's data.
 void ScriptStack::func_00144410(float value) {
     entries[count].type = SCRIPT_FLOAT;
     entries[count].offset = used;
@@ -349,6 +358,8 @@ void ScriptStack::func_00144410(float value) {
     used += 4;
 }
 
+// Push a string whose size includes the terminator. A null pointer changes
+// the text to "(NULL)" but keeps the caller's size.
 void ScriptStack::func_00144450(const char *text, int size) {
     entries[count].type = SCRIPT_STRING;
     entries[count].offset = used;
@@ -356,28 +367,31 @@ void ScriptStack::func_00144450(const char *text, int size) {
     if (!text) {
         text = "(NULL)";
     }
-    CopyScriptData(data + used, text, size);
-    used += (size + 3) & ~3;
+    CopyScriptData(this, text, size);
 }
 
+// Pop a truth value, preserving the low byte of a stored boolean.
 extern "C" int func_00144520(ScriptPlayer *player) {
     ScriptValue value;
     player->stack.Pop(&value);
     return func_00143C98(value.type, value.data);
 }
 
+// Pop the top value and convert it to a float.
 extern "C" float func_00144578(ScriptPlayer *player) {
     ScriptValue value;
     player->stack.Pop(&value);
     return func_00143E00(value.type, value.data);
 }
 
+// Pop the top value and convert it to an integer.
 extern "C" int func_001445D0(ScriptPlayer *player) {
     ScriptValue value;
     player->stack.Pop(&value);
     return func_00143D70(value.type, value.data);
 }
 
+// Pop the top value and return a newly allocated copy of its text.
 extern "C" char *func_00144628(ScriptPlayer *player) {
     ScriptValue value;
     player->stack.Pop(&value);
