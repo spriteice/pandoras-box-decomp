@@ -1,6 +1,7 @@
 #include "game/assert.h"
 #include "game/camera.h"
 #include "game/libc.h"
+#include "game/scriptPlayer.h"
 #include "game/scriptValue.h"
 
 // Write a decimal integer backwards into the shared buffer and return its first character.

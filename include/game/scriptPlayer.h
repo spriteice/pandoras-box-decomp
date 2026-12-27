@@ -1,0 +1,141 @@
+#ifndef GAME_SCRIPTPLAYER_H
+#define GAME_SCRIPTPLAYER_H
+
+#include "game/scriptValue.h"
+
+struct Class_002BF4C0;
+struct ScriptPlayer;
+
+// The player picks a handler by prefix. Class_002BA4B0 registers as "PS2_"
+// and adds a virtual destructor after these five slots. func_001B7CE0 registers one
+// handler with up to three players, whose lists then share its next and commandCount.
+struct Class_002C2E30 {
+    const char *name;              // 0x0  not a copy
+    int nameLength;                // 0x4
+    int commandCount;              // 0x8  commands since it was last registered
+    Class_002C2E30 *next;          // 0xC
+
+    // Get and set a variable by the text after the prefix. Zero means success.
+    virtual int Slot1(const char *text, int *type, char **value);
+    virtual int Slot2(const char *text, int type, const void *data);
+    // Run a command. The player ignores the return code.
+    virtual int Slot3(const char *text, const char *target, int number);
+    // The result of the command with this number as text, or null.
+    virtual char *Slot4(int number);
+    // Update the handler before the player visits the clips.
+    virtual void Slot5();
+};
+
+const int SCRIPT_NO_LABEL = 0xFFFF;
+
+struct ScriptAction {
+    unsigned int size;             // 0x0  bytes of code
+    unsigned char *code;           // 0x4
+};
+
+// A frame that has actions or a label.
+struct ScriptFrame {
+    unsigned short frame;          // 0x0
+    unsigned short actionCount;    // 0x2
+    ScriptAction *actions;         // 0x4
+    unsigned short label;          // 0x8  offset in the movie's strings, or SCRIPT_NO_LABEL
+};
+
+// A child keeps the last placement at or before the current frame.
+struct ScriptPlacement {
+    unsigned short frame;          // 0x0
+    unsigned short character;      // 0x2  index in the movie, zero removes the child
+    unsigned short matrix;         // 0x4  index in the movie, zero keeps the clip's own
+    unsigned short colorTransform; // 0x6  the same
+    unsigned short name;           // 0x8  string offset or 0xFFFF
+};
+
+struct ScriptChildTrack {
+    unsigned short depth;          // 0x0
+    unsigned short placementCount; // 0x2
+    ScriptPlacement *placements;   // 0x4
+};
+
+// What the movie's data says about a clip. Class_002BF460 seems to use it too.
+struct ScriptClipData {
+    unsigned short frameCount;     // 0x0  all frames
+    unsigned short childCount;     // 0x2
+    unsigned short recordCount;    // 0x4  entries in frames
+    unsigned char pad6[0xA];
+    ScriptChildTrack *tracks;      // 0x10
+    ScriptFrame *frames;           // 0x14
+};
+
+struct ScriptMovie {
+    unsigned char pad0[0x40];
+    ScriptClipData *clips;         // 0x40
+    ScriptClipData *root;          // 0x44
+    unsigned char pad48[0x10];
+    unsigned short stringBytes;    // 0x58
+    char *strings;                 // 0x5C
+};
+
+// An object on the player's stage.
+struct Class_002BF4E0 {
+    Class_002BF4E0 *parent;        // 0x0
+    // 0x4  vtable pointer
+
+    virtual ~Class_002BF4E0();
+    // Whether the object is a Class_002BF4C0, which has a name, variables and children.
+    virtual int Slot2();
+};
+
+struct ScriptChild {
+    Class_002BF4E0 *object;        // 0x0  or null
+    ScriptPlacement *placement;    // 0x4  or null
+};
+
+// A clip, the kind of object that a path can name. Only the first 0x2C of its 0x58 bytes
+// are described.
+struct Class_002BF4C0 : Class_002BF4E0 {
+    const char *name;              // 0x8  or null
+    int playing;                   // 0xC
+    unsigned int frame;            // 0x10  starts at -1 before the first update
+    int nextFrame;                 // 0x14
+    int playbackFlags;             // 0x18  1 play, 2 stop, 0x81 and 0x82 the same with a jump to
+                                   //       nextFrame. Each update clears it.
+    ScriptClipData *data;          // 0x1C
+    ScriptPlayer *player;          // 0x20
+    ScriptVariableTable variables; // 0x24
+    ScriptChild *children;         // 0x28
+
+    virtual ~Class_002BF4C0();
+    virtual int Slot2();
+};
+
+// The object that runs the scripts, a name of ours. func_00146158 empties the stack once
+// before it runs all queued scripts, or drops them if the word at 0xCFC is set. Only the
+// part up to 0xD34 is described.
+struct ScriptPlayer {
+    unsigned char pad0[0xC8];
+    ScriptStack stack;             // 0xC8
+    ScriptMovie *movie;            // 0xCD0
+    Class_002BF4C0 *root;          // 0xCD4
+    unsigned char padCD8[8];
+    Class_002C2E30 *handlers;      // 0xCE0
+    unsigned char padCE4[0x4C];
+    Class_002BF4C0 *current;       // 0xD30  clip for slots 1 to 3, cleared after the call
+};
+
+extern "C" void func_00144680(ScriptPlayer *player, const char *name, Class_002C2E30 *handler);
+extern "C" Class_002C2E30 *func_00144730(ScriptPlayer *player, const char *text);
+extern "C" void func_00144790(ScriptPlayer *player);
+extern "C" Class_002BF4C0 *func_001447E0(const char *name, Class_002BF4C0 *object);
+extern "C" Class_002BF4C0 *func_001448A0(const char *path, Class_002BF4C0 *object);
+extern "C" Class_002BF4C0 *func_001449D0(const char *text, int length, Class_002BF4C0 *object);
+extern "C" int func_00144D20(const char *label, Class_002BF4C0 *object);
+extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object);
+extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target);
+
+// The nearest clip, starting with the object itself and going up through its parents.
+extern "C" Class_002BF4C0 *func_00149B10(Class_002BF4E0 *object);
+
+// The name of the variable that holds the result of the last command.
+extern char D_00304948[0x40];
+
+#endif

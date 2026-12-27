@@ -21,16 +21,16 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 592 / 5,935 | 7 | 121,616 / 1,488,080 | 8.17% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 601 / 5,935 | 7 | 123,048 / 1,488,080 | 8.27% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 592 / 6,839 | 7 | 121,616 / 1,686,436 | 7.21% |
+| All of `.text` |  | 601 / 6,839 | 7 | 123,048 / 1,686,436 | 7.30% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 57 / 95 | 6,212 / 89,368 | 6.95% |
+| `.rodata` | 58 / 97 | 6,284 / 89,368 | 7.03% |
 
 <!-- progress: end -->
 
@@ -88,11 +88,12 @@ Functions marked `FAKEMATCH`: 0.
   image in `func_00143620` make the next flip rebuild its packet. The latter
   stretches the top 448 rows of the 640 by 480 playback buffer, which lies in
   the depth buffer's pages, over the display buffer.
-- Continue the script interpreter at `func_00144680`, which adds or removes
-  a named handler in the list at 0xCE0 of `ScriptPlayer` (`include/game/scriptValue.h`).
-  `func_00144730` finds the handler whose name is a prefix of the variable's. If there
-  is none, `func_00144A20` and `func_00144BE8` use the variable table at 0x24 of the
-  target object. They treat names that start with "FS_Result" in their own way.
+- The variable getter `func_00144A20` and setter `func_00144BE8` need support
+  for compiled `.bss`. Each keeps `strlen("FS_Result")` in a local static,
+  which it sets on the first call. In a trial with the `.bss` placed by hand
+  both match. Continue at `func_00144F18`, which reads a clip property by
+  number and returns its type and a pointer to its value through two
+  arguments. `func_001451E0` sets properties.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

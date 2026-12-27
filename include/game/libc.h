@@ -17,6 +17,7 @@ extern "C" char *func_00289D38(char *dest, const char *src, unsigned int count);
 extern "C" int func_0028A0C8(const char *format, ...);
 // sprintf
 extern "C" int func_0028A2B0(char *dest, const char *format, ...);
+extern "C" char *strtok(char *str, const char *delimiters);
 // strcasecmp
 extern "C" int func_0028D270(const char *left, const char *right);
 // strncasecmp
