@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 565 / 5,935 | 6 | 115,768 / 1,488,080 | 7.78% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 568 / 5,935 | 7 | 117,424 / 1,488,080 | 7.89% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 565 / 6,839 | 6 | 115,768 / 1,686,436 | 6.86% |
+| All of `.text` |  | 568 / 6,839 | 7 | 117,424 / 1,686,436 | 6.96% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -83,7 +83,9 @@ Functions marked `FAKEMATCH`: 0.
   effect started by `func_00142DA0`, each flip blends the previous picture
   into the new one. The first flip after the timer runs out switches back
   to the copy selected by `func_0021D5E8`. The effect step `func_00142E00`
-  still differs in the margin loads, padding and five conversions to integers.
+  still differs in its five conversions from float to `int`. The original
+  converts within one FPU register, as in `func_00170EA8`, and in a trial the
+  helper from there makes the function match. Its use needs a new approval.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

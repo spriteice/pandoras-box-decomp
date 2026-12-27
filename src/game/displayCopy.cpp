@@ -259,8 +259,7 @@ extern "C" void func_00142DA0(const DisplayEffect *effect) {
 }
 
 #ifdef NONMATCHING
-// The assert fits the margin loads after each color sum. The original pads
-// the join at 00142F30, while the compiler pads the next two segment starts.
+// Only the order shows the assert. The original loads both margins after the color.
 inline Quadword Mix(const Vector &a, const Vector &b, float t) {
     Quadword start = a.q;
     Vector difference;
@@ -270,14 +269,22 @@ inline Quadword Mix(const Vector &a, const Vector &b, float t) {
     return color;
 }
 
-// The compiler forms each starting margin's address separately. The
-// original reads both margins from the same base.
+// The original converts within one FPU register, the compiler into a second one. It
+// also gives the first margin its own address here. With values in place of the
+// references it does not, but then the function is too short for a near miss.
 inline int Mix(const int &a, const int &b, float t) {
     return (int)((float)(b - a) * t + (float)a);
 }
 
-// Step the effect. Besides the margin loads and padding above, the compiler
-// converts into a second FPU register and stores the components from the FPU.
+// Set one of the values that func_001429E8 reads. The original converts within one FPU
+// register and stores from a general register. The compiler stores from a second FPU
+// register. The original forms each address after the value, which suggests a helper.
+inline void SetChannel(unsigned int &channel, float value) {
+    channel = (int)value;
+}
+
+// Step the effect. It differs from the original only in the conversions to int and
+// what follows from them, see Mix and SetChannel.
 extern "C" void func_00142E00(void) {
     float t = D_0029BFC8;
     D_0029BFC8 = t + D_0029C64C;
@@ -307,12 +314,11 @@ extern "C" void func_00142E00(void) {
     }
     const float channelMax = 255.0f;
     Quadword scale = PackX(channelMax);
-    D_0029BFCC = (int)GetX(MultiplyXByX(color.q, scale));
-    D_0029BFD0 = (int)GetY(MultiplyYByX(color.q, scale));
-    D_0029BFD4 = (int)GetZ(MultiplyZByX(color.q, scale));
-    float blend = GetW(MultiplyWByX(color.q, PackX(GS_BLEND_FULL)));
+    SetChannel(D_0029BFCC, GetX(MultiplyXByX(color.q, scale)));
+    SetChannel(D_0029BFD0, GetY(MultiplyYByX(color.q, scale)));
+    SetChannel(D_0029BFD4, GetZ(MultiplyZByX(color.q, scale)));
+    SetChannel(D_0029BFD8, GetW(MultiplyWByX(color.q, PackX(GS_BLEND_FULL))));
     D_0029BFDC = margin;
-    D_0029BFD8 = (int)blend;
 }
 #endif
 
