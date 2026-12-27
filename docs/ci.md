@@ -25,6 +25,12 @@ The images must agree. The fixture checks the shared string and inline
 function addresses, drops an unused constructor that the partial compile
 writes out, and requires a swapped source order to fail.
 
+The partial compile omits a function with local statics. Make assembles the
+missing `.data` and `.bss` ranges between compiled pieces. Both sections
+must keep their addresses and sizes after relinking. The flat image alone
+cannot show a change in `.bss`. A behaviour fixture exercises a local
+static with its guard clear and set.
+
 ## Merges are not tested twice
 
 A push to `main` is usually a squash merge of a PR whose branch CI has just

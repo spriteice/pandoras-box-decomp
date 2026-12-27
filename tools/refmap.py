@@ -21,7 +21,7 @@ import matches
 import unit_layout
 import unit_pieces
 
-DATA = (*unit_layout.DATA, ".bss")
+DATA = unit_layout.DATA
 SECTIONS = unit_layout.SECTIONS
 ACCESS = {
     "read": "lb lbu lh lhu lw lwu lwl lwr ld ldl ldr lq lwc1 ldc1 lqc2".split(),

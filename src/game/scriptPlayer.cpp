@@ -8,7 +8,7 @@ extern "C" void func_00144680(ScriptPlayer *player, const char *name, Class_002C
     GAME_ASSERT();
     if (handler) {
         handler->name = name;
-        handler->nameLength = func_00289A28(name);
+        handler->nameLength = strlen(name);
         handler->next = player->handlers;
         player->handlers = handler;
         handler->commandCount = 0;
@@ -105,6 +105,81 @@ extern "C" Class_002BF4C0 *func_001449D0(const char *text, int length, Class_002
     func_00289D38(buffer, text, length);
     buffer[length] = 0;
     return func_001448A0(buffer, object);
+}
+
+// Read a variable, optionally qualified by a path before a colon. The first handler whose
+// name starts the variable's gets it, otherwise the clip's table. Zero means found.
+// Exactly FS_Result gives the name of the last result's variable. FS_Result, two characters,
+// a handler's name, one character and a number give that command's result. It may be null and
+// still returns zero. Nothing checks the separators or the number. Without a handler such a
+// name is looked up like any other.
+extern "C" int func_00144A20(Class_002BF4C0 *object, const char *name, int *type, char **value) {
+    static int length = strlen("FS_Result");
+    if (*name == 'F' && strncmp(name, "FS_Result", length) == 0) {
+        int size = strlen(name);
+        if (size == length) {
+            *type = SCRIPT_STRING;
+            *value = D_00304948;
+            return 0;
+        }
+        if (size > length + 2) {
+            const char *text = name + length + 2;
+            Class_002C2E30 *handler = func_00144730(object->player, text);
+            if (handler) {
+                int number = atoi(text + handler->nameLength + 1);
+                // Only the instruction order suggests asserts around Slot4.
+                GAME_ASSERT();
+                char *result = handler->Slot4(number);
+                GAME_ASSERT();
+                *type = SCRIPT_STRING;
+                *value = result;
+                return 0;
+            }
+        }
+    }
+    const char *colon = func_00289624(name, ':');
+    if (colon) {
+        object = func_001449D0(name, colon - name, object);
+        if (!object) {
+            return 1;
+        }
+        name = colon + 1;
+    }
+    Class_002C2E30 *handler = func_00144730(object->player, name);
+    if (!handler) {
+        return object->variables.func_00144088((const unsigned char *)name, type, value);
+    }
+    object->player->current = object;
+    int result = handler->Slot1(name + handler->nameLength, type, value);
+    object->player->current = 0;
+    return result;
+}
+
+// Set a variable through the first handler whose name starts the variable's, or in the clip's
+// table. Zero means stored. Names that start with FS_Result are rejected before looking for a path.
+extern "C" int func_00144BE8(Class_002BF4C0 *object, const char *name, int type, const void *data) {
+    static int length = strlen("FS_Result");
+    if (*name == 'F' && strncmp(name, "FS_Result", length) == 0) {
+        // The padded label at the path lookup suggests an assert.
+        GAME_ASSERT();
+        return 1;
+    }
+    const char *colon = func_00289624(name, ':');
+    if (colon) {
+        object = func_001449D0(name, colon - name, object);
+        if (!object) {
+            return 1;
+        }
+        name = colon + 1;
+    }
+    Class_002C2E30 *handler = func_00144730(object->player, name);
+    if (handler) {
+        object->player->current = object;
+        int result = handler->Slot2(name + handler->nameLength, type, data);
+        object->player->current = 0;
+        return result;
+    }
+    return object->variables.func_00144138((const unsigned char *)name, type, data);
 }
 
 // Return the first frame with this label, or -1.

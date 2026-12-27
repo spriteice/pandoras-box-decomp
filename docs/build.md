@@ -129,9 +129,10 @@ It then runs the near-miss behaviour check.
 - **Addresses the linker set.** `config/link_symbols.txt` gives ld the end of
   the program, the stack and a heap size of 0. Source refers to them by name,
   and no section holds them.
-- **Section alignment.** GNU as gives every MIPS `.text` section 16-byte
-  alignment; the game's functions are 8-aligned, so assembly objects are set
-  back to 8.
+- **Section alignment.** GNU as gives `.text`, `.data` and `.bss` 16-byte alignment.
+  Make resets `.text` to 8 for the game's functions and `.data` and `.bss`
+  to 1. Each data range includes padding up to the next range. Extra
+  alignment would move assembly that follows a compiled range.
 
 ## Build the objdiff project
 
@@ -166,14 +167,16 @@ Windows GUI and the command-line report.
    function alone first, copy it to `tools/compiler_id/cases/` under an
    `// @addr 0x... @size 0x...` header and run `tools/compiler_id/run.py --diff`.
 3. For a match, replace its assembly range with a `cpp` entry named
-   `game/<address>`. Keep assembly on either side. Give each new constant
-   range a dotted entry with its own address. Use eight upper-case hex
-   digits for each address. See [splat segments](units.md#splat-segments).
+   `game/<address>`. Keep assembly on either side. Give each new data
+   range a dotted entry with its own address. For local statics include
+   any guard words. Use a `.bss` row with `vram` for zero-filled storage.
+   Use eight upper-case hex digits in each piece name.
+   See [splat segments](units.md#splat-segments).
    A class's first ordinary virtual also brings
    [its vtable](units.md#linking-a-vtable-from-source).
 4. Delete `asm/` and [split again](#extract-and-split). Derive constant
-   addresses from the disc. If the tool reports a missing range, add the
-   entry it prints, split again and rerun it.
+   and local static addresses from the disc. If the tool reports a missing
+   range, add the entry it prints, split again and rerun it.
 
    ```sh
    sh tools/limit.sh python3 tools/unit_pieces.py --write

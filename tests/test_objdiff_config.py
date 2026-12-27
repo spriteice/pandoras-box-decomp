@@ -79,7 +79,8 @@ class Objdiff(unittest.TestCase):
         self.assertEqual(result.stdout.count(f"objcopy {base}.sn {base}"), 1)
         self.assertIn("--assembly game/unit", result.stdout)
         self.assertIn("-march=r5900", result.stdout)
-        self.assertIn(f"--set-section-alignment .text=8 {target}", result.stdout)
+        self.assertIn("--set-section-alignment .text=8 --set-section-alignment .data=1 "
+                      f"--set-section-alignment .bss=1 {target}", result.stdout)
         for name in (base, target):
             path = self.root / name
             path.parent.mkdir(parents=True)

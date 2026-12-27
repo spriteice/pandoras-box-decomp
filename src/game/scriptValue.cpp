@@ -210,7 +210,7 @@ extern "C" char *func_00143E98(int type, const void *data) {
     default:
         GAME_ASSERT();
     }
-    char *copy = (char *)func_00143C58(func_00289A28(text) + 1);
+    char *copy = (char *)func_00143C58(strlen(text) + 1);
     func_00289910(copy, text);
     return copy;
 }
@@ -323,7 +323,7 @@ void ScriptStack::func_00144278(int type, const void *value) {
         if (!value) {
             value = "(NULL)";
         }
-        size = func_00289A28(static_cast<const char *>(value)) + 1;
+        size = strlen(static_cast<const char *>(value)) + 1;
         break;
     case SCRIPT_FLOAT:
     case SCRIPT_INTEGER:

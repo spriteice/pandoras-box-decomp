@@ -27,6 +27,18 @@ def assembly(path, sym, code, section, flags):
     path.write_bytes(elf_writer.object_file(symbols=table, data_align=m.ALIGNMENT, flags=flags, **parts))
 
 
+def writable_assembly(folder, section, code):
+    """Assemble a missing writable range with the same rule as a split file."""
+    source = folder / f"missing{section}.s"
+    body = f".space {len(code)}" if section == ".bss" else ".byte " + ", ".join(map(str, code))
+    source.write_text(f'.section {section}, "wa"\n{body}\n', encoding="utf-8")
+    # Keep the objects in the temporary tree. Game units have fixed build paths.
+    build = folder / "objects"
+    path = build / source.with_suffix(".s.o")
+    run("make", "-s", "UNITS=", f"BUILD={build}", path)
+    return path
+
+
 def exercise(compiler):
     build = hf.ROOT / "build"
     build.mkdir(exist_ok=True)
@@ -50,6 +62,9 @@ def compare(compiler, folder):
     script.write_text(f"""SECTIONS {{
   .text {m.SIGN} : {{ *(.text) }}
   .rodata : ALIGN({m.DATA_ALIGNMENT}) {{ *(.rodata) }}
+  .data : ALIGN({m.DATA_ALIGNMENT}) {{ *(.data) }}
+  .bss : ALIGN({m.DATA_ALIGNMENT}) {{ *(.bss) }}
+  /DISCARD/ : {{ *(.reginfo .MIPS.abiflags) }}
 }}
 """, encoding="utf-8")
 
@@ -123,20 +138,42 @@ def compare(compiler, folder):
     refuse(partial, f"add {unused} with address")
     cut.dropped = frozenset([unused])
     refuse(swapped, "out of order")
+    complete = pieces.Plan(full, cut, symbols)
+    writable = (".data", ".bss")
+    for key in writable:
+        section = original.section(key)
+        items = [c for c in complete.constants if c.section == key]
+        missing, = [c for c in items if c.first in omitted]
+        if not missing.offset % m.DATA_ALIGNMENT or missing in (items[0], items[-1]):
+            raise ValueError(f"fixture must omit an interior {key} item off a 16-byte boundary")
+        for item, end in zip(items, [c.offset for c in items[1:]] + [section.size]):
+            if item == missing:
+                inputs.append(writable_assembly(folder, key, section.data[item.offset:end]))
+            else:
+                addr = section.address + item.offset
+                path = folder / f"{addr:x}.o"
+                inputs.append(path)
+                segments.append(unit_layout.Segment(0, addr, section.address+end, key, path.stem))
+
     plan = pieces.Plan(partial, cut, symbols)
     plan.derive(original)
+    for key in writable:
+        section = original.section(key)
+        if not any(c.address != section.address + c.offset for c in plan.constants if c.section == key):
+            raise ValueError(f"fixture must shift {key} offsets in the partial compile")
     strings = {pieces.string_bytes(c): c for c in plan.constants}
     shared, near, far = (strings[text] for text in
                          (b"shared string\0", b"near string\0", b"far string\0"))
     if (near.offset + m.SIGN) >> 16 == (far.offset + m.SIGN) >> 16 or near.users[-1][0] != far.first:
         raise ValueError("fixture must load strings with different high halves in one function")
-    first, = [c for c in pieces.Plan(full, cut, symbols).constants
+    first, = [c for c in complete.constants
               if pieces.string_bytes(c) == pieces.string_bytes(shared)]
     expected = data.address + first.offset
     if (first.first not in omitted or shared.address != expected or first.offset == shared.offset
             or len({n for n, _ in shared.users}) != 2):
         raise ValueError("shared string lost its omitted first user's address")
-    floats = [c for c in plan.constants if c.symbol.type == elf32.STT_OBJECT and not c.exported]
+    floats = [c for c in plan.constants if c.section == ".rodata"
+              and c.symbol.type == elf32.STT_OBJECT and not c.exported]
     if (len(floats) != 2 or floats[0].part.code != floats[1].part.code
             or floats[0].address == floats[1].address or not all(c.users for c in floats)
             or not any(not c.users for c in plan.constants)
@@ -147,6 +184,10 @@ def compare(compiler, folder):
         path = folder / f"{seg.name}.o"
         path.write_bytes(pieces.object_file(placed, seg, symbols))
     rebuilt = link("rebuilt", inputs)
+    for key in writable:
+        before, after = original.section(key), rebuilt.section(key)
+        if (before.address, before.size) != (after.address, after.size):
+            raise ValueError(f"{key} address or size changed after relinking")
     location, = [s.value for s in rebuilt.symbols if s.name == inline.name]
 
     def at(section, addr, size):
@@ -162,4 +203,5 @@ def compare(compiler, folder):
     if (folder / "rebuilt.bin").read_bytes() != (folder / "original.bin").read_bytes():
         raise ValueError("fixture image differs after cutting and relinking")
     print(f"one unit: {len(placed.functions)} functions, {len(placed.dropped)} dropped, "
-          f"{len(plan.constants)} constants, {len(tables)-len(kept)} vtables, shared string, 32 KB pool, inline placement, swapped order and linked image passed")
+          f"{len(plan.constants)} constants, {len(tables)-len(kept)} vtables, "
+          "shared string, 32 KB pool, local statics, inline placement, swapped order and linked image passed")

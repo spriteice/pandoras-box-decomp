@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import check_behaviour as cb
 import check_matches as cm
 import elf32
+from elf_writer import BSS
 import hash_functions as hf
 import matches as m
 import unit_layout as layout
@@ -182,6 +183,53 @@ class Pieces(unittest.TestCase):
             with self.subTest(problem), self.assertRaisesRegex(ValueError, problem):
                 place(address, span)
 
+    def test_bss_sized_local_labels_piece_and_missing_range(self):
+        obj = unit(words(0, 1), [A, ("", 0, 0, 3, 0, BSS), ("ch.3", 0, 1, 0, 0, BSS),
+                                ("next.4", 1, 1, 0, 0, BSS)],
+                   [(0, 2, 2), (4, 2, 2)], bss=bytes(2), data_align=1)
+        span = seg(CONST+1, 2, ".bss")
+        disc = elf32.Elf(object_file(words(CONST+1, CONST+2), executable=True, address=BASE,
+                                     bss=bytes(3), addresses={BSS: CONST}))
+        p = up.Plan(obj, cut(seg(BASE)), SYMBOLS)
+        p.derive(disc)
+        with self.assertRaisesRegex(ValueError, r"ch.3.*add \{ type: .bss, vram: 0x101, name: test/00000101 \}"):
+            p.place()
+        p.cut.segments.append(span)
+        placed = p.verified(disc)
+        piece = elf32.Elf(up.object_file(placed, span, SYMBOLS))
+        section = piece.section(".bss")
+        self.assertEqual((section.type, section.size, section.align, section.flags), (elf32.SHT_NOBITS, 2, 1, 3))
+        self.assertEqual(piece.relocations, [])
+        self.assertEqual(piece.symbols[1:], [elf32.Symbol(f"D_{CONST+i+1:08X}", i, 1, elf32.STT_NOTYPE,
+                                                         elf32.STB_GLOBAL, section.index) for i in range(2)])
+
+    def test_sized_notype_only_for_named_local_bss(self):
+        for section, name, size, binding in [(DATA, "item", 4, 0), (RODATA, "item", 4, 0),
+                                            (BSS, "", 4, 0), (BSS, "item", 4, 1), (BSS, "$LC1", 0, 0)]:
+            key = {DATA: "data", RODATA: "rodata", BSS: "bss"}[section]
+            obj = unit(words(0, 0), [A, (name, 0, size, 0, binding, section)], PAIR, **{key: bytes(4)})
+            with self.subTest(key, name=name), self.assertRaisesRegex(ValueError, "unsupported constant"):
+                up.Plan(obj, cut(), SYMBOLS)
+
+    def test_unreferenced_bss_has_no_predecessor_fallback(self):
+        obj = unit(words(0, 0), [A, ("value.3", 0, 4, 0, 0, BSS), ("guard.4", 4, 4, 0, 0, BSS)],
+                   PAIR, bss=bytes(8))
+        with self.assertRaisesRegex(ValueError, "guard.4: unreferenced .bss.*no disc bytes"):
+            up.Plan(obj, cut(seg(BASE), seg(CONST, 8, ".bss")), SYMBOLS)
+
+    def test_writable_order_across_ranges_before_sorting(self):
+        for key, section in [(".data", DATA), (".bss", BSS), (".rodata", RODATA)]:
+            obj = unit(words(0, 4), [A, ("", 0, 0, 3, 0, section), ("first", 0, 4, 1, 0, section),
+                                    ("second", 4, 4, 1, 0, section)],
+                       [(0, 2, 2), (4, 2, 2)], **{key[1:]: bytes(8)})
+            p = up.Plan(obj, cut(seg(BASE), seg(CONST, 4, key), seg(CONST+4, 4, key)), SYMBOLS)
+            p.recorded([dict(first="a", address=CONST+i) for i in (4, 0)])
+            if key == ".rodata":
+                p.place()
+            else:
+                with self.subTest(key), self.assertRaisesRegex(ValueError, "second: out of order after first"):
+                    p.place()
+
     def test_unreferenced_after_predecessor_requires_disc_bytes(self):
         p = plan(b"abc\0xyz\0", [("$LC2", 4, 0, 0, 0, RODATA)], size=8)
         p.verified(original(words(0, CONST), b"abc\0xyz\0"))
@@ -273,8 +321,8 @@ class Pieces(unittest.TestCase):
         for name in ("_GLOBAL_$I$random", "__static_initialization_and_destruction_0"):
             with self.assertRaisesRegex(ValueError, "all global objects"):
                 unit(words(1, 2), [(name, *A[1:])])
-        with self.assertRaisesRegex(ValueError, "allocated section .bss.*whole unit"):
-            unit(words(1, 2), [A], extra=[(".bss", 8, 2, words(0))])
+        with self.assertRaisesRegex(ValueError, "allocated section .sbss"):
+            unit(words(1, 2), [A], extra=[(".sbss", 8, 2, words(0))])
         for symbols, reason in [([], "missing first"), ([LITERAL, LITERAL], "overlapping"),
                                 ([("other", 0, 0, 0, 0, RODATA)], "unsupported constant")]:
             with self.assertRaisesRegex(ValueError, reason):
@@ -411,6 +459,28 @@ class Near(unittest.TestCase):
         near = up.Plan(extra, p.cut, SYMBOLS).near(base)
         self.assertEqual(m.relocate(near.functions["b"], BASE+8, near, SYMBOLS), words(0, CONST))
         self.assertEqual(near.unknown, {"$LC1"})
+
+    def test_shared_statics_follow_users_without_writable_overlays(self):
+        for section, key in [(BSS, ".bss"), (DATA, ".data")]:
+            data = {key[1:]: bytes(4)}
+            label = ("value.3", 0, 4, 1, 0, section)
+            normal = unit(words(0, 0), [A, label], PAIR, **data)
+            spec = cut(seg(BASE), seg(CONST, 4, key))
+            p = up.Plan(normal, spec, SYMBOLS)
+            p.recorded([dict(first="a", address=CONST)])
+            extra = unit(words(0, 0)*2, [A, ("value.9", *label[1:]), B],
+                         PAIR+[(8, 2, HI), (12, 2, LO)], **data)
+            near = up.Plan(extra, spec, SYMBOLS).near(p.place(), cb.Storage(self.disc, self.cfg))
+            candidate = cb.placed(near, "b", SYMBOLS)
+            self.assertEqual(candidate.code, words(0, CONST))
+            self.assertEqual(candidate.overlays, ())
+
+    def test_no_scratch_for_new_writable_items(self):
+        for section, key in [(BSS, "bss"), (DATA, "data")]:
+            extra = unit(words(1, 2, 0, 0), [A, B, ("new.3", 0, 4, 1, 0, section)],
+                         [(8, 3, HI), (12, 3, LO)], **{key: bytes(4)})
+            with self.subTest(key), self.assertRaisesRegex(ValueError, "new.3: unknown address for writable"):
+                up.Plan(extra, self.spec, SYMBOLS).near(self.base, cb.Storage(self.disc, self.cfg))
 
     def test_behaviour_unique_aligned_string_and_disjoint_scratch(self):
         def place(data):

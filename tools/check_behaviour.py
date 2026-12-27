@@ -37,8 +37,7 @@ def memory(elf, cfg):
                 and cfg.return_address in range(section.address, section.address + section.size)):
             raise ValueError("return address in executable section")
         layers = writable if section.flags & SHF_WRITE else readonly
-        data = bytes(section.size) if section.type == elf32.SHT_NOBITS else section.data
-        layers.append((section.address, data))
+        layers.append((section.address, section.data))
     return b.Snapshot(gp, tuple(readonly), tuple(writable))
 
 
@@ -56,6 +55,8 @@ class Storage:
         self.cursor = max(s.address+s.size for s in elf.sections if s.size and s.flags & elf32.SHF_ALLOC)
 
     def __call__(self, item):
+        if item.section != ".rodata":
+            raise ValueError(f"{item.name}: unknown address for writable {item.section} item")
         value = pieces.string_bytes(item)
         if value:
             # SN emits .align 3 for string literals, even in sections with
@@ -88,6 +89,8 @@ def placed(unit, name, symbols):
     code = matches.relocate(unit.functions[name], start, unit, symbols)
     overlays = []
     for key, section in unit.data.items():
+        if unit.segments[key].section != ".rodata":
+            continue
         address = unit.segments[key].address
         overlays.append((address, matches.relocate(section, address, unit, symbols)))
     return b.Image(start, code, tuple(overlays), rodata(unit))

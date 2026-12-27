@@ -7,6 +7,8 @@ next. The plan itself is private; this page says what is pending in words.
 
 Functions and data that match the original byte for byte, from the
 [match records](matching.md#match-records). Bytes include alignment padding.
+`.bss` has no bytes on the disc: its row counts storage from source at the
+original addresses.
 A function counts toward the region that holds its start
 (`config/regions.toml`). Near misses do not count as matched. After any
 change to `src/`, the match records or the regions, rewrite the table in the
@@ -21,16 +23,17 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 602 / 5,935 | 6 | 123,568 / 1,488,080 | 8.30% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 604 / 5,935 | 6 | 124,336 / 1,488,080 | 8.36% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 602 / 6,839 | 6 | 123,568 / 1,686,436 | 7.33% |
+| All of `.text` |  | 604 / 6,839 | 6 | 124,336 / 1,686,436 | 7.37% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
+| `.bss` | 1 / 3 | 16 / 610,600 | 0.00% |
 | `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 58 / 97 | 6,284 / 89,368 | 7.03% |
+| `.rodata` | 57 / 95 | 6,300 / 89,368 | 7.05% |
 
 <!-- progress: end -->
 
@@ -45,7 +48,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, 11 switch tables and 36 [vtables](units.md#linking-a-vtable-from-source) link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, 11 switch tables, 36 [vtables](units.md#linking-a-vtable-from-source) and two local statics with their guards link from its pieces |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -60,9 +63,9 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Blockers, biggest first
 
-1. **Global construction and storage.** The [game unit](units.md) has
+1. **Global construction.** The [game unit](units.md) has
    one initialiser for all its global objects. A partial initialiser
-   cannot match. Compiled `.bss` remains unsupported.
+   cannot match. Local statics do not need it.
 2. **No trusted symbols.** Seven names in `config/symbol_addrs.txt` are
    second-hand. Demo discs of God of War 1 are unchecked for symbol tables or
    map files.
@@ -85,12 +88,10 @@ Functions marked `FAKEMATCH`: 0.
   image in `func_00143620` make the next flip rebuild its packet. The latter
   stretches the top 448 rows of the 640 by 480 playback buffer, which lies in
   the depth buffer's pages, over the display buffer.
-- The variable getter `func_00144A20` and setter `func_00144BE8` need support
-  for compiled `.bss`. Each keeps `strlen("FS_Result")` in a local static,
-  which it sets on the first call. In a trial with the `.bss` placed by hand
-  both match. Continue at `func_00144F18`, which reads a clip property by
-  number and returns its type and a pointer to its value through two
-  arguments. `func_001451E0` sets properties.
+- Continue at `func_00144F18`, which reads a clip property by number and
+  returns its type and a pointer to its value through two arguments.
+  `func_001451E0` sets properties. The first probably has local statics in
+  `.data` and `.bss`, and would be the first code with a `.data` range.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

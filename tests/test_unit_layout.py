@@ -1,9 +1,12 @@
+from contextlib import redirect_stdout
+import io
 from pathlib import Path
 import hashlib
 import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import hash_functions as hf
@@ -58,6 +61,38 @@ class Layout(unittest.TestCase):
         self.assertEqual(parsed.units, {"lib/sample": {".data": parsed.data[1],
                                                        ".rodata": parsed.data[2]}})
 
+    def test_whole_bss_first_or_last_and_missing_owner(self):
+        first = "{ type: bss, vram: 0x90, name: storage }"
+        owned = "{ type: .bss, vram: 0x90, name: lib/sample }"
+        for a, b, begin, end in [(first, owned, 145, 176), (owned, first, 144, 145)]:
+            self.path.write_text(CONFIG.replace(first, a + "\n      - " + b.replace("0x90", "0x91")))
+            parsed = self.read()
+            segment = parsed.units["lib/sample"][".bss"]
+            self.assertEqual((segment.address, segment.end), (begin, end))
+            self.assertEqual(parsed.data[-1].end, 176)
+        for row, error in [(owned.replace("lib/sample", "other"), "no cpp unit"),
+                           (owned + "\n      - " + owned, "duplicate"),
+                           (first + "\n      - " + owned, "invalid .bss range"),
+                           ("[0x60, .bss, lib/sample]", "unsupported")]:
+            self.path.write_text(CONFIG.replace(first, row))
+            with self.subTest(row), self.assertRaisesRegex(ValueError, error):
+                self.read()
+
+    def test_bss_zero_records_are_never_written_or_counted(self):
+        self.path.write_text(CONFIG.replace("name: storage }", "name: storage }\n"
+                             "      - { type: .bss, vram: 0x91, name: lib/sample }"))
+        files = hf.data_files(self.elf, self.read())
+        self.assertNotIn(b"bss", b"".join(files.values()))
+        hf.sync(self.root / "config/data", files, True)
+        _, records = hf.load_layout(self.functions, root=self.root)
+        for address, size in [(144, 1), (145, 31)]:
+            self.assertEqual(records[address], hf.Record(address, size, hashlib.sha256(bytes(size)).hexdigest()))
+        with patch.object(hf, "ROOT", self.root), patch.object(hf, "original_elf", return_value=(self.elf, "")), \
+                patch.object(hf, "generate", return_value=[]), patch.object(hf, "sync", return_value=[]), \
+                redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(hf.main(["--check"]), 0)
+        self.assertIn("4 data ranges", out.getvalue())
+
     def test_bad_rows_and_ownership_name_the_line(self):
         for old, new in (("type: code", "type: bin"), ("asm,", "c,"), ("asm,", "asm, extra,"), ("0x30", "0x34"),
                          ("0x38", "0x30"), ("0x38", "0x28"), ("0x90", "0x91"),
@@ -80,7 +115,7 @@ class Layout(unittest.TestCase):
         hf.sync(folder, files, True)
         parsed, records = hf.load_layout(self.functions, root=self.root)
         self.assertEqual(parsed.segments, self.read().segments)
-        self.assertEqual([r.size for r in records.values()], [8, 8, 16, 8])
+        self.assertEqual([r.size for r in records.values()], [8, 8, 16, 8, 32])
         self.assertEqual(records[104].sha256, hashlib.sha256(bytes(range(56, 64))).hexdigest())
         self.sections[".data"].data = bytes(16)
         self.assertEqual(len(hf.sync(folder, hf.data_files(self.elf, parsed), False)), 1)

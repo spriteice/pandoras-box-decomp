@@ -63,13 +63,14 @@ class Unit:
                 if any(r.section == section.index for r in obj.relocations):
                     raise ValueError(f"relocation in empty {section.name}")
                 continue
-            if section.name not in unit_layout.DATA or section.type != elf32.SHT_PROGBITS:
-                reason = (": .bss and global construction need the whole unit's objects in source"
-                          if section.name == ".bss" else "")
-                raise ValueError(f"unsupported allocated section {section.name}{reason}")
+            expected = elf32.SHT_NOBITS if section.name == ".bss" else elf32.SHT_PROGBITS
+            if section.name not in unit_layout.DATA or section.type != expected:
+                raise ValueError(f"unsupported allocated section {section.name}")
             if section.name in self.data:
                 raise ValueError(f"duplicate section {section.name}")
             relocs = relocation_table(obj, section)
+            if section.name == ".bss" and relocs:
+                raise ValueError("relocation in .bss")
             for rel in relocs.values():
                 if rel.type != R_MIPS_32:
                     raise ValueError(f"{section.name}+{rel.offset:#x}: expected R_MIPS_32, got {rel.type}")

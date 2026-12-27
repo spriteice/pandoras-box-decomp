@@ -742,7 +742,7 @@ itself is in [classes.md](classes.md#layout).
 - A constant that a function stores in `.bss` on its first call, behind a
   guard word, is a local static set from the `strlen` of a literal. The
   compiler puts in the number only after it has made the static one that
-  needs code. `func_00144A20` and `func_00144BE8` match this way in a trial.
+  needs code. `func_00144A20` and `func_00144BE8` match this way.
 
 ## Running the survey
 

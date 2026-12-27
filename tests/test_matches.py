@@ -8,6 +8,7 @@ from tests.elf_writer import DATA, RODATA, TEXT, object_file, words
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import elf32
+import elf_writer
 from hash_functions import Definition, Record
 import matches
 
@@ -198,7 +199,8 @@ class UnitData(unittest.TestCase):
                             ([(0, 3, 2)]*2, "duplicate"), ([(4, 3, 2)], "invalid")]:
             with self.subTest(rel=rel), self.assertRaisesRegex(ValueError, reason):
                 self.compile(rodata_rel=rel)
-        for section, kind in [(".bss", 8), (".other", 1)]:
+        for section, kind in [(".bss", 1), (".data", 8), (".rodata", 8), (".sbss", 8),
+                              (".gnu.linkonce.d.name", 1), (".other", 1)]:
             with self.assertRaisesRegex(ValueError, "allocated section " + section):
                 self.compile(extra=[(section, kind, 2, bytes(4))])
         with self.assertRaisesRegex(ValueError, "empty .rodata"):
@@ -210,6 +212,19 @@ class UnitData(unittest.TestCase):
             obj.bind("test", {".data": self.segments[".data"]})
         with self.assertRaisesRegex(ValueError, "alignment"):
             obj.bind("test", {**self.segments, ".rodata": Definition(257, False)})
+
+    def test_whole_bss_references_and_refusals(self):
+        section = ("", 0, 0, 3, 0, elf_writer.BSS)
+        binary = object_file(words(0, 1), [FUNCTION, section], [(0, 2, 5), (4, 2, 6)],
+                             bss=bytes(2), data_align=1)
+        obj = matches.Unit(elf32.Elf(binary), ())
+        obj.bind("test", {".bss": matches.unit_layout.Segment(0, 257, 259, ".bss", "test")})
+        self.assertEqual(matches.relocate(obj.functions["sample"], BASE, obj, {}), words(0, 258))
+        self.assertEqual(obj.data[".bss"].code, bytes(2))
+        with self.assertRaisesRegex(ValueError, "relocation in .bss"):
+            self.compile(bss=bytes(4), bss_rel=[(0, 1, 2)])
+        with self.assertRaisesRegex(ValueError, "unsupported common storage"):
+            unit(words(0, 0), [FUNCTION, ("common", 4, 4, 1, 1, elf32.SHN_COMMON)])
 
     def test_padding_is_only_to_a_possible_alignment(self):
         obj = self.compile()
