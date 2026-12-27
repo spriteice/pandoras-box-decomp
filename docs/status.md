@@ -21,9 +21,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 601 / 5,935 | 7 | 123,048 / 1,488,080 | 8.27% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 602 / 5,935 | 6 | 123,568 / 1,488,080 | 8.30% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 601 / 6,839 | 7 | 123,048 / 1,686,436 | 7.30% |
+| All of `.text` |  | 602 / 6,839 | 6 | 123,568 / 1,686,436 | 7.33% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -77,12 +77,9 @@ Functions marked `FAKEMATCH`: 0.
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
   but `func_0023DC10` allocates only 1,024 heads per array.
-- Decide on the effect step `func_00142E00`, a near miss because of its five
-  conversions from float to `int`. The original converts within one FPU
-  register, as in `func_00170EA8`. In a trial the function
-  matches with the helper from there and margins passed by value.
-  The helper needs a new approval for each function. During the effect started
-  by `func_00142DA0`, each flip blends the previous picture into the new one.
+- Read the callers of `func_00142DA0`, `func_00205488` and `func_0021FC68`, for
+  the name of the effect it starts. While it runs, `func_00142E00` steps its color
+  and margin, and each flip blends the previous picture into the new one.
   The first flip after the timer runs out switches back to the copy selected by
   `func_0021D5E8`. The black screen clear in `func_001431F8` and the last movie
   image in `func_00143620` make the next flip rebuild its packet. The latter

@@ -261,7 +261,6 @@ extern "C" void func_00142DA0(const DisplayEffect *effect) {
     D_0029BFE4 = D_002CBC00.durations[0] + D_002CBC00.durations[1] + D_002CBC00.durations[2];
 }
 
-#ifdef NONMATCHING
 // Only the order shows the assert. The original loads both margins after the color.
 inline Quadword Mix(const Vector &a, const Vector &b, float t) {
     Quadword start = a.q;
@@ -272,24 +271,17 @@ inline Quadword Mix(const Vector &a, const Vector &b, float t) {
     return color;
 }
 
-// The original converts within one FPU register, the compiler into a second one. In all
-// three segments the compiler also gives the start margin its own address, which moves
-// the padding. With values in place of the references it does not, but then the
-// function is too short for a near miss.
-inline int Mix(const int &a, const int &b, float t) {
-    return (int)((float)(b - a) * t + (float)a);
+inline int Mix(int a, int b, float t) {
+    return ToInt((float)(b - a) * t + (float)a);
 }
 
-// Set one of the values that func_001429E8 reads. The original converts within one FPU
-// register and stores from a general register. The compiler stores from a second FPU
-// register. The original forms the first three addresses after the value, which
-// suggests a helper.
+// Set one of the values that func_001429E8 reads. Only the order shows this function.
+// The original forms the first three addresses after the conversion.
 inline void SetChannel(unsigned int &channel, float value) {
-    channel = (int)value;
+    channel = ToInt(value);
 }
 
-// Step the effect. It differs from the original in the conversions to int and in the
-// address of the start margins, see Mix and SetChannel.
+// Step the effect.
 extern "C" void func_00142E00(void) {
     float t = D_0029BFC8;
     D_0029BFC8 = t + D_0029C64C;
@@ -325,7 +317,6 @@ extern "C" void func_00142E00(void) {
     SetChannel(D_0029BFD8, GetW(MultiplyWByX(color.q, PackX(GS_BLEND_FULL))));
     D_0029BFDC = margin;
 }
-#endif
 
 // Rebuild the flip packet when D_0029BFEC asks for it, otherwise keep the last one.
 extern "C" void func_00143008(void) {

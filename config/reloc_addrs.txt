@@ -45,6 +45,12 @@ rom:0x3E5A8 reloc:MIPS_HI16 symbol:D_002C7790 addend:0x20
 rom:0x3E61C reloc:MIPS_HI16 symbol:D_002C7790 addend:0x20
 rom:0x3E624 reloc:MIPS_LO16 symbol:D_002C7790 addend:0x20
 
+// func_00142E00: the last color of the effect, a field of the effect. splat names it
+// as an address of its own.
+rom:0x43EFC reloc:MIPS_HI16 symbol:D_002CBC00 addend:0x30
+rom:0x43F5C reloc:MIPS_HI16 symbol:D_002CBC00 addend:0x30
+rom:0x43F60 reloc:MIPS_LO16 symbol:D_002CBC00 addend:0x30
+
 // func_00189020: five low halves whose high half was set before the loop or before
 // a branch.
 rom:0x8A170 reloc:MIPS_LO16 symbol:D_002FDE10
