@@ -218,3 +218,168 @@ extern "C" char *func_00143E98(int type, const void *data) {
 ScriptVariableTable::ScriptVariableTable() {
     buckets = 0;
 }
+
+ScriptVariableTable::~ScriptVariableTable() {
+    if (buckets) {
+        for (int i = 0; i < SCRIPT_BUCKET_COUNT; i++) {
+            ScriptVariable *node = buckets[i];
+            while (node) {
+                ScriptVariable *next = node->next;
+                func_00143C78(node->name);
+                func_00143C78(node->value);
+                func_0014C2F0(node);
+                node = next;
+            }
+        }
+        func_0013DB18(D_0029C06C, buckets);
+    }
+}
+
+unsigned int ScriptVariableTable::func_00144040(const unsigned char *name) {
+    unsigned int hash = 0;
+    while (*name) {
+        hash = hash * 31 + *name;
+        name++;
+    }
+    return hash % SCRIPT_BUCKET_COUNT;
+}
+
+int ScriptVariableTable::func_00144088(const unsigned char *name, int *type, char **value) {
+    if (!buckets) {
+        return 1;
+    }
+    ScriptVariable *node = buckets[func_00144040(name)];
+    while (node) {
+        if (strcmp((const char *)name, node->name) == 0) {
+            *type = SCRIPT_STRING;
+            *value = node->value;
+            return 0;
+        }
+        node = node->next;
+    }
+    return 1;
+}
+
+int ScriptVariableTable::func_00144138(const unsigned char *name, int type, const void *data) {
+    if (!buckets) {
+        buckets = static_cast<ScriptVariable **>(func_0013DA10(D_0029C06C));
+        for (int i = 0; i < SCRIPT_BUCKET_COUNT; i++) {
+            buckets[i] = 0;
+        }
+    }
+    unsigned int hash = func_00144040(name);
+    ScriptVariable *node = buckets[hash];
+    while (node) {
+        if (strcmp((const char *)name, node->name) == 0) {
+            func_00143C78(node->value);
+            node->value = func_00143E98(type, data);
+            return 0;
+        }
+        node = node->next;
+    }
+    node = static_cast<ScriptVariable *>(func_0014C278(sizeof(ScriptVariable)));
+    node->name = func_00143E98(SCRIPT_STRING, name);
+    node->value = func_00143E98(type, data);
+    node->next = buckets[hash];
+    buckets[hash] = node;
+    return 0;
+}
+
+static inline void CopyScriptData(void *dest, const void *src, int size) {
+    if (((unsigned int)src & 3) == 0) {
+        int *to = static_cast<int *>(dest);
+        const int *from = static_cast<const int *>(src);
+        for (int i = 0; i <= (size - 1) >> 2; i++) {
+            *to++ = *from++;
+        }
+    } else {
+        for (int i = 0; i < size; i++) {
+            static_cast<unsigned char *>(dest)[i] = static_cast<const unsigned char *>(src)[i];
+        }
+    }
+}
+
+void ScriptStack::func_00144278(int type, const void *value) {
+    int size = 0;
+    switch (type) {
+    case SCRIPT_STRING:
+        if (!value) {
+            value = "(NULL)";
+        }
+        size = func_00289A28(static_cast<const char *>(value)) + 1;
+        break;
+    case SCRIPT_FLOAT:
+    case SCRIPT_INTEGER:
+    case 9:
+        size = 4;
+        break;
+    case SCRIPT_BOOLEAN:
+        size = 1;
+        break;
+    case SCRIPT_NULL:
+    case 3:
+    case 4:
+    case 6:
+    case 8:
+        size = 0;
+        break;
+    }
+    entries[count].type = type;
+    entries[count].offset = used;
+    count++;
+    if (size) {
+        CopyScriptData(data + used, value, size);
+        used += (size + 3) & ~3;
+    }
+}
+
+void ScriptStack::func_001443C8(int value) {
+    entries[count].type = SCRIPT_BOOLEAN;
+    entries[count].offset = used;
+    count++;
+    *reinterpret_cast<int *>(data + used) = value;
+    used += 4;
+}
+
+void ScriptStack::func_00144410(float value) {
+    entries[count].type = SCRIPT_FLOAT;
+    entries[count].offset = used;
+    count++;
+    *reinterpret_cast<float *>(data + used) = value;
+    used += 4;
+}
+
+void ScriptStack::func_00144450(const char *text, int size) {
+    entries[count].type = SCRIPT_STRING;
+    entries[count].offset = used;
+    count++;
+    if (!text) {
+        text = "(NULL)";
+    }
+    CopyScriptData(data + used, text, size);
+    used += (size + 3) & ~3;
+}
+
+extern "C" int func_00144520(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143C98(value.type, value.data);
+}
+
+extern "C" float func_00144578(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143E00(value.type, value.data);
+}
+
+extern "C" int func_001445D0(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143D70(value.type, value.data);
+}
+
+extern "C" char *func_00144628(ScriptPlayer *player) {
+    ScriptValue value;
+    player->stack.Pop(&value);
+    return func_00143E98(value.type, value.data);
+}
