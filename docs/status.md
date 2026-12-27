@@ -83,9 +83,10 @@ Functions marked `FAKEMATCH`: 0.
   effect started by `func_00142DA0`, each flip blends the previous picture
   into the new one. The first flip after the timer runs out switches back
   to the copy selected by `func_0021D5E8`. The effect step `func_00142E00`
-  still differs in its five conversions from float to `int`. The original
-  converts within one FPU register, as in `func_00170EA8`, and in a trial the
-  helper from there makes the function match. Its use needs a new approval.
+  is a near miss because of its five conversions from float to `int`. The
+  original converts within one FPU register, as in `func_00170EA8`. In a trial
+  the function matches with the helper from there and margins passed by value.
+  The helper needs a new approval for each function.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

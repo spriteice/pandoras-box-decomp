@@ -269,22 +269,24 @@ inline Quadword Mix(const Vector &a, const Vector &b, float t) {
     return color;
 }
 
-// The original converts within one FPU register, the compiler into a second one. It
-// also gives the first margin its own address here. With values in place of the
-// references it does not, but then the function is too short for a near miss.
+// The original converts within one FPU register, the compiler into a second one. In all
+// three segments the compiler also gives the start margin its own address, which moves
+// the padding. With values in place of the references it does not, but then the
+// function is too short for a near miss.
 inline int Mix(const int &a, const int &b, float t) {
     return (int)((float)(b - a) * t + (float)a);
 }
 
 // Set one of the values that func_001429E8 reads. The original converts within one FPU
 // register and stores from a general register. The compiler stores from a second FPU
-// register. The original forms each address after the value, which suggests a helper.
+// register. The original forms the first three addresses after the value, which
+// suggests a helper.
 inline void SetChannel(unsigned int &channel, float value) {
     channel = (int)value;
 }
 
-// Step the effect. It differs from the original only in the conversions to int and
-// what follows from them, see Mix and SetChannel.
+// Step the effect. It differs from the original in the conversions to int and in the
+// address of the start margins, see Mix and SetChannel.
 extern "C" void func_00142E00(void) {
     float t = D_0029BFC8;
     D_0029BFC8 = t + D_0029C64C;
@@ -377,7 +379,8 @@ inline void WriteRectangle(unsigned int width, unsigned int height) {
     func_0013F5E0();
 }
 
-// Clear the display, drawing and depth buffers.
+// Draw black rectangles over the display and drawing buffers. The second also clears the
+// depth buffer. The clip rectangle keeps the display buffer's size for both.
 extern "C" void func_001431F8(void) {
     D_0029BFEC = 1;
     RestartPacketContext();

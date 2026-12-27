@@ -594,7 +594,8 @@ inline Quadword MultiplyZByW(Quadword a, Quadword b) {
 }
 
 // Multiply just x by the second vector's x. Only the order in func_00142E00 shows the
-// asserts in these four products. It stores each component before the next multiply.
+// asserts in the products of y, z and w. It stores each component before the next
+// multiply. The assert here is a guess that the function's registers need.
 inline Quadword MultiplyXByX(Quadword a, Quadword b) {
     GAME_ASSERT();
     Quadword product;
