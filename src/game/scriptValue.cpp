@@ -22,8 +22,9 @@ extern "C" char *func_001439A0(int value) {
     return &D_00304928[i];
 }
 
-// Write thousandths but lose zeros after the point (1.0625 gives "1.62").
-// Between -1 and 0 the whole part is zero, so the sign is lost and the fraction stays negative.
+// The text of a float with up to three decimals. Zeros after the point are lost (1.0625
+// gives "1.62"). Between -1 and 0 the sign is lost too, and the negative fraction gives at
+// most one wrong character after the point.
 extern "C" char *func_00143A18(float value) {
     int negative = 0;
     int whole = (int)value;
