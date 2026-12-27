@@ -732,6 +732,14 @@ itself is in [classes.md](classes.md#layout).
 - In `CopyScriptData` (`src/game/scriptValue.cpp`), an indexed word copy with
   `i <= last` counts down and steps both pointers when `last` holds
   `(size - 1) >> 2`. Writing the shift in the test leaves the loop counting up.
+- The compiler can move part of a loop ahead of the loop itself. In
+  `func_00144680` the code that unlinks through the previous handler lands
+  before the removal loop, and an assert at entry or at the start of the
+  insertion branch pads its label.
+- A constant that a function stores in `.bss` on its first call, behind a
+  guard word, is a local static set from the `strlen` of a literal. The
+  compiler puts in the number only after it has made the static one that
+  needs code. `func_00144A20` and `func_00144BE8` match this way in a trial.
 
 ## Running the survey
 

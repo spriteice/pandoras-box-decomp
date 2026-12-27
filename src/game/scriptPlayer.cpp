@@ -2,9 +2,8 @@
 #include "game/libc.h"
 #include "game/scriptPlayer.h"
 
-// Add a handler at the head of the list or, without one, remove the first with this name.
-// Nothing looks for a duplicate and nothing is freed. The padded label of the block that
-// unlinks a handler suggests an assert at the start.
+// Prepend without checking for duplicates, or unlink the first name match without freeing it.
+// The padded label for unlinking through the previous handler suggests an earlier assert.
 extern "C" void func_00144680(ScriptPlayer *player, const char *name, Class_002C2E30 *handler) {
     GAME_ASSERT();
     if (handler) {
@@ -39,7 +38,7 @@ extern "C" Class_002C2E30 *func_00144730(ScriptPlayer *player, const char *text)
     return 0;
 }
 
-// Call slot 5 of every handler.
+// Update each handler in list order.
 extern "C" void func_00144790(ScriptPlayer *player) {
     for (Class_002C2E30 *handler = player->handlers; handler; handler = handler->next) {
         handler->Slot5();
@@ -62,9 +61,8 @@ extern "C" Class_002BF4C0 *func_001447E0(const char *name, Class_002BF4C0 *objec
 
 const int LEVEL_NAME_LENGTH = 6;
 
-// Follow a path such as "/menu/../button" from a clip. A path that starts with "/" or with
-// a level starts at the root, whatever the level's number. An empty path is the clip
-// itself. Returns null when a part is not found.
+// Follow a path from this clip, or from the root for "/" and "_level" prefixes.
+// An empty path keeps the clip. A missing part gives null.
 extern "C" Class_002BF4C0 *func_001448A0(const char *path, Class_002BF4C0 *object) {
     ScriptPlayer *player = object->player;
     if (!path || !*path) {
@@ -108,10 +106,10 @@ extern "C" Class_002BF4C0 *func_001449D0(const char *text, int length, Class_002
     return func_001448A0(buffer, object);
 }
 
-// The number of the frame with a label, or -1.
+// Return the first frame with this label, or -1.
 extern "C" int func_00144D20(const char *label, Class_002BF4C0 *object) {
     ScriptClipData *data = object->data;
-    for (unsigned int i = 0; i < data->frameCount; i++) {
+    for (unsigned int i = 0; i < data->recordCount; i++) {
         unsigned short offset = data->frames[i].label;
         const char *text = offset == SCRIPT_NO_LABEL ? 0 : object->player->movie->strings + offset;
         if (text && strcmp(label, text) == 0) {
@@ -121,8 +119,8 @@ extern "C" int func_00144D20(const char *label, Class_002BF4C0 *object) {
     return -1;
 }
 
-// The index of a frame given by its label or by its number, which starts at 1. Anything
-// else gives the first frame.
+// Try a label first. Otherwise read a one-based number without checking the digits
+// and clamp the resulting index to at least zero.
 extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object) {
     int frame = func_00144D20(text, object);
     if (frame >= 0) {
@@ -134,9 +132,8 @@ extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object) {
 
 const int COMMAND_PREFIX_LENGTH = 10;
 
-// Give a command to its handler and leave the name of the variable with its result in
-// D_00304948. Other addresses do nothing. The padded label at the end suggests an assert
-// after the call.
+// Dispatch an FSCommand and write its result variable's name to D_00304948.
+// The padded exit and the order of the clear and format arguments suggest an assert.
 extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target) {
     if (strncmp(url, "FSCommand:", COMMAND_PREFIX_LENGTH) == 0) {
         const char *text = url + COMMAND_PREFIX_LENGTH;
