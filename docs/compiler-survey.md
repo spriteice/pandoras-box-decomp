@@ -594,9 +594,9 @@ itself is in [classes.md](classes.md#layout).
   that code. `func_00170EA8` and `func_00142E00` match with such a helper (`ToInt`
   in `include/game/math.h`), which spriteice allowed on 2026-12-26 and 2026-12-27
   for these two only. Any other function that needs it needs a new approval.
-- An address formed only after the value stored to it can be a reference parameter
-  of an inline function (`SetChannel` in `src/game/displayCopy.cpp`). A plain
-  assignment forms it first.
+- A store address formed only after the stored value's conversion can be a reference
+  parameter of an inline function (`SetChannel` in `src/game/displayCopy.cpp`). A
+  plain assignment forms it first.
 - Two assembly instructions in one `asm` statement count as one instruction when
   the compiler ranks variables for registers, and as two in separate statements.
   A variable that is live across them then ranks lower. In

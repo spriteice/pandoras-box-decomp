@@ -276,7 +276,7 @@ inline int Mix(int a, int b, float t) {
 }
 
 // Set one of the values that func_001429E8 reads. Only the order shows this function.
-// The original forms the first three addresses after the value.
+// The original forms the first three addresses after the conversion.
 inline void SetChannel(unsigned int &channel, float value) {
     channel = ToInt(value);
 }
