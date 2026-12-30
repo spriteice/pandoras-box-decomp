@@ -833,6 +833,15 @@ itself is in [classes.md](classes.md#layout).
 - The sound group adds the offset of pad 1 separately. An inline accessor
   (`PadAt` in the same header) and a local index both match. A literal
   subscript or a reference bound to that element changes 11 words.
+- An index stored in a halfword can come from an unsigned byte distance
+  divided by the size of one element. In `stdTreeNode::IndexOf`
+  (`include/game/stdTree.h`), subtracting typed pointers gives a signed
+  shift even with an unsigned result. That changes 24 words in the left
+  rotation. Returning `unsigned short` adds a mask to each of the 15
+  sentinel lookups.
+- Neighbouring fields set to one value out of order can come from a chained
+  assignment, which stores from right to left. The constructor of
+  `stdTreeNode` clears its three links this way.
 
 ## Running the survey
 
