@@ -291,7 +291,7 @@ extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, con
         *value = &number;
         break;
     case PROPERTY_TARGET:
-        // Each strcpy ends the string at the moved slash. Only the outermost clip name remains.
+        // Each strcpy ends the string at the moved slash, so only the outermost parent remains.
         // A null root name goes to strlen for a descendant and to strcat for the root itself.
         // Nothing checks that the path fits.
         *type = SCRIPT_STRING;
@@ -350,7 +350,8 @@ extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, con
     }
 }
 
-// The interpreter converts the value to a string before calling this setter.
+// Set a property from a value of any type. The read-only and the unknown ones are ignored.
+// The interpreter always passes a string.
 extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, const void *data) {
     switch (property) {
     case PROPERTY_X:

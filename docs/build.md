@@ -170,7 +170,7 @@ Windows GUI and the command-line report.
    `game/<address>`. Keep assembly on either side. Give each new data
    range a dotted entry with its own address. For local statics include
    any guard words. Use a `.bss` row with `vram` for uninitialised storage
-   and a `.data` row for statics with explicit zero initialisers.
+   and a `.data` row for statics with an initialiser, even zero.
    Use eight upper-case hex digits in each piece name.
    See [splat segments](units.md#splat-segments).
    A class's first ordinary virtual also brings

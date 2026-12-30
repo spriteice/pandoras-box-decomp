@@ -23,17 +23,17 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 604 / 5,935 | 6 | 124,336 / 1,488,080 | 8.36% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 607 / 5,935 | 6 | 125,328 / 1,488,080 | 8.42% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 604 / 6,839 | 6 | 124,336 / 1,686,436 | 7.37% |
+| All of `.text` |  | 607 / 6,839 | 6 | 125,328 / 1,686,436 | 7.43% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
-| `.bss` | 1 / 3 | 16 / 610,600 | 0.00% |
-| `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 57 / 95 | 6,300 / 89,368 | 7.05% |
+| `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
+| `.data` | 1 / 3 | 12 / 87,808 | 0.01% |
+| `.rodata` | 57 / 95 | 6,468 / 89,368 | 7.24% |
 
 <!-- progress: end -->
 

@@ -142,8 +142,8 @@ struct Class_002BF4C0 : Class_002BF4E0 {
 };
 
 // The object that runs the scripts, a name of ours. func_00146158 empties the stack once
-// before it runs all queued scripts, or drops them if the word at 0xCFC is set. Only the
-// part up to 0xD38 is described.
+// before it runs all queued scripts, or drops them if the word at 0xCFC is set. The last 8
+// of its 0xD40 bytes are not described.
 struct ScriptPlayer {
     unsigned char pad0[0xC8];
     ScriptStack stack;             // 0xC8
