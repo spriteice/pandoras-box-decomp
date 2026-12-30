@@ -6,7 +6,6 @@ struct Pool;
 typedef void (*FrameCallback)(void);
 
 extern "C" {
-void func_00175CD0(void);
 void func_0017E530(void);
 void func_0017BFF0(void);
 void func_00131A58(void);

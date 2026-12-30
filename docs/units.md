@@ -11,8 +11,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 
 - The executable splits and relinks byte-identical.
 - `src/game.cpp` includes 46 parts. Its one object supplies 130
-  `cpp` ranges and 62 `.rodata` ranges with 15 jump tables, 39 vtables,
-  58 non-empty strings, two empty strings and three other constants.
+  `cpp` ranges and 63 `.rodata` ranges with 15 jump tables, 39 vtables,
+  59 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
@@ -25,9 +25,11 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/sphereList.cpp` supplies the constructor, destructor, clear and
   append for the lists used by collision and lights. The three searches are
   near misses.
-- `src/game/stdDynaStringDB.cpp` supplies 13 functions of the string database
-  in one ordinary range: the two string hashes, the lookups by name and by
-  hash, the global database, the stack of databases in use and the entries.
+- `src/game/stdDynaStringDB.cpp` supplies 25 functions in one ordinary range.
+  They cover both string hashes, the global database, the stack of databases
+  in use and the entries. The database looks up, adds and removes entries by
+  name or hash. The last three functions set up the tree node pool, allocate
+  a node and free one. The source also supplies the heap name "RB NODE Heap".
   The inline block adds the implicit constructor of the database.
 - Assembly supplies the rest of the code and data.
 

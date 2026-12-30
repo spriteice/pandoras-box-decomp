@@ -94,7 +94,7 @@ SoundBank::SoundBank(const char *bankName, const SoundBankFile *file, Class_002B
     strcpy(name, bankName);
     char key[256];
     func_0028A2B0(key, "SB_%s", bankName);
-    func_00175B38(func_00175958(), key, this);
+    func_00175958()->func_00175B38(key, this);
 
     count = file->count;
     sounds = new Sound[count];
@@ -103,7 +103,7 @@ SoundBank::SoundBank(const char *bankName, const SoundBankFile *file, Class_002B
         Sound *sound = &sounds[i];
         sound->id.value = 0;
         sound->id.value |= (file->records[i].unk18 & 0x7FF) << 16;
-        func_00175B38(func_00175958(), file->records[i].Name(), sound);
+        func_00175958()->func_00175B38(file->records[i].Name(), sound);
     }
 
     const SoundBankFile *bankFile = static_cast<const SoundBankFile *>(D_0029C388);
@@ -297,7 +297,7 @@ int func_00173570(SoundReference *reference) {
         }
     }
     for (wadContext *wad = func_00187A08(WadManager()); wad; wad = func_00187A28(WadManager())) {
-        Sound *found = static_cast<Sound *>(func_00175AD8(wad->m_db, reference->hash));
+        Sound *found = static_cast<Sound *>(wad->m_db->func_00175AD8(reference->hash));
         if (found && found->Type() == SOUND_KIND) {
             reference->sound = found;
             reference->id = found->id;
@@ -845,7 +845,7 @@ Sound *func_00175268(unsigned int hash) {
     Sound *sound = static_cast<Sound *>(func_0017A700(hash));
     if (!sound) {
         sound = new SoundReference(hash);
-        func_00175BA0(func_00175958(), hash, sound);
+        func_00175958()->func_00175BA0(hash, sound);
     }
     // The join after insertion is padded. An assert before the null test also matches.
     GAME_ASSERT();
@@ -856,7 +856,7 @@ Sound *func_001752E8(const char *name) {
     Sound *sound = static_cast<Sound *>(func_0017A658(name));
     if (!sound) {
         sound = new SoundReference(SoundName(name).text);
-        func_00175B38(func_00175958(), name, sound);
+        func_00175958()->func_00175B38(name, sound);
     }
     // The join after insertion is padded. An assert before the null test also matches.
     GAME_ASSERT();

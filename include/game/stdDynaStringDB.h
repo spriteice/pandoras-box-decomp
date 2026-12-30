@@ -31,9 +31,33 @@ struct stdDynaStringDB {
         return node;
     }
 
+    // Removal assumes the key exists and leaves m_notFound alone.
+    // Only the order shows the assert. Both callers read the value
+    // before forming the mask that clears its top bit.
+    void Remove(unsigned int hash) {
+        stdTreeNode *node = func_001769F8(&m_tree, hash);
+        GAME_ASSERT();
+        delete static_cast<stdDynaStringNode *>(node->Value());
+        func_00177B80(&m_tree, node);
+    }
+
     stdDynaStringNode *func_00175828(const char *name, int);
     stdDynaStringNode *GetDynaStringNode(const char *name);
     stdDynaStringNode *func_001758F8(unsigned int hash);
+    int func_00175A70(const char *name);
+    // This getter and the setter require an existing entry.
+    void *func_00175A90(const char *name);
+    // Both return null on a miss. A stored value can also be null.
+    // The hash lookup takes the key as supplied. Sound references hash
+    // the whole name, while the name lookup copies at most DYNA_STRING_LENGTH.
+    void *func_00175AB0(const char *name);
+    void *func_00175AD8(unsigned int hash);
+    void func_00175B08(const char *name, void *value);
+    // Both insertions return the stored hash.
+    unsigned int func_00175B38(const char *name, void *value);
+    unsigned int func_00175BA0(unsigned int hash, void *value);
+    void func_00175C08(const char *name);
+    void func_00175C78(unsigned int hash);
 };
 
 // The databases in use. The stack grows down and checks no bounds.
@@ -65,19 +89,10 @@ extern stdDynaStringDBStack D_002FD8D8;
 // The global database.
 extern stdDynaStringDB *D_00304A64;
 
-extern "C" void *func_00175AB0(stdDynaStringDB *db, const char *name);
-// Look up a precomputed key. Sound references use func_00175780(name, 0), which is
-// the stored key only for names shorter than DYNA_STRING_LENGTH.
-extern "C" void *func_00175AD8(stdDynaStringDB *db, unsigned int hash);
 extern "C" stdDynaStringDB *func_00175948(void);
 extern "C" stdDynaStringDB *func_00175958(void);
 extern "C" void func_00175978(void);
 extern "C" void func_001759D0(stdDynaStringDB *db);
 extern "C" void func_001759F8(void);
-extern "C" unsigned int func_00175B38(stdDynaStringDB *db, const char *name, void *value);
-extern "C" unsigned int func_00175BA0(stdDynaStringDB *db, unsigned int key, void *value);
-// Remove a name.
-extern "C" void func_00175C08(stdDynaStringDB *db, const char *name);
-extern "C" void func_00175C78(stdDynaStringDB *db, unsigned int key);
 
 #endif

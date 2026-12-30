@@ -108,7 +108,7 @@ SoundEmitter::SoundEmitter(SoundEmitterHeader *header, Class_002BE1F0 *server)
     const char *name = header->name;
     if (name[0]) {
         if ((header->params.flags & EMITTER_REGISTER_BY_NAME) && !func_0017A658(name)) {
-            key = func_00175B38(func_00175958(), name, this);
+            key = func_00175958()->func_00175B38(name, this);
         }
         GAME_ASSERT();
     }
@@ -117,7 +117,7 @@ SoundEmitter::SoundEmitter(SoundEmitterHeader *header, Class_002BE1F0 *server)
 // Remove the registered name before emptying the list.
 SoundEmitter::~SoundEmitter() {
     if (key) {
-        func_00175C78(func_00175958(), key);
+        func_00175958()->func_00175C78(key);
     }
     RemoveSounds();
 }

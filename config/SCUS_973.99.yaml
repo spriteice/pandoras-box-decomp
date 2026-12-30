@@ -169,7 +169,7 @@ segments:
       - [0x76380, cpp, game/00175380]  # sphere lists
       - [0x76450, asm, text_00175450]
       - [0x76740, cpp, game/00175740]  # string hashes and the string database
-      - [0x76A70, asm, text_00175A70]
+      - [0x76DD8, asm, text_00175DD8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
       - [0x7B9B0, asm, text_0017A9B0]
       - [0x7BA78, cpp, game/0017AA78]  # file paths
@@ -355,7 +355,8 @@ segments:
       - [0x1B3670, .rodata, game/002B2670]  # jump table of the sound server's update
       - [0x1B3688, rodata, rodata_002B2688]
       - [0x1B3808, .rodata, game/002B2808]  # names of the underwater and microphone settings
-      - [0x1B3898, rodata, rodata_002B2898]
+      - [0x1B3898, .rodata, game/002B2898]  # name of the tree nodes' heap
+      - [0x1B38A8, rodata, rodata_002B28A8]
       - [0x1B3948, .rodata, game/002B2948]  # file path strings
       - [0x1B3980, rodata, rodata_002B2980]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
