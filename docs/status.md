@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 621 / 5,935 | 6 | 130,088 / 1,488,080 | 8.74% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 633 / 5,935 | 6 | 131,056 / 1,488,080 | 8.81% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 621 / 6,839 | 6 | 130,088 / 1,686,436 | 7.71% |
+| All of `.text` |  | 633 / 6,839 | 6 | 131,056 / 1,686,436 | 7.77% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -76,8 +76,9 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with `func_00173528`. It resolves a sound reference before testing
-  the loop bit. Follow `func_00173570` through the name lookup and cache.
+- Continue with the sound server at `0x001738F0`. Its list at `0x5C` tracks
+  all the sounds it allocates. Slot 3 (`func_00173F38`) walks the active
+  list at `0x24`. Slot 21 returns each sound to the pool at `0x48`.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
@@ -145,9 +146,9 @@ Functions marked `FAKEMATCH`: 0.
   helpers probably expand to more code there. Splitting the vector arithmetic
   into one helper for each instruction adds 16, and all the shapes tried that
   keep `func_00137508` matched add at most 28.
-- Give `ServerItem` a base with the tag and the server's link but no magic word.
-  `PlayingSound` (`include/game/soundEmitter.h`) has only those two, so the
-  source casts it where the server slots take a `ServerItem *`.
+- Let the server slots take a `ServerItemBase *`, the part that `ServerItem` and
+  `PlayingSound` (`include/game/soundEmitter.h`) share. The source still casts a
+  playing sound where they take a `ServerItem *`.
 - Teach `tools/cxx_scan.py` templates. `Class_002C2B38` and `Class_002C0700`
   have a base each with the same methods over different items, probably one
   template. The tools refuse templates, so the source writes the two bases as

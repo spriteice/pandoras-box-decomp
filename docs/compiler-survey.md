@@ -771,6 +771,17 @@ itself is in [classes.md](classes.md#layout).
   with `break`. With an enum for the state, the original store order comes from
   clearing the data pointer, returning the bank to its server, and then setting
   the state and the counter.
+- In `src/game/soundBank.cpp` only the order shows four asserts. Without one
+  at entry, `func_00173718` copies the sound pointer before saving the return
+  address. Without one in `func_00173848` or `func_00173890` the compiler
+  starts setting up the driver call before it reads the flags.
+  In `func_001738D8` the assert follows the cast.
+  Without it the handle is stored first in either source order.
+  `func_001737F8` matches without an assert when the source clears the
+  handle before the state.
+- `ItemHeader::IsType` as a condition compares with an exclusive or.
+  `Type() == SOUND_KIND` loads the constant and compares directly, as in
+  `func_00173570`.
 
 ## Running the survey
 

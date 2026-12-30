@@ -57,6 +57,7 @@ struct SoundId {
     }
 };
 
+const unsigned int SOUND_KIND = 1;
 const unsigned int SOUND_REFERENCE_KIND = 2;
 const unsigned int SOUND_DRIVER_FILE_KIND = 4;
 
@@ -64,7 +65,7 @@ const unsigned int SOUND_DRIVER_FILE_KIND = 4;
 struct Sound : ItemHeader {
     SoundId id;                     // 0x4
 
-    Sound(unsigned int kind = 1);
+    Sound(unsigned int kind = SOUND_KIND);
 };
 
 // Kind 2 finds its sound by name. func_00173570 caches the result.
@@ -75,10 +76,16 @@ struct SoundReference : Sound {
     SoundReference(const char *name);
 };
 
-// The emitter uses a second link, separate from the server's at 0x8.
-struct SoundLink : RenderLink {
-    SoundLink();
+// The written constructor makes the compiler emit SoundLink's implicit one.
+struct SoundLinkBase : RenderLink {
+    SoundLinkBase() {
+        next = 0;
+        prev = 0;
+    }
 };
+
+// The emitter uses a second link, separate from the server's at 0x8.
+struct SoundLink : SoundLinkBase {};
 
 // Cleared and sent to the driver as one block. The emitter's update computes
 // the values and sets a dirty bit for each one that changes.
@@ -92,17 +99,21 @@ struct SoundDriverParams {
     unsigned int dirty;             // 0x14
 };
 
-struct PlayingSound : ServerItemTag, ServerItemLink, SoundLink {
-    signed char state;              // 0x18
-    unsigned char waiting;          // 0x19  cleared by the driver's callback
+struct PlayingSound : ServerItemBase, SoundLink {
+    signed char state;              // 0x18  one of SoundState
+    unsigned char waiting;          // 0x19  update number until the driver replies, then 0
     unsigned short soundFlags;      // 0x1A
     SoundId id;                     // 0x1C
     SoundDriverParams params;       // 0x20
 
     PlayingSound(const Sound *sound);
+    ~PlayingSound();
 
-    // The server slots take ServerItem pointers. The two types share the tag
-    // and the server's link, but a playing sound has its second link at 0x10,
+    // The server returns the sound to its pool.
+    void operator delete(void *) {}
+
+    // The server slots take ServerItem pointers. The two types share
+    // ServerItemBase, but a playing sound has its second link at 0x10,
     // where ServerItem has the magic. So it cannot derive from ServerItem.
     static PlayingSound *FromItem(ServerItem *item) {
         return reinterpret_cast<PlayingSound *>(item);
@@ -145,7 +156,11 @@ struct PlayingSoundIterator {
     }
 };
 
+// Mark the sound for a start in the next update, unless its id is stale.
+extern "C" void func_00173718(PlayingSound *playing);
+extern "C" void func_00173778(PlayingSound *playing, SoundId id);
 extern "C" void func_00173798(PlayingSound *playing, const Sound *sound);
+// If there is a handle, queue an immediate stop and forget it.
 extern "C" void func_001737F8(PlayingSound *playing);
 // Set or clear SOUND_PAUSED and tell the driver.
 extern "C" void func_00173848(PlayingSound *playing);
@@ -388,6 +403,12 @@ extern "C" void func_0017E528(SettingList *list);
 // or look it up again.
 extern "C" int func_00173430(const SoundId *id);
 extern "C" bool func_00173510(const Sound *sound);
+// Whether the sound repeats. A reference is resolved first.
+extern "C" bool func_00173528(Sound *sound);
+// Return 1 for a valid cache entry or a successful lookup in the wads.
+extern "C" int func_00173570(SoundReference *reference);
+// The driver's reply to a start or a change of a playing sound.
+extern "C" void func_001738D8(int handle, long user);
 // The angle of a direction, in radians.
 extern "C" float func_00183BF0(float x, float z);
 
