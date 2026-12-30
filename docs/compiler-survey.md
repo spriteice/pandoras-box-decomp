@@ -794,6 +794,26 @@ itself is in [classes.md](classes.md#layout).
 - Slot 19 tests the pool result before placement `new`. The pool overload
   of `operator new` used for emitters omits that test. Adding `throw()` to
   such an overload gives a test but changes how the result is returned.
+- In slot 3 of the sound server the outer handle test encloses the stop.
+  With the tests side by side the first branch goes to the second test.
+  Passing the handle by value to `QueueStop` lets the call reuse the inner
+  test's load. Passing the sound pointer adds another load. The assert
+  in `QueueStop` pads the join here and in slot 24.
+- The same function takes the louder channel through an inline function with
+  `short` arguments and result. With `>?` or a plain `if` the loop differs.
+  Its result must be a local before the test that uses it.
+- At the start of a sound, slot 3 sets `waiting` from a global and then
+  sets the handle to a constant. The compiler stores the handle first.
+  The opposite source order also matches if a local holds the update
+  number before both stores.
+- Slot 3 builds the start request in place. Saving the id before copying
+  the parameters gives the same code as an inline helper that takes the
+  id by value. Reading it after the copy changes 36 words.
+- `func_001746D8` compares the global with its argument. With the operands
+  swapped only the branch differs. One assert at entry keeps the register
+  saves ahead of the load and pads the label at the end.
+- In slot 10 of the sound server a local holds the entry's name before the
+  allocation. As a direct argument it is formed after the call.
 
 ## Running the survey
 

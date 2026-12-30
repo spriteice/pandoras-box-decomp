@@ -86,7 +86,7 @@ struct ServerManager : Class_002C0978 {
     virtual inline int Slot8(ServerItem *item);
     virtual inline void Slot9(ServerItem *item);
     // No default action.
-    virtual void Slot11(const WadEntry *, const ItemHeader *) {}
+    virtual void Slot11(WadEntry *, const ItemHeader *) {}
     // Copy bit 0x20 into the skip flag, preserving an existing skip.
     virtual void Slot12() {
         for (ManagerIterator it(first); !it.Done(); it.Advance()) {
@@ -137,7 +137,7 @@ struct Class_002BFC10 : ServerManager {
     virtual void Slot2() {}
     virtual inline void Slot3();
     // No header from a file.
-    virtual ItemHeader *Slot10(const WadEntry *, const ItemHeader *) { return 0; }
+    virtual ItemHeader *Slot10(WadEntry *, const ItemHeader *) { return 0; }
     virtual inline ServerItem *Slot19(ItemHeader *header);
     virtual inline void Slot21(Class_002C0978 *item);
     // Give the item the server's index.
@@ -190,7 +190,7 @@ struct ItemServerManager : ServerManager {
     // No additional setup.
     virtual void Slot2() {}
     // Make the record from the file and mark it as a server.
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) {
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data) {
         // Only the order shows the assert. The argument saves precede the allocation size.
         GAME_ASSERT();
         const ItemServerFile *file = static_cast<const ItemServerFile *>(data);
@@ -236,7 +236,7 @@ struct Class_002C3040 : ServerManager {
     virtual void Slot2() {}
     virtual inline void Slot3();
     // Make the record from the file and mark it as a server.
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) {
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data) {
         // Only the order shows the assert. The argument saves precede the allocation size.
         GAME_ASSERT();
         const ItemServerFile *file = static_cast<const ItemServerFile *>(data);

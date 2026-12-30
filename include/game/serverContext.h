@@ -691,10 +691,22 @@ struct Class_002C0620;
 struct wadContext;
 struct ItemServerRecord;
 
+// The wad loader sets this when it allocates a buffer to assemble the data.
+const unsigned int WAD_ENTRY_ALLOCATED = 0x2000;
+
 struct WadEntry {
-    unsigned int unk0;              // 0x0
+    unsigned short type;            // 0x0  selects the wad handler
+    unsigned short flags;           // 0x2
     int size;                       // 0x4
     char name[24];                  // 0x8
+
+    // Several handlers do this. What 0x1000 means is not known. The loader's
+    // release of the buffer tests 0x4000 instead.
+    void MarkIfAllocated() {
+        if (flags & WAD_ENTRY_ALLOCATED) {
+            flags |= 0x1000;
+        }
+    }
 };
 
 struct ServerRecord : ItemRecord {
@@ -755,8 +767,8 @@ struct Class_002C0978 : ServerItem {
     virtual void Slot7(ServerItem *item) {}
     virtual int Slot8(ServerItem *item) = 0;
     virtual void Slot9(ServerItem *item) = 0;
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) = 0;
-    virtual void Slot11(const WadEntry *entry, const ItemHeader *data) = 0;
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data) = 0;
+    virtual void Slot11(WadEntry *entry, const ItemHeader *data) = 0;
     virtual void Slot12() = 0;
     virtual void Slot13() = 0;
 
@@ -966,11 +978,11 @@ struct Class_002C07E0 : Class_002C0978 {
     // Release the item on its server.
     virtual void Slot9(ServerItem *item) { Slot20(item)->Slot9(item); }
     // The data header selects the server that makes the record.
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) {
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data) {
         return ServerAt(Slot19(data))->Slot10(entry, data);
     }
     // Forward both arguments to the same server.
-    virtual void Slot11(const WadEntry *entry, const ItemHeader *data) {
+    virtual void Slot11(WadEntry *entry, const ItemHeader *data) {
         ServerAt(Slot19(data))->Slot11(entry, data);
     }
     virtual unsigned int Slot19(const ItemHeader *header) = 0;
@@ -1353,9 +1365,9 @@ struct InstanceServer : Class_002C0978 {
 
     // Create the initial parent from the server's default record.
     virtual void Slot2() { tree.Init(Slot14(0)); }
-    virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual inline ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
     // No default action.
-    virtual void Slot11(const WadEntry *, const ItemHeader *) {}
+    virtual void Slot11(WadEntry *, const ItemHeader *) {}
     // Transfer bit 0x20 into the skip flag without clearing an existing skip.
     virtual void Slot12() {
         for (ServerTreeIterator it(tree); it.More(); it.Advance()) {
@@ -1423,7 +1435,7 @@ struct Class_002C0620 : Class_002C0700 {
 
     Class_002C0620(const ServerRecord *record);
     virtual void Slot3();
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
     virtual ItemHeader *Slot14(int);
     virtual LinkedItem *Slot19(ItemHeader *header);
     virtual void Slot21(LinkedItem *item);

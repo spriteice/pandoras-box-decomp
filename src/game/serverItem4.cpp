@@ -233,7 +233,7 @@ void Class_002BDAB0::Slot3() {
 
 // Resolve the script by name and copy its payload. With an offset table,
 // the script's private data starts after the count and all its entries.
-ItemHeader *Class_002BDAB0::Slot10(const WadEntry *entry, const ItemHeader *data) {
+ItemHeader *Class_002BDAB0::Slot10(WadEntry *entry, const ItemHeader *data) {
     const ScriptFile *file = static_cast<const ScriptFile *>(data);
     ServerItemCallback create = (ServerItemCallback)func_0017A658(file->name);
     if (!create) {

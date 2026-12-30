@@ -27,13 +27,29 @@ struct Class_002BE470 : Class_002BFC10 {
     Class_002BE470(const ServerRecord *record);
     virtual ~Class_002BE470();
     virtual void Slot3();
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
     virtual ServerItem *Slot19(ItemHeader *header);
     virtual void Slot21(Class_002C0978 *item);
     virtual int Slot24(Class_002C0978 *item);
     virtual int Slot25(Class_002C0978 *item);
     // Apply Slot24 to every active sound without unlinking it.
     void func_00173E30();
+};
+
+// The manager of the sound servers.
+struct Class_002BE390 : Class_002C3040 {
+    Class_002BE390(const ServerGroupRecord *record);
+    virtual Class_002C0978 *Slot19(ItemHeader *header);
+    virtual void Slot21(Class_002C0978 *server);
+    virtual int Slot23(Class_002C0978 *server);
+    virtual int Slot24(Class_002C0978 *server);
+};
+
+// Sent to the driver to start a sound.
+struct SoundStartRequest {
+    SoundDriverParams params;       // 0x0
+    SoundId id;                     // 0x18
+    unsigned int flags;             // 0x1C
 };
 
 const int SOUND_BANK_NAME_SIZE = 24;
@@ -165,11 +181,26 @@ extern int D_0029C394;              // next sound to request, -1 when no bank is
 extern DriverFileStatus *D_0029C398; // in the status block
 extern int D_0029C39C;              // the lowest nonzero values seen in the status block
 extern int D_0029C3A0;
+extern unsigned int D_0029C3A4;     // zero before the first update, then cycles from 1 to 0xFF
 extern int D_0029C3A8;              // reply to the opening 0x1A, cleared by the closing reply
 extern int D_0029C3AC;              // update number sent with the last closing 0x1A
 extern int D_0029C3B0;              // last result returned for a closing 0x1A
+extern int D_0029C3B4;              // sounds skipped in this update because they wait for a reply
+extern short D_0029C448;            // sound mode checked against the last one sent each update
+extern int D_0029C44C;              // last mode sent to the driver, initially -1
+extern int D_0029C48C;              // set on every volume scale write, cleared by the group update
+extern const char *D_0029C490;      // "/System/Sound", where the settings are listed
+extern int soundUnderwaterVolumeScale;
+extern int soundUnderwaterPitchOffset;
+extern int soundUnderwaterMusicVolScale;
+extern float soundUnderwaterTweenTime;
+extern float soundMicMaxDistance;
+extern float soundMicBoomRatio;
 extern int D_0029C804;              // files held in the slot
 extern SoundBankList D_002FD8C8;    // banks being loaded
+// Volume scales. The group's constructor sets all three to SOUND_SCALE_ONE. The menu's
+// music volume sets the first and its sound volume the second.
+extern int D_00334F20[3];
 
 extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
 extern "C" void func_00172D08(void);
@@ -181,5 +212,9 @@ extern "C" void func_001733C0(void);
 extern "C" void func_001733D8(void);
 extern "C" void func_00173480(int result, long user);
 extern "C" void func_00173490(int result, long user);
+extern "C" void func_001746D8(int mode);
+extern "C" int func_00174728(int index);
+extern "C" void func_00174740(int index, int scale);
+extern "C" void func_00174768(void);
 
 #endif

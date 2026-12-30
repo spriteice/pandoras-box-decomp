@@ -563,7 +563,7 @@ int Class_002BE1F0::Slot24(Class_002C0978 *item) {
 
 // Make the header on the current heap. The record starts with the same tag as an
 // ItemHeader.
-ItemHeader *Class_002BE1F0::Slot10(const WadEntry *entry, const ItemHeader *data) {
+ItemHeader *Class_002BE1F0::Slot10(WadEntry *entry, const ItemHeader *data) {
     return new SoundEmitterHeader(reinterpret_cast<const SoundEmitterRecord *>(data), entry);
 }
 
@@ -876,19 +876,19 @@ Class_002BE050::Class_002BE050(const ServerGroupRecord *record) : Class_002C2F80
 
 Class_002BE050::~Class_002BE050() {}
 
-// Add the sound settings to a list, probably a debug menu. Preset 0 is "Custom", an
+// Add the sound settings under a path, probably of a debug menu. Preset 0 is "Custom", an
 // emitter's own value, and has no entry.
-void func_00172778(SettingList *list) {
-    func_0017E0A8(list, "Override Reverb", &overrideReverb);
+void func_00172778(const char *path) {
+    func_0017E0A8(path, "Override Reverb", &overrideReverb);
     for (int i = 1; i < REVERB_PRESET_COUNT; i++) {
-        func_0017DDB0(list, reverbPresetNames[i], &reverbPresets[i]);
+        func_0017DDB0(path, reverbPresetNames[i], &reverbPresets[i]);
     }
-    func_0017E528(list);
-    func_0017DB30(list, "Doppler", &soundDoppler);
-    func_0017DB30(list, "Directionality", &soundDirectionality);
-    func_0017DB30(list, "Doppler Limit", &soundDopplerLimit);
-    func_0017DB30(list, "Slow Mo Scale", &soundSlowMoScale);
-    func_0017DB30(list, "Slow Mo Max Slew", &soundSlowMoMaxSlew);
+    func_0017E528(path);
+    func_0017DB30(path, "Doppler", &soundDoppler);
+    func_0017DB30(path, "Directionality", &soundDirectionality);
+    func_0017DB30(path, "Doppler Limit", &soundDopplerLimit);
+    func_0017DB30(path, "Slow Mo Scale", &soundSlowMoScale);
+    func_0017DB30(path, "Slow Mo Max Slew", &soundSlowMoMaxSlew);
 }
 
 // Add a value, relative to the whole part of D_00334ED4, to a weighted sum.
