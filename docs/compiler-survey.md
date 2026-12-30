@@ -885,6 +885,14 @@ itself is in [classes.md](classes.md#layout).
   copy of X for the angle call and leaves the first fold without padding.
   The assert in `Value` already aligns that join. Another just before the
   fold changes four words.
+- In `func_0017C860` a local pointer to "MAT_" keeps the call to `strcpy`.
+  With the literal as the argument the compiler copies it inline.
+  Only the order shows the assert after `strcat`. Without it the compiler
+  prepares the destination first.
+- The position of integer parameters among floats can change which
+  registers hold them across calls. In the same function, putting both
+  integers after eight, nine or ten floats gives the same code. With both
+  before the floats the compiler swaps their saved registers.
 
 ## Running the survey
 
