@@ -1,3 +1,5 @@
+#include "game/Class_002BABD8.h"
+#include "game/Class_002C0380.h"
 #include "game/libc.h"
 #include "game/setting.h"
 #include "game/stdDynaString.h"
@@ -232,4 +234,190 @@ int func_0017FF00(const char *path, unsigned int, const void *data, unsigned int
         end = start;
     }
     return 1;
+}
+
+static inline void CreateSettingInstance(Class_002BEB60 *instances, unsigned short number) {
+    // Both path branches have padding before their next label. On entry by name
+    // only the order shows the assert.
+    GAME_ASSERT();
+    instances->number->SetInt(number);
+    func_001809D0(instances->create);
+}
+
+static inline void RemoveSettingGroup(Class_002C03D0 *parent, Class_002C03D0 *group, short &index) {
+    if (index >= 0 && index < parent->Slot8() && parent->Slot7(index) == group) {
+        parent->Slot4(index);
+    } else {
+        index = parent->Slot5(group);
+    }
+}
+
+// The loader's stream is a local, but its calls for the tag and the hash go through the
+// vtable. That fits an inline function that takes any stream.
+static inline void TransferBytes(Class_002C03A8 *stream, void *data, unsigned int size) {
+    stream->Transfer(data, size);
+}
+
+int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *, int minVersion) {
+    int depth = 0;  // nesting of groups we could not enter
+    Class_002C03D0 *last = 0;  // last group entered by a path
+    Class_002C0380 stream(file);
+    int next = 0;
+    int version = stream.version;
+    short index = 0;
+    if (minVersion >= 0 && version < minVersion) {
+        return minVersion;
+    }
+    while (!stream.AtEnd()) {
+        unsigned char tag;
+        TransferBytes(&stream, &tag, sizeof(tag));
+        switch (tag & 0xF0) {
+        case SETTING_PATH_TAG: {
+            char path[256];
+            char *start = path + 1;
+            char *end = start;
+            TransferSettingText(&stream, path, sizeof(path));
+            func_00180DF0(cursor, "/");
+            while (*start) {
+                while (*end && *end != '/') {
+                    end++;
+                }
+                if (*end) {
+                    *end = 0;
+                }
+                if (func_0017FD10(cursor->group, start, 0, 0)) {
+                    Class_002C03D0 *group = cursor->group;
+                    if ((group->flags >> 1 & 0xF) == SETTING_KIND_INSTANCE_GROUP) {
+                        Class_002BEB60 *instances = static_cast<Class_002BEB60 *>(group);
+                        int number;
+                        func_0028A338(start, "%d", &number);
+                        if (func_001810B8(instances, number)) {
+                            func_001810E0(instances, number);
+                            return version;
+                        }
+                        CreateSettingInstance(instances, number);
+                    }
+                    func_00180DF0(cursor, start);
+                    last = cursor->group;
+                } else {
+                    int number;
+                    if (func_0028A338(start, "%d", &number) == 1 &&
+                        (cursor->group->flags >> 1 & 0xF) == SETTING_KIND_INSTANCE_GROUP) {
+                        Class_002BEB60 *instances = static_cast<Class_002BEB60 *>(cursor->group);
+                        if (func_001810B8(instances, number)) {
+                            func_001810E0(instances, number);
+                            return version;
+                        }
+                        CreateSettingInstance(instances, number);
+                        func_00180DF0(cursor, start);
+                        last = cursor->group;
+                    } else {
+                        return -1;
+                    }
+                }
+                start = end + 1;
+                end = start;
+            }
+            next = 0;
+            break;
+        }
+        case SETTING_ENTER_TAG: {
+            char name[256];
+            TransferSettingText(&stream, name, sizeof(name));
+            if (!depth) {
+                Class_002C0458 *entry = func_00180F58(cursor, name, cursor->group, index, &index);
+                if (entry) {
+                    func_00180D08(cursor, static_cast<Class_002C03D0 *>(entry));
+                } else {
+                    int number;
+                    if ((cursor->group->flags >> 1 & 0xF) == SETTING_KIND_INSTANCE_GROUP &&
+                        func_0028A338(name, "%d", &number) == 1) {
+                        Class_002BEB60 *instances = static_cast<Class_002BEB60 *>(cursor->group);
+                        CreateSettingInstance(instances, number);
+                        func_00180DF0(cursor, name);
+                    } else {
+                        depth = 1;
+                    }
+                }
+            } else {
+                depth++;
+            }
+            next = 0;
+            break;
+        }
+        case SETTING_VALUE_TAG: {
+            Class_002C03D0 *group = cursor->group;
+            unsigned int hash;
+            unsigned int size = 0;
+            TransferBytes(&stream, &hash, sizeof(hash));
+            switch (tag & 0xF) {
+            case 0: size = 4; break;
+            case 1: size = 0x20; break;
+            case 2: size = 0x40; break;
+            case 3: size = 0x100; break;
+            case 4: size = 0x200; break;
+            case 5: size = 0x400; break;
+            case 6: size = 0x800; break;
+            case 7: size = 0x1000; break;
+            default:
+                // No padding shows this assert. Without it the function is one
+                // instruction shorter, besides padding.
+                GAME_ASSERT();
+                break;
+            }
+            Class_002BABD8 payload(&stream, size);
+            if (!depth) {
+                unsigned short count = group->Slot8();
+                // Try the file order first, then search the whole group.
+                if (next < count) {
+                    Class_002C0458 *entry = group->Slot7(next);
+                    if (entry->nameHash == hash &&
+                        (entry->flags >> 1 & 0xF) == SETTING_KIND_VALUE) {
+                        Class_002C0308 *setting = static_cast<Class_002C0308 *>(entry);
+                        setting->Transfer(&payload, 1);
+                        // The join before the next index advances is padded.
+                        GAME_ASSERT();
+                        if (setting->format.bits.callback) {
+                            D_0029C680[setting->format.bits.callback](setting);
+                        }
+                        next++;
+                        break;
+                    }
+                }
+                for (unsigned short i = 0; i < count; i++) {
+                    Class_002C0458 *entry = group->Slot7(i);
+                    if (entry->nameHash == hash &&
+                        (entry->flags >> 1 & 0xF) == SETTING_KIND_VALUE) {
+                        Class_002C0308 *setting = static_cast<Class_002C0308 *>(entry);
+                        setting->Transfer(&payload, 1);
+                        if (setting->format.bits.callback) {
+                            D_0029C680[setting->format.bits.callback](setting);
+                        }
+                        next = i + 1;
+                        break;
+                    }
+                }
+            }
+            break;
+        }
+        case SETTING_LEAVE_TAG: {
+            Class_002C03D0 *old = cursor->group;
+            if (!depth) {
+                func_00180DF0(cursor, "..");
+            } else {
+                depth--;
+            }
+            if (old == last) {
+                last = 0;
+            }
+            RemoveSettingGroup(cursor->group, old, index);
+            next = 0;
+            break;
+        }
+        }
+    }
+    if (last && last->group) {
+        RemoveSettingGroup(last->group, last, index);
+    }
+    return version;
 }

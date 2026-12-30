@@ -4,6 +4,7 @@
 #include "game/Class_002C03A8.h"
 #include "game/assert.h"
 #include "game/heap.h"
+#include "game/libc.h"
 #include "game/sharedPool.h"
 #include "game/wadLists.h"
 
@@ -61,7 +62,8 @@ struct SettingBits {
     unsigned int shift : 5;
     unsigned int count : 4;
     unsigned int offset : 4;
-    unsigned int callback : 5;     // index into D_0029C680 after loading, zero skips the call
+    // After loading the value, call D_0029C680[callback] with the setting. Zero skips the call.
+    unsigned int callback : 5;
 };
 
 union SettingFormat {
@@ -142,6 +144,28 @@ struct Class_002C0308 : Class_002C0458 {
     // that holds a hash always loads.
     virtual void Transfer(Class_002C03A8 *stream, int) = 0;
 };
+
+// Save a string with its terminating zero, or load one into a buffer of the given size.
+// The string setting uses it, and the loader for paths and names of groups.
+inline void TransferSettingText(Class_002C03A8 *stream, char *text, unsigned int size) {
+    if (stream->saving) {
+        unsigned int bytes = strlen(text) + 1;
+        stream->Transfer(text, bytes);
+    } else {
+        for (unsigned int i = 0; i < size; i++) {
+            unsigned char character;
+            stream->Transfer(&character, sizeof(character));
+            text[i] = character;
+            if (!character) {
+                break;
+            }
+        }
+        text[size - 1] = 0;
+    }
+}
+
+typedef void (*SettingLoadCallback)(Class_002C0308 *setting);
+extern SettingLoadCallback D_0029C680[32];
 
 // The settings for one number. The next six classes differ only in the number's type,
 // their type code and their pool, so the original probably has a template here.
@@ -849,8 +873,9 @@ void func_0017E708(const char *path, Class_002C0458 *setting);
 void func_0017E770(void);
 // Find an entry by its path. Null if there is none.
 Class_002C0458 *func_0017E778(const char *path);
-// Look up "TWK_" plus the name up to its first dot. Return -1 if absent,
-// otherwise the result of func_00180090. Both callers pass 1 last. It is unused.
+// Load the saved block named "TWK_" plus the name up to its first dot, starting
+// at path. Free the block even if the version is too old. Return -1 if absent,
+// otherwise the loader's result. Both callers pass 1 last. It is unused.
 int func_0017E7A0(const char *name, const char *path, int minVersion, int);
 
 // Wad entries with settings, types 0x72 and 0x71.
@@ -889,9 +914,10 @@ void func_00181068(void);
 bool func_001810B8(Class_002BEB60 *group, unsigned short number);
 void func_001810E0(Class_002BEB60 *group, unsigned short number);
 void func_00181130(Class_002BEB60 *group, unsigned short number, const void *data, unsigned int size);
-// Return the stream version, or -1 for an unresolved path component. If the
-// minimum is nonnegative and the version is lower, return the minimum without
-// loading. The name is unused.
+// Load settings at the cursor. A missing path component that cannot be created
+// gives -1. An existing instance on the path ends the load with the file version,
+// as does reaching the end of the file. If the version is below a nonnegative
+// minimum, return the minimum without loading any records. The name is unused.
 int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *name, int minVersion);
 // Return 1 at the end of the path or 0 after retaining an existing instance.
 // The second argument is unused.

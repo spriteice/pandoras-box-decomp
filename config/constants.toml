@@ -131,6 +131,7 @@
     { address = 0x002b2ca8, first = "func_0017E7A0" },
     { address = 0x002b1308, first = "__14Class_002C0380P14Class_002BD8E0" },
     { address = 0x002b2d10, first = "func_0017FF00" },
+    { address = 0x002b2d20, first = "func_00180090" },
     { address = 0x002b2dc0, first = "func_00183150" },
     { address = 0x002b2f18, first = "func_00188CA0" },
     { address = 0x002b2f20, first = "func_00188F20" },

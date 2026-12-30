@@ -205,8 +205,8 @@ segments:
       # settings, shared pools, lists of a wad, the stream from a file and groups
       - [0x7F528, cpp, game/0017E528]
       - [0x80A38, asm, text_0017FA38]  # end of an unused function
-      - [0x80A40, cpp, game/0017FA40]  # groups of settings
-      - [0x81090, asm, text_00180090]
+      - [0x80A40, cpp, game/0017FA40]  # groups of settings and the file loader
+      - [0x81928, asm, text_00180928]
       - [0x819D0, cpp, game/001809D0]  # call a settings callback
       - [0x81A10, cpp, game/00180A10]  # base of the settings and groups
       - [0x81A90, asm, text_00180A90]
@@ -352,6 +352,8 @@ segments:
       - [0x142AE0, asm, text_00241AE0]  # end of an unused function
       - [0x142AE8, cpp, game/00241AE8]
       - [0x142E20, asm, text_00241E20]
+      - [0x1431E0, cpp, game/002421E0]  # scratchpad stream for one setting
+      - [0x143280, asm, text_00242280]
       - [0x146808, cpp, game/00245808]
       - [0x146810, asm, text_00245810]
       - [0x146820, cpp, game/00245820]
@@ -468,7 +470,8 @@ segments:
       - [0x1B3CB0, .rodata, game/002B2CB0]  # shared pool item sizes
       - [0x1B3CE0, .rodata, game/002B2CE0]  # shared pool item counts
       - [0x1B3D10, .rodata, game/002B2D10]  # instance number format
-      - [0x1B3D20, rodata, rodata_002B2D20]
+      - [0x1B3D20, .rodata, game/002B2D20]  # settings payload size jump table
+      - [0x1B3D40, rodata, rodata_002B2D40]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20
@@ -477,6 +480,8 @@ segments:
       - [0x1B3FC8, rodata, rodata_002B2FC8]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
+      - [0x1BBBD8, .rodata, game/002BABD8]  # vtable of Class_002BABD8
+      - [0x1BBC00, rodata, rodata_002BAC00]
       - [0x1BBC78, .rodata, game/002BAC78]  # vtable of Class_002BAC78
       - [0x1BBCF0, .rodata, game/002BACF0]  # vtable of Class_002BACF0
       - [0x1BBD68, .rodata, game/002BAD68]  # vtable of Class_002BAD68

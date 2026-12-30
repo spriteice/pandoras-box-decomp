@@ -559,6 +559,7 @@ func_0017FBC0 = 0x0017FBC0; // type:func size:0xA8
 func_0017FC68 = 0x0017FC68; // type:func size:0xA8
 func_0017FD10 = 0x0017FD10; // type:func size:0x1F0
 func_0017FF00 = 0x0017FF00; // type:func size:0x190
+func_00180090 = 0x00180090; // type:func size:0x898
 func_00180928 = 0x00180928; // type:func size:0xA8
 func_001809D0 = 0x001809D0; // type:func size:0x40
 __14Class_002C0458PCci = 0x00180A10; // type:func size:0x38
@@ -789,6 +790,9 @@ Grow__14Class_002BE7F0Ui = 0x00241AE8; // type:func size:0x128
 Slot18__14Class_002C2F80 = 0x00241C10; // type:func size:0x28
 Slot17__14Class_002C2F80 = 0x00241C38; // type:func size:0x38
 Slot23__14Class_002C3040P14Class_002C0978 = 0x00241C70; // type:func size:0x1B0
+Transfer__14Class_002BABD8PvUi = 0x002421E0; // type:func size:0x50
+PeekByte__14Class_002BABD8 = 0x00242230; // type:func size:0x18
+_$_14Class_002BABD8 = 0x00242248; // type:func size:0x38
 Slot26__17RegisteredManagerP10ItemHeader = 0x00245808; // type:func size:0x8
 Slot24__14CountingServerP10ServerItem = 0x00245820; // type:func size:0x8
 Slot23__14CountingServerP10ServerItem = 0x00245828; // type:func size:0x8
@@ -925,6 +929,7 @@ Slot17__14Class_002C3B28 = 0x002631E0; // type:func size:0x38
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
+_vt$14Class_002BABD8 = 0x002BABD8; // size:0x28
 _vt$14Class_002BAC78 = 0x002BAC78; // size:0x78
 _vt$14Class_002BACF0 = 0x002BACF0; // size:0x78
 _vt$14Class_002BAD68 = 0x002BAD68; // size:0x78
@@ -1254,7 +1259,6 @@ func_00240BC0 = 0x00240BC0; // type:func
 func_00241470 = 0x00241470; // type:func
 func_00241600 = 0x00241600; // type:func
 func_00241E28 = 0x00241E28; // type:func
-func_002421E0 = 0x002421E0; // type:func
 func_00242448 = 0x00242448; // type:func
 func_00242498 = 0x00242498; // type:func
 func_002425F0 = 0x002425F0; // type:func
