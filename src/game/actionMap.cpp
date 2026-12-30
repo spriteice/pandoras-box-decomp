@@ -28,14 +28,13 @@ void Class_002BAFC0::Slot2() {
     actions = 0;
     sequenceActions = 0;
 
+    int n;
     const AxisBinding *axis = config->axisBindings;
-    for (int i = config->axisBindingCount; i; i--, axis++) {
-        int value = controller->values[axis->value] - axis->centre;
+    for (n = config->axisBindingCount; n--; axis++) {
+        int value = controller->Value(axis->value) - axis->offset;
         if (axis->table) {
             axes[axis->axis] = axis->table[value];
         } else {
-            // The padded start of this branch shows the assert.
-            GAME_ASSERT();
             if (value > axis->range) {
                 value = axis->range;
             }
@@ -47,30 +46,29 @@ void Class_002BAFC0::Slot2() {
     }
 
     const ButtonBinding *button = config->buttonBindings;
-    for (int i = config->buttonBindingCount; i; i--, button++) {
+    for (n = config->buttonBindingCount; n--; button++) {
         switch (button->kind) {
         case BUTTON_HELD:
-            if (controller->buttons & (1 << button->button)) {
-                actions |= 1 << button->action;
+            if (controller->Held(button->button)) {
+                actions |= 1u << button->action;
             }
             break;
         case BUTTON_PRESSED:
-            if (controller->Pressed(1 << button->button)
-                && !(previousActions & (1 << button->action))) {
-                actions |= 1 << button->action;
+            if (controller->PressedIndex(button->button)) {
+                actions |= ~previousActions & (1u << button->action);
             }
             break;
         }
     }
 
     const SequenceBinding *sequence = config->sequences;
-    for (int i = config->sequenceCount; i; i--, sequence++) {
+    for (n = config->sequenceCount; n--; sequence++) {
         if (controller->FindSequence(sequence->history)) {
-            sequenceActions |= 1 << sequence->action;
+            sequenceActions |= 1u << sequence->action;
         }
     }
 
-    for (unsigned int i = 0; i < config->axisCount; i++) {
+    for (unsigned int i = 0; i < count; i++) {
         if (axes[i] < config->axisLimits[i].minimum) {
             axes[i] = config->axisLimits[i].minimum;
         }

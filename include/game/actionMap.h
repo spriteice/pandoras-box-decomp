@@ -3,11 +3,11 @@
 
 #include "game/pad.h"
 
-// Adds a value of the pad to an axis.
+// A table sets the axis directly. Otherwise the scaled value is added.
 struct AxisBinding {
     unsigned char value;            // 0x0  index in Pad::values
     unsigned char axis;             // 0x1
-    unsigned char centre;           // 0x2
+    unsigned char offset;           // 0x2  subtracted from the pad value
     unsigned char range;            // 0x3
     float base;                     // 0x4
     float scale;                    // 0x8
@@ -26,7 +26,7 @@ struct ButtonBinding {
 };
 
 struct SequenceBinding {
-    int history;                    // 0x0  see Pad::FindSequence
+    unsigned int history;           // 0x0  see Pad::FindSequence
     unsigned char action;           // 0x4
 };
 
@@ -38,11 +38,11 @@ struct AxisLimit {
 
 struct ActionMapConfig {
     const AxisBinding *axisBindings; // 0x0
-    unsigned int axisBindingCount;  // 0x4
+    int axisBindingCount;           // 0x4
     const ButtonBinding *buttonBindings; // 0x8
-    unsigned int buttonBindingCount; // 0xC
+    int buttonBindingCount;         // 0xC
     const SequenceBinding *sequences; // 0x10
-    unsigned int sequenceCount;     // 0x14
+    int sequenceCount;              // 0x14
     const AxisLimit *axisLimits;    // 0x18
     unsigned int axisCount;         // 0x1C
 };

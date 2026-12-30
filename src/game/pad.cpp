@@ -1,7 +1,6 @@
 #include "game/padLibrary.h"
 #include "game/pad.h"
 
-const int PRESSURE_COUNT = 12;
 const int PAD_CENTRE = 0x80;
 
 Pad::Pad() {
@@ -16,23 +15,25 @@ void Pad::Reset() {
     for (int i = 0; i < PAD_VALUE_COUNT; i++) {
         values[i] = 0;
     }
-    values[0x10] = PAD_CENTRE;
-    values[0x11] = PAD_CENTRE;
-    values[0x12] = PAD_CENTRE;
-    values[0x13] = PAD_CENTRE;
+    values[PAD_LEFT_X] = PAD_CENTRE;
+    values[PAD_LEFT_Y] = PAD_CENTRE;
+    values[PAD_RIGHT_X] = PAD_CENTRE;
+    values[PAD_RIGHT_Y] = PAD_CENTRE;
 }
 
 void Pad::UpdateHistory() {
-    unsigned int pressed = buttons & (buttons ^ previous) & 0xFFFF;
-    if ((pressed & 0x200) || sequenceFound) {
-        sequenceFound = 0;
+    unsigned int down = (buttons ^ previous) & buttons;
+    unsigned short pressed = down;
+
+    if ((pressed & PAD_L3) || sequenceFound) {
         history = 0;
+        sequenceFound = 0;
     } else if (pressed) {
-        history = history * 8 | pressed;
+        history = (history << 3) | pressed;
     }
 }
 
-int Pad::FindSequence(int sequence) {
+int Pad::FindSequence(unsigned int sequence) {
     if (sequence == history) {
         sequenceFound = 1;
     }
@@ -44,6 +45,13 @@ void Pad::Disconnect() {
     type = PAD_TYPE_NONE;
     setupStep = 0;
     motorWord = -1;
+}
+
+static inline int MotorLevel(int value, int maximum) {
+    // Only the order shows the assert. Without it the second motor is read first.
+    GAME_ASSERT();
+    value = value >? 0;
+    return value > maximum ? maximum : value;
 }
 
 void Pad::Read() {
@@ -68,54 +76,50 @@ void Pad::Read() {
             }
             buttons = (data[0] << 8 | data[1]) ^ 0xFFFF;
             for (int i = 0; i < PAD_BUTTON_COUNT; i++) {
-                values[i] = buttons & (1 << i) ? 0xFF : 0;
+                values[i] = Held(i) ? 0xFF : 0;
             }
             if (count >= 3) {
-                values[0x10] = data[4];
-                values[0x11] = data[5];
-                values[0x12] = data[2];
-                values[0x13] = data[3];
+                values[PAD_LEFT_X] = data[4];
+                values[PAD_LEFT_Y] = data[5];
+                values[PAD_RIGHT_X] = data[2];
+                values[PAD_RIGHT_Y] = data[3];
             }
             if (count >= 7) {
-                for (int i = 0; i < PRESSURE_COUNT; i++) {
+                for (int i = 0; i < PAD_PRESSURE_COUNT; i++) {
                     values[D_0029C610[i]] = data[6 + i];
                 }
             }
             if (vibrationProfileResult) {
-                int motor1 = (int)(vibrationStrength * values[PAD_MOTOR_1]);
-                if (motor1 > 1) {
-                    motor1 = 1;
-                }
-                if (motor1 < 0) {
-                    motor1 = 0;
-                }
-                int motor2 = (int)(vibrationStrength * values[PAD_MOTOR_2]);
-                if (motor2 > 0xFF) {
-                    motor2 = 0xFF;
-                }
-                if (motor2 < 0) {
-                    motor2 = 0;
-                }
-                int word = motor2 * 2 | motor1;
-                if (word != motorWord) {
-                    unsigned char profile = 3;
+                int motor1 = MotorLevel((int)(vibrationStrength * values[PAD_MOTOR_1]), 1);
+                int motor2 = MotorLevel((int)(vibrationStrength * values[PAD_MOTOR_2]), 0xFF);
+                unsigned int word = motor2 * 2 | motor1;
+                // Without this assert the old word is read before the new one is packed.
+                GAME_ASSERT();
+                if (motorWord != word) {
+                    unsigned char param = 3;
                     unsigned char bytes[2];
                     bytes[0] = word;
                     bytes[1] = word >> 8;
-                    if (sceVibSetActParam(socket, 1, &profile, 2, bytes) == 1) {
+                    if (sceVibSetActParam(socket, sizeof(param), &param, sizeof(bytes), bytes) == 1) {
                         motorWord = word;
                     }
                 }
+                values[PAD_MOTOR_1] = 0;
+                values[PAD_MOTOR_2] = 0;
             }
-            values[PAD_MOTOR_1] = 0;
-            values[PAD_MOTOR_2] = 0;
             break;
         }
         }
+        break;
+    case 2:
+        break;
+    default:
+        // Without this assert the two early exits in step 1 start the next block.
+        GAME_ASSERT();
         break;
     }
 }
 
 PadStick::PadStick() {
-    unk0 = unk4 = unk8 = unkC = unk10 = unk14 = 0.0f;
+    smoothX = smoothY = angleDegrees = magnitude = directionX = directionY = 0.0f;
 }

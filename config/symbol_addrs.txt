@@ -468,6 +468,16 @@ Update__9Vibration = 0x0017B368; // type:func size:0x458
 __14Class_002BAFC0P3PadPC15ActionMapConfig = 0x0017B7C0; // type:func size:0x98
 _$_14Class_002BAFC0 = 0x0017B858; // type:func size:0x70
 SetConfig__14Class_002BAFC0PC15ActionMapConfig = 0x0017B8C8; // type:func size:0x8
+Slot2__14Class_002BAFC0 = 0x0017B8D0; // type:func size:0x2F8
+func_0017BBC8 = 0x0017BBC8; // type:func size:0xB8
+func_0017BC80 = 0x0017BC80; // type:func size:0x160
+__3Pad = 0x0017BDE0; // type:func size:0x68
+Reset__3Pad = 0x0017BED0; // type:func size:0x50
+UpdateHistory__3Pad = 0x0017BF78; // type:func size:0x58
+FindSequence__3PadUi = 0x0017BFD0; // type:func size:0x18
+Disconnect__3Pad = 0x0017C0F8; // type:func size:0x38
+Read__3Pad = 0x0017C130; // type:func size:0x268
+__8PadStick = 0x0017C418; // type:func size:0x28
 _$_14Class_002C03A8 = 0x0017EF30; // type:func size:0x30
 Flip__3vidv = 0x001837B8; // type:func size:0x20
 FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
@@ -1147,10 +1157,24 @@ func_0014A8D0 = 0x0014A8D0; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
 
-// The main loop's end flag, the default vibration and the action map's update.
+// The main loop's end flag and the default vibration.
 D_0029C4D8 = 0x0029C4D8; // size:0x4
 D_0029C570 = 0x0029C570; // size:0x88
-Slot2__14Class_002BAFC0 = 0x0017B8D0; // type:func size:0x2F8
+
+// Disc setup, IOP modules and controllers.
+D_0029C4DC = 0x0029C4DC; // size:0x4
+D_0029C4E0 = 0x0029C4E0; // size:0x4
+D_0029C5F8 = 0x0029C5F8; // size:0x4
+D_0029C610 = 0x0029C610; // size:0x30
+D_002FD970 = 0x002FD970; // size:0x40
+D_002FD9C0 = 0x002FD9C0; // size:0x380
+D_003053D0 = 0x003053D0; // size:0x1C
+func_0027AD00 = 0x0027AD00; // type:func size:0x2A0
+func_0027C100 = 0x0027C100; // type:func size:0x1A0
+func_0028943C = 0x0028943C; // type:func size:0xB8
+func_0028A0C8 = 0x0028A0C8; // type:func size:0x60
+func_0028A2B0 = 0x0028A2B0; // type:func size:0x80
+func_00296C48 = 0x00296C48; // type:func size:0x1A0
 
 // memcpy copies forward. memmove copies backwards when the destination starts
 // inside the source. Both return the destination.

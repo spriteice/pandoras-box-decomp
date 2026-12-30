@@ -870,6 +870,10 @@ itself is in [classes.md](classes.md#layout).
   Giving each motor its own local changes both phase calculations and
   shortens the function by eight bytes. An inline helper for the phase
   does not match either.
+- In `Pad::Read` the assert in the outer switch's default changes two
+  exits inside the inner switch. Without it the compiler starts reading the
+  buffer on a failed read and starts setting up the motors even when the
+  profile result is zero. The function is eight bytes shorter.
 
 ## Running the survey
 

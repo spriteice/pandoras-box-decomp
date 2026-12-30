@@ -51,7 +51,7 @@ struct SoundSetup {
     IopStatus *status;              // 0xC
     int statusSize;                 // 0x10
     int dualLayer;                  // 0x14
-    int layerStart;                 // 0x18
+    unsigned int layerStart;        // 0x18
 };
 extern SoundSetup D_003053D0;
 // The 0x40 bytes the sound module gets as its buffer.

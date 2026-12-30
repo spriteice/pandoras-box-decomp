@@ -185,7 +185,17 @@ segments:
       - [0x7C110, cpp, game/0017B110]  # Class_002BD8A8
       - [0x7C1D0, asm, text_0017B1D0]  # ends of unused functions
       - [0x7C200, cpp, game/0017B200]  # pad vibration and action map
-      - [0x7C8D0, asm, text_0017B8D0]
+      - [0x7CBC8, cpp, game/0017BBC8]  # IOP startup
+      - [0x7CDE0, cpp, game/0017BDE0]  # Pad constructor
+      - [0x7CE48, asm, text_0017BE48]
+      - [0x7CED0, cpp, game/0017BED0]  # Pad reset
+      - [0x7CF20, asm, text_0017BF20]
+      - [0x7CF78, cpp, game/0017BF78]  # button history and sequence test
+      - [0x7CFE8, asm, text_0017BFE8]
+      - [0x7D0F8, cpp, game/0017C0F8]  # disconnect and read one pad
+      - [0x7D398, asm, text_0017C398]
+      - [0x7D418, cpp, game/0017C418]  # PadStick constructor
+      - [0x7D440, asm, text_0017C440]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
@@ -390,7 +400,10 @@ segments:
       - [0x1B3980, rodata, rodata_002B2980]
       - [0x1B3990, .rodata, game/002B2990]  # vibration wave jump table
       - [0x1B39B0, .rodata, game/002B29B0]  # vibration stage jump table
-      - [0x1B39C8, rodata, rodata_002B29C8]
+      - [0x1B39C8, .rodata, game/002B29C8]  # module path format
+      - [0x1B39D8, rodata, rodata_002B29D8]
+      - [0x1B39E8, .rodata, game/002B29E8]  # IOP image name and disc error
+      - [0x1B3A20, rodata, rodata_002B2A20]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20

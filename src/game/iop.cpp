@@ -24,7 +24,7 @@ void func_0017BBC8(const char *name, const char *args) {
 }
 
 static inline void ReadDualLayer() {
-    while (!sceCdReadDvdDualInfo(&D_003053D0.dualLayer, (unsigned int *)&D_003053D0.layerStart)) {
+    while (!sceCdReadDvdDualInfo(&D_003053D0.dualLayer, &D_003053D0.layerStart)) {
         func_0028A0C8("sceCdReadDvdDualInfo function fail\n");
     }
 }
@@ -55,6 +55,7 @@ void func_0017BC80(void) {
     }
     func_0027AD00();
     func_0027C100(0);
-    D_0029C4DC = sceChk01(&D_0029C4E0);
+    int result = sceChk01(&D_0029C4E0);
+    D_0029C4DC = result;
     func_001389D8();
 }
