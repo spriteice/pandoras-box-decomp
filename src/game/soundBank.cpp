@@ -5,6 +5,7 @@
 #include "game/libkernl.h"
 #include "game/pad.h"
 #include "game/snd.h"
+#include "game/stdDynaString.h"
 #include "game/stdDynaStringDB.h"
 #include "game/unknown.h"
 #include "game/wadManager.h"

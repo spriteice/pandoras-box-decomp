@@ -25,8 +25,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/sphereList.cpp` supplies the constructor, destructor, clear and
   append for the lists used by collision and lights. The three searches are
   near misses.
-- `src/game/stdDynaStringDB.cpp` supplies the case-sensitive string hash
-  and a lookup that uppercases the key before hashing it.
+- `src/game/stdDynaStringDB.cpp` supplies 13 functions of the string database
+  in one ordinary range: the two string hashes, the lookups by name and by
+  hash, the global database, the stack of databases in use and the entries.
+  The inline block adds the implicit constructor of the database.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |

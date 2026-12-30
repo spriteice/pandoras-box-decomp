@@ -1,19 +1,79 @@
 #ifndef GAME_STDDYNASTRINGDB_H
 #define GAME_STDDYNASTRINGDB_H
 
+#include "game/assert.h"
 #include "game/stdTree.h"
 
+// What the tree holds for a name or its hash.
+struct stdDynaStringNode {
+    unsigned int m_hash;            // 0x0
+    void *m_value;                  // 0x4
+
+    stdDynaStringNode(const char *name, void *value);
+    stdDynaStringNode(unsigned int hash, void *value);
+};
+
+// The constructor is implicit. It sets only the tree's root and stays out of line.
 struct stdDynaStringDB {
     int m_notFound;                 // 0x0
     stdTree m_tree;                 // 0x4
-    unsigned int GetDynaStringNode(const char *name);
+
+    // Record whether the lookup failed. The null case must come first.
+    stdDynaStringNode *Find(unsigned int hash) {
+        stdTreeNode *found = func_001769F8(&m_tree, hash);
+        stdDynaStringNode *node;
+        if (!found) {
+            node = 0;
+        } else {
+            node = static_cast<stdDynaStringNode *>(found->Value());
+        }
+        m_notFound = node == 0;
+        return node;
+    }
+
+    stdDynaStringNode *func_00175828(const char *name, int);
+    stdDynaStringNode *GetDynaStringNode(const char *name);
+    stdDynaStringNode *func_001758F8(unsigned int hash);
 };
 
+// The databases in use. The stack grows down and checks no bounds.
+// The original was probably a template that HeapStack also came from.
+struct stdDynaStringDBStack {
+    stdDynaStringDB **entries;      // 0x0
+    unsigned int top;               // 0x4
+    unsigned int capacity;          // 0x8
+
+    // Only the instruction order shows the asserts in Top and Push. The one in
+    // Pop has no effect here, but HeapStack::Pop needs it.
+    stdDynaStringDB *Top() const {
+        GAME_ASSERT();
+        return entries[top];
+    }
+
+    void Push(stdDynaStringDB *db) {
+        GAME_ASSERT();
+        entries[--top] = db;
+    }
+
+    void Pop() {
+        GAME_ASSERT();
+        top++;
+    }
+};
+
+extern stdDynaStringDBStack D_002FD8D8;
+// The global database.
+extern stdDynaStringDB *D_00304A64;
+
 extern "C" void *func_00175AB0(stdDynaStringDB *db, const char *name);
-// Look up a precomputed key. Sound references use func_00175780(name, 0).
+// Look up a precomputed key. Sound references use func_00175780(name, 0), which is
+// the stored key only for names shorter than DYNA_STRING_LENGTH.
 extern "C" void *func_00175AD8(stdDynaStringDB *db, unsigned int hash);
 extern "C" stdDynaStringDB *func_00175948(void);
 extern "C" stdDynaStringDB *func_00175958(void);
+extern "C" void func_00175978(void);
+extern "C" void func_001759D0(stdDynaStringDB *db);
+extern "C" void func_001759F8(void);
 extern "C" unsigned int func_00175B38(stdDynaStringDB *db, const char *name, void *value);
 extern "C" unsigned int func_00175BA0(stdDynaStringDB *db, unsigned int key, void *value);
 // Remove a name.

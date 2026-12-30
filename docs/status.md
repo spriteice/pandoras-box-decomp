@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 670 / 5,935 | 9 | 138,216 / 1,488,080 | 9.29% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 682 / 5,935 | 9 | 138,880 / 1,488,080 | 9.33% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 670 / 6,839 | 9 | 138,216 / 1,686,436 | 8.20% |
+| All of `.text` |  | 682 / 6,839 | 9 | 138,880 / 1,686,436 | 8.24% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -76,9 +76,9 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with the string database. `func_00175780` folds lowercase ASCII
-  letters to uppercase as it hashes. `func_001757D8` folds them while
-  copying at most 24 bytes. A full copy can lack a terminator.
+- Continue with the string database from `0x00175A70`. The next functions test
+  for a name, get and replace its value, and add and remove entries.
+  `func_00175CD0` creates the heap "RB NODE Heap" and its pool of tree nodes.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.

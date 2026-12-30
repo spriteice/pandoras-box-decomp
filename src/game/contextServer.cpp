@@ -1,5 +1,6 @@
 #include "game/contextServer.h"
 #include "game/primContext.h"
+#include "game/stdDynaString.h"
 #include "game/stdDynaStringDB.h"
 #include "game/unknown.h"
 #include "game/wadContext.h"

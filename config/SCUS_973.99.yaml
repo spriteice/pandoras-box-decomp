@@ -168,10 +168,8 @@ segments:
       - [0x748F0, cpp, game/001738F0]  # the sound server
       - [0x76380, cpp, game/00175380]  # sphere lists
       - [0x76450, asm, text_00175450]
-      - [0x76740, cpp, game/00175740]  # string hash
-      - [0x76780, asm, text_00175780]
-      - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
-      - [0x768F8, asm, text_001758F8]
+      - [0x76740, cpp, game/00175740]  # string hashes and the string database
+      - [0x76A70, asm, text_00175A70]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
       - [0x7B9B0, asm, text_0017A9B0]
       - [0x7BA78, cpp, game/0017AA78]  # file paths
@@ -210,6 +208,8 @@ segments:
       - [0x139978, asm, text_00238978]
       - [0x139CC0, cpp, game/00238CC0]
       - [0x13A100, asm, text_00239100]
+      - [0x13A1D8, cpp, game/002391D8]
+      - [0x13A1E8, asm, text_002391E8]
       - [0x13A228, cpp, game/00239228]
       - [0x13A248, asm, text_00239248]
       - [0x13A260, cpp, game/00239260]
