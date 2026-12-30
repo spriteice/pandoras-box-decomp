@@ -430,25 +430,24 @@ const float EQUAL_TOLERANCE = 0.000001f;
 
 // Run byte code until an action of 0, for the nearest clip from the object up. An action
 // from 0x80 has a 16-bit length after it, and the next one follows its operands.
-// The padded label of the loop's end shows the assert for unknown actions.
+// The padded label at the loop's step shows the assert for unknown actions. The instruction
+// order shows the ones after the pop for ACTION_SET_TARGET_2 and the allocation for
+// ACTION_STRING_ADD.
 extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
-    char character[2];
     Class_002BF4C0 *clip = func_00149B10(object);
     Class_002BF4C0 *target = clip;
-    func_00241420("** %5d %s:%d ** ** ** ** **", D_0032ED58, clip->name, clip->frame);
     ScriptPlayer *player = clip->player;
+    func_00241420("** %5d %s:%d ** ** ** ** **", D_0032ED58, clip->name, clip->frame);
     unsigned char *code = start;
-    for (;;) {
-        if (!*code) {
-            break;
-        }
+    unsigned char *next;
+    for (; *code; code = next) {
         int action = *code++;
         int length = 0;
         if (action & ACTION_HAS_LENGTH) {
             length = (unsigned short)ReadUnalignedWord(code);
             code += 2;
         }
-        unsigned char *next = code + length;
+        next = code + length;
         switch (action) {
         case ACTION_NEXT_FRAME:
             if (target && target->frame + 1 < target->data->frameCount) {
@@ -558,20 +557,22 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             break;
         }
         case ACTION_STRING_EXTRACT: {
-            float a = func_00144578(player);
-            float b = func_00144578(player);
-            int count = (int)a;
+            float countValue = func_00144578(player);
+            float firstValue = func_00144578(player);
             char *text = func_00144628(player);
-            int first = (int)b;
+            int count = (int)countValue;
+            int first = (int)firstValue;
             int size = strlen(text);
             if (count == 0 || first > size) {
-                player->stack.func_00144450(D_002B1300, 1);
+                // Passed directly, the compiler replaces it with another empty string.
+                const char *empty = D_002B1300;
+                player->stack.func_00144450(empty, 1);
             } else {
                 if (first <= 0) {
                     first = 1;
                 }
-                if (count < 0 || count > 1 - first + size) {
-                    count = 1 - first + size;
+                if (count < 0 || count > size - (first - 1)) {
+                    count = size - (first - 1);
                 }
                 char *part = (char *)func_00143C58(count + 1);
                 func_00289D38(part, text + (first - 1), count);
@@ -628,6 +629,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             int lengthA = strlen(a);
             int size = lengthA + strlen(b) + 1;
             char *text = (char *)func_00143C58(size);
+            GAME_ASSERT();
             strcpy(text, a);
             strcpy(text + lengthA, b);
             player->stack.func_00144450(text, size);
@@ -689,9 +691,10 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
         }
         case ACTION_ASCII_TO_CHAR: {
             int value = (int)func_00144578(player);
-            character[0] = value;
-            character[1] = 0;
-            player->stack.func_00144450(character, 2);
+            char text[2];
+            text[0] = value;
+            text[1] = 0;
+            player->stack.func_00144450(text, sizeof(text));
             break;
         }
         case ACTION_GET_TIME: {
@@ -700,7 +703,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             break;
         }
         case ACTION_GOTO_FRAME: {
-            int frame = (unsigned short)ReadUnalignedWord(code);
+            unsigned short frame = ReadUnalignedWord(code);
             code += 2;
             func_00241420("GotoFrame %d", frame);
             if (target) {
@@ -763,13 +766,13 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             }
             break;
         case ACTION_JUMP: {
-            int offset = (short)ReadUnalignedWord(code);
+            short offset = ReadUnalignedWord(code);
             code += 2;
             next += offset;
             break;
         }
         case ACTION_GET_URL_2: {
-            int method = *code++;
+            int method = *code++;  // GET or POST, ignored
             char *window = func_00144628(player);
             char *url = func_00144628(player);
             if (target) {
@@ -780,7 +783,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             break;
         }
         case ACTION_IF: {
-            int offset = (short)ReadUnalignedWord(code);
+            short offset = ReadUnalignedWord(code);
             code += 2;
             int type;
             const void *value;
@@ -845,8 +848,6 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
         }
         default:
             GAME_ASSERT();
-            break;
         }
-        code = next;
     }
 }
