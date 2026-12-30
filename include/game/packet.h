@@ -319,7 +319,7 @@ extern int D_0029BFEC;             // the flip packet must be rebuilt
 
 extern int D_0029C7CC;
 // The GS interrupt handler func_00182DD8 sets this to 2 on FINISH.
-// vid::WaitForDMAComplete and func_0017A2A0 poll it while it is 1.
+// vid::WaitForDMAComplete and slot 3 of Class_002BD7C8 poll it while it is 1.
 extern volatile int D_0029C7D0;
 extern NodePool D_002C7910;
 extern PacketStateStack D_002CBB98;

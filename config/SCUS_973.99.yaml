@@ -172,7 +172,8 @@ segments:
       - [0x799D0, asm, text_001789D0]
       - [0x799E0, cpp, game/001789E0]  # wad entry handlers and pools for lists
       - [0x79E60, cpp, game/00178E60]  # server factory
-      - [0x7AEF0, asm, text_00179EF0]
+      - [0x7AEF0, cpp, game/00179EF0]  # the start and end of a frame
+      - [0x7B398, asm, text_0017A398]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
       - [0x7B9B0, asm, text_0017A9B0]
       - [0x7BA78, cpp, game/0017AA78]  # file paths
@@ -204,10 +205,13 @@ segments:
       - [0x137838, cpp, game/00236838]
       - [0x137900, asm, text_00236900]
       - [0x137928, cpp, game/00236928]
-      - [0x137978, asm, text_00236978]
+      - [0x137978, cpp, game/00236978]
+      - [0x1379A0, asm, text_002369A0]
       - [0x137C28, cpp, game/00236C28]
       - [0x137C78, cpp, game/00236C78]
       - [0x137CC8, asm, text_00236CC8]
+      - [0x137D40, cpp, game/00236D40]
+      - [0x137D68, asm, text_00236D68]
       - [0x139800, cpp, game/00238800]
       - [0x139810, asm, text_00238810]
       - [0x139860, cpp, game/00238860]
@@ -292,12 +296,14 @@ segments:
       - [0x142E20, asm, text_00241E20]
       - [0x146808, cpp, game/00245808]
       - [0x146810, asm, text_00245810]
+      - [0x146820, cpp, game/00245820]
+      - [0x146838, asm, text_00245838]
       - [0x146858, cpp, game/00245858]
       - [0x146910, asm, text_00245910]
       - [0x146938, cpp, game/00245938]
       - [0x146940, asm, text_00245940]
       - [0x150718, cpp, game/0024F718]
-      - [0x150E40, asm, text_0024FE40]
+      - [0x150E40, cpp, game/0024FE40]
       - [0x150E88, cpp, game/0024FE88]
       - [0x150E90, asm, text_0024FE90]
       - [0x151BC0, cpp, game/00250BC0]
@@ -388,6 +394,8 @@ segments:
       - [0x1B7B00, rodata, rodata_002B6B00]
       - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string
       - [0x1BBFE8, rodata, rodata_002BAFE8]
+      - [0x1BC348, .rodata, game/002BB348]  # vtable of Class_002BB348
+      - [0x1BC428, rodata, rodata_002BB428]
       - [0x1BC968, .rodata, game/002BB968]  # vtable of Class_002BB968
       - [0x1BCA28, .rodata, game/002BBA28]  # vtable of Class_002BBA28
       - [0x1BCB08, .rodata, game/002BBB08]  # vtable of Class_002BBB08
@@ -398,6 +406,7 @@ segments:
       - [0x1BE1D8, .rodata, game/002BD1D8]  # vtable of Class_002BD1D8
       - [0x1BE2A8, .rodata, game/002BD2A8]  # vtable of renEEPrimContext
       - [0x1BE398, rodata, rodata_002BD398]
+      - [0x1BE7C8, .rodata, game/002BD7C8]  # vtable of Class_002BD7C8
       - [0x1BE8A8, .rodata, game/002BD8A8]  # vtable of Class_002BD8A8
       - [0x1BE8E0, .rodata, game/002BD8E0]  # vtable of Class_002BD8E0
       - [0x1BE910, .rodata, game/002BD910]  # vtable of Class_002BD910

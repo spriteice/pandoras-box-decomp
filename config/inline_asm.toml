@@ -416,3 +416,15 @@ file = "include/game/vector.h"
 function = "GetXBits"
 uses = ["asm"]
 why = "Transfer the x lane of a VU0 register to a general register with qmfc2. The original tests its sign as an integer."
+
+[[allow]]
+file = "include/game/frame.h"
+function = "BusyWait"
+uses = ["asm"]
+why = "The original's busy waits have four nops of their own in each pass and copy the count in a way the compiler does not. C++ cannot ask for a nop. The same loop occurs five times in the game."
+
+[[allow]]
+file = "src/game/frame.cpp"
+function = "func_0017A380"
+uses = ["asm"]
+why = "The whole body of the original is three nops, which C++ cannot ask for. The function has no label, so they cannot be padding."

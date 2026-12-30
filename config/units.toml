@@ -42,3 +42,11 @@ why = "Build 136 writes out the inline constructor because the unit defines Slot
 [[game.dropped]]
 function = "__14Class_002BBA28PC17ServerGroupRecord"
 why = "Build 136 writes out the inline constructor because the unit defines Slot3, the first ordinary virtual of Class_002BBA28. Slot 22 of Class_002BB968 inlines it. Nothing refers to the copy and its code is absent from the original."
+
+[[game.dropped]]
+function = "__14Class_002BB348PC17ServerGroupRecord"
+why = "Build 136 writes out the inline constructor because the unit defines Slot3 and Slot2, the first ordinary virtuals of Class_002BB348. Slot 19 of Class_002BD6E8 inlines it. Nothing refers to the copy and its code is absent from the original."
+
+[[game.dropped]]
+function = "__14Class_002BD7C8PC17ServerGroupRecord"
+why = "Build 136 writes out the inline constructor because the unit defines Slot3, the first ordinary virtual of Class_002BD7C8. Slot 19 of Class_002BD6E8 inlines it. Nothing refers to the copy and its code is absent from the original."

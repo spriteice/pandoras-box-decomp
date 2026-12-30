@@ -79,22 +79,20 @@ struct Class_002BD6E8 : OrderedServer {
     virtual Class_002C0978 *Slot26(ItemHeader *header);
 };
 
-// The server of type 10.
+// The server of type 10. Its update starts a frame.
 struct Class_002BB348 : CountingServer {
     Class_002BFD10 *packet;         // 0x2C  allocated by Slot2
 
     Class_002BB348(const ServerGroupRecord *record) : CountingServer(record) {}
-    virtual ~Class_002BB348();
     virtual void Slot2();
     virtual void Slot3();
 };
 
-// The server of type 11.
+// The server of type 11. Its update ends the frame.
 struct Class_002BD7C8 : CountingServer {
     Class_002BD7C8(const ServerGroupRecord *record) : CountingServer(record) {
         D_0029C7CC = 1;
     }
-    virtual ~Class_002BD7C8();
     virtual void Slot3();
 };
 

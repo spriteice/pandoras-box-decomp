@@ -799,24 +799,29 @@ struct CountingServer : Class_002C0978 {
     CountingServer(const ServerRecord *record) : Class_002C0978(record), count(0) {
         magic.value = record->magic;
     }
-    virtual void Slot2();
-    virtual void Slot4();
-    virtual ServerItem *Slot5(ItemHeader *header);
-    virtual int Slot6(ServerItem *item);
-    virtual int Slot8(ServerItem *item);
-    virtual void Slot9(ServerItem *item);
-    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
-    virtual void Slot11(WadEntry *entry, const ItemHeader *data);
-    virtual void Slot12();
-    virtual void Slot13();
-    virtual ServerItem *Slot19(ItemHeader *header);
-    virtual ServerItem *Slot20();
-    virtual void Slot21(ServerItem *item);
-    virtual int Slot22(ServerItem *item, ItemHeader *header);
-    virtual int Slot23(ServerItem *item);
-    virtual int Slot24(ServerItem *item);
-    virtual int Slot25(ServerItem *item);
-    virtual ServerItem *Slot26(ItemHeader *header);
+    // The servers' own destructors store only the root's table, as with
+    // ServerManager.
+    virtual ~CountingServer() {}
+    // Slots 2, 4 to 6, 8 and 9 remain in assembly. Declaring them inline keeps the
+    // compiler from looking elsewhere for the others.
+    virtual inline void Slot2();
+    virtual inline void Slot4();
+    virtual inline ServerItem *Slot5(ItemHeader *header);
+    virtual inline int Slot6(ServerItem *item);
+    virtual inline int Slot8(ServerItem *item);
+    virtual inline void Slot9(ServerItem *item);
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data) { return 0; }
+    virtual void Slot11(WadEntry *entry, const ItemHeader *data) {}
+    virtual void Slot12() {}
+    virtual void Slot13() {}
+    virtual ServerItem *Slot19(ItemHeader *header) { return 0; }
+    virtual ServerItem *Slot20() { return 0; }
+    virtual void Slot21(ServerItem *item) {}
+    virtual int Slot22(ServerItem *item, ItemHeader *header) { return 1; }
+    virtual int Slot23(ServerItem *item) { return 1; }
+    virtual int Slot24(ServerItem *item) { return 1; }
+    virtual int Slot25(ServerItem *item) { return 1; }
+    virtual ServerItem *Slot26(ItemHeader *header) { return 0; }
 };
 
 struct ContextServerManager;
