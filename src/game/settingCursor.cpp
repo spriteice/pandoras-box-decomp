@@ -11,10 +11,10 @@ void func_00180CD8(SettingCursor *cursor, Class_002C03D0 *root) {
 }
 
 void func_00180D08(SettingCursor *cursor, Class_002C03D0 *group) {
-    cursor->group = group;
-    // The join after setting the root is padded. Moving the assert past Slot6
-    // changes the register used for the call.
+    // The padded join after setting the root shows the assert. Placed after Slot6, it
+    // changes the register used for that call.
     GAME_ASSERT();
+    cursor->group = group;
     group->Slot6();
     if (!cursor->root) {
         cursor->root = group;
@@ -93,7 +93,7 @@ Class_002C0458 *func_00180F58(SettingCursor *cursor, const char *path, Class_002
         if (!result) {
             return 0;
         }
-        // The exit from the loop is padded.
+        // The padded label after the loop shows the assert.
         GAME_ASSERT();
         group = static_cast<Class_002C03D0 *>(result);
     } while (path);

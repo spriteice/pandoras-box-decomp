@@ -159,8 +159,7 @@ Class_002C0458 *func_0017FD10(Class_002C03D0 *group, const char *name, short sta
     short count = group->Slot8();
     start = MaxIndex(start, 0);
     start = MinIndex(start, count);
-    int i;
-    for (i = start; i < count; i++) {
+    for (int i = start; i < count; i++) {
         Class_002C0458 *entry = group->Slot7(i);
         unsigned int kind = entry->flags >> 1 & 0xF;
         if (kind == SETTING_KIND_GROUP || kind == 6 || kind == SETTING_KIND_INSTANCE_GROUP) {
@@ -177,7 +176,7 @@ Class_002C0458 *func_0017FD10(Class_002C03D0 *group, const char *name, short sta
             return entry;
         }
     }
-    for (i = 0; i < start; i++) {
+    for (int i = 0; i < start; i++) {
         Class_002C0458 *entry = group->Slot7(i);
         unsigned int kind = entry->flags >> 1 & 0xF;
         if (kind == SETTING_KIND_GROUP || kind == 6 || kind == SETTING_KIND_INSTANCE_GROUP) {
@@ -225,7 +224,7 @@ int func_0017FF00(const char *path, unsigned int, const void *data, unsigned int
             instances->number->SetInt((unsigned short)number);
             func_001809D0(instances->create);
             func_00181130(instances, number, data, size);
-            // The join after saving the data is padded.
+            // The padded label after this block shows the assert.
             GAME_ASSERT();
         }
         func_00180DF0(&cursor, start);

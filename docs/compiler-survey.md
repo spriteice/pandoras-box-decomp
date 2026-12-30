@@ -940,8 +940,9 @@ itself is in [classes.md](classes.md#layout).
   compiler keeps its address in a register and the function is 16 bytes shorter.
 - In `func_0017FD10` the two passes over a group share one return for all
   four successful comparisons. Each hash comparison has its own index store
-  and return in the source. With one success block per pass the compiler
-  assigns different registers. The count is a `short`, as are the arguments of
+  and return in the source. With one block for each pass and a local for the
+  wanted hash, the registers differ. An inline function for the comparison makes
+  the function 8 bytes longer. The count is a `short`, as are the arguments of
   both bounds helpers. An `int` count adds a conversion at the upper bound.
 
 ## Running the survey

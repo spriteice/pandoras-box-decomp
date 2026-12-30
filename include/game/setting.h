@@ -13,7 +13,8 @@ struct Class_002BD8E0;
 struct Class_002C03D0;
 struct WadEntry;
 
-// Some of the kinds stored in the flags of Class_002C0458.
+// Some of the kinds stored in the flags of Class_002C0458. Kind 6, made by func_0017FC68,
+// is a group too. How it differs from kind 3 is unknown.
 const int SETTING_KIND_GROUP = 3;
 const int SETTING_KIND_VALUE = 4;
 const int SETTING_KIND_INSTANCE_GROUP = 5;
@@ -704,10 +705,7 @@ struct Class_002C03D0 : Class_002C0458 {
     unsigned short count;          // 0x20
     unsigned short capacity;       // 0x22
 
-    // The three callers in source match with the parent pointer by value or by reference.
-    // By value the assembler pairs a vtable address in func_0017FBC0 with
-    // the unused copy of this constructor. The reference keeps the pairs separate.
-    Class_002C03D0(const char *name, Class_002C03D0 *const &parent, int kind)
+    Class_002C03D0(const char *name, Class_002C03D0 *parent, int kind)
         : Class_002C0458(name, kind) {
         entries = 0;
         count = 0;
@@ -777,7 +775,7 @@ struct Class_002BEB60 : Class_002C03D0 {
     Class_002C0430 *create;         // 0x24  Create Instance
     Class_002BEA98 *registry;       // 0x28
     Class_002C0290 *number;         // 0x2C  InstanceRefNum
-    unsigned int unk30;            // 0x30
+    unsigned int unk30;             // 0x30
 
     Class_002BEB60(const char *name, Class_002C03D0 *parent);
     virtual ~Class_002BEB60();

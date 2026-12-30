@@ -196,13 +196,17 @@ def pair(code, relocations, owner=lambda offset: None):
     even one in another function, and leaves the LO16s in place. So the next
     LO16 completes a HI16, but the HI16 before a LO16 may belong to another
     constant. A LO16 takes the high half its own function loaded: the one for
-    the same low half, else the only one for the symbol.
+    the same low half, else the only one for the symbol. The partner of a HI16
+    is a LO16 of its own function with the same low half if there is one, because
+    the linked game may lack the function that holds the other.
     owner(offset) names the function that holds a relocation.
     """
     result = []
     pending = {}
     highs = {}
     lows = []
+    moved = []
+    own = {}
     for rel in relocations:
         if rel.delta is not None:
             result.append(rel)
@@ -221,8 +225,10 @@ def pair(code, relocations, owner=lambda offset: None):
         elif rel.type == R_MIPS_LO16:
             low = signed_low(word)
             for fixup, high in pending.pop(key, []):
-                loaded = highs.setdefault((owner(fixup.offset), key), {})
-                loaded.setdefault((high, low), fixup.offset)
+                holder = owner(fixup.offset), key
+                highs.setdefault(holder, {}).setdefault((high, low), fixup.offset)
+                if holder[0] != owner(rel.offset):
+                    moved.append((len(result), (holder, low)))
                 result.append(replace(fixup, delta=high + low, partner=rel.offset))
             lows.append((len(result), (owner(rel.offset), key), low))
             result.append(rel)
@@ -240,6 +246,10 @@ def pair(code, relocations, owner=lambda offset: None):
                              f"for {rel.name or rel.section}")
         (high, partner), = found.items() or [(0, None)]
         result[index] = replace(rel, delta=high + low, partner=partner)
+        own.setdefault((key, low), rel.offset)
+    for index, key in moved:
+        rel = result[index]
+        result[index] = replace(rel, partner=own.get(key, rel.partner))
     return result
 
 

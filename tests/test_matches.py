@@ -72,15 +72,15 @@ class Relocations(unittest.TestCase):
         return {name: [(r.offset, r.delta, r.partner) for r in part.relocations]
                 for name, part in obj.functions.items()}
 
-    def test_low_uses_the_high_its_own_function_loaded(self):
+    def test_halves_pair_inside_their_own_function(self):
         # Table order as SN writes it: the high half of next's first string is
         # listed before sample's low half, and next's last low half follows
-        # the high half of the far string.
+        # the high half of the far string. Each partner is an offset in the section.
         far = matches.SIGN + 4
         parts = self.pool(words(0, 0, 0, 1, far, 0),
                           [(0, 3, 5), (8, 3, 5), (4, 3, 6), (12, 3, 5), (16, 3, 6), (20, 3, 6)])
         self.assertEqual(parts["sample"], [(0, 0, 4), (4, 0, 0)])
-        self.assertEqual(parts["next"], [(0, 0, 4), (4, far, 16), (8, far, 12), (12, 0, 8)])
+        self.assertEqual(parts["next"], [(0, 0, 20), (4, far, 16), (8, far, 12), (12, 0, 8)])
 
     def test_low_without_its_own_target_needs_one_high(self):
         rel = [(8, 3, 5), (12, 3, 6), (16, 3, 5), (20, 3, 6), (24, 3, 6)]

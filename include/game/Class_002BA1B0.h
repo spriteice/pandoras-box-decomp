@@ -8,7 +8,7 @@
 struct Class_002BA2A8 {
     Class_002BA2A8 *unk0;           // 0x0
     Class_002BA2A8 *unk4;           // 0x4
-    unsigned int unk8;             // 0x8
+    unsigned int unk8;              // 0x8
 
     virtual ~Class_002BA2A8();
 };
