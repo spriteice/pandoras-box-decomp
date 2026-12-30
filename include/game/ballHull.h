@@ -287,7 +287,7 @@ struct BallHullItem : HeaderItem {
     }
 };
 
-struct CollisionTree;
+struct SphereList;
 
 const unsigned int COLLISION_TREE_COUNT = 4;
 const unsigned int COLLISION_SOUND_TREE = 3;
@@ -303,9 +303,9 @@ const int COLLISION_STOP = 12;
 // tree. That is the first one unless a caller has chosen another.
 struct Class_002BDE90 : ServerManager {
     char pad30[0x100C];             // 0x30
-    CollisionTree *trees[COLLISION_TREE_COUNT]; // 0x103C
+    SphereList *trees[COLLISION_TREE_COUNT]; // 0x103C
     char pad104C[8];                // 0x104C
-    CollisionTree *tree;            // 0x1054
+    SphereList *tree;               // 0x1054
     char pad1058[0x10];             // 0x1058
     unsigned int unk1068;           // 0x1068  the first nonzero unk30 of a hull's file
     char pad106C[8];                // 0x106C

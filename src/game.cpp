@@ -31,6 +31,7 @@
 #include "game/Class_002BE7D8.cpp"
 #include "game/soundEmitter.cpp"
 #include "game/soundBank.cpp"
+#include "game/sphereList.cpp"
 #include "game/stdDynaStringDB.cpp"
 #include "game/sys.cpp"
 #include "game/file.cpp"

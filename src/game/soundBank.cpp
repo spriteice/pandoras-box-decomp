@@ -798,6 +798,62 @@ void Class_002BE2D0::Slot3() {
     func_0026C5F8();
 }
 
+// Reverse or start the fades.
+void func_00175148(int fadeOut, int mask) {
+    if (!fadeOut) {
+        mask = ~mask;
+    }
+    int returning = 0;
+    for (int i = 0; i < SOUND_FADE_COUNT; i++) {
+        int bit = 1 << i;
+        SoundFade *fade = &D_003049B0[i];
+        float duration = D_0029C450[i];
+        if (mask & bit) {
+            if (fade->state == SOUND_FADE_NONE || fade->state == SOUND_FADE_IN) {
+                fade->state = SOUND_FADE_OUT;
+                fade->duration = duration;
+            }
+        } else {
+            if (fade->state == SOUND_FADE_OUT) {
+                fade->state = SOUND_FADE_IN;
+            } else if (fade->state == SOUND_FADE_OUT_DONE) {
+                fade->time = duration;
+                fade->state = SOUND_FADE_IN;
+                returning |= bit;
+                fade->duration = duration;
+            }
+        }
+    }
+    if (returning) {
+        func_0026C980(SMPD, 0x10, 0, returning, 0, 0, 0);
+        D_0029C4B0 &= ~returning;
+    }
+}
+
+unsigned int func_00175258(unsigned int mask) {
+    return D_0029C4B0 & mask;
+}
+
+Sound *func_00175268(unsigned int hash) {
+    Sound *sound = reinterpret_cast<Sound *>(func_0017A700(hash));
+    if (!sound) {
+        sound = new SoundReference(hash);
+        func_00175BA0(func_00175958(), hash, sound);
+    }
+    GAME_ASSERT();
+    return sound;
+}
+
+Sound *func_001752E8(const char *name) {
+    Sound *sound = static_cast<Sound *>(func_0017A658(name));
+    if (!sound) {
+        sound = new SoundReference(SoundName(name).text);
+        func_00175B38(func_00175958(), name, sound);
+    }
+    GAME_ASSERT();
+    return sound;
+}
+
 // The group ignores suspend.
 void Class_002BE2D0::Slot12() {}
 

@@ -76,6 +76,12 @@ struct SoundReference : Sound {
     Sound *sound;                   // 0xC  null until found
 
     SoundReference(const char *name);
+
+    // For a caller that has the hash already.
+    SoundReference(unsigned int hash) : Sound(SOUND_REFERENCE_KIND) {
+        this->hash = hash;
+        sound = 0;
+    }
 };
 
 // The written constructor makes the compiler emit SoundLink's implicit one.
@@ -174,6 +180,19 @@ extern "C" void func_00173890(PlayingSound *playing);
 
 struct Class_002BE1F0;
 struct SoundEmitter;
+// A copy of a name cut to 23 characters.
+struct SoundName {
+    char text[EMITTER_NAME_SIZE];
+
+    SoundName(const char *name) {
+        func_00289D38(text, name, sizeof(text));
+        text[sizeof(text) - 1] = 0;
+    }
+};
+
+// Find a sound by the hash of its name, or make a reference that
+// looks for it when it is needed.
+extern "C" Sound *func_00175268(unsigned int hash);
 extern "C" Sound *func_001752E8(const char *name);
 extern "C" void func_00172B20(SoundEmitter *emitter);
 

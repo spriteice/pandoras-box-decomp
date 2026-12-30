@@ -386,3 +386,33 @@ file = "src/game/scriptPlayer.cpp"
 function = "ReadUnalignedWord"
 uses = ["asm"]
 why = "An exception spriteice approved on 2026-12-30 for func_001452F8, no others: C++ can read an unaligned word. All five reads in the original have a cursor calculation between lwl and lwr. Packed members, memcpy and __builtin_getunaligned keep the halves together."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractXYZ"
+uses = ["asm"]
+why = "VU0's masked vsub subtracts x, y and z of two packed spheres and keeps w of the destination, which AddRadii writes."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddRadii"
+uses = ["asm"]
+why = "VU0's masked vadd adds the two packed radii in the w lane and keeps the difference in xyz."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "Ones"
+uses = ["asm"]
+why = "VU0's vmaxw takes the larger of the constant register's lanes and its w, which gives 1 in all four lanes."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquaredGap"
+uses = ["asm", "register"]
+why = "VU0's masked vadday, vmaddaz and vmsubw sum three squares and subtract the fourth in the x lane. The register names the fixed ACC, as in AccumulateRows."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "GetXBits"
+uses = ["asm"]
+why = "Transfer the x lane of a VU0 register to a general register with qmfc2. The original tests its sign as an integer."

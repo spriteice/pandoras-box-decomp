@@ -693,6 +693,44 @@ inline Quadword ClearW(Quadword q) {
     return q;
 }
 
+// Subtract x, y and z, leaving w of the destination alone.
+inline Quadword SubtractXYZ(Quadword dest, Quadword a, Quadword b) {
+    asm("vsub.xyz %0, %2, %3" : "=j"(dest) : "0"(dest), "j"(a), "j"(b));
+    return dest;
+}
+
+// Add the two w components, leaving x, y and z of the destination alone.
+inline Quadword AddRadii(Quadword dest, Quadword a, Quadword b) {
+    asm("vadd.w %0, %2, %3" : "=j"(dest) : "0"(dest), "j"(a), "j"(b));
+    return dest;
+}
+
+// 1 in all four components, the larger of vf0's zeros and its w.
+inline Quadword Ones() {
+    Quadword ones;
+    asm("vmaxw.xyzw %0, $vf0, $vf0w" : "=j"(ones));
+    return ones;
+}
+
+// x squared plus y squared plus z squared minus w squared, in the x component.
+inline Quadword SquaredGap(Quadword v) {
+    register int acc asm("accum");
+    Quadword squares = Multiply(v, v);
+    Quadword ones = Ones();
+    Quadword gap;
+    asm("vadday.x ACC, %1, %1y" : "=a"(acc) : "j"(squares));
+    asm("vmaddaz.x ACC, %1, %2z" : "=a"(acc) : "j"(ones), "j"(squares), "0"(acc));
+    asm("vmsubw.x %0, %1, %2w" : "=j"(gap) : "j"(ones), "j"(squares), "a"(acc));
+    return gap;
+}
+
+// The bits of x as an integer, for a test of the sign.
+inline int GetXBits(Quadword q) {
+    int bits;
+    asm("qmfc2 %0, %1" : "=r"(bits) : "j"(q));
+    return bits;
+}
+
 // Compare all four words. The compare and the packing of its four masks are two
 // statements. As one statement they change the registers of Slot6 of the ball
 // hull (0x00139C28).
