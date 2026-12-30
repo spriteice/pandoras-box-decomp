@@ -122,6 +122,9 @@ git config core.hooksPath .githooks
 - Unknown struct fields are `unk<OFFSET>` and padding is `pad<OFFSET>`,
   offsets in upper-case hex. **(checked)** `tools/check_decls.py` checks
   names and `tools/check_layout.py` checks offsets.
+- A bit-field has no address, so `tools/check_layout.py` refuses an offset in
+  its name or comment. Give the offset of the word that holds it. Unknown ones
+  are `bits<N>`, N the number of the first bit in decimal.
 - Use fields for fixed offsets. Never access padding. **(checked)**
   `tools/check_offsets.py` checks both sides of guards and macro bodies.
   It checks constant steps and indices through casts to pointers other

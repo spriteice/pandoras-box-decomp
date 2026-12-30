@@ -40,6 +40,8 @@ def probes(files):
                     loc = f"{file.path}:{field.line}: {typ.name}::{field.name}"
                     if file.source:
                         raise ValueError(f"{loc}: move the type to a header for layout checks")
+                    if field.bits:
+                        raise ValueError(f"{loc}: a bit-field has no address; give the offset of its word")
                     yield Probe(loc, f"(int)&(({typ.name} *)0)->{field.name}", expected)
 
 

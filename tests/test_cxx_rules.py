@@ -77,6 +77,14 @@ class Scanner(unittest.TestCase):
         self.assertTrue(offsets("class T {}; T::T(char *p) : x(*(int *)(p + 4)) {}"))
         self.assertTrue(sources("T::T() : x(({ register int a; a; })) {}"))
 
+    def test_bit_fields(self):
+        members = File(HEADER, "struct T {\n int kind : 4; // low bits\n int a : WIDTH;\n int size;\n};").types[0].members
+        self.assertEqual([(m.name, m.comment, m.bits) for m in members],
+                         [("kind", "// low bits", True), ("a", "", True), ("size", "", False)])
+        for code in ("struct T { int : 4; };", "struct T { int a : 2 + 2; };", "int a : 4;"):
+            with self.subTest(code=code), self.assertRaisesRegex(ValueError, "bit-field"):
+                File(UNIT, code)
+
     def test_macro_that_is_one_statement(self):
         for body in ("do {} while (0)", "do { (x); } \\\n while ( 0 )"):
             with self.subTest(body=body):
@@ -277,6 +285,13 @@ protected:
     def test_comment_on_last_member_only(self):
         fields = list(check_layout.probes([File(HEADER, "struct T { int a; int b; // 0x4\n};")]))
         self.assertEqual([p.expression for p in fields], ["(int)&((T *)0)->b"])
+
+    def test_bit_field_has_no_offset(self):
+        probes = check_layout.probes([File(HEADER, "struct T { int a : 4; int b; // 0x4\n};")])
+        self.assertEqual([p.expression for p in probes], ["(int)&((T *)0)->b"])
+        for member in ("int unk0 : 4;", "int a : 4; // 0x0"):
+            with self.subTest(member=member), self.assertRaisesRegex(ValueError, "bit-field"):
+                list(check_layout.probes([File(HEADER, "struct T {\n" + member + "\n};")]))
 
     def test_unreadable_assembly(self):
         for assembly in (self.assembly * 2, self.assembly.replace(".word 0", ".word symbol")):
