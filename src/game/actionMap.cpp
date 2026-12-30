@@ -17,3 +17,63 @@ Class_002BAFC0::~Class_002BAFC0() {
 void Class_002BAFC0::SetConfig(const ActionMapConfig *config) {
     this->config = config;
 }
+
+void Class_002BAFC0::Slot2() {
+    unsigned int count = config->axisCount;
+    for (unsigned int i = 0; i < count; i++) {
+        previousAxes[i] = axes[i];
+        axes[i] = 0.0f;
+    }
+    previousActions = actions;
+    actions = 0;
+    sequenceActions = 0;
+
+    int n;
+    const AxisBinding *axis = config->axisBindings;
+    for (n = config->axisBindingCount; n--; axis++) {
+        int value = controller->Value(axis->value) - axis->offset;
+        if (axis->table) {
+            axes[axis->axis] = axis->table[value];
+        } else {
+            if (value > axis->range) {
+                value = axis->range;
+            }
+            if (value < 0) {
+                value = 0;
+            }
+            axes[axis->axis] += axis->base + value * axis->scale / axis->range;
+        }
+    }
+
+    const ButtonBinding *button = config->buttonBindings;
+    for (n = config->buttonBindingCount; n--; button++) {
+        switch (button->kind) {
+        case BUTTON_HELD:
+            if (controller->Held(button->button)) {
+                actions |= 1u << button->action;
+            }
+            break;
+        case BUTTON_PRESSED:
+            if (controller->PressedIndex(button->button)) {
+                actions |= ~previousActions & (1u << button->action);
+            }
+            break;
+        }
+    }
+
+    const SequenceBinding *sequence = config->sequences;
+    for (n = config->sequenceCount; n--; sequence++) {
+        if (controller->FindSequence(sequence->history)) {
+            sequenceActions |= 1u << sequence->action;
+        }
+    }
+
+    for (unsigned int i = 0; i < count; i++) {
+        if (axes[i] < config->axisLimits[i].minimum) {
+            axes[i] = config->axisLimits[i].minimum;
+        }
+        if (axes[i] > config->axisLimits[i].maximum) {
+            axes[i] = config->axisLimits[i].maximum;
+        }
+    }
+}

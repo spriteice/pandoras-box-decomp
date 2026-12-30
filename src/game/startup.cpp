@@ -1,3 +1,4 @@
+#include "game/iop.h"
 #include "game/startup.h"
 #include "game/listPool.h"
 #include "game/serverTable.h"

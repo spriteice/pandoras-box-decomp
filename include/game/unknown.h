@@ -25,7 +25,6 @@ void func_0017E770(void);
 int func_0021FD20(void);
 int func_0021FEF0(void);
 int func_0021FEF8(void);
-void func_0017BC80(void);
 // The shared pool for items of up to the given size.
 Pool *func_0017E9B8(unsigned int size);
 void func_001838D0(void);

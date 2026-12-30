@@ -10,19 +10,93 @@ const unsigned int PAD_CIRCLE = 0x20;
 const unsigned int PAD_CROSS = 0x40;
 const unsigned int PAD_SQUARE = 0x80;
 const unsigned int PAD_SELECT = 0x100;
+const unsigned int PAD_L3 = 0x200;
 const unsigned int PAD_START = 0x800;
 
 // Indices of the motors for func_0017BF20.
 const int PAD_MOTOR_1 = 0x14;
 const int PAD_MOTOR_2 = 0x15;
 
+// Indices of the stick axes in the values of a pad.
+const int PAD_LEFT_X = 0x10;
+const int PAD_LEFT_Y = 0x11;
+const int PAD_RIGHT_X = 0x12;
+const int PAD_RIGHT_Y = 0x13;
+
+const int PAD_BUTTON_COUNT = 0x10;
+const int PAD_PRESSURE_COUNT = 12;
+const int PAD_STICK_COUNT = 2;
+const int PAD_VALUE_COUNT = 0x16;
+
+// The kinds of controller.
+const int PAD_TYPE_NONE = 0;
+const int PAD_TYPE_1 = 1;
+const int PAD_TYPE_7 = 7;
+
+// func_0017C440 smooths both axes and scales the direction by the magnitude.
+struct PadStick {
+    float smoothX;                  // 0x0
+    float smoothY;                  // 0x4
+    float angleDegrees;             // 0x8
+    float magnitude;                // 0xC
+    float directionX;               // 0x10
+    float directionY;               // 0x14
+    float x;                        // 0x18
+    float y;                        // 0x1C
+
+    PadStick();
+};
+
 struct Pad {
-    char pad0[0x10];                // 0x0
-    unsigned char values[0x16];     // 0x10  buttons, stick axes and motors
+    int port;                       // 0x0
+    int slot;                       // 0x4
+    int type;                       // 0x8
+    float vibrationStrength;        // 0xC  scales both motors
+    unsigned char values[PAD_VALUE_COUNT]; // 0x10  buttons, stick axes and motors
     char pad26[2];                  // 0x26
     unsigned int buttons;           // 0x28  held now
     unsigned int previous;          // 0x2C  held at the reading before
-    char pad30[0x190];              // 0x30
+    unsigned int history;           // 0x30  shifts by three on a reading with new presses
+    int sequenceFound;              // 0x34
+    PadStick sticks[PAD_STICK_COUNT]; // 0x38
+    int socket;                     // 0x78
+    int setupStep;                  // 0x7C
+    int motorWord;                  // 0x80  last sent, set to -1 on disconnect
+    int buttonProfileResult;        // 0x84
+    unsigned char buttonProfile[4]; // 0x88
+    int vibrationProfileResult;     // 0x8C
+    // The library copies a variable number of bytes. This is the space up to the buffer.
+    unsigned char vibrationProfile[0x30]; // 0x90
+    char buffer[0x100];             // 0xC0  for the pad library
+
+    Pad();
+    // Let go of every button and centre the sticks.
+    void Reset();
+    // Add the buttons that went down to the history.
+    void UpdateHistory();
+    // Once any sequence matches, all tests succeed until UpdateHistory clears the flag.
+    int FindSequence(unsigned int sequence);
+    void Disconnect();
+    // Read the buttons and sticks and send the motors' values.
+    void Read();
+
+    // The assert pads the branch without a table in the action map.
+    unsigned char Value(int index) {
+        GAME_ASSERT();
+        return values[index];
+    }
+
+    // The assert pads the join after the button value choice in Read.
+    unsigned int Held(int index) {
+        GAME_ASSERT();
+        return buttons & (1u << index);
+    }
+
+    // The assert pads the end of the pressed case in the action map.
+    unsigned int PressedIndex(int index) {
+        GAME_ASSERT();
+        return buttons & (buttons ^ previous) & (1u << index);
+    }
 
     // The buttons of the mask that were let go since the last reading. The
     // assert shows in two padded labels of func_00189020, which matches with this
@@ -40,6 +114,8 @@ struct Pad {
     }
 };
 
+// Index in values for each pressure byte in the library's data.
+extern const int D_0029C610[PAD_PRESSURE_COUNT];
 extern Pad D_002FD9C0[PAD_COUNT];
 
 // The sound group, func_0021EBF8 and func_0021F638 all add the offset of pad 1

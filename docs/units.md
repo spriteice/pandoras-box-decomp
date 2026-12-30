@@ -10,9 +10,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 54 parts. Its one object supplies 150
-  `cpp` ranges and 77 `.rodata` ranges with 18 jump tables, 50 vtables,
-  59 non-empty strings, two empty strings and three other constants.
+- `src/game.cpp` includes 56 parts. Its one object supplies 156
+  `cpp` ranges and 79 `.rodata` ranges with 18 jump tables, 50 vtables,
+  62 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
@@ -63,8 +63,13 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   shutdown, the step of a frame and the main loop.
 - `src/game/vibration.cpp` supplies six functions and two jump tables.
   The tables select a motor waveform and a stage of the second motor's envelope.
-- `src/game/actionMap.cpp` supplies the constructor, destructor and configuration
-  setter of the pad's action map. It shares a range with vibration.
+- `src/game/actionMap.cpp` supplies the constructor, destructor, configuration
+  setter and update of the pad's action map. It shares a range with vibration.
+- `src/game/iop.cpp` supplies the module loader and I/O processor startup.
+  It also supplies the module path format, image name and disc error string.
+- `src/game/pad.cpp` supplies seven functions in five ranges. They construct
+  the pad and its sticks, reset, disconnect and read the pad, update the
+  button history and test it for a sequence.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -369,7 +374,7 @@ The root server `Class_002C0898` shares slots 2, 3 and 23 to 26 with the type 16
 our name for that common base. Its slots 2 and 3 are still in assembly.
 
 The action map `Class_002BAFC0` supplies its table through the destructor in
-slot 1. Slot 2 updates the axes and action masks and stays in assembly.
+slot 1. Slot 2 updates the axes and action masks.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`
