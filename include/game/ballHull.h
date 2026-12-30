@@ -247,7 +247,7 @@ extern "C" int func_0013D458(Vector start, Vector displacement, Vector point, Ve
 typedef int (*CollisionCallback)(void);
 
 struct BallHullState {
-    int unk0;                       // 0x0
+    int unk0;                       // 0x0  mask of items to test
     int unk4;                       // 0x4
     CollisionCallback unk8;         // 0x8
     int unkC;                       // 0xC
@@ -289,8 +289,8 @@ struct BallHullItem : HeaderItem {
 
 struct SphereList;
 
-const unsigned int COLLISION_TREE_COUNT = 4;
-const unsigned int COLLISION_SOUND_TREE = 3;
+const unsigned int COLLISION_LIST_COUNT = 4;
+const unsigned int COLLISION_SOUND_LIST = 3;
 // A bit of the query's unkC that asks a point test for the depth of the hit.
 const int COLLISION_QUERY_DEPTH = 8;
 // The bit of unkC that leaves the ball hulls out of a query.
@@ -300,12 +300,12 @@ const int COLLISION_CONTINUE = 11;
 const int COLLISION_STOP = 12;
 
 // The manager of the servers for collision shapes. Queries look in the selected
-// tree. That is the first one unless a caller has chosen another.
+// list. That is the first one unless a caller has chosen another.
 struct Class_002BDE90 : ServerManager {
     char pad30[0x100C];             // 0x30
-    SphereList *trees[COLLISION_TREE_COUNT]; // 0x103C
+    SphereList *lists[COLLISION_LIST_COUNT]; // 0x103C
     char pad104C[8];                // 0x104C
-    SphereList *tree;               // 0x1054
+    SphereList *selectedList;       // 0x1054
     char pad1058[0x10];             // 0x1058
     unsigned int unk1068;           // 0x1068  the first nonzero unk30 of a hull's file
     char pad106C[8];                // 0x106C
@@ -332,7 +332,7 @@ extern Class_002BDE90 *D_0029BCF8;
 extern unsigned int D_0029BCFC;
 extern CollisionHit D_002C7790;
 extern BallHullState D_0032F170;
-// Test the point against the selected tree.
+// Test the point against the selected list.
 extern "C" int func_0011E5E8(Class_002BDE90 *manager, Vector point);
 extern "C" void func_0011EA98(Class_002BDE90 *manager, unsigned int value);
 extern "C" BallHullItem *func_00138E78(BallHullHeader *header);

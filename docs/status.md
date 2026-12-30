@@ -76,10 +76,12 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with the 15 sound group fades in `D_003049B0`. `func_00175148`
-  starts or reverses them. Slot 3 of `Class_002BE2D0` sets a bit in
-  `D_0029C4B0` when a fade out ends. `func_00175148` clears it when the
-  group fades back in. `func_00175258` returns the requested bits.
+- Continue with the string database. `func_00175780` folds lowercase ASCII
+  letters to uppercase as it hashes. `func_001757D8` folds them while
+  copying at most 24 bytes. A full copy can lack a terminator.
+- The three searches in `src/game/sphereList.cpp` each differ in two words.
+  In `SphereGapSign` the compiler reuses the register holding the low word
+  for its sign. The original keeps them separate.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,

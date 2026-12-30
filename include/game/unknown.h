@@ -21,9 +21,6 @@ void func_00183360(void);
 char *func_0016D148(char *p, unsigned short type, unsigned short n);
 int func_00183150(unsigned int id);
 int func_001D8730(void *self, int kind);
-// Fade out the sound channels in the mask, or all others if fadeOut is 0, and
-// bring the rest back.
-void func_00175148(int fadeOut, int channelMask);
 // Wait until the vblank counter reaches the target, or for the next vblank if the
 // target is -1, and clear the counter.
 void func_0017A1D0(int target);

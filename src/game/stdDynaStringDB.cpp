@@ -1,8 +1,8 @@
 #include "game/stdDynaStringDB.h"
 #include "game/stdDynaString.h"
 
-// Hash a name.
-unsigned int func_00175740(const char *s, int seed) {
+// Hash a string as written. The caller can continue a previous hash.
+unsigned int func_00175740(const char *s, unsigned int seed) {
     unsigned int hash = seed;
     while (*s) {
         hash = hash * 127 + *s++;
@@ -10,11 +10,8 @@ unsigned int func_00175740(const char *s, int seed) {
     return hash;
 }
 
-// stdDynaStringDB::GetDynaStringNode: builds a key on the stack, hashes it,
-// looks it up in a tree and records whether the lookup failed. Matches with
-// ee-gcc 2.95.3-136 -Os -G0 -fno-exceptions. The hash must be its own
-// statement and the null case must come first, or the code comes out
-// differently.
+// Look up the uppercased key and record a failed lookup.
+// The hash needs its own statement and the null case must come first.
 unsigned int stdDynaStringDB::GetDynaStringNode(const char *name) {
     stdDynaString key;
     func_001757D8(&key, name);

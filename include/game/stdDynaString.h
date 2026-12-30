@@ -6,6 +6,6 @@ struct stdDynaString {
 };
 
 extern "C" void func_001757D8(stdDynaString *s, const char *name);
-extern "C" unsigned int func_00175740(const char *s, int seed);
+extern "C" unsigned int func_00175740(const char *s, unsigned int seed);
 
 #endif

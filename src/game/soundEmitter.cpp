@@ -485,7 +485,7 @@ int func_00171370() {
 }
 
 // Follow the owner and pass the regions around the listener to func_00171370.
-// The query looks in the sound tree only for this call.
+// The query looks in the sound list only for this call.
 void SoundListener::Update() {
     if (owner) {
         world = Multiply(owner->World(), local);
@@ -494,7 +494,7 @@ void SoundListener::Update() {
     }
     inverse = func_00185318(world);
 
-    D_0029BCF8->tree = D_0029BCF8->trees[COLLISION_SOUND_TREE];
+    D_0029BCF8->selectedList = D_0029BCF8->lists[COLLISION_SOUND_LIST];
     D_0032F170.unk0 = 0;
     D_0032F170.unk4 = 0;
     D_0032F170.unk8 = func_00171370;
@@ -507,7 +507,7 @@ void SoundListener::Update() {
     D_0032F170.unk24 = 0;
     // The original passes the local position, not the world one.
     func_0011E5E8(D_0029BCF8, local.w);
-    D_0029BCF8->tree = D_0029BCF8->trees[0];
+    D_0029BCF8->selectedList = D_0029BCF8->lists[0];
 }
 
 // ServerManager's slots have the type of its own items, the servers.

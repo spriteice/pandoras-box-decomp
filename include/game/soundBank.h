@@ -258,6 +258,9 @@ extern "C" int func_00174728(int index);
 extern "C" void func_00174740(int index, int scale);
 extern "C" void func_00174768(void);
 extern "C" void func_00174D10(int result, long user);
+// Fade out the groups in the mask and bring the rest back.
+// A zero fadeOut reverses the selection.
+extern "C" void func_00175148(int fadeOut, int mask);
 // Which of the groups in the mask have faded out.
 extern "C" unsigned int func_00175258(unsigned int mask);
 

@@ -805,22 +805,28 @@ void func_00175148(int fadeOut, int mask) {
     }
     int returning = 0;
     for (int i = 0; i < SOUND_FADE_COUNT; i++) {
+        float duration = D_0029C450[i];
         int bit = 1 << i;
         SoundFade *fade = &D_003049B0[i];
-        float duration = D_0029C450[i];
         if (mask & bit) {
             if (fade->state == SOUND_FADE_NONE || fade->state == SOUND_FADE_IN) {
-                fade->state = SOUND_FADE_OUT;
                 fade->duration = duration;
+                fade->state = SOUND_FADE_OUT;
             }
         } else {
-            if (fade->state == SOUND_FADE_OUT) {
-                fade->state = SOUND_FADE_IN;
-            } else if (fade->state == SOUND_FADE_OUT_DONE) {
+            switch (fade->state) {
+            case SOUND_FADE_NONE:
+            case SOUND_FADE_IN:
+                break;
+            case SOUND_FADE_OUT_DONE:
+                fade->duration = duration;
                 fade->time = duration;
                 fade->state = SOUND_FADE_IN;
                 returning |= bit;
-                fade->duration = duration;
+                break;
+            case SOUND_FADE_OUT:
+                fade->state = SOUND_FADE_IN;
+                break;
             }
         }
     }
@@ -835,11 +841,12 @@ unsigned int func_00175258(unsigned int mask) {
 }
 
 Sound *func_00175268(unsigned int hash) {
-    Sound *sound = reinterpret_cast<Sound *>(func_0017A700(hash));
+    Sound *sound = static_cast<Sound *>(func_0017A700(hash));
     if (!sound) {
         sound = new SoundReference(hash);
         func_00175BA0(func_00175958(), hash, sound);
     }
+    // The join after insertion is padded. An assert before the null test also matches.
     GAME_ASSERT();
     return sound;
 }
@@ -850,6 +857,7 @@ Sound *func_001752E8(const char *name) {
         sound = new SoundReference(SoundName(name).text);
         func_00175B38(func_00175958(), name, sound);
     }
+    // The join after insertion is padded. An assert before the null test also matches.
     GAME_ASSERT();
     return sound;
 }

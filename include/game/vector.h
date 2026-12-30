@@ -694,18 +694,16 @@ inline Quadword ClearW(Quadword q) {
 }
 
 // Subtract x, y and z, leaving w of the destination alone.
-inline Quadword SubtractXYZ(Quadword dest, Quadword a, Quadword b) {
-    asm("vsub.xyz %0, %2, %3" : "=j"(dest) : "0"(dest), "j"(a), "j"(b));
-    return dest;
+inline void SubtractXYZ(Quadword &dest, Quadword a, Quadword b) {
+    asm("vsub.xyz %0, %1, %2" : "+j"(dest) : "j"(a), "j"(b));
 }
 
 // Add the two w components, leaving x, y and z of the destination alone.
-inline Quadword AddRadii(Quadword dest, Quadword a, Quadword b) {
-    asm("vadd.w %0, %2, %3" : "=j"(dest) : "0"(dest), "j"(a), "j"(b));
-    return dest;
+inline void AddRadii(Quadword &dest, Quadword a, Quadword b) {
+    asm("vadd.w %0, %1, %2" : "+j"(dest) : "j"(a), "j"(b));
 }
 
-// 1 in all four components, the larger of vf0's zeros and its w.
+// All four components are one.
 inline Quadword Ones() {
     Quadword ones;
     asm("vmaxw.xyzw %0, $vf0, $vf0w" : "=j"(ones));
@@ -716,6 +714,9 @@ inline Quadword Ones() {
 inline Quadword SquaredGap(Quadword v) {
     register int acc asm("accum");
     Quadword squares = Multiply(v, v);
+    // The padded joins in all three sphere searches show an assert.
+    // Only the order puts it here. The squares come before the ones.
+    GAME_ASSERT();
     Quadword ones = Ones();
     Quadword gap;
     asm("vadday.x ACC, %1, %1y" : "=a"(acc) : "j"(squares));
