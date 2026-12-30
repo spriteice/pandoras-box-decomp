@@ -1,9 +1,20 @@
 #ifndef GAME_STDTREE_H
 #define GAME_STDTREE_H
 
+#include "game/assert.h"
+
 struct Pool;
+struct stdTreeNode;
 
 const unsigned int TREE_NODE_VALUE_MASK = 0x7FFFFFFF;
+const unsigned int TREE_NODE_RED = 0x80000000;
+
+// The node that stands for an empty link. It is made when first needed.
+extern stdTreeNode *D_0029C4B4;
+// The node pool and the base for link indexes. The pool's items start
+// farther into the heap than this base.
+extern Pool *D_0029C4B8;
+extern stdTreeNode *D_0029C4BC;
 
 // The links are indexes of nodes counted from D_0029C4BC.
 struct stdTreeNode {
@@ -20,6 +31,88 @@ struct stdTreeNode {
 
     static void *operator new(unsigned int size);
     static void operator delete(void *p);
+
+    // The byte distance is unsigned. Pointer subtraction gives a signed index.
+    static unsigned int IndexOf(const stdTreeNode *node) {
+        return ((unsigned int)node - (unsigned int)D_0029C4BC) / sizeof(stdTreeNode);
+    }
+
+    // Order matters. Calls to methods defined later in the class stay out of line.
+    static stdTreeNode *Sentinel() {
+        if (!D_0029C4B4) {
+            D_0029C4B4 = new stdTreeNode;
+            D_0029C4B4->m_key = 0;
+            D_0029C4B4->m_value = 0;
+            unsigned int index = IndexOf(D_0029C4B4);
+            D_0029C4B4->m_parent = index;
+            D_0029C4B4->m_left = index;
+            D_0029C4B4->m_right = index;
+            D_0029C4B4->func_00239168();
+        }
+        return D_0029C4B4;
+    }
+
+    stdTreeNode *Parent() const {
+        return &D_0029C4BC[m_parent];
+    }
+
+    stdTreeNode *Left() const {
+        return &D_0029C4BC[m_left];
+    }
+
+    stdTreeNode *Right() const {
+        return &D_0029C4BC[m_right];
+    }
+
+    void SetParent(stdTreeNode *parent) {
+        if (this != Sentinel()) {
+            m_parent = IndexOf(parent);
+        }
+    }
+
+    // Both SetLeft calls in the right rotation pad the join after the
+    // child's sentinel lookup. The final SetLeft in the left rotation
+    // matches with or without the assert.
+    void SetLeft(stdTreeNode *child) {
+        if (this != Sentinel()) {
+            GAME_ASSERT();
+            if (child != Sentinel()) {
+                child->SetParent(this);
+            }
+            m_left = IndexOf(child);
+        }
+    }
+
+    // The assert pads the join after the child's sentinel lookup in
+    // both SetRight calls in the left rotation.
+    void SetRight(stdTreeNode *child) {
+        if (this != Sentinel()) {
+            GAME_ASSERT();
+            if (child != Sentinel()) {
+                child->SetParent(this);
+            }
+            m_right = IndexOf(child);
+        }
+    }
+
+    stdTreeNode() {
+        m_left = m_right = m_parent = 0;
+        m_value = 0;
+        func_00239140();
+        m_key = 0;
+    }
+
+    // Color the node red. The sentinel stays black.
+    void func_00239140() {
+        if (this != D_0029C4B4) {
+            m_value |= TREE_NODE_RED;
+        }
+    }
+
+    // Color the node black.
+    void func_00239168() {
+        m_value &= TREE_NODE_VALUE_MASK;
+    }
 };
 
 struct stdTree {
@@ -35,9 +128,6 @@ extern "C" void func_00177B80(stdTree *tree, stdTreeNode *node);
 // Make the pool of the nodes on a heap of its own.
 extern "C" void func_00175CD0(void);
 
-// The node pool and the base for link indexes. The pool's items start
-// farther into the heap than this base.
-extern Pool *D_0029C4B8;
-extern stdTreeNode *D_0029C4BC;
+extern "C" void func_00175DD8(stdTree *tree, stdTreeNode *node);
 
 #endif

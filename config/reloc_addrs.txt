@@ -51,6 +51,22 @@ rom:0x43EFC reloc:MIPS_HI16 symbol:D_002CBC00 addend:0x30
 rom:0x43F5C reloc:MIPS_HI16 symbol:D_002CBC00 addend:0x30
 rom:0x43F60 reloc:MIPS_LO16 symbol:D_002CBC00 addend:0x30
 
+// func_00175DD8: four sentinel lookups in the two branches that replace
+// a child of the parent.
+// The high half was set before the branches.
+rom:0x770C4 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x770E0 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77104 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77114 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77130 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77154 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x771D8 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x771F4 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77218 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x7722C reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77248 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x7726C reloc:MIPS_LO16 symbol:D_0029C4B4
+
 // func_00189020: five low halves whose high half was set before the loop or before
 // a branch.
 rom:0x8A170 reloc:MIPS_LO16 symbol:D_002FDE10

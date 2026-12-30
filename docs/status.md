@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 694 / 5,935 | 9 | 139,752 / 1,488,080 | 9.39% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 698 / 5,935 | 9 | 141,432 / 1,488,080 | 9.50% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 694 / 6,839 | 9 | 139,752 / 1,686,436 | 8.29% |
+| All of `.text` |  | 698 / 6,839 | 9 | 141,432 / 1,686,436 | 8.39% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -76,9 +76,9 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with the red-black tree from `0x00175DD8`. The links are indexes
-  from `D_0029C4BC`. Look for a shared inline getter that creates the sentinel
-  `D_0029C4B4` on first use.
+- Continue the red-black tree at `0x001763E8`. The right rotation mirrors
+  the left one in `src/game/stdTree.cpp`. It tests the parent's right link
+  first. The search that follows sets a null root to `stdTreeNode::Sentinel()`.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.
