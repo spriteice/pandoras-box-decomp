@@ -385,10 +385,4 @@ why = "VU0's vsubz subtracts the z lanes of two vectors and writes z only."
 file = "src/game/scriptPlayer.cpp"
 function = "ReadUnalignedWord"
 uses = ["asm"]
-why = "lwl and lwr as separate instructions. The compiler's own unaligned load is one pattern that never lets another instruction between them, as all five loads in func_001452F8 have."
-
-[[allow]]
-file = "src/game/scriptPlayer.cpp"
-function = "ReadUnalignedFloat"
-uses = ["asm"]
-why = "lwl and lwr as separate instructions. The compiler's own unaligned load is one pattern that never lets another instruction between them, as all five loads in func_001452F8 have."
+why = "All five reads in func_001452F8 have a cursor calculation between lwl and lwr. Packed members, memcpy and __builtin_getunaligned keep the halves together."

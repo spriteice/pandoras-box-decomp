@@ -113,14 +113,19 @@ enum ScriptProperty {
     PROPERTY_SOUND_BUFFER_TIME = 18,
 };
 
+// A jump queues the frame's actions even if the clip stops on its current frame.
+const int PLAYBACK_PLAY = 1;
+const int PLAYBACK_STOP = 2;
+const int PLAYBACK_JUMP = 0x80;
+
 // A clip, the kind of object that a path can name.
 struct Class_002BF4C0 : Class_002BF4E0 {
     const char *name;              // 0x8  or null
     int playing;                   // 0xC
     unsigned int frame;            // 0x10  starts at -1 before the first update
     int nextFrame;                 // 0x14
-    int playbackFlags;             // 0x18  1 play, 2 stop, 0x81 and 0x82 the same with a jump to
-                                   //       nextFrame. Each update clears it.
+    int playbackFlags;             // 0x18  PLAYBACK_PLAY or PLAYBACK_STOP, optionally with
+                                   //       PLAYBACK_JUMP to nextFrame. Cleared when processed.
     ScriptClipData *data;          // 0x1C
     ScriptPlayer *player;          // 0x20
     ScriptVariableTable variables; // 0x24
@@ -152,7 +157,7 @@ struct ScriptPlayer {
     unsigned char padCD8[8];
     Class_002C2E30 *handlers;      // 0xCE0
     unsigned char padCE4[0xC];
-    unsigned int startTime;        // 0xCF0  in the units of SCRIPT_TIMER_TICKS
+    unsigned int startTime;        // 0xCF0  timer 0 ticks divided by SCRIPT_TIMER_TICKS
     unsigned char padCF4[0x3C];
     Class_002BF4C0 *current;       // 0xD30  clip for slots 1 to 3, cleared after the call
     int quality;                   // 0xD34  0 to 2, initially 2
@@ -160,12 +165,7 @@ struct ScriptPlayer {
 
 const int SCRIPT_MAX_QUALITY = 2;
 
-// Bits of playbackFlags.
-const int PLAYBACK_PLAY = 1;
-const int PLAYBACK_STOP = 2;
-const int PLAYBACK_JUMP = 0x80;
-
-// Flash's numbers for the actions the interpreter knows. Those from 0x80 have operands.
+// Flash's numbers for the actions the interpreter knows. Those from 0x80 have a length.
 enum ScriptActionCode {
     ACTION_NEXT_FRAME = 0x04,
     ACTION_PREVIOUS_FRAME = 0x05,
@@ -209,7 +209,7 @@ enum ScriptActionCode {
     ACTION_GET_URL_2 = 0x9A,
     ACTION_IF = 0x9D,
     ACTION_CALL = 0x9E,
-    ACTION_GOTO_EXPRESSION = 0x9F,
+    ACTION_GOTO_FRAME_2 = 0x9F,
 };
 const int ACTION_HAS_LENGTH = 0x80;
 
@@ -223,7 +223,7 @@ extern "C" int func_00144A20(Class_002BF4C0 *object, const char *name, int *type
 extern "C" int func_00144BE8(Class_002BF4C0 *object, const char *name, int type, const void *data);
 extern "C" int func_00144D20(const char *label, Class_002BF4C0 *object);
 extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object);
-extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target);
+extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *window);
 extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, const void **value);
 extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, const void *data);
 extern "C" void func_001452F0(const char *text);

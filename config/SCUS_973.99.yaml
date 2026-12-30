@@ -331,7 +331,7 @@ segments:
       - [0x1B26B0, .rodata, game/002B16B0]  # camera name format and prefix
       - [0x1B26C0, rodata, rodata_002B16C0]
       - [0x1B26D0, .rodata, game/002B16D0]  # names of the kicks around a flip
-      # Script values and jump tables, path components, command prefix, result names
+      # Script values and jump tables, path components, command prefix, result names,
       # the clip properties' movie address and jump tables, and the interpreter's debug
       # texts and jump table.
       - [0x1B2718, .rodata, game/002B1718]

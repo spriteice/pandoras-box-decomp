@@ -4,9 +4,8 @@
 #include "game/assert.h"
 #include "game/heap.h"
 
-// Stack and property types handled by the conversions. The numbers and
-// action 0x96 in func_001452F8, which reads a string for type 0 and otherwise a float,
-// suggest ActionScript.
+// ActionScript types handled by the conversions. ACTION_PUSH reads a string
+// for SCRIPT_STRING and treats every other type as a float.
 enum ScriptValueType {
     SCRIPT_STRING = 0,
     SCRIPT_FLOAT = 1,
@@ -53,8 +52,8 @@ struct ScriptStack {
     void func_00144450(const char *text, int size);
 
     // Remove the last entry and give its type and a pointer to its data, which a later push
-    // can write over. Nothing checks for an empty stack. In actions 0x17 and 0x9D of
-    // func_001452F8 the next label is padded, which shows the assert.
+    // can write over. Nothing checks for an empty stack. The padded label after
+    // ACTION_IF and the two stack slots in each conversion suggest an assert.
     void Pop(int *type, const void **value) {
         GAME_ASSERT();
         count--;
@@ -63,7 +62,7 @@ struct ScriptStack {
         *value = data + used;
     }
 
-    // Remove the last entry without reading it.
+    // Discard the last entry. The padded label after ACTION_POP suggests an assert.
     void Drop() {
         GAME_ASSERT();
         count--;

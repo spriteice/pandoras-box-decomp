@@ -212,17 +212,18 @@ extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object) {
 
 const int COMMAND_PREFIX_LENGTH = 10;
 
-// Dispatch an FSCommand and write its result variable's name to D_00304948, whose size is
-// not checked. Other addresses, and commands without a handler, do nothing.
+// An FSCommand URL names the command. The window string supplies its arguments.
+// Write the result variable's name to D_00304948 without checking its size.
+// Other URLs and commands without a handler do nothing.
 // The padded exit and the order of the clear and format arguments suggest an assert.
-extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target) {
+extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *window) {
     if (strncmp(url, "FSCommand:", COMMAND_PREFIX_LENGTH) == 0) {
         const char *text = url + COMMAND_PREFIX_LENGTH;
         Class_002C2E30 *handler = func_00144730(object->player, text);
         if (handler) {
             handler->commandCount++;
             object->player->current = object;
-            handler->Slot3(text + handler->nameLength, target, handler->commandCount);
+            handler->Slot3(text + handler->nameLength, window, handler->commandCount);
             object->player->current = 0;
             GAME_ASSERT();
             func_0028A2B0(D_00304948, "FS_Result__%s_%d", handler->name, handler->commandCount);
@@ -402,19 +403,11 @@ extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, cons
 extern "C" void func_001452F0(const char *) {
 }
 
-// Read a word at any address. In the original's five reads for the interpreter the compiler
-// moved an instruction between the two halves. It cannot do that inside its own unaligned
-// load, so each half was a statement of its own.
+// Read four bytes even for a 16-bit operand. All five reads compute the next
+// cursor position between the halves of the load. The compiler keeps them together
+// for a packed word.
 static inline int ReadUnalignedWord(const unsigned char *code) {
     int value;
-    asm("lwl %0, 3+%1" : "=r"(value) : "m"(*code));
-    asm("lwr %0, %1" : "=r"(value) : "m"(*code), "0"(value));
-    return value;
-}
-
-// The same for a float, which first goes to a general register.
-static inline float ReadUnalignedFloat(const unsigned char *code) {
-    float value;
     asm("lwl %0, 3+%1" : "=r"(value) : "m"(*code));
     asm("lwr %0, %1" : "=r"(value) : "m"(*code), "0"(value));
     return value;
@@ -424,15 +417,18 @@ static inline float ReadUnalignedFloat(const unsigned char *code) {
 extern "C" inline void func_00241420(const char *, ...) {
 }
 
-// Timer 0 counts 576,000 times a second, so a unit of the script's time is close to 1 ms.
+// Mode 0x82 counts the 147.456 MHz bus clock divided by 256, or 576,000 ticks
+// per second. Both timestamps use 586 ticks per unit, about 1.017 ms.
 const unsigned int SCRIPT_TIMER_TICKS = 586;
 const float EQUAL_TOLERANCE = 0.000001f;
 
-// Run byte code until an action of 0, for the nearest clip from the object up. An action
-// from 0x80 has a 16-bit length after it, and the next one follows its operands.
-// The padded label at the loop's step shows the assert for unknown actions. The instruction
-// order shows the ones after the pop for ACTION_SET_TARGET_2 and the allocation for
-// ACTION_STRING_ADD.
+// Run until a zero action. The object must be a clip or have one as an ancestor.
+// Actions from 0x80 carry a 16-bit length. Jumps start at the end of the operands.
+// ACTION_SET_TARGET and ACTION_SET_TARGET_2 can leave target null. Actions that
+// need it skip playback changes and commands. Stack operations and explicit
+// paths from the original clip still work.
+// Pushes and pops never check the stack bounds. For an unknown property,
+// ACTION_GET_PROPERTY pushes a type and pointer that the getter never set.
 extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
     Class_002BF4C0 *clip = func_00149B10(object);
     Class_002BF4C0 *target = clip;
@@ -564,9 +560,8 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             int first = (int)firstValue;
             int size = strlen(text);
             if (count == 0 || first > size) {
-                // Passed directly, the compiler replaces it with another empty string.
-                const char *empty = D_002B1300;
-                player->stack.func_00144450(empty, 1);
+                // Passing the array by name lets the compiler substitute another empty string.
+                player->stack.func_00144450(&D_002B1300[0], 1);
             } else {
                 if (first <= 0) {
                     first = 1;
@@ -619,6 +614,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             int type;
             const void *path;
             player->stack.Pop(&type, &path);
+            // Without the assert the compiler sets up the clip argument during the pop.
             GAME_ASSERT();
             target = func_001448A0((const char *)path, clip);
             break;
@@ -629,6 +625,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             int lengthA = strlen(a);
             int size = lengthA + strlen(b) + 1;
             char *text = (char *)func_00143C58(size);
+            // Only the order of the first strcpy's arguments suggests an assert.
             GAME_ASSERT();
             strcpy(text, a);
             strcpy(text + lengthA, b);
@@ -720,6 +717,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             }
             break;
         }
+        // Both wait actions ignore the skip count, as if every frame were loaded.
         case ACTION_WAIT_FOR_FRAME:
             code += 3;
             break;
@@ -742,6 +740,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             break;
         }
         case ACTION_WAIT_FOR_FRAME_2: {
+            // Resolve an explicit path but discard the result.
             code++;
             char *text = func_00144628(player);
             const char *colon = func_00289624(text, ':');
@@ -755,7 +754,9 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             while (code < next) {
                 int type = *code++;
                 if (type != SCRIPT_STRING) {
-                    float value = ReadUnalignedFloat(code);
+                    int word = ReadUnalignedWord(code);
+                    float value;
+                    memcpy(&value, &word, sizeof(value));
                     code += 4;
                     player->stack.func_00144410(value);
                 } else {
@@ -772,14 +773,14 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             break;
         }
         case ACTION_GET_URL_2: {
-            int method = *code++;  // GET or POST, ignored
-            char *window = func_00144628(player);
+            (void)*code++;  // Ignore the URL flags.
             char *url = func_00144628(player);
+            char *window = func_00144628(player);
             if (target) {
-                func_00144E40(target, window, url);
+                func_00144E40(target, url, window);
             }
-            func_00143C78(url);
             func_00143C78(window);
+            func_00143C78(url);
             break;
         }
         case ACTION_IF: {
@@ -805,19 +806,17 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             }
             if (found) {
                 int frame = func_00144DE8(rest, found);
-                if (frame >= 0) {
-                    if (frame < found->data->frameCount) {
-                        for (unsigned int i = 0; i < found->data->recordCount; i++) {
-                            ScriptFrame *record = &found->data->frames[i];
-                            if (frame == record->frame) {
-                                for (unsigned int j = 0; j < record->actionCount; j++) {
-                                    func_001452F8(record->actions[j].code, found);
-                                }
-                                break;
+                if (frame >= 0 && frame < found->data->frameCount) {
+                    for (unsigned int i = 0; i < found->data->recordCount; i++) {
+                        ScriptFrame *record = &found->data->frames[i];
+                        if (frame == record->frame) {
+                            for (unsigned int j = 0; j < record->actionCount; j++) {
+                                func_001452F8(record->actions[j].code, found);
                             }
-                            if (frame < record->frame) {
-                                break;
-                            }
+                            break;
+                        }
+                        if (frame < record->frame) {
+                            break;
                         }
                     }
                 }
@@ -825,7 +824,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             func_00143C78(text);
             break;
         }
-        case ACTION_GOTO_EXPRESSION: {
+        case ACTION_GOTO_FRAME_2: {
             int play = *code++;
             char *text = func_00144628(player);
             func_00241420("GotoExpression \"%s\" (%s)", text, play ? "PLAY" : "STOP");
@@ -847,6 +846,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             break;
         }
         default:
+            // Unknown actions do nothing. The padded label at the loop's step suggests an assert.
             GAME_ASSERT();
         }
     }

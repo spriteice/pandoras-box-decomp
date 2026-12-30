@@ -745,6 +745,17 @@ itself is in [classes.md](classes.md#layout).
   needs code. `func_00144A20` and `func_00144BE8` match this way.
 - In `func_00144F18`, build 136 puts the three explicitly zero-initialised
   local statics in `.data`. Without the initialisers they go in `.bss`.
+- In `func_001452F8`, the switch's default label has its own address when
+  `code = next` is the step of the `for` loop. Moving the assignment to the
+  end of the body merges the two labels and swaps the registers for
+  `clip` and `next`.
+- The type and pointer passed by address to `ScriptStack::Pop` occupy
+  consecutive four-byte slots. In `ACTION_SET_VARIABLE`, two local structs
+  holding the same pairs start 16 bytes apart instead of eight.
+- In all five unaligned reads in the interpreter, the compiler schedules a
+  pointer calculation between the two halves of the load. Packed members,
+  `memcpy` from the stream and `__builtin_getunaligned` keep the halves
+  together, so `ReadUnalignedWord` uses a separate `asm` for each.
 
 ## Running the survey
 

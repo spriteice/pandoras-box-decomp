@@ -23,8 +23,8 @@ Timers::Timers() {
     D_0029BE14 = 1;
     D_00303628 = 0;
     D_00303630 = 0;
-    unk0 = 0;
-    unk4 = 0;
+    lastTimer0 = 0;
+    lastTimer1 = 0;
 }
 
 // Round the size up to whole cache lines. Both calls keep a check for a zero
