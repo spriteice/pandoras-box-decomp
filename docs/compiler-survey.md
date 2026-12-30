@@ -782,6 +782,18 @@ itself is in [classes.md](classes.md#layout).
 - `ItemHeader::IsType` as a condition compares with an exclusive or.
   `Type() == SOUND_KIND` loads the constant and compares directly, as in
   `func_00173570`.
+- Three asserts in slot 24 of the sound server (`src/game/soundBank.cpp`) are each the
+  first statement of an inline helper. In the test that ends the wait, the assert keeps
+  the addresses of both globals inside the loop. The one before the stop conditions pads
+  the label after the wait. The one before the driver call pads the join after it. With
+  that assert after the call, the compiler takes the branch to the join for a likely one
+  and moves the first store into its delay slot.
+- A result set to 0 or 1 and then tested, with the argument stored on the stack only
+  after the first test, is a `bool` local and a helper that takes the id by value
+  (slot 25 in the same file).
+- A null test after a pool allocation shows that the allocation and the placement `new`
+  are separate (slot 19 in the same file). A class's own `operator new` that takes the
+  pool gives no test.
 
 ## Running the survey
 

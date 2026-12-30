@@ -1246,6 +1246,15 @@ struct ServerItemList {
         node->InsertBefore(&head);
     }
 
+    bool Empty() {
+        return head.next == &head;
+    }
+
+    // The list must not be empty.
+    ServerItem *First() const {
+        return static_cast<ServerItemNode *>(head.next)->item;
+    }
+
     // Null if the item is not in the list.
     ServerItemNode *Find(ServerItem *item) {
         for (RenderLink *link = head.next; link != &head; link = link->next) {

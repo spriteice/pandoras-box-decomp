@@ -4,15 +4,36 @@
 #include "game/serverManager.h"
 #include "game/soundEmitter.h"
 
+// Each of the server's three lists has its own implicit constructor out of line.
+struct SoundBankList : ServerNodeHead {};
+
+struct SoundDriverFileList : ServerNodeHead {};
+
+// Every sound the server has made, in separate nodes from the pool of list nodes.
+struct PlayingSoundList : ServerItemList {
+    ~PlayingSoundList() {
+        Clear();
+    }
+};
+
 // The sound server. A bank joins its list once func_00173090 has asked for all its
-// sounds, or at once if the load failed.
+// sounds, or at once if the load failed. The items it updates are playing sounds.
 struct Class_002BE470 : Class_002BFC10 {
-    char pad48[4];                  // 0x48
-    ServerNodeHead banks;           // 0x4C
-    ServerNodeHead driverFiles;     // 0x54
-    char pad5C[8];                  // 0x5C
+    Pool *pool;                     // 0x48  of PlayingSound
+    SoundBankList banks;            // 0x4C
+    SoundDriverFileList driverFiles; // 0x54
+    PlayingSoundList sounds;        // 0x5C
 
     Class_002BE470(const ServerRecord *record);
+    virtual ~Class_002BE470();
+    virtual void Slot3();
+    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual ServerItem *Slot19(ItemHeader *header);
+    virtual void Slot21(Class_002C0978 *item);
+    virtual int Slot24(Class_002C0978 *item);
+    virtual int Slot25(Class_002C0978 *item);
+    // Stop the active sounds.
+    void func_00173E30();
 };
 
 const int SOUND_BANK_NAME_SIZE = 24;
@@ -108,6 +129,32 @@ struct SoundDriverFile : ItemHeader, ServerItemLink {
     ~SoundDriverFile();
 };
 
+struct SoundDriverFileIterator {
+    RenderLink *head;               // 0x0
+    SoundDriverFile *current;       // 0x4
+
+    static SoundDriverFile *FromLink(RenderLink *link) {
+        return static_cast<SoundDriverFile *>(static_cast<ServerItemLink *>(link));
+    }
+
+    SoundDriverFileIterator(RenderLink *list) {
+        head = list;
+        current = FromLink(list->next);
+    }
+
+    bool More() const {
+        return static_cast<RenderLink *>(current) != head;
+    }
+
+    void Advance() {
+        current = FromLink(current->next);
+    }
+
+    SoundDriverFile *Get() const {
+        return current;
+    }
+};
+
 struct DriverFileStatus;
 
 // func_001742D0 uses the same file slot for banks and for kind 4.
@@ -119,11 +166,10 @@ extern DriverFileStatus *D_0029C398; // in the status block
 extern int D_0029C39C;              // the lowest nonzero values seen in the status block
 extern int D_0029C3A0;
 extern int D_0029C3A8;              // first reply to command 0x1A, which nothing reads
-// The second reply. func_00173D50 compares it with the number that was sent last at the
-// end of an update.
-extern int D_0029C3B0;
+extern int D_0029C3AC;              // the update number sent last at the end of an update
+extern int D_0029C3B0;              // the last one that came back
 extern int D_0029C804;              // files held in the slot
-extern ServerNodeHead D_002FD8C8;   // banks being loaded
+extern SoundBankList D_002FD8C8;    // banks being loaded
 
 extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
 extern "C" void func_00172D08(void);

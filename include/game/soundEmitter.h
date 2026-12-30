@@ -57,6 +57,7 @@ struct SoundId {
     }
 };
 
+const unsigned int SOUND_BANK_KIND = 0;
 const unsigned int SOUND_KIND = 1;
 const unsigned int SOUND_REFERENCE_KIND = 2;
 const unsigned int SOUND_DRIVER_FILE_KIND = 4;
@@ -108,6 +109,10 @@ struct PlayingSound : ServerItemBase, SoundLink {
 
     PlayingSound(const Sound *sound);
     ~PlayingSound();
+
+    void *operator new(unsigned int, void *memory) {
+        return memory;
+    }
 
     // The server returns the sound to its pool.
     void operator delete(void *) {}

@@ -339,6 +339,13 @@ func_001737F8 = 0x001737F8; // type:func size:0x50
 func_00173848 = 0x00173848; // type:func size:0x48
 func_00173890 = 0x00173890; // type:func size:0x48
 func_001738D8 = 0x001738D8; // type:func size:0x18
+__14Class_002BE470PC12ServerRecord = 0x001738F0; // type:func size:0x130
+_$_14Class_002BE470 = 0x00173A20; // type:func size:0x218
+Slot19__14Class_002BE470P10ItemHeader = 0x00173C38; // type:func size:0xC0
+Slot25__14Class_002BE470P14Class_002C0978 = 0x00173CF8; // type:func size:0x58
+Slot24__14Class_002BE470P14Class_002C0978 = 0x00173D50; // type:func size:0xE0
+func_00173E30__14Class_002BE470 = 0x00173E30; // type:func size:0x60
+Slot21__14Class_002BE470P14Class_002C0978 = 0x00173E90; // type:func size:0xA8
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 func_0017AA78 = 0x0017AA78; // type:func size:0x10
@@ -480,7 +487,10 @@ Slot3__14Class_002C2F80 = 0x0023CAB8; // type:func size:0x50
 func_0023CB08__14Class_002BE9F8 = 0x0023CB08; // type:func size:0x8
 __dl__14Class_002BE810Pv = 0x0023CC18; // type:func size:0x28
 _$_14Class_002BE7F0 = 0x0023CC48; // type:func size:0x68
+__13SoundBankList = 0x0023CF08; // type:func size:0x10
 __9SoundLink = 0x0023CF18; // type:func size:0x10
+__19SoundDriverFileList = 0x0023CF28; // type:func size:0x10
+__16PlayingSoundList = 0x0023CF38; // type:func size:0x10
 __16SoundEmitterList = 0x0023CF80; // type:func size:0x10
 __17EmitterServerList = 0x0023CF90; // type:func size:0x10
 Slot24__14Class_002BFC10P14Class_002C0978 = 0x0023CFA8; // type:func size:0x8
@@ -605,6 +615,7 @@ _vt$14Class_002BDD10 = 0x002BDD10; // size:0xC0
 _vt$14Class_002BE050 = 0x002BE050; // size:0xC0
 _vt$14Class_002BE110 = 0x002BE110; // size:0xE0
 _vt$14Class_002BE1F0 = 0x002BE1F0; // size:0xE0
+_vt$14Class_002BE470 = 0x002BE470; // size:0xE0
 _vt$14Class_002BE7D8 = 0x002BE7D8; // size:0x18
 _vt$14Class_002BE7F0 = 0x002BE7F0; // size:0x20
 _vt$14Class_002BE810 = 0x002BE810; // size:0x30
@@ -703,8 +714,9 @@ Slot3__14Class_002C3040 = 0x0023B310; // type:func
 Slot3__14Class_002BF7A0 = 0x001511F0; // type:func
 _$_14Class_002BF7A0 = 0x0023B278; // type:func
 
-// The constructor of the sound server, still in assembly.
-__14Class_002BE470PC12ServerRecord = 0x001738F0; // type:func size:0x130
+// The other slots of the sound server, still in assembly.
+Slot3__14Class_002BE470 = 0x00173F38; // type:func
+Slot10__14Class_002BE470PC8WadEntryPC10ItemHeader = 0x001742D0; // type:func
 
 // The ball hull's virtual methods.
 Slot3__14Class_002BDC50P6Vector = 0x0013A958; // type:func size:0x110

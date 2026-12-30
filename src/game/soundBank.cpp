@@ -342,9 +342,15 @@ void func_00173798(PlayingSound *playing, const Sound *sound) {
     }
 }
 
+// The assert pads the join after the stop in Slot24 of the server.
+static inline void QueueStop(const PlayingSound *playing, int now) {
+    GAME_ASSERT();
+    func_0026C980(SMPD, SMPD_SOUND_STOP, playing->params.handle, now, 0, 0, 0);
+}
+
 void func_001737F8(PlayingSound *playing) {
     if (playing->params.handle) {
-        func_0026C980(SMPD, SMPD_SOUND_STOP, playing->params.handle, 1, 0, 0, 0);
+        QueueStop(playing, 1);
         playing->params.handle = 0;
         playing->state = SOUND_IDLE;
     }
@@ -372,4 +378,110 @@ void func_001738D8(int handle, long user) {
     GAME_ASSERT();
     playing->waiting = 0;
     playing->params.handle = handle;
+}
+
+// The pool of playing sounds grows on the current heap.
+Class_002BE470::Class_002BE470(const ServerRecord *record) : Class_002BFC10(record) {
+    pool = func_0013D910(func_0013E090(), sizeof(PlayingSound), 0, 16,
+                         ALLOCATION_ALIGNMENT);
+    flags &= ~0x20;
+}
+
+// Free every sound, bank and driver file the server still has.
+Class_002BE470::~Class_002BE470() {
+    while (!sounds.Empty()) {
+        Slot21(static_cast<Class_002C0978 *>(sounds.First()));
+    }
+    for (SoundBankIterator it(&banks); it.More();) {
+        SoundBank *bank = it.Get();
+        it.Advance();
+        delete bank;
+    }
+    banks.Reset();
+    for (SoundDriverFileIterator it(&driverFiles); it.More();) {
+        SoundDriverFile *file = it.Get();
+        it.Advance();
+        delete file;
+    }
+    driverFiles.Reset();
+}
+
+// Make a playing sound from a sound, a reference to one or the first sound of a bank.
+ServerItem *Class_002BE470::Slot19(ItemHeader *header) {
+    PlayingSound *playing = 0;
+    const Sound *sound = static_cast<Sound *>(header);
+    switch (header->Type()) {
+    case SOUND_BANK_KIND:
+        sound = static_cast<SoundBank *>(header)->SoundAt(0);
+        // Fall through.
+    case SOUND_KIND:
+    case SOUND_REFERENCE_KIND:
+        if (void *memory = func_0013DA10(pool)) {
+            playing = new (memory) PlayingSound(sound);
+        }
+        break;
+    }
+    if (playing) {
+        sounds.PushBack(playing->AsItem());
+    }
+    return playing->AsItem();
+}
+
+// The id is copied to the stack only after the loop bit has been tested.
+static inline bool IsCurrent(SoundId id) {
+    return func_00173430(&id);
+}
+
+// Start a sound that repeats again, unless its bank is gone.
+int Class_002BE470::Slot25(Class_002C0978 *item) {
+    PlayingSound *playing = PlayingSound::FromItem(item);
+    bool restart = playing->id.Loops() && IsCurrent(playing->id);
+    if (restart) {
+        func_00173778(playing, playing->id);
+    }
+    return 1;
+}
+
+// The assert keeps the addresses of both numbers inside the loop.
+static inline bool UpdatesAnswered() {
+    GAME_ASSERT();
+    return D_0029C3AC == D_0029C3B0;
+}
+
+// The assert pads the label after the wait.
+static inline bool NeedsStop(const PlayingSound *playing) {
+    GAME_ASSERT();
+    return playing->id.Loops() || playing->state == SOUND_STOP || (playing->soundFlags & 0x800);
+}
+
+// Wait for the reply to a pending request, or until the driver has answered every update.
+// A sound that will end by itself plays on. Then forget the handle.
+int Class_002BE470::Slot24(Class_002C0978 *item) {
+    PlayingSound *playing = PlayingSound::FromItem(item);
+    if (playing->params.handle) {
+        while (playing->waiting && !UpdatesAnswered()) {
+            func_0026B918();
+        }
+        if (NeedsStop(playing)) {
+            QueueStop(playing, 0);
+        }
+        playing->params.handle = 0;
+        playing->state = SOUND_IDLE;
+    }
+    return 1;
+}
+
+// Deactivate the active sounds and leave them in the list.
+void Class_002BE470::func_00173E30() {
+    for (ManagerIterator it(first); !it.Done(); it.Advance()) {
+        Slot24(it.Get());
+    }
+}
+
+// Free the sound's node and return the sound to the pool.
+void Class_002BE470::Slot21(Class_002C0978 *item) {
+    PlayingSound *playing = PlayingSound::FromItem(item);
+    sounds.Remove(item);
+    playing->~PlayingSound();
+    func_0013DB18(pool, playing);
 }
