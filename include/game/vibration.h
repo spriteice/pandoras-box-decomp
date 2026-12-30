@@ -1,0 +1,85 @@
+#ifndef GAME_VIBRATION_H
+#define GAME_VIBRATION_H
+
+#include "game/pad.h"
+
+const int VIBRATION_INPUT_COUNT = 4;
+const int VIBRATION_MODULATOR_COUNT = 4;
+
+// What a modulator changes.
+const unsigned int VIBRATE_FREQUENCY_1 = 1;
+const unsigned int VIBRATE_AMPLITUDE_1 = 2;
+const unsigned int VIBRATE_OFFSET_1 = 4;
+const unsigned int VIBRATE_FREQUENCY_2 = 8;
+const unsigned int VIBRATE_AMPLITUDE_2 = 0x10;
+const unsigned int VIBRATE_OFFSET_2 = 0x20;
+
+enum VibrationStage {
+    VIBRATION_OFF,
+    VIBRATION_ATTACK,
+    VIBRATION_DECAY,
+    VIBRATION_SUSTAIN,
+    VIBRATION_RELEASE
+};
+
+// The wave of one motor.
+struct MotorWave {
+    float frequency;                // 0x0
+    float amplitude;                // 0x4
+    float phase;                    // 0x8  where the wave starts, 0 to 1
+    float offset;                   // 0xC
+    unsigned int kind;              // 0x10  see func_0017B288
+};
+
+// The part of the parameters that an update copies and changes.
+struct VibrationWaves {
+    MotorWave motor1;               // 0x0
+    MotorWave motor2;               // 0x14
+    float attack;                   // 0x28  seconds
+    float decay;                    // 0x2C  seconds
+    float sustain;                  // 0x30  the level while held
+    float release;                  // 0x34  seconds
+};
+
+// Adds an input to some of the wave parameters, or multiplies them by it.
+struct VibrationModulator {
+    unsigned int targets;           // 0x0
+    int input;                      // 0x4  negative if unused
+    float bias;                     // 0x8
+    float scale;                    // 0xC
+    int multiply;                   // 0x10
+};
+
+struct VibrationParams {
+    VibrationWaves waves;           // 0x0
+    VibrationModulator modulators[VIBRATION_MODULATOR_COUNT]; // 0x38
+};
+
+// The vibration of a pad, with an envelope over the wave of the second motor.
+struct Vibration {
+    Pad *pad;                       // 0x0
+    const VibrationParams *params;  // 0x4
+    float time;                     // 0x8
+    float phase1;                   // 0xC
+    float phase2;                   // 0x10
+    float inputs[VIBRATION_INPUT_COUNT]; // 0x14
+    int held;                       // 0x24
+    int stage;                      // 0x28
+
+    Vibration(Pad *pad);
+    void Start(const VibrationParams *params);
+    void SetInput(int index, float value);
+    void Release();
+    void Update();
+};
+
+extern VibrationParams D_0029C570;
+
+extern "C" {
+// The value of a wave at a phase from 0 to 1.
+float func_0017B288(unsigned int kind, float phase);
+// Probably a sine.
+float func_00183A00(float x);
+}
+
+#endif

@@ -33,3 +33,9 @@ extern "C" void func_0017A9E8(void) {
     func_0021FD20();
     func_0017D778();
 }
+
+extern "C" void func_0017AA18(void) {
+    while (!D_0029C4D8) {
+        func_0017A9E8();
+    }
+}
