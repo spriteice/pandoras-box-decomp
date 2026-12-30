@@ -56,12 +56,22 @@ struct SoundId {
     }
 };
 
-// The tag has type 0x18. Kind 1 is a sound and kind 2 is a reference
-// by name. The additional fields of kind 2 are omitted here.
+const unsigned int SOUND_REFERENCE_KIND = 2;
+const unsigned int SOUND_DRIVER_FILE_KIND = 4;
+
+// The tag has type 0x18. Kind 1 is a sound in a bank.
 struct Sound : ItemHeader {
     SoundId id;                     // 0x4
 
     Sound(unsigned int kind = 1);
+};
+
+// Kind 2 finds its sound by name. func_00173570 caches the result.
+struct SoundReference : Sound {
+    unsigned int hash;              // 0x8  of the name
+    Sound *sound;                   // 0xC  null until found
+
+    SoundReference(const char *name);
 };
 
 // The emitter uses a second link, separate from the server's at 0x8.
@@ -372,8 +382,10 @@ extern "C" void func_0017E0A8(SettingList *list, const char *name, int *value);
 // Does nothing.
 extern "C" void func_0017E528(SettingList *list);
 
-// Zero makes the update drop a sound with this id.
+// Whether the id's bank is still loaded. An empty id counts as valid, one that waits
+// for the driver does not. Zero makes the update drop a sound with this id.
 extern "C" int func_00173430(const SoundId *id);
+extern "C" bool func_00173510(const Sound *sound);
 // The angle of a direction, in radians.
 extern "C" float func_00183BF0(float x, float z);
 

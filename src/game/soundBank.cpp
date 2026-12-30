@@ -1,12 +1,21 @@
 #include "game/soundBank.h"
+#include "game/file.h"
 #include "game/heap.h"
 #include "game/libc.h"
 #include "game/libkernl.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
+#include "game/unknown.h"
 
+const int SMPD_FILE_LOAD = 3;
+const int SMPD_FILE_UNLOAD = 4;
 const int SMPD_BANK_LOAD = 0xD;
 const int SMPD_BANK_UNLOAD = 0xE;
+const int SMPD_SOUND_ID = 0x13;
+
+const int SOUND_REQUESTS_PER_UPDATE = 8;
+const int DRIVER_FILE_MAX_SIZE = 0x19000;
+const unsigned int BANK_LOADED = 0x2000;
 
 // Keep the file available until the driver has finished with it.
 void func_00172CC8(const ItemHeader *file, int freeAfter) {
@@ -36,13 +45,13 @@ void func_00172D60(int handle, long user) {
     SoundBank *bank = (SoundBank *)user;
     bank->handle = handle;
     if (handle) {
-        bank->state = 2;
+        bank->state = SOUND_BANK_HAS_HANDLE;
     } else {
         ServerItemLink *link = bank;
         link->Unlink();
         bank->owner->banks.PushBack(bank);
         func_00172D08();
-        bank->state = 5;
+        bank->state = SOUND_BANK_FAILED;
         D_0029C390 = 0;
     }
 }
@@ -93,7 +102,7 @@ SoundBank::SoundBank(const char *bankName, const SoundBankFile *file, Class_002B
     const SoundBankInfo *info = (const SoundBankInfo *)((const char *)data + data->offset);
     int value = info->unk2C;
     D_002FD8C8.PushBack(this);
-    state = 1;
+    state = SOUND_BANK_LOADING;
     // Only the order shows this assert. The state is stored before the
     // address of the global holding the data is formed.
     GAME_ASSERT();
@@ -114,4 +123,137 @@ SoundBank::~SoundBank() {
 // The bank holds its sounds in file order.
 Sound *SoundBank::SoundAt(int index) {
     return &sounds[index];
+}
+
+// Ask the driver for the id of one of the bank's sounds.
+static inline void QueueSoundId(int handle, Sound *sound) {
+    func_0026C9C8(SMPD, SMPD_SOUND_ID, handle, (sound->id.value >> 16) & 0x7FF, 0, 0, 0,
+                  func_00172D50, (long)sound);
+}
+
+// Continue the banks being loaded. Once the driver has a bank, ask for the ids of its
+// sounds, a few in each call, then hand the bank to its server.
+void func_00173090() {
+    for (SoundBankIterator it(&D_002FD8C8); it.More();) {
+        SoundBank *bank = it.Get();
+        it.Advance();
+        switch (bank->state) {
+        case SOUND_BANK_HAS_HANDLE: {
+            DriverBankStatus *status = &D_0029BE50->banks[bank->handle & 0xF];
+            if (status->value & BANK_LOADED) {
+                bank->state = SOUND_BANK_RESOLVING;
+                D_0029C394 = 0;
+            }
+            break;
+        }
+        case SOUND_BANK_RESOLVING:
+            for (int i = 0; i < SOUND_REQUESTS_PER_UPDATE; i++) {
+                if (D_0029C394 < bank->count) {
+                    QueueSoundId(bank->handle, &bank->sounds[D_0029C394]);
+                    D_0029C394++;
+                } else {
+                    func_00172D08();
+                    ServerItemLink *link = bank;
+                    link->Unlink();
+                    bank->state = SOUND_BANK_READY;
+                    D_0029C394 = -1;
+                    D_0029C390 = 0;
+                    bank->owner->banks.PushBack(bank);
+                    break;
+                }
+            }
+            break;
+        }
+    }
+}
+
+// Have the driver load the file. A file that is too large is only released.
+SoundDriverFile::SoundDriverFile(const WadEntry *entry, const ItemHeader *file) {
+    tag = SOUND_TYPE | (SOUND_DRIVER_FILE_KIND << 16);
+    // Only the order shows this assert. The tag is stored before the name is copied.
+    GAME_ASSERT();
+    strcpy(name, entry->name);
+    index = -1;
+    if ((int)entry->size <= DRIVER_FILE_MAX_SIZE) {
+        func_0026C9C8(SMPD, SMPD_FILE_LOAD, (int)this, (int)file, entry->size, 0, 0,
+                      func_00173398, (unsigned int)this);
+    } else {
+        func_00172D08();
+    }
+    // The label after the branches is padded.
+    GAME_ASSERT();
+}
+
+// Clear the file's entry in the status block and tell the driver to release it.
+SoundDriverFile::~SoundDriverFile() {
+    if (index >= 0) {
+        D_0029C398[index].unk0 = 0;
+        func_0026C980(SMPD, SMPD_FILE_UNLOAD, index, 0, 0, 0, 0);
+    }
+}
+
+// Keep the index from the driver and release the wad's copy.
+void func_00173398(int index, long user) {
+    SoundDriverFile *file = (SoundDriverFile *)user;
+    file->index = index;
+    func_00172D08();
+}
+
+// Find the driver's files in the status block.
+void func_001733C0() {
+    D_0029C398 = D_0029BE50->driverFiles;
+}
+
+// Keep the lowest value that the driver reports in each of the two words.
+void func_001733D8() {
+    if (D_0029C398) {
+        int first = D_0029BE50->unk270;
+        int second = D_0029BE50->unk274;
+        // The label between the two tests is padded, and both words are read before it.
+        GAME_ASSERT();
+        if (first && first < D_0029C39C) {
+            D_0029C39C = first;
+        }
+        if (second && second < D_0029C3A0) {
+            D_0029C3A0 = second;
+        }
+    }
+}
+
+// The serial number tells whether the slot still holds the id's bank.
+int func_00173430(const SoundId *id) {
+    if (!id->value) {
+        return 1;
+    }
+    if (id->value == SOUND_HANDLE_PENDING) {
+        return 0;
+    }
+    return ((id->value >> 4) & 0xFFF) == (D_0029BE50->banks[id->value & 0xF].value & 0xFFF);
+}
+
+// The first of two results the server asks the driver for in each frame.
+void func_00173480(int result, long) {
+    D_0029C3A8 = result;
+}
+
+// The second result clears the first.
+void func_00173490(int result, long) {
+    D_0029C3B0 = result;
+    D_0029C3A8 = 0;
+}
+
+// The id comes later from the driver.
+Sound::Sound(unsigned int kind) {
+    tag = SOUND_TYPE | (kind << 16);
+    id.value = 0;
+}
+
+// Keep the name's hash. The sound is looked up when it is needed.
+SoundReference::SoundReference(const char *name) : Sound(SOUND_REFERENCE_KIND) {
+    sound = 0;
+    hash = func_00175780(name, 0);
+}
+
+bool func_00173510(const Sound *sound) {
+    return sound->IsType(SOUND_REFERENCE_KIND);
 }

@@ -8,7 +8,8 @@
 struct Class_002BE470 : Class_002BFC10 {
     char pad48[4];                  // 0x48
     ServerNodeHead banks;           // 0x4C
-    char pad54[0x10];               // 0x54
+    ServerNodeHead driverFiles;     // 0x54
+    char pad5C[8];                  // 0x5C
 
     Class_002BE470(const ServerRecord *record);
 };
@@ -49,23 +50,75 @@ struct SoundBankRequest {
     int unk14;                      // 0x14  unk2C of the SoundBankInfo
 };
 
+enum SoundBankState {
+    SOUND_BANK_LOADING = 1,
+    SOUND_BANK_HAS_HANDLE = 2,
+    SOUND_BANK_RESOLVING = 3,       // asking the driver for each sound's id
+    SOUND_BANK_READY = 4,
+    SOUND_BANK_FAILED = 5
+};
+
 struct SoundBank : ItemHeader, ServerItemLink {
     char name[SOUND_BANK_NAME_SIZE]; // 0xC
     int handle;                     // 0x24  from the driver, 0 if the load failed
     int count;                      // 0x28
     Sound *sounds;                  // 0x2C
     Class_002BE470 *owner;          // 0x30
-    int state;                      // 0x34  1 load sent, 2 has a handle, 5 load failed
+    int state;                      // 0x34  a SoundBankState
 
     SoundBank(const char *name, const SoundBankFile *file, Class_002BE470 *owner);
     ~SoundBank();
     Sound *SoundAt(int index);
 };
 
+// The loop condition of func_00173090 shows an item pointer in place of the link.
+struct SoundBankIterator {
+    RenderLink *head;               // 0x0
+    SoundBank *current;             // 0x4
+
+    static SoundBank *FromLink(RenderLink *link) {
+        return static_cast<SoundBank *>(static_cast<ServerItemLink *>(link));
+    }
+
+    SoundBankIterator(RenderLink *list) {
+        head = list;
+        current = FromLink(list->next);
+    }
+
+    bool More() const {
+        return static_cast<RenderLink *>(current) != head;
+    }
+
+    void Advance() {
+        current = FromLink(current->next);
+    }
+
+    SoundBank *Get() const {
+        return current;
+    }
+};
+
+// Kind 4: a wad file that the driver keeps a copy of. The server holds it in a list.
+struct SoundDriverFile : ItemHeader, ServerItemLink {
+    char name[SOUND_BANK_NAME_SIZE]; // 0xC
+    int index;                      // 0x24  from the driver, -1 until loaded
+
+    SoundDriverFile(const WadEntry *entry, const ItemHeader *file);
+    ~SoundDriverFile();
+};
+
+struct DriverFileStatus;
+
 // func_001742D0 uses the same file slot for banks and for type 4.
 extern const ItemHeader *D_0029C388;
 extern int D_0029C38C;              // the file is freed after use
 extern const SoundBankData *D_0029C390;
+extern int D_0029C394;              // sounds of the pending bank resolved, -1 for none
+extern DriverFileStatus *D_0029C398; // in the status block
+extern int D_0029C39C;              // the lowest nonzero values seen in the status block
+extern int D_0029C3A0;
+extern int D_0029C3A8;
+extern int D_0029C3B0;
 extern int D_0029C804;              // files held in the slot
 extern ServerNodeHead D_002FD8C8;   // banks being loaded
 
@@ -73,5 +126,11 @@ extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
 extern "C" void func_00172D08(void);
 extern "C" void func_00172D50(int value, long user);
 extern "C" void func_00172D60(int handle, long user);
+extern "C" void func_00173090(void);
+extern "C" void func_00173398(int index, long user);
+extern "C" void func_001733C0(void);
+extern "C" void func_001733D8(void);
+extern "C" void func_00173480(int result, long user);
+extern "C" void func_00173490(int result, long user);
 
 #endif
