@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 704 / 5,935 | 9 | 147,472 / 1,488,080 | 9.91% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 712 / 5,935 | 9 | 151,432 / 1,488,080 | 10.18% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 704 / 6,839 | 9 | 147,472 / 1,686,436 | 8.74% |
+| All of `.text` |  | 712 / 6,839 | 9 | 151,432 / 1,686,436 | 8.98% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -76,8 +76,10 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue the red-black tree in `src/game/stdTree.cpp` with the removal of
-  a node, `func_00177B80`. It is declared in `include/game/stdTree.h`.
+- Continue with the wad entry handler `func_001789E0` and the four short
+  handlers that follow it. The first finds or creates an item header.
+  It can register the name and append the header to a list using the
+  pools in `src/game/listPool.cpp`.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.

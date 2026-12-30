@@ -16,7 +16,7 @@ struct Class_002BFE10 : ServerManager {
     Class_002BFE10(const ServerGroupRecord *record);
 };
 
-// The wad group Class_002BFD50 derives from this class and supplies slot 22.
+// The base of the wad group Class_002BFD50, which supplies slot 22.
 struct Class_002C3B28 : Class_002C07E0 {
     ServerObjectStack objects;      // 0x48
     unsigned int unkCC;             // 0xCC
@@ -28,6 +28,14 @@ struct Class_002C3B28 : Class_002C07E0 {
     Class_002C0978 *DefaultServer() {
         return ServerAt(defaultIndex);
     }
+};
+
+// The server of type 27.
+struct Class_002BFD50 : Class_002C3B28 {
+    Pool *unkD8;                    // 0xD8, 16-byte records for func_00186418
+    Pool *listPool;                 // 0xDC, cleared when a wad takes it
+
+    Class_002BFD50(const ServerGroupRecord *record);
 };
 
 inline Class_002BFE10 *WadManager() {

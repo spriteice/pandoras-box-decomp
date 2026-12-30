@@ -124,9 +124,28 @@ struct stdTreeNode {
         }
     }
 
+    // In func_001785F0 the join after coloring the parent of a red left
+    // sibling is padded. An assert inside the guard explains it. The other
+    // arm matches either way. A separate setter is a guess. Putting the
+    // assert in func_00239140 makes func_00176CF8 too long.
+    void SetRed() {
+        if (this != D_0029C4B4) {
+            GAME_ASSERT();
+            m_value |= TREE_NODE_RED;
+        }
+    }
+
     // Color the node black.
     void func_00239168() {
         m_value &= TREE_NODE_VALUE_MASK;
+    }
+
+    void CopyColor(const stdTreeNode *node) {
+        if (node->IsRed()) {
+            func_00239140();
+        } else {
+            func_00239168();
+        }
     }
 };
 
@@ -151,6 +170,7 @@ extern "C" stdTreeNode *func_00176C58(stdTree *tree, void *value, unsigned int k
 extern "C" void func_00176CF8(stdTree *tree, stdTreeNode *node);
 extern "C" void func_00176FC8(stdTree *tree, stdTreeNode *node, unsigned int key);
 extern "C" void func_00177B80(stdTree *tree, stdTreeNode *node);
+extern "C" void func_001785F0(stdTree *tree, stdTreeNode *node);
 // Make the pool of the nodes on a heap of its own.
 extern "C" void func_00175CD0(void);
 

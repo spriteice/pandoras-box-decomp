@@ -18,7 +18,8 @@ struct wadContext : Class_002C0978 {
     wadContext *m_children[6];      // 0x50
     char pad68[0xC];                // 0x68
     Heap *unk74;                    // 0x74
-    char pad78[0xC];                // 0x78
+    Pool *m_listPool;               // 0x78, may be null
+    ServerNodeHead m_callbacks;     // 0x7C, called by func_00186BA8
     ServerNodeHead *m_pools[WAD_POOL_LIST_COUNT]; // 0x84
     wadContext *m_next;             // 0x184
     ContextMap m_contexts;          // 0x188
@@ -26,6 +27,10 @@ struct wadContext : Class_002C0978 {
 
     wadContext(const ServerRecord *record);
     void *FindData(const char *name, int *found);
+
+    Pool *ListPool() const {
+        return m_listPool;
+    }
 
     // The last wad in the chain owns the shared pools. func_00187868
     // follows the chain by calling itself. None of the loops tried match.

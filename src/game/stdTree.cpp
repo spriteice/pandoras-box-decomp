@@ -173,3 +173,113 @@ void func_00176FC8(stdTree *tree, stdTreeNode *node, unsigned int key) {
         func_00176CF8(tree, node);
     }
 }
+
+// A leaf is freed directly. Otherwise copy the replacement's value and key
+// into the node and free the replacement.
+void func_00177B80(stdTree *tree, stdTreeNode *node) {
+    if (!tree->m_root) {
+        tree->m_root = stdTree::Sentinel();
+    }
+    if (node->Left() == stdTree::Sentinel() && node->Right() == stdTree::Sentinel()) {
+        stdTreeNode *parent = node->Parent();
+        if (parent == stdTree::Sentinel()) {
+            tree->m_root = stdTree::Sentinel();
+        } else {
+            func_001785F0(tree, node);
+            if (parent->Left() == node) {
+                parent->SetLeft(stdTree::Sentinel());
+            } else {
+                parent->SetRight(stdTree::Sentinel());
+            }
+        }
+        delete node;
+        return;
+    }
+    // The original tests both links again and returns without freeing a node.
+    if (node->Left() == stdTree::Sentinel() && node->Right() == stdTree::Sentinel()) {
+        return;
+    }
+    stdTreeNode *next;
+    if (node->Left() != stdTree::Sentinel() && node->Right() != stdTree::Sentinel()) {
+        next = node->Right();
+        while (next->Left() != stdTree::Sentinel()) {
+            next = next->Left();
+        }
+    } else if (node->Left() != stdTree::Sentinel()) {
+        next = node->Left();
+    } else {
+        next = node->Right();
+    }
+    node->SetValue(next->Value());
+    node->m_key = next->m_key;
+    func_001785F0(tree, next);
+    stdTreeNode *parent = next->Parent();
+    stdTreeNode *child = next->Right() != stdTree::Sentinel() ? next->Right() : next->Left();
+    if (parent->Left() == next) {
+        parent->SetLeft(child);
+    } else {
+        parent->SetRight(child);
+    }
+    delete next;
+}
+
+// Restore the colors before removal. A red node skips the loop and turns black.
+void func_001785F0(stdTree *tree, stdTreeNode *node) {
+    while (node != tree->m_root && !node->IsRed()) {
+        stdTreeNode *parent = node->Parent();
+        if (node == parent->Left()) {
+            stdTreeNode *sibling = parent->Right();
+            if (sibling->IsRed()) {
+                sibling->func_00239168();
+                parent->SetRed();
+                func_00175DD8(tree, parent);
+                parent = node->Parent();
+                sibling = parent->Right();
+            }
+            if (!sibling->Right()->IsRed() && !sibling->Left()->IsRed()) {
+                sibling->func_00239140();
+                node = parent;
+            } else {
+                if (!sibling->Right()->IsRed()) {
+                    sibling->func_00239140();
+                    sibling->Left()->func_00239168();
+                    func_001763E8(tree, sibling);
+                    parent = node->Parent();
+                    sibling = parent->Right();
+                }
+                sibling->CopyColor(parent);
+                parent->func_00239168();
+                sibling->Right()->func_00239168();
+                func_00175DD8(tree, parent);
+                node = tree->m_root;
+            }
+        } else {
+            stdTreeNode *sibling = parent->Left();
+            if (sibling->IsRed()) {
+                sibling->func_00239168();
+                parent->SetRed();
+                func_001763E8(tree, parent);
+                parent = node->Parent();
+                sibling = parent->Left();
+            }
+            if (!sibling->Left()->IsRed() && !sibling->Right()->IsRed()) {
+                sibling->func_00239140();
+                node = parent;
+            } else {
+                if (!sibling->Left()->IsRed()) {
+                    sibling->func_00239140();
+                    sibling->Right()->func_00239168();
+                    func_00175DD8(tree, sibling);
+                    parent = node->Parent();
+                    sibling = parent->Left();
+                }
+                sibling->CopyColor(parent);
+                parent->func_00239168();
+                sibling->Left()->func_00239168();
+                func_001763E8(tree, parent);
+                node = tree->m_root;
+            }
+        }
+    }
+    node->func_00239168();
+}
