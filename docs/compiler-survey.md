@@ -906,7 +906,8 @@ itself is in [classes.md](classes.md#layout).
   byte into the word and stores the other three separately. This needs
   the byte view of the word at each assignment (`ReadSettingBits` in
   `include/game/setting.h` and `func_0017D970` in `src/game/setting.cpp`).
-  With a local pointer to the destination bytes it stores all four separately.
+  With a local pointer to the destination bytes it stores all four separately,
+  and an inline helper for the copy alone changes the code too.
 - The 16-bit float conversions in `Class_002C01A0` use `FloatFromBits`
   to set the scale through an unsigned integer reference to a float.
   With a union for the scale the compiler orders both conversions differently.

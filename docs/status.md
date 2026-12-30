@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 835 / 5,935 | 10 | 173,648 / 1,488,080 | 11.67% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 885 / 5,935 | 10 | 177,792 / 1,488,080 | 11.95% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 835 / 6,839 | 10 | 173,648 / 1,686,436 | 10.30% |
+| All of `.text` |  | 885 / 6,839 | 10 | 177,792 / 1,686,436 | 10.54% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -33,7 +33,7 @@ Functions marked `FAKEMATCH`: 0.
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 1 / 3 | 12 / 87,808 | 0.01% |
-| `.rodata` | 82 / 126 | 11,060 / 89,368 | 12.38% |
+| `.rodata` | 88 / 135 | 11,780 / 89,368 | 13.18% |
 
 <!-- progress: end -->
 
@@ -167,6 +167,8 @@ Functions marked `FAKEMATCH`: 0.
   and `Class_002C3B28` also repeat the same methods. The array
   `Class_002BF448` and its base `Class_002C2E18` were probably templates too:
   16 and 8 other functions have the code of their destructors.
+  The four settings for numbers in `include/game/setting.h` differ only in the
+  number's type, and at least three more types follow.
 - Add game functions that share strings or use out-of-line inline
   functions. Check their placement against the disc.
 - The library region, after the game (spriteice's choice on 2026-12-24):

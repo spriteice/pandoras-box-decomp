@@ -76,7 +76,7 @@ void func_0017D970(const void *source, void *target, int shift, unsigned int cou
 int func_0017DA78(const void *source, int shift, unsigned int count, int offset);
 }
 
-// A bit field can start at an unaligned address. Copy the four bytes into a local word.
+// A bit field can start at an unaligned address, so copy its four bytes into a local word.
 inline int ReadSettingBits(const void *address, const SettingFormat &format) {
     unsigned int word;
     const unsigned char *bytes = static_cast<const unsigned char *>(address);
@@ -355,6 +355,10 @@ inline float FloatFromBits(unsigned int bits) {
     return value;
 }
 
+inline unsigned int FloatBits(float value) {
+    return reinterpret_cast<unsigned int &>(value);
+}
+
 // A float held in 16 bits: sign, five bits of exponent, ten of fraction.
 struct Class_002C01A0 : Class_002C0290 {
     Class_002C01A0(const char *name, unsigned short *address) : Class_002C0290(name, address) {
@@ -369,8 +373,7 @@ struct Class_002C01A0 : Class_002C0290 {
     }
     virtual void SetFloat(float number) {
         float scale = FloatFromBits(HALF_FLOAT_SCALE);
-        number *= scale;
-        unsigned int bits = reinterpret_cast<unsigned int &>(number);
+        unsigned int bits = FloatBits(number * scale);
         *value = ((bits & 0x80000000) | (bits << 3)) >> 16;
     }
     // Takes the bits of a float.
