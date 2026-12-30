@@ -11,15 +11,16 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 
 - The executable splits and relinks byte-identical.
 - `src/game.cpp` includes 45 parts. Its one object supplies 128
-  `cpp` ranges and 58 `.rodata` ranges with 14 jump tables, 37 vtables,
-  52 non-empty strings, two empty strings and three other constants.
+  `cpp` ranges and 61 `.rodata` ranges with 15 jump tables, 38 vtables,
+  58 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
-- `src/game/soundBank.cpp` supplies 37 functions in four ranges. They cover
-  banks, driver files, sound references, playing sounds and their server.
-  Four more functions in the inline block construct a sound link and the
-  server's three lists. The only data it supplies is the server's vtable.
+- `src/game/soundBank.cpp` supplies 47 functions in four ranges. They cover
+  banks, driver files, sound references, playing sounds, their server and
+  its manager. Five more functions in the inline block construct a sound link
+  and the server's three lists and destroy the manager. Its data are the two
+  vtables, the jump table of the server's update and the names of six settings.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -263,7 +264,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Thirty-seven tables link this way, starting with `Class_002BE9F8` (an ordinary
+Thirty-eight tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -287,8 +288,9 @@ virtuals are all inline or pure. The next two are `Class_002BBB08` (the camera
 server), which also has the base `Class_002BFC10` and takes 22 of its 26 slots from its
 bases, and `Class_002BBA28` (the manager of the camera servers), which shares the base of
 `Class_002BE110` and defines three slots and a destructor of its own.
-The sound server `Class_002BE470` also derives from `Class_002BFC10`. It overrides
-7 of 26 slots. Slots 3 and 10 are still in assembly.
+The sound server `Class_002BE470` also derives from `Class_002BFC10` and overrides
+7 of 26 slots. Its manager `Class_002BE390` derives from `Class_002C3040`. It
+defines slots 19, 21, 23 and 24 and has an implicit destructor.
 The three packet contexts each have a destructor and a buffer swap.
 `Class_002BFD30` leaves the swap empty, `Class_002BFD10` alternates between
 two halves of a buffer and `Class_002BFCF0` also counts the space reserved

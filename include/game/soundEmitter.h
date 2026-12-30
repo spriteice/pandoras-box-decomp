@@ -390,14 +390,14 @@ extern "C" int func_00171370(void);
 extern "C" void func_00172870(int value, float weight);
 
 struct Setting;
-struct SettingList;
-extern "C" void func_00172778(SettingList *list);
+extern "C" void func_00172778(const char *path);
 // Both return the entry they make for the value.
-extern "C" Setting *func_0017DB30(SettingList *list, const char *name, float *value);
-extern "C" Setting *func_0017DDB0(SettingList *list, const char *name, int *value);
-extern "C" void func_0017E0A8(SettingList *list, const char *name, int *value);
+extern "C" Setting *func_0017DB30(const char *path, const char *name, float *value);
+extern "C" Setting *func_0017DDB0(const char *path, const char *name, int *value);
+extern "C" void func_0017E0A8(const char *path, const char *name, int *value);
 // Does nothing.
-extern "C" void func_0017E528(SettingList *list);
+extern "C" void func_0017E528(const char *path);
+extern "C" void func_0017E6E0(const char *path);
 
 // Whether the id may be used. An empty id passes. An id with all bits set, or one whose
 // slot holds another bank now, fails. The callers then drop the sound, do not start it,

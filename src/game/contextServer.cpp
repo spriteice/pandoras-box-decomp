@@ -97,7 +97,7 @@ inline AttachmentRecord::AttachmentRecord(const AttachmentFile *file)
 
 // Make the record of a file in a wad. Type 2 has placement parameters. The
 // original treats every other type as an attachment.
-ItemHeader *Class_002C0620::Slot10(const WadEntry *entry, const ItemHeader *data) {
+ItemHeader *Class_002C0620::Slot10(WadEntry *entry, const ItemHeader *data) {
     if (data->IsType(2)) {
         ServerHeader *header = new ServerHeader(static_cast<const ServerFile *>(data));
         header->SetName(entry->name);

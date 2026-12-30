@@ -10,6 +10,8 @@
 
 const int SMPD_FILE_LOAD = 3;
 const int SMPD_FILE_UNLOAD = 4;
+const int SMPD_SOUND_START = 0xA;
+const int SMPD_SOUND_UPDATE = 0xB;
 const int SMPD_SOUND_STOP = 0xC;
 const int SMPD_BANK_LOAD = 0xD;
 const int SMPD_BANK_UNLOAD = 0xE;
@@ -484,4 +486,200 @@ void Class_002BE470::Slot21(Class_002C0978 *item) {
     sounds.Remove(item);
     playing->~PlayingSound();
     func_0013DB18(pool, playing);
+}
+
+static inline short Louder(short a, short b) {
+    return a < b ? b : a;
+}
+
+// The louder of the two channels.
+static inline short MaxVolume(const PlayingSound *playing) {
+    short most = 0;
+    for (int i = 0; i < 2; i++) {
+        most = Louder(most, playing->params.volume[i]);
+    }
+    return most;
+}
+
+// Queue the start. The driver gets the sound's parameters, its id and the flags as one block.
+static inline void QueueStart(const SoundDriverParams &params, SoundId id, unsigned int flags,
+                              SndCallback callback, long user) {
+    SoundStartRequest request;
+    request.params = params;
+    request.id = id;
+    request.flags = flags;
+    func_0026CA90(SMPD, SMPD_SOUND_START, sizeof(request), &request, callback, user);
+}
+
+// Start, update and stop the active sounds. One that still waits for the driver's reply is
+// left for a later update.
+void Class_002BE470::Slot3() {
+    // Nothing is left of what this did with each bank.
+    for (SoundBankIterator it(&banks); it.More(); it.Advance()) {
+    }
+    ManagerIterator it(first);
+    while (!it.Done()) {
+        PlayingSound *playing = PlayingSound::FromItem(it.Get());
+        it.Advance();
+        if (playing->flags & SERVER_ITEM_SKIP_UPDATE) {
+            continue;
+        }
+        if (playing->flags & 3) {
+            Slot8(playing->AsItem());
+            continue;
+        }
+        if (!func_00173430(&playing->id)) {
+            playing->id.value = 0;
+            continue;
+        }
+        int volume = MaxVolume(playing);
+        bool audible = volume > 0 ||
+                       (playing->soundFlags & SOUND_PLAY_WHEN_SILENT);
+        if (playing->waiting) {
+            D_0029C3B4++;
+            continue;
+        }
+        if (!playing->params.handle && (playing->soundFlags & SOUND_RESTART) && audible) {
+            playing->state = SOUND_START;
+        }
+        if (playing->params.handle) {
+            if (!audible && playing->state == SOUND_PLAYING) {
+                playing->state = SOUND_STOP;
+            }
+            // The original loads the handle again and keeps it for the call.
+            int handle = playing->params.handle;
+            if (handle && playing->state != SOUND_IDLE &&
+                (playing->state == SOUND_START || playing->state == SOUND_STOP || !audible)) {
+                if (playing->state != SOUND_STOPPING) {
+                    // The label after this block is padded.
+                    GAME_ASSERT();
+                    func_0026C980(SMPD, SMPD_SOUND_STOP, handle, 0, 0, 0, 0);
+                    playing->params.handle = 0;
+                }
+            }
+        }
+        switch (playing->state) {
+        case SOUND_IDLE:
+            break;
+        case SOUND_START:
+            if (audible && func_00173430(&playing->id)) {
+                unsigned int flags = 0;
+                if (playing->soundFlags & SOUND_PAUSED) {
+                    flags = 2;
+                }
+                if (playing->soundFlags & 0x800) {
+                    flags |= 1;
+                }
+                playing->waiting = D_0029C3A4;
+                playing->params.handle = SOUND_HANDLE_PENDING;
+                QueueStart(playing->params, playing->id, flags, func_001738D8, (long)playing);
+                playing->state = SOUND_PLAYING;
+                if (!playing->id.Loops()) {
+                    playing->soundFlags &= ~SOUND_RESTART;
+                }
+            } else if (!(playing->soundFlags & SOUND_RESTART)) {
+                playing->state = SOUND_IDLE;
+            }
+            break;
+        case SOUND_STOP:
+            playing->state = SOUND_STOPPING;
+            // Fall through.
+        case SOUND_PLAYING:
+        case SOUND_STOPPING:
+            if (!playing->params.handle) {
+                playing->state = SOUND_IDLE;
+            } else {
+                playing->waiting = D_0029C3A4;
+                func_0026CA90(SMPD, SMPD_SOUND_UPDATE, sizeof(playing->params),
+                              &playing->params, func_001738D8, (long)playing);
+                playing->params.dirty = 0;
+            }
+            break;
+        }
+    }
+}
+
+// Set 0x1000 on an entry that has 0x2000.
+static inline void MarkEntry(WadEntry *entry) {
+    if (entry->flags & 0x2000) {
+        entry->flags |= 0x1000;
+    }
+}
+
+// Make a bank or a driver file. Either keeps the file in the pending slot, without freeing
+// it afterwards.
+ItemHeader *Class_002BE470::Slot10(WadEntry *entry, const ItemHeader *data) {
+    switch (data->Type()) {
+    case SOUND_BANK_KIND:
+    case 3: {
+        MarkEntry(entry);
+        func_00172CC8(data, 0);
+        // The name's address is formed before the allocation.
+        const char *name = entry->name;
+        return new SoundBank(name, static_cast<const SoundBankFile *>(data), this);
+    }
+    case SOUND_DRIVER_FILE_KIND: {
+        MarkEntry(entry);
+        func_00172CC8(data, 0);
+        SoundDriverFile *file = new SoundDriverFile(entry, data);
+        driverFiles.PushBack(file);
+        return file;
+    }
+    }
+    return 0;
+}
+
+// Allocate a sound server from its record.
+Class_002C0978 *Class_002BE390::Slot19(ItemHeader *header) {
+    return new Class_002BE470(static_cast<ItemServerRecord *>(header));
+}
+
+// Let the virtual destructor free the server.
+void Class_002BE390::Slot21(Class_002C0978 *server) {
+    delete server;
+}
+
+// The same as in the base, but the original has a copy of its own.
+int Class_002BE390::Slot23(Class_002C0978 *server) {
+    return Class_002C3040::Slot23(server);
+}
+
+// Stop the server's sounds before the base counts the stop.
+int Class_002BE390::Slot24(Class_002C0978 *server) {
+    static_cast<Class_002BE470 *>(server)->func_00173E30();
+    return Class_002C3040::Slot24(server);
+}
+
+// Pass on a value that differs from the last one. The assert at entry keeps the register
+// saves ahead of the load and pads the label after the test.
+void func_001746D8(int value) {
+    GAME_ASSERT();
+    if (D_0029C44C != value) {
+        func_0026BD58(value);
+        D_0029C44C = value;
+        D_0029C448 = value;
+    }
+}
+
+int func_00174728(int index) {
+    return D_00334F20[index];
+}
+
+// The update that finds D_0029C48C set clears it.
+void func_00174740(int index, int value) {
+    D_00334F20[index] = value;
+    D_0029C48C = 1;
+}
+
+// Add the remaining sound settings beside those of func_00172778.
+void func_00174768() {
+    func_0017E6E0(D_0029C490);
+    func_00172778(D_0029C490);
+    func_0017E528(D_0029C490);
+    func_0017DDB0(D_0029C490, "Underwater Volume Scale", &D_0029C494);
+    func_0017DDB0(D_0029C490, "Underwater Pitch Offset", &D_0029C498);
+    func_0017DDB0(D_0029C490, "Underwater Music Vol Scale", &D_0029C49C);
+    func_0017DB30(D_0029C490, "Underwater Tween Time", &D_0029C4A0);
+    func_0017DB30(D_0029C490, "Mic Max Distance", &D_0029C4A4);
+    func_0017DB30(D_0029C490, "Mic Boom Ratio", &D_0029C4A8);
 }

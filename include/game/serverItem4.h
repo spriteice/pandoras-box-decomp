@@ -261,9 +261,9 @@ struct ItemServer : Class_002C0978 {
     // Create the initial parent from the server's default record.
     virtual void Slot2() { tree.Init(Slot14(0)); }
     // The script server overrides the inline defaults left in assembly.
-    virtual inline ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual inline ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
     // No default action.
-    virtual void Slot11(const WadEntry *, const ItemHeader *) {}
+    virtual void Slot11(WadEntry *, const ItemHeader *) {}
     // Transfer bit 0x20 into the skip flag without clearing an existing skip.
     virtual void Slot12() {
         for (ItemTreeIterator it(tree); it.More(); it.Advance()) {
@@ -329,7 +329,7 @@ struct Class_002BDAB0 : Class_002C2B38 {
     // calls. config/units.toml drops it, as the original's linker did.
     Class_002BDAB0(const ServerRecord *record) : Class_002C2B38(record), items(0) {}
     virtual void Slot3();
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data);
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
     // The root script has no entry point.
     virtual ItemHeader *Slot14(int) { return new ScriptRecord; }
     virtual LinkedItem *Slot19(ItemHeader *header);

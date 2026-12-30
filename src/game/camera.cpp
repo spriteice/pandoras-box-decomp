@@ -135,7 +135,7 @@ Class_002BBB08::Class_002BBB08(const ServerRecord *record) : Class_002BFC10(reco
 Class_002BBB08::~Class_002BBB08() {}
 
 // Make the header on the current heap. The record starts with the same tag as an ItemHeader.
-ItemHeader *Class_002BBB08::Slot10(const WadEntry *entry, const ItemHeader *data) {
+ItemHeader *Class_002BBB08::Slot10(WadEntry *entry, const ItemHeader *data) {
     return new CameraHeader(entry, reinterpret_cast<const CameraRecord *>(data));
 }
 

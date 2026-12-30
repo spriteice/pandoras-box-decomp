@@ -85,7 +85,7 @@ struct Class_002C0540 : ContextServerManager {
         }
     }
     // Make the record from the file and the wad entry's name.
-    virtual ItemHeader *Slot10(const WadEntry *entry, const ItemHeader *data) {
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data) {
         // Only the order shows the assert. The argument saves precede the allocation size.
         GAME_ASSERT();
         return new ContextServerRecord(static_cast<const ContextServerFile *>(data), entry->name);
