@@ -22,6 +22,16 @@ enum VibrationStage {
     VIBRATION_RELEASE
 };
 
+enum VibrationWaveKind {
+    VIBRATION_WAVE_OFF,
+    VIBRATION_WAVE_CONSTANT,
+    VIBRATION_WAVE_SINE,
+    VIBRATION_WAVE_SQUARE,
+    VIBRATION_WAVE_TRIANGLE,
+    VIBRATION_WAVE_RISING,
+    VIBRATION_WAVE_FALLING
+};
+
 // The wave of one motor.
 struct MotorWave {
     float frequency;                // 0x0
@@ -41,7 +51,7 @@ struct VibrationWaves {
     float release;                  // 0x34  seconds
 };
 
-// Adds an input to some of the wave parameters, or multiplies them by it.
+// The selected parameters use (input + bias) * scale as an addend or factor.
 struct VibrationModulator {
     unsigned int targets;           // 0x0
     int input;                      // 0x4  negative if unused
@@ -57,14 +67,14 @@ struct VibrationParams {
 
 // The vibration of a pad, with an envelope over the wave of the second motor.
 struct Vibration {
-    Pad *pad;                       // 0x0
+    Pad *controller;                // 0x0
     const VibrationParams *params;  // 0x4
     float time;                     // 0x8
     float phase1;                   // 0xC
     float phase2;                   // 0x10
     float inputs[VIBRATION_INPUT_COUNT]; // 0x14
     int held;                       // 0x24
-    int stage;                      // 0x28
+    VibrationStage stage;           // 0x28
 
     Vibration(Pad *pad);
     void Start(const VibrationParams *params);
@@ -73,12 +83,14 @@ struct Vibration {
     void Update();
 };
 
+// The default waves are constant on motor 1 and square on motor 2.
+// Input 0 scales both amplitudes and the offset of motor 2.
 extern VibrationParams D_0029C570;
 
 extern "C" {
 // The value of a wave at a phase from 0 to 1.
 float func_0017B288(unsigned int kind, float phase);
-// Probably a sine.
+// Sine approximation in radians.
 float func_00183A00(float x);
 }
 

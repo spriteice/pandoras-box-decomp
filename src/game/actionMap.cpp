@@ -2,7 +2,7 @@
 #include "game/libc.h"
 
 Class_002BAFC0::Class_002BAFC0(Pad *pad, const ActionMapConfig *config)
-    : pad(pad), config(config), actions(0), previousActions(0), unk18(0) {
+    : controller(pad), config(config), actions(0), previousActions(0), sequenceActions(0) {
     axes = new float[this->config->axisCount];
     previousAxes = new float[this->config->axisCount];
     func_0028943C(axes, 0, this->config->axisCount * sizeof(float));

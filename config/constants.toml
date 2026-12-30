@@ -74,6 +74,8 @@
     { address = 0x002b2958, first = "func_0017AB28" },
     { address = 0x002b2968, first = "func_0017AB28" },
     { address = 0x002b2978, first = "func_0017AB28" },
+    { address = 0x002b2990, first = "func_0017B288" },
+    { address = 0x002b29b0, first = "Update__9Vibration" },
     { address = 0x002b2dc0, first = "func_00183150" },
     { address = 0x002b2f18, first = "func_00188CA0" },
     { address = 0x002b2f20, first = "func_00188F20" },

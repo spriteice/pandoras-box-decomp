@@ -18,7 +18,8 @@ const int PAD_MOTOR_2 = 0x15;
 
 struct Pad {
     char pad0[0x10];                // 0x0
-    unsigned char unk10[0x18];      // 0x10  one byte for each value, see func_0017BF20
+    unsigned char values[0x16];     // 0x10  buttons, stick axes and motors
+    char pad26[2];                  // 0x26
     unsigned int buttons;           // 0x28  held now
     unsigned int previous;          // 0x2C  held at the reading before
     char pad30[0x190];              // 0x30

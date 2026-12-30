@@ -174,8 +174,8 @@ segments:
       - [0x79E60, cpp, game/00178E60]  # server factory
       - [0x7AEF0, cpp, game/00179EF0]  # the start and end of a frame
       - [0x7B398, cpp, game/0017A398]  # the server table and the lookups by name
-      - [0x7B940, cpp, game/0017A940]  # sys: boot, shutdown and the step of a frame
-      - [0x7BA18, asm, text_0017AA18]
+      - [0x7B940, cpp, game/0017A940]  # sys: boot, shutdown and main loop
+      - [0x7BA60, asm, text_0017AA60]  # ends of unused functions
       - [0x7BA78, cpp, game/0017AA78]  # file paths
       - [0x7BCA8, asm, text_0017ACA8]  # ends of unused functions
       - [0x7BCB8, cpp, game/0017ACB8]  # Class_002BD8E0 and its callbacks
@@ -183,7 +183,9 @@ segments:
       - [0x7C0C8, cpp, game/0017B0C8]  # remove a file handle
       - [0x7C108, asm, text_0017B108]  # end of an unused function
       - [0x7C110, cpp, game/0017B110]  # Class_002BD8A8
-      - [0x7C1D0, asm, text_0017B1D0]
+      - [0x7C1D0, asm, text_0017B1D0]  # ends of unused functions
+      - [0x7C200, cpp, game/0017B200]  # pad vibration and action map
+      - [0x7C8D0, asm, text_0017B8D0]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
@@ -386,6 +388,9 @@ segments:
       - [0x1B38C0, .rodata, game/002B28C0]  # jump table of the server factory
       - [0x1B3948, .rodata, game/002B2948]  # file path strings
       - [0x1B3980, rodata, rodata_002B2980]
+      - [0x1B3990, .rodata, game/002B2990]  # vibration wave jump table
+      - [0x1B39B0, .rodata, game/002B29B0]  # vibration stage jump table
+      - [0x1B39C8, rodata, rodata_002B29C8]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20
@@ -394,6 +399,7 @@ segments:
       - [0x1B3FC8, rodata, rodata_002B2FC8]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
+      - [0x1BBFC0, .rodata, game/002BAFC0]  # vtable of Class_002BAFC0
       - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string
       - [0x1BBFE8, rodata, rodata_002BAFE8]
       - [0x1BC348, .rodata, game/002BB348]  # vtable of Class_002BB348
