@@ -173,9 +173,9 @@ segments:
       - [0x799E0, cpp, game/001789E0]  # wad entry handlers and pools for lists
       - [0x79E60, cpp, game/00178E60]  # server factory
       - [0x7AEF0, cpp, game/00179EF0]  # the start and end of a frame
-      - [0x7B398, asm, text_0017A398]
-      - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
-      - [0x7B9B0, asm, text_0017A9B0]
+      - [0x7B398, cpp, game/0017A398]  # the server table and the lookups by name
+      - [0x7B940, cpp, game/0017A940]  # sys: boot, shutdown and the step of a frame
+      - [0x7BA18, asm, text_0017AA18]
       - [0x7BA78, cpp, game/0017AA78]  # file paths
       - [0x7BCA8, asm, text_0017ACA8]  # ends of unused functions
       - [0x7BCB8, cpp, game/0017ACB8]  # Class_002BD8E0 and its callbacks
@@ -198,6 +198,7 @@ segments:
       - [0x8BF50, asm, text_0018AF50]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
+      - [0x1370E0, cpp, game/002360E0]
       - [0x137108, cpp, game/00236108]
       - [0x137158, asm, text_00236158]
       - [0x137358, cpp, game/00236358]
@@ -215,7 +216,8 @@ segments:
       - [0x139800, cpp, game/00238800]
       - [0x139810, asm, text_00238810]
       - [0x139860, cpp, game/00238860]
-      - [0x139978, asm, text_00238978]
+      - [0x139978, cpp, game/00238978]
+      - [0x139B30, asm, text_00238B30]
       - [0x139CC0, cpp, game/00238CC0]
       - [0x13A180, asm, text_00239180]
       - [0x13A1D8, cpp, game/002391D8]
@@ -446,7 +448,7 @@ segments:
       - [0x1C1620, .rodata, game/002C0620]  # vtable of Class_002C0620
       - [0x1C1700, rodata, rodata_002C0700]
       - [0x1C17E0, .rodata, game/002C07E0]  # vtable of Class_002C07E0
-      - [0x1C1898, rodata, rodata_002C0898]
+      - [0x1C1898, .rodata, game/002C0898]  # vtable of Class_002C0898
       - [0x1C1978, .rodata, game/002C0978]  # vtable of Class_002C0978
       - [0x1C1A18, rodata, rodata_002C0A18]
       - [0x1C3998, .rodata, game/002C2998]  # vtable of Class_002C2998

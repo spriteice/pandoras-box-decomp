@@ -112,19 +112,36 @@ struct ServerManager : Class_002C0978 {
     virtual Class_002C0978 *Slot26(ItemHeader *header) = 0;
 };
 
+// The common base of the root server, the server of type 16 and Class_002BFC10. Its
+// name is ours. It registers itself and allows everything its servers ask.
+struct RegisteredManager : ServerManager {
+    RegisteredManager(const ServerRecord *record) : ServerManager(record) {}
+    // See ServerManager's destructor.
+    virtual ~RegisteredManager() {}
+    // Slot2 is SetServerOf(id, this). It lies before the static initialiser with the
+    // shared methods above, so both slots remain in assembly like them.
+    virtual inline void Slot2();
+    virtual inline void Slot3();
+    virtual int Slot23(Class_002C0978 *server) { return 1; }
+    virtual int Slot24(Class_002C0978 *) { return 1; }
+    virtual int Slot25(Class_002C0978 *) { return 1; }
+    // Slot5 tries this before creating a new item.
+    virtual Class_002C0978 *Slot26(ItemHeader *header) { return 0; }
+};
+
 // A server of one wad for items in a plain list, like Class_002C0700 for
 // instances. Its constructor sets the same fields, and slots 22 to 26 of the manager
 // Class_002C3040 use them the same way. The slots declared without a body
 // stay in assembly. The parameters of slots 21 to 25 have ServerManager's type,
 // although these servers hold other items.
-struct Class_002BFC10 : ServerManager {
+struct Class_002BFC10 : RegisteredManager {
     unsigned int references;        // 0x30
     unsigned int starts;            // 0x34
     ItemServerRecord *record;       // 0x38
     ServerItemListBase list;        // 0x3C  child servers
     wadContext *wad;                // 0x44
 
-    Class_002BFC10(const ServerRecord *record) : ServerManager(record) {
+    Class_002BFC10(const ServerRecord *record) : RegisteredManager(record) {
         id = record->tag;
         unk6 = 0xFFFF;
         references = 1;
@@ -135,7 +152,6 @@ struct Class_002BFC10 : ServerManager {
     virtual ~Class_002BFC10() {}
     // No additional setup.
     virtual void Slot2() {}
-    virtual inline void Slot3();
     // No header from a file.
     virtual ItemHeader *Slot10(WadEntry *, const ItemHeader *) { return 0; }
     virtual inline ServerItem *Slot19(ItemHeader *header);
@@ -146,11 +162,6 @@ struct Class_002BFC10 : ServerManager {
         item->unk6 = index;
         return 1;
     }
-    virtual int Slot23(Class_002C0978 *item) { return 1; }
-    virtual int Slot24(Class_002C0978 *) { return 1; }
-    virtual int Slot25(Class_002C0978 *) { return 1; }
-    // Slot5 tries this before creating a new item.
-    virtual Class_002C0978 *Slot26(ItemHeader *header) { return 0; }
 };
 
 inline Class_002BFC10 *ItemServerRecord::ListServer() const {

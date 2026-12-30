@@ -32,8 +32,13 @@ extern unsigned int D_00331070;     // FRAME pixel format of the display buffer,
 extern int D_0033382C;              // the first page after them
 extern int D_00331078;              // number of the current display mode
 
+extern "C" {
+// Set the first mode at startup, among other things.
+void func_00182FF0(DisplayMode *mode);
 // Wait for a vblank and apply the mode.
-extern "C" void func_001830D8(DisplayMode *mode, int reset);
+void func_001830D8(DisplayMode *mode, int reset);
+void func_00183330(void);
+}
 
 namespace vid {
 void Flip();

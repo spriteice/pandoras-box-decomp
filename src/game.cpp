@@ -38,6 +38,7 @@
 #include "game/listPool.cpp"
 #include "game/serverFactory.cpp"
 #include "game/frame.cpp"
+#include "game/serverTable.cpp"
 #include "game/sys.cpp"
 #include "game/file.cpp"
 #include "game/Class_002C03A8.cpp"

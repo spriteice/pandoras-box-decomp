@@ -42,7 +42,11 @@ static inline Pad &PadAt(int index) {
     return D_002FD9C0[index];
 }
 
+extern "C" {
+// Close both pads and end the pad library.
+void func_0017C050(void);
 // Read both pads.
-extern "C" void func_0017C398(void);
+void func_0017C398(void);
+}
 
 #endif

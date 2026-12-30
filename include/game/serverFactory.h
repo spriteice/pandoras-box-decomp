@@ -100,10 +100,10 @@ extern Pool *D_00334F44;
 extern Pool *D_00334F48;
 
 // The server of type 16.
-struct Class_002BB268 : ServerManager {
+struct Class_002BB268 : RegisteredManager {
     unsigned int nextId;            // 0x30  Slot10 assigns it when Type() is zero
 
-    Class_002BB268(const ServerGroupRecord *record) : ServerManager(record), nextId(0) {
+    Class_002BB268(const ServerGroupRecord *record) : RegisteredManager(record), nextId(0) {
         // The original reads the capacity before it asks for the heap.
         unsigned int capacity = unk18;
         D_00334F44 = func_0013D910(func_0013E090(), 0xA4, capacity, 0, ALLOCATION_ALIGNMENT);
@@ -111,17 +111,11 @@ struct Class_002BB268 : ServerManager {
         func_00135FC0(16);
     }
     virtual ~Class_002BB268();
-    virtual void Slot2();
-    virtual void Slot3();
     virtual void Slot7(ServerItem *item);
     virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
     virtual ServerItem *Slot19(ItemHeader *header);
     virtual void Slot21(Class_002C0978 *item);
     virtual int Slot22(Class_002C0978 *item, ItemHeader *header);
-    virtual int Slot23(Class_002C0978 *item);
-    virtual int Slot24(Class_002C0978 *item);
-    virtual int Slot25(Class_002C0978 *item);
-    virtual Class_002C0978 *Slot26(ItemHeader *header);
 };
 
 // The two other factories share all but the destructor, update and creation.
