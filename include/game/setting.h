@@ -312,7 +312,8 @@ struct Class_002C0290 : Class_002C0308 {
 
     unsigned short *value;         // 0x18
 
-    Class_002C0290(const char *name, unsigned short *address) : Class_002C0308(name), value(address) {
+    Class_002C0290(const char *name, unsigned short *address)
+        : Class_002C0308(name), value(address) {
         format.word = SETTING_UNSIGNED_SHORT;
     }
 

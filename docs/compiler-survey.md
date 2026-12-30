@@ -908,6 +908,10 @@ itself is in [classes.md](classes.md#layout).
   `include/game/setting.h` and `func_0017D970` in `src/game/setting.cpp`).
   With a local pointer to the destination bytes it stores all four separately,
   and an inline helper for the copy alone changes the code too.
+- A bit-field that is shifted down before the test for zero, then masked again
+  when it is used, comes from a getter (`SettingFormat::Count` in
+  `include/game/setting.h`). A direct read of the field tests it in place, and
+  a getter that shifts and masks a plain word is masked only once.
 - The 16-bit float conversions in `Class_002C01A0` use `FloatFromBits`
   to set the scale through an unsigned integer reference to a float.
   With a union for the scale the compiler orders both conversions differently.
