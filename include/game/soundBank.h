@@ -117,7 +117,7 @@ extern int D_0029C394;              // next sound to request, -1 when no bank is
 extern DriverFileStatus *D_0029C398; // in the status block
 extern int D_0029C39C;              // the lowest nonzero values seen in the status block
 extern int D_0029C3A0;
-extern int D_0029C3A8;              // first reply to command 0x1A, cleared by the second
+extern int D_0029C3A8;              // first reply to command 0x1A, which nothing reads
 extern int D_0029C3B0;              // second reply, compared with the last number sent
 extern int D_0029C804;              // files held in the slot
 extern ServerNodeHead D_002FD8C8;   // banks being loaded

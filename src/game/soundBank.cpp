@@ -144,7 +144,8 @@ static inline const DriverBankStatus &BankStatus(int handle) {
     return D_0029BE50->banks[slot];
 }
 
-// Request up to eight ids per bank each update. Return the bank after the last request.
+// Request up to eight ids per bank each update. Once every sound has been asked for,
+// return the bank to its server.
 void func_00173090() {
     for (SoundBankIterator it(&D_002FD8C8); it.More();) {
         SoundBank *bank = it.Get();
@@ -239,12 +240,12 @@ int func_00173430(const SoundId *id) {
     return ((id->value >> 4) & 0xFFF) == (D_0029BE50->banks[id->value & 0xF].value & 0xFFF);
 }
 
-// The first of two results the server asks the driver for in each frame.
+// The driver's reply to the number sent at the start of an update.
 void func_00173480(int result, long) {
     D_0029C3A8 = result;
 }
 
-// The second result clears the first.
+// The reply to the number sent at the end of an update. It clears the first.
 void func_00173490(int result, long) {
     D_0029C3B0 = result;
     D_0029C3A8 = 0;
