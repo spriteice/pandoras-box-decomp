@@ -385,4 +385,4 @@ why = "VU0's vsubz subtracts the z lanes of two vectors and writes z only."
 file = "src/game/scriptPlayer.cpp"
 function = "ReadUnalignedWord"
 uses = ["asm"]
-why = "All five reads in func_001452F8 have a cursor calculation between lwl and lwr. Packed members, memcpy and __builtin_getunaligned keep the halves together."
+why = "An exception spriteice approved on 2026-12-30 for func_001452F8, no others: C++ can read an unaligned word. All five reads in the original have a cursor calculation between lwl and lwr. Packed members, memcpy and __builtin_getunaligned keep the halves together."

@@ -755,7 +755,11 @@ itself is in [classes.md](classes.md#layout).
 - In all five unaligned reads in the interpreter, the compiler schedules a
   pointer calculation between the two halves of the load. Packed members,
   `memcpy` from the stream and `__builtin_getunaligned` keep the halves
-  together, so `ReadUnalignedWord` uses a separate `asm` for each.
+  together, so `ReadUnalignedWord` uses a separate `asm` for each. spriteice
+  allowed that on 2026-12-30 for this function only. In the rest of the game
+  region 53 of 54 such reads are together. The other is in `func_0016F1D8`,
+  which has four of the 53. Any other function that needs the helper needs a
+  new approval.
 
 ## Running the survey
 
