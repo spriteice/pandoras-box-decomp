@@ -4,7 +4,10 @@
 #include "game/Class_002C03A8.h"
 #include "game/file.h"
 
-// A path record starts with this byte.
+// The high half of a tag selects the record. The low half of a value tag gives its size code.
+const unsigned char SETTING_ENTER_TAG = 0x10;
+const unsigned char SETTING_VALUE_TAG = 0x20;
+const unsigned char SETTING_LEAVE_TAG = 0x40;
 const unsigned char SETTING_PATH_TAG = 0x80;
 const int SETTING_FILE_BUFFER_SIZE = 0x1000;
 const int SETTING_FILE_HALF_SIZE = SETTING_FILE_BUFFER_SIZE / 2;
