@@ -21,10 +21,10 @@ void func_00140AB8(void);
 void func_00140C28(void);
 // Empty in the original.
 void func_0017E770(void);
-// Only returns 0.
+// These three only return 0.
+int func_0021FD20(void);
+int func_0021FEF0(void);
 int func_0021FEF8(void);
-void func_0017A910(void);
-void func_0017A9B0(void);
 // Run the game until D_0029C4D8 is set.
 void func_0017AA18(void);
 void func_0017BC80(void);

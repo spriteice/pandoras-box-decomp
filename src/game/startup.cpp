@@ -1,5 +1,6 @@
 #include "game/startup.h"
 #include "game/listPool.h"
+#include "game/serverTable.h"
 #include "game/snd.h"
 #include "game/sys.h"
 #include "game/unknown.h"

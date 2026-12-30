@@ -1,4 +1,6 @@
 #include "game/libkernl.h"
+#include "game/serverTable.h"
+#include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/sys.h"
 #include "game/unknown.h"
@@ -16,5 +18,18 @@ void sys::Boot2() {
     AddDmacHandler(8, handler_00157358, 0);
     func_00182810();
     func_0021C788();
+    func_0017D778();
+}
+
+extern "C" void func_0017A9B0(void) {
+    func_0021FEF0();
+    func_0026BB30();
+    func_00183330();
+    func_0017C050();
+}
+
+extern "C" void func_0017A9E8(void) {
+    func_0017A830();
+    func_0021FD20();
     func_0017D778();
 }

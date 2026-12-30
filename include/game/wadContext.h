@@ -87,9 +87,24 @@ inline wadContext *CurrentWad() {
     return static_cast<wadContext *>(ServerOf(27)->Slot18());
 }
 
-extern "C" void *func_0017A658(const char *name);
-extern "C" void *func_0017A700(unsigned int key);
-extern "C" Pool *func_00187868(wadContext *wad, unsigned int index, unsigned int itemSize,
-                               int count, int grow, unsigned int alignment);
+extern "C" {
+// These three look in the current database, then in the current wad, its children and
+// the global database. They return null for a missing name. The first also reports
+// whether the name was found, since a stored value can be null.
+void *func_0017A588(const char *name, int *found);
+void *func_0017A658(const char *name);
+void *func_0017A700(unsigned int key);
+// The wad that holds the name, from the current one down. Needs a current wad.
+wadContext *func_0017A7A8(const char *name);
+// Add an entry to the current database.
+void func_0017A7F0(const char *name, void *value);
+// The wad in this tree whose own database holds the name, or null.
+wadContext *func_00186678(wadContext *wad, const char *name);
+// Search the tree of wads by name or hash, then the global database.
+void *func_00186818(wadContext *wad, const char *name);
+void *func_001868F0(wadContext *wad, unsigned int hash);
+Pool *func_00187868(wadContext *wad, unsigned int index, unsigned int itemSize,
+                    int count, int grow, unsigned int alignment);
+}
 
 #endif

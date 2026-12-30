@@ -407,7 +407,7 @@ extern int D_0029C314;              // listeners made
 extern SoundListener *D_003053EC;   // the first listener, made without an owner
 extern float D_0029C370;            // weighted sum of func_00172870
 extern float D_0029C374;            // sum of the weights
-extern int D_0032EC50;              // nonzero blocks sound selection in the update
+extern int D_0032EC50;              // 1 while server 0 has the servers paused, which blocks sound selection
 extern float soundDirectionality;   // of type 1 emitters
 extern int D_0029C320;              // slow-motion offset, except for groups 1 and 11
 extern const char *reverbPresetNames[REVERB_PRESET_COUNT];
