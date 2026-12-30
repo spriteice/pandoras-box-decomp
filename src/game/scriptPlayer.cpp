@@ -424,9 +424,9 @@ const float EQUAL_TOLERANCE = 0.000001f;
 
 // Run until a zero action. The object must be a clip or have one as an ancestor.
 // Actions from 0x80 carry a 16-bit length. Jumps start at the end of the operands.
-// All paths start at the original clip, not at the current target, so an empty path
-// in ACTION_SET_TARGET or ACTION_SET_TARGET_2 gives that clip back. Both can leave
-// target null. Then playback changes, commands and new variable values are dropped,
+// Paths start at the original clip, except in variable names, where they start at the
+// current target. So an empty path in ACTION_SET_TARGET or ACTION_SET_TARGET_2 gives
+// the original clip back. Both can leave target null. Then playback changes, commands and new variable values are dropped,
 // and every variable reads as an empty string, even one named with a path. Properties
 // and a frame named with a path still work.
 // Pushes and pops never check the stack bounds. For an unknown property,
