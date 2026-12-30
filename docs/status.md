@@ -76,8 +76,9 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue the red-black tree in `src/game/stdTree.cpp` with the removal of
-  a node, `func_00177B80`. It is declared in `include/game/stdTree.h`.
+- Continue with `func_001789E0`, the wad entry handler that finds or creates an
+  item, registers its name and links it into a list. It takes its list items
+  from the pools in `src/game/listPool.cpp`. Four short handlers follow it.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.

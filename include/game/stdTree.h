@@ -124,6 +124,16 @@ struct stdTreeNode {
         }
     }
 
+    // The same with an assert. One padded join in func_001785F0 shows it, after
+    // the parent of a red sibling on the left turns red. The mirrored call
+    // matches with both methods. func_00176CF8 needs the one without.
+    void SetRed() {
+        if (this != D_0029C4B4) {
+            GAME_ASSERT();
+            m_value |= TREE_NODE_RED;
+        }
+    }
+
     // Color the node black.
     void func_00239168() {
         m_value &= TREE_NODE_VALUE_MASK;

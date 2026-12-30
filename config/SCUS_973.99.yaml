@@ -170,6 +170,8 @@ segments:
       - [0x76450, asm, text_00175450]
       - [0x76740, cpp, game/00175740]  # string hashes and the string database
       - [0x799D0, asm, text_001789D0]
+      - [0x79D38, cpp, game/00178D38]  # pools for lists
+      - [0x79E60, asm, text_00178E60]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
       - [0x7B9B0, asm, text_0017A9B0]
       - [0x7BA78, cpp, game/0017AA78]  # file paths

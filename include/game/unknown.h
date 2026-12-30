@@ -30,8 +30,6 @@ void func_0017E770(void);
 int func_0021FEF8(void);
 // Set the function called after each frame flip and return the previous one.
 FrameCallback func_00179EF0(FrameCallback callback);
-// Make a pool of 12-byte items and keep it in D_0029C4C0.
-void func_00178D38(int count, int grow);
 void func_0017A910(void);
 void func_0017A9B0(void);
 // Run the game until D_0029C4D8 is set.

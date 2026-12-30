@@ -230,7 +230,7 @@ void func_001785F0(stdTree *tree, stdTreeNode *node) {
             stdTreeNode *sibling = parent->Right();
             if (sibling->IsRed()) {
                 sibling->func_00239168();
-                parent->func_00239140();
+                parent->SetRed();
                 func_00175DD8(tree, parent);
                 parent = node->Parent();
                 sibling = parent->Right();
@@ -260,8 +260,7 @@ void func_001785F0(stdTree *tree, stdTreeNode *node) {
             stdTreeNode *sibling = parent->Left();
             if (sibling->IsRed()) {
                 sibling->func_00239168();
-                GAME_ASSERT();
-                parent->func_00239140();
+                parent->SetRed();
                 func_001763E8(tree, parent);
                 parent = node->Parent();
                 sibling = parent->Left();

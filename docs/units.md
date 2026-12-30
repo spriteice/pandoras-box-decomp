@@ -32,12 +32,17 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   a node and free one. The source also supplies the heap name "RB NODE Heap".
   The inline block adds the implicit constructor of the database.
 - `src/game/stdTree.cpp` supplies both rotations of the red-black tree,
-  the search by key, the deletion of a subtree and the insertion with its
-  recoloring. These seven functions share a range with the string database.
+  the search by key, the deletion of a subtree, and the insertion and the
+  removal of a node, each with its recoloring. These nine functions share a
+  range with the string database. The removal of a node with children copies
+  the key and the value of its replacement and frees the replacement instead.
   A duplicate key leaves the new node unlinked, and the caller still gets it.
   The inline block adds the node constructor and the two methods that set
   the color. The top bit of the value marks a red node. Empty links point
   to a shared black node.
+- `src/game/listPool.cpp` supplies six functions for the pools of 12-byte list
+  items. They make the default pool, select a pool, take and free items, and
+  choose the pool for a new list.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
