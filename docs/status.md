@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 718 / 5,935 | 9 | 152,304 / 1,488,080 | 10.23% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 753 / 5,935 | 9 | 160,552 / 1,488,080 | 10.79% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 718 / 6,839 | 9 | 152,304 / 1,686,436 | 9.03% |
+| All of `.text` |  | 753 / 6,839 | 9 | 160,552 / 1,686,436 | 9.52% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -33,7 +33,7 @@ Functions marked `FAKEMATCH`: 0.
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 1 / 3 | 12 / 87,808 | 0.01% |
-| `.rodata` | 63 / 102 | 8,100 / 89,368 | 9.06% |
+| `.rodata` | 71 / 111 | 9,580 / 89,368 | 10.72% |
 
 <!-- progress: end -->
 
@@ -157,8 +157,8 @@ Functions marked `FAKEMATCH`: 0.
   template. The tools refuse templates, so the source writes the two bases as
   separate plain classes. The bases of their managers are another such set:
   `ItemServerManager`, `ContextServerManager` and `Class_002C3040` (partly in assembly).
-  So are the bases of the managers' groups: `Class_002C2A78` (still in
-  assembly), `Class_002C3120` and `Class_002C2F80`. The array
+  The group bases `Class_002C2A78`, `Class_002C3120`, `Class_002C2F80`
+  and `Class_002C3B28` also repeat the same methods. The array
   `Class_002BF448` and its base `Class_002C2E18` were probably templates too:
   16 and 8 other functions have the code of their destructors.
 - Add game functions that share strings or use out-of-line inline

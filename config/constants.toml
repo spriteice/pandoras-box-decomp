@@ -68,6 +68,7 @@
     { address = 0x002b2870, first = "func_00174768" },
     { address = 0x002b2888, first = "func_00174768" },
     { address = 0x002b2898, first = "func_00175CD0" },
+    { address = 0x002b28c0, first = "Slot19__14Class_002BD6E8PC17ServerGroupRecord" },
     { address = 0x002b2948, first = "func_0017AA88" },
     { address = 0x002b2950, first = "func_0017AB28" },
     { address = 0x002b2958, first = "func_0017AB28" },

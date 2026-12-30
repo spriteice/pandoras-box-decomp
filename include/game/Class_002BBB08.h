@@ -16,7 +16,7 @@ struct Class_002BBB08 : Class_002BFC10 {
 
 // The manager of the camera servers.
 struct Class_002BBA28 : Class_002C3040 {
-    Class_002BBA28(const ServerGroupRecord *record);
+    Class_002BBA28(const ServerGroupRecord *record) : Class_002C3040(record) {}
     virtual void Slot3();
     // Allocate a camera server from its record.
     virtual Class_002C0978 *Slot19(ItemHeader *header) {
@@ -25,6 +25,21 @@ struct Class_002BBA28 : Class_002C3040 {
     // Let the virtual destructor free the server.
     virtual void Slot21(Class_002C0978 *server) {
         delete server;
+    }
+};
+
+// The cameras' group. Its default manager is a Class_002BBA28.
+struct Class_002BB968 : Class_002C2F80 {
+    Class_002BB968(const ServerGroupRecord *record) : Class_002C2F80(record) {
+        func_00135FC0(9);
+    }
+    virtual ~Class_002BB968() {}
+    // The same as in the base, but the original has a copy of its own.
+    virtual void Slot3() { DefaultServer()->Slot3(); }
+    // Use the group's own id for both halves of the new manager's tag.
+    virtual Class_002C3040 *Slot22() {
+        ServerGroupRecord record(id, unk18, unk14, unkCC, unkD0);
+        return new Class_002BBA28(&record);
     }
 };
 

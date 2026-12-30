@@ -858,6 +858,10 @@ itself is in [classes.md](classes.md#layout).
   one copy of its code and still pad the second branch. In `func_001789E0`
   both branches call `AppendToCurrentRecord`. A single call after them
   loses the padding and tests the header for null again.
+- A push onto a global stack can have two asserts. In slot 16 of
+  `Class_002BFD50` (`src/game/serverFactory.cpp`), one in the helper keeps
+  the argument load ahead of the stack address. One in the stack method
+  keeps the index load ahead of the address of the separate copy.
 
 ## Running the survey
 

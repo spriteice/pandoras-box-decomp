@@ -147,8 +147,13 @@ sha256 = "f1218297405222bae61bbf1fff7061713c8a48f68cb8d096222af30afd648191"
 
 [[rodata]]
 address = 0x002b28a8
-size = 0xa0
-sha256 = "e1cf1f168c4a16c4ea4f62050b355b70aa7c8bc1aa93f9aceedba9e4c9983b15"
+size = 0x18
+sha256 = "3f41a78adb9b08a9f574d599dfed3e7bd1a24da07dafc65b4d3b1532ef6cd621"
+
+[[rodata]]
+address = 0x002b28c0
+size = 0x88
+sha256 = "d15e8c260e633359381126e91b01ed8f10c1db88682e69742464c0db27de3d0c"
 
 [[rodata]]
 address = 0x002b2948
@@ -207,8 +212,13 @@ sha256 = "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
 
 [[rodata]]
 address = 0x002bafe8
-size = 0xa40
-sha256 = "5933fd9c155e092f6388174285658efff1441610c78db125aa0b1364967d53b9"
+size = 0x980
+sha256 = "ad543b07cbc1fcb3cedb5a1d002133b597bbf2b268039586b526d4238872cc02"
+
+[[rodata]]
+address = 0x002bb968
+size = 0xc0
+sha256 = "e0ad57d4b98d0db3022f5c6e287cd91d41b55358677bf7ca0e877a61fc0a7550"
 
 [[rodata]]
 address = 0x002bba28
@@ -222,8 +232,23 @@ sha256 = "c472d6b6a2ba62062488567a00a948a4fb397e80580cf37ac659f8439e3a1747"
 
 [[rodata]]
 address = 0x002bbbe8
-size = 0x15f0
-sha256 = "ba4c79b927086f946217f544e6421c49f4cd965d4f89e0a26d917b82c522426f"
+size = 0xc0
+sha256 = "a1b6b3c1732682fdf7f7906a41ae51683a13d1018982a4feb2a52b59ac76f8e9"
+
+[[rodata]]
+address = 0x002bbca8
+size = 0x1c0
+sha256 = "5d0944fa76734285e381698b8af85755c51c0fb501d033b5d2f72dba8d7e1104"
+
+[[rodata]]
+address = 0x002bbe68
+size = 0xc0
+sha256 = "4c316988d5b8a252d3bad559d8c547db1031da531ccec31149849e835c70ebfe"
+
+[[rodata]]
+address = 0x002bbf28
+size = 0x12b0
+sha256 = "6c26de2c499088e1b57bba634caaa7f79287b7ba330286bd76a1e135e11791ed"
 
 [[rodata]]
 address = 0x002bd1d8
@@ -392,5 +417,10 @@ sha256 = "8b2d726a2f02c677c968d75b9c7eda5f2b3e824fc35d4eb11c4a97a137d6b54d"
 
 [[rodata]]
 address = 0x002bfd50
-size = 0x658
-sha256 = "4678c74fd2c35748f9a724b397c6c4f14e1a3a914d131fe004fd88b1af6ce84a"
+size = 0xc0
+sha256 = "318c91f4e3770175dcde6e534d8b5d24ab3a53a2f58c7351144fba40d610fa0c"
+
+[[rodata]]
+address = 0x002bfe10
+size = 0x598
+sha256 = "524623e4a4a1d2ddee986fe8820c343d6bb2dfb0309f9e066947898968c13804"

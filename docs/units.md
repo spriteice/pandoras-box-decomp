@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 49 parts. Its one object supplies 132
-  `cpp` ranges and 63 `.rodata` ranges with 15 jump tables, 39 vtables,
+- `src/game.cpp` includes 50 parts. Its one object supplies 141
+  `cpp` ranges and 71 `.rodata` ranges with 16 jump tables, 46 vtables,
   59 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
@@ -49,6 +49,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   where a node stores the header pointer. The head's pool is selected
   before taking or freeing nodes. For the head itself, allocation and
   release each look up the pool again.
+- `src/game/serverFactory.cpp` supplies slot 19 of the type 5 server and
+  its jump table. It creates servers for 24 types. The inline block adds
+  34 functions for the groups and their bases.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -236,15 +239,15 @@ as `.sbss` and link-once sections have no range in the split.
 
 ## Vtables
 
-The [class map](classes.md) finds 543 labels containing 545 tables in
+The [class map](classes.md) finds 544 labels containing 545 tables in
 `.rodata`, from `0x002B85E8` to `0x002C3D80` exclusive. There are small
 interruptions for strings, pointers and other constants. Every table
 has a null RTTI pointer and one zero terminator. Four use negative
 adjustments. All referencing functions start before the first EE
 function of 989snd.
-By lowest referencing function address, consecutive labels descend 358
-times, ascend 116 times and tie 68 times. This ordering alone cannot
-assign tables to units.
+Code refers to 543 of the labels. By lowest referencing function address,
+those labels descend 358 times, ascend 116 times and tie 68 times.
+This ordering alone cannot assign tables to units.
 
 With build 136 and the game flags including `-g -fno-rtti`, the object
 defining the first non-inline virtual emits the table. A
@@ -292,7 +295,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Thirty-nine tables link this way, starting with `Class_002BE9F8` (an ordinary
+Forty-six tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -337,6 +340,12 @@ Its table inherits 23 of 26 slots from `Class_002BF7A0`, whose own table
 remains in assembly. The manager makes `renEEPrimContext`, whose table at
 `0x002BD2A8` overrides slot 3 of `Class_002BF880` to link the visible
 instances' parts into the render lists.
+
+The factory brings in the groups for scripts (`Class_002BD910`), lights
+(`Class_002BBBE8`), type 7 (`Class_002BBE68`), cameras (`Class_002BB968`)
+and wads (`Class_002BFD50`). The script and wad groups also bring in their
+bases `Class_002C2A78` and `Class_002C3B28`. All seven tables have 22 methods.
+The wad group overrides slots 16 and 17 to push and pop a wad and its children.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

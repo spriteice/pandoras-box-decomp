@@ -791,6 +791,34 @@ struct Class_002C0978 : ServerItem {
     virtual Class_002C0978 *Slot18() { return 0; }
 };
 
+// Slots 6 and 8 count active items without linking them.
+struct CountingServer : Class_002C0978 {
+    unsigned int unk24;             // 0x24
+    unsigned int count;             // 0x28
+
+    CountingServer(const ServerRecord *record) : Class_002C0978(record), count(0) {
+        magic.value = record->magic;
+    }
+    virtual void Slot2();
+    virtual void Slot4();
+    virtual ServerItem *Slot5(ItemHeader *header);
+    virtual int Slot6(ServerItem *item);
+    virtual int Slot8(ServerItem *item);
+    virtual void Slot9(ServerItem *item);
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
+    virtual void Slot11(WadEntry *entry, const ItemHeader *data);
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual ServerItem *Slot19(ItemHeader *header);
+    virtual ServerItem *Slot20();
+    virtual void Slot21(ServerItem *item);
+    virtual int Slot22(ServerItem *item, ItemHeader *header);
+    virtual int Slot23(ServerItem *item);
+    virtual int Slot24(ServerItem *item);
+    virtual int Slot25(ServerItem *item);
+    virtual ServerItem *Slot26(ItemHeader *header);
+};
+
 struct ContextServerManager;
 
 // The server of each item type.
@@ -1038,14 +1066,61 @@ struct Class_002C07E0 : Class_002C0978 {
     }
 };
 
-// The script group has a separate set of stack methods.
+struct ItemServerManager;
+
+// The base of the script group. It repeats Class_002C2F80 with another type of manager.
 struct Class_002C2A78 : Class_002C07E0 {
     ServerObjectStack objects;      // 0x48
     unsigned int unkCC;             // 0xCC
     unsigned int unkD0;             // 0xD0
     unsigned int defaultIndex;      // 0xD4
 
-    Class_002C2A78(const ServerGroupRecord *record);
+    // Save the defaults for the manager created by Slot2.
+    Class_002C2A78(const ServerGroupRecord *record)
+        : Class_002C07E0(record) {
+        unkD0 = record->unk18;
+        unkCC = record->unk14;
+        defaultIndex = 0;
+        magic.value = record->magic;
+    }
+
+    // Slot2 installs the manager in this slot.
+    Class_002C0978 *DefaultServer() {
+        return ServerAt(defaultIndex);
+    }
+
+    // Install this table before calling the group destructor.
+    virtual inline ~Class_002C2A78();
+    virtual inline void Slot2();
+    // Update through the default manager.
+    virtual void Slot3() { DefaultServer()->Slot3(); }
+    // Suspend through the default manager.
+    virtual void Slot12() { DefaultServer()->Slot12(); }
+    // Resume through the default manager.
+    virtual void Slot13() { DefaultServer()->Slot13(); }
+    // Ask the current server or the default manager for a record.
+    virtual ItemHeader *Slot14(int useDefault) {
+        if (useDefault) {
+            return DefaultServer()->Slot14(0);
+        }
+        return ServerAt(objects.Top()->unk1C)->Slot14(0);
+    }
+    // Make the server current.
+    virtual void Slot16(ServerItem *object) {
+        objects.Push(static_cast<Class_002C0978 *>(object));
+    }
+    // Restore the preceding server.
+    virtual Class_002C0978 *Slot17() { return objects.Pop(); }
+    // Return null when the stack is empty.
+    virtual Class_002C0978 *Slot18() { return objects.Current(); }
+    // Only server records go to the default manager.
+    virtual unsigned int Slot19(const ItemHeader *header) {
+        if (header->tag & (SERVER_RECORD_FLAG << 16)) {
+            return defaultIndex;
+        }
+        return objects.Top()->unk1C;
+    }
+    virtual ItemServerManager *Slot22() = 0;
 };
 
 struct Class_002C3040;
