@@ -139,13 +139,13 @@ void func_0017CE00(const char *name, unsigned int type, unsigned int value8, uns
     func_0017C688(parentName);
 }
 
-void func_0017CF28(WadEntry **entry, const ItemHeader **payload) {
+void func_0017CF28(WadEntry **entry, const void **payload) {
     // The original writes the count over the start of the name. func_0017C808
     // uses the offset of the size.
     D_00304718 = WAD_NAME_OFFSET;
     AppendInt(D_00304710);
     *entry = (WadEntry *)D_00304714;
-    *payload = (const ItemHeader *)(D_00304714 + sizeof(WadEntry));
+    *payload = D_00304714 + sizeof(WadEntry);
 }
 
 void func_0017CF78(const char *name, unsigned int type) {
@@ -154,9 +154,10 @@ void func_0017CF78(const char *name, unsigned int type) {
     strcat(text, "_engine");
     func_0017CE00(text, type, 1024, 1024, 0, 0, D_002B1300, 0);
     WadEntry *entry;
-    const ItemHeader *payload;
+    const void *payload;
     func_0017CF28(&entry, &payload);
-    ItemHeader *header = ServerOf(payload->tag & 0xFFFF)->Slot10(entry, payload);
+    const ItemHeader *data = static_cast<const ItemHeader *>(payload);
+    ItemHeader *header = ServerOf(data->tag & 0xFFFF)->Slot10(entry, data);
     ServerItem *item = ServerOf(header->tag & 0xFFFF)->Slot5(header);
     ServerOf(item->type)->Slot6(item);
     ServerOf(item->type)->Slot16(item);

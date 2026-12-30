@@ -61,7 +61,7 @@ void func_0017CE00(const char *name, unsigned int type, unsigned int value8, uns
                    unsigned int magic, unsigned int unshared, const char *parentName,
                    unsigned int flags);
 // Finish an entry without handling it, and return its two parts.
-void func_0017CF28(WadEntry **entry, const ItemHeader **payload);
+void func_0017CF28(WadEntry **entry, const void **payload);
 // Create a type's default item server and make it current.
 void func_0017CF78(const char *name, unsigned int type);
 }
