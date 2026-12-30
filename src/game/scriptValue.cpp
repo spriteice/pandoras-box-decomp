@@ -211,7 +211,7 @@ extern "C" char *func_00143E98(int type, const void *data) {
         GAME_ASSERT();
     }
     char *copy = (char *)func_00143C58(strlen(text) + 1);
-    func_00289910(copy, text);
+    strcpy(copy, text);
     return copy;
 }
 

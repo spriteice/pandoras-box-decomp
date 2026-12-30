@@ -90,8 +90,30 @@ struct ScriptChild {
     ScriptPlacement *placement;    // 0x4  or null
 };
 
-// A clip, the kind of object that a path can name. Only the first 0x2C of its 0x58 bytes
-// are described.
+// Flash's numbers for the properties of a clip.
+enum ScriptProperty {
+    PROPERTY_X = 0,
+    PROPERTY_Y = 1,
+    PROPERTY_X_SCALE = 2,
+    PROPERTY_Y_SCALE = 3,
+    PROPERTY_CURRENT_FRAME = 4,
+    PROPERTY_TOTAL_FRAMES = 5,
+    PROPERTY_ALPHA = 6,
+    PROPERTY_VISIBLE = 7,
+    PROPERTY_WIDTH = 8,
+    PROPERTY_HEIGHT = 9,
+    PROPERTY_ROTATION = 10,
+    PROPERTY_TARGET = 11,
+    PROPERTY_FRAMES_LOADED = 12,
+    PROPERTY_NAME = 13,
+    PROPERTY_DROP_TARGET = 14,
+    PROPERTY_URL = 15,
+    PROPERTY_QUALITY = 16,
+    PROPERTY_FOCUS_RECT = 17,
+    PROPERTY_SOUND_BUFFER_TIME = 18,
+};
+
+// A clip, the kind of object that a path can name.
 struct Class_002BF4C0 : Class_002BF4E0 {
     const char *name;              // 0x8  or null
     int playing;                   // 0xC
@@ -103,6 +125,16 @@ struct Class_002BF4C0 : Class_002BF4E0 {
     ScriptPlayer *player;          // 0x20
     ScriptVariableTable variables; // 0x24
     ScriptChild *children;         // 0x28
+    unsigned char pad2C[8];
+    int visible;                   // 0x34
+    float x;                       // 0x38
+    float y;                       // 0x3C
+    float xScale;                  // 0x40
+    float yScale;                  // 0x44
+    float width;                   // 0x48
+    float height;                  // 0x4C
+    float alpha;                   // 0x50
+    float rotation;                // 0x54
 
     virtual ~Class_002BF4C0();
     virtual int Slot2();
@@ -110,7 +142,7 @@ struct Class_002BF4C0 : Class_002BF4E0 {
 
 // The object that runs the scripts, a name of ours. func_00146158 empties the stack once
 // before it runs all queued scripts, or drops them if the word at 0xCFC is set. Only the
-// part up to 0xD34 is described.
+// part up to 0xD38 is described.
 struct ScriptPlayer {
     unsigned char pad0[0xC8];
     ScriptStack stack;             // 0xC8
@@ -120,7 +152,10 @@ struct ScriptPlayer {
     Class_002C2E30 *handlers;      // 0xCE0
     unsigned char padCE4[0x4C];
     Class_002BF4C0 *current;       // 0xD30  clip for slots 1 to 3, cleared after the call
+    int quality;                   // 0xD34  0 to 2
 };
+
+const int SCRIPT_MAX_QUALITY = 2;
 
 extern "C" void func_00144680(ScriptPlayer *player, const char *name, Class_002C2E30 *handler);
 extern "C" Class_002C2E30 *func_00144730(ScriptPlayer *player, const char *text);
@@ -133,6 +168,9 @@ extern "C" int func_00144BE8(Class_002BF4C0 *object, const char *name, int type,
 extern "C" int func_00144D20(const char *label, Class_002BF4C0 *object);
 extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object);
 extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target);
+extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, const void **value);
+extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, const void *data);
+extern "C" void func_001452F0(const char *text);
 
 // The nearest clip, starting with the object itself and going up through its parents.
 extern "C" Class_002BF4C0 *func_00149B10(Class_002BF4E0 *object);

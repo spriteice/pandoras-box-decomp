@@ -225,3 +225,172 @@ extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const cha
         }
     }
 }
+
+// Read a property as a type and a pointer to its value. Most values go into statics, so the
+// next call can overwrite them. An unknown number leaves both outputs alone.
+// The padded exit label suggests an assert for unknown numbers.
+extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, const void **value) {
+    static unsigned char boolean = 0;
+    static int integer = 0;
+    static float number = 0.0f;
+    static char text[256];
+    switch (property) {
+    case PROPERTY_X:
+        *type = SCRIPT_FLOAT;
+        number = clip->x;
+        *value = &number;
+        break;
+    case PROPERTY_Y:
+        *type = SCRIPT_FLOAT;
+        number = clip->y;
+        *value = &number;
+        break;
+    case PROPERTY_X_SCALE:
+        *type = SCRIPT_FLOAT;
+        number = clip->xScale;
+        *value = &number;
+        break;
+    case PROPERTY_Y_SCALE:
+        *type = SCRIPT_FLOAT;
+        number = clip->yScale;
+        *value = &number;
+        break;
+    case PROPERTY_CURRENT_FRAME:
+        *type = SCRIPT_INTEGER;
+        integer = clip->frame + 1;
+        *value = &integer;
+        break;
+    case PROPERTY_TOTAL_FRAMES:
+        // The reader takes a word here, so it gets the child count in the upper half.
+        *type = SCRIPT_INTEGER;
+        *value = &clip->data->frameCount;
+        break;
+    case PROPERTY_ALPHA:
+        *type = SCRIPT_FLOAT;
+        number = clip->alpha;
+        *value = &number;
+        break;
+    case PROPERTY_VISIBLE:
+        *type = SCRIPT_BOOLEAN;
+        boolean = clip->visible;
+        *value = &boolean;
+        break;
+    case PROPERTY_WIDTH:
+        *type = SCRIPT_FLOAT;
+        number = clip->width;
+        *value = &number;
+        break;
+    case PROPERTY_HEIGHT:
+        *type = SCRIPT_FLOAT;
+        number = clip->height;
+        *value = &number;
+        break;
+    case PROPERTY_ROTATION:
+        *type = SCRIPT_FLOAT;
+        number = clip->rotation;
+        *value = &number;
+        break;
+    case PROPERTY_TARGET:
+        // Put each parent's name in front of the path. The move leaves the terminator behind,
+        // so the middle levels can be lost. Null names and the buffer's size are not checked.
+        *type = SCRIPT_STRING;
+        text[0] = 0;
+        for (Class_002BF4E0 *object = clip->parent; object; object = object->parent) {
+            if (object->Slot2()) {
+                const char *name = static_cast<Class_002BF4C0 *>(object)->name;
+                int length = strlen(name);
+                if (strlen(text) != 0) {
+                    memmove(text + 1 + length, text, strlen(text));
+                }
+                text[0] = '/';
+                strcpy(text + 1, name);
+            }
+        }
+        strcat(text, "/");
+        strcat(text, clip->name);
+        *value = text;
+        break;
+    case PROPERTY_FRAMES_LOADED:
+        *type = SCRIPT_BOOLEAN;
+        boolean = 1;
+        *value = &boolean;
+        break;
+    case PROPERTY_NAME:
+        *type = SCRIPT_STRING;
+        *value = clip->name;
+        break;
+    case PROPERTY_DROP_TARGET:
+        *type = SCRIPT_STRING;
+        text[0] = 0;
+        *value = text;
+        break;
+    case PROPERTY_URL:
+        *type = SCRIPT_STRING;
+        strcpy(text, "Flash Movie");
+        *value = text;
+        break;
+    case PROPERTY_QUALITY:
+        *type = SCRIPT_INTEGER;
+        *value = &clip->player->quality;
+        break;
+    case PROPERTY_FOCUS_RECT:
+        *type = SCRIPT_BOOLEAN;
+        boolean = 0;
+        *value = &boolean;
+        break;
+    case PROPERTY_SOUND_BUFFER_TIME:
+        *type = SCRIPT_INTEGER;
+        integer = 0;
+        *value = &integer;
+        break;
+    default:
+        GAME_ASSERT();
+    }
+}
+
+// Set a property from a value of any type. The read-only and the unknown ones are ignored.
+extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, const void *data) {
+    switch (property) {
+    case PROPERTY_X:
+        clip->x = func_00143E00(type, data);
+        break;
+    case PROPERTY_Y:
+        clip->y = func_00143E00(type, data);
+        break;
+    case PROPERTY_X_SCALE:
+        clip->xScale = func_00143E00(type, data);
+        break;
+    case PROPERTY_Y_SCALE:
+        clip->yScale = func_00143E00(type, data);
+        break;
+    case PROPERTY_ALPHA:
+        clip->alpha = func_00143E00(type, data);
+        break;
+    case PROPERTY_VISIBLE:
+        clip->visible = func_00143C98(type, data);
+        break;
+    case PROPERTY_WIDTH:
+        clip->width = func_00143E00(type, data);
+        break;
+    case PROPERTY_HEIGHT:
+        clip->height = func_00143E00(type, data);
+        break;
+    case PROPERTY_ROTATION:
+        clip->rotation = func_00143E00(type, data);
+        break;
+    case PROPERTY_QUALITY: {
+        int quality = func_00143D70(type, data);
+        if (quality < 0) {
+            quality = 0;
+        } else if (quality > SCRIPT_MAX_QUALITY) {
+            quality = SCRIPT_MAX_QUALITY;
+        }
+        clip->player->quality = quality;
+        break;
+    }
+    }
+}
+
+// Called with the text of a trace action. Empty in this build.
+extern "C" void func_001452F0(const char *) {
+}

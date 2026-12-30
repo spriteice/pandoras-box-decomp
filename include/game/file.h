@@ -30,7 +30,7 @@ struct FileOpenRequest {
 
     FileOpenRequest(const char *path, unsigned int openFlags) {
         func_0028943C(this, 0xED, sizeof(*this));
-        func_00289910(name, path);
+        strcpy(name, path);
         flags = openFlags;
         unk14 = 0;
     }

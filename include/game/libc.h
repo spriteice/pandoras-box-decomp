@@ -3,11 +3,12 @@
 
 extern "C" float logf(float value);
 extern "C" void *memcpy(void *dest, const void *src, unsigned int size);
+extern "C" void *memmove(void *dest, const void *src, unsigned int size);
 extern "C" void *func_0028943C(void *dest, int value, unsigned int size);
 // strchr
 extern "C" char *func_00289624(const char *str, int ch);
-// strcpy
-extern "C" char *func_00289910(char *dest, const char *src);
+extern "C" char *strcpy(char *dest, const char *src);
+extern "C" char *strcat(char *dest, const char *src);
 extern "C" int strcmp(const char *left, const char *right);
 extern "C" int strncmp(const char *left, const char *right, unsigned int count);
 extern "C" unsigned int strlen(const char *str);

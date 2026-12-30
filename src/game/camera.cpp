@@ -40,11 +40,11 @@ CameraHeader::CameraHeader(const WadEntry *entry, const CameraRecord *record)
         params.settings.unk1C = params.settings.unk18;
     }
     unk74 = func_0013E318(record->name);
-    func_00289910(name, entry->name);
+    strcpy(name, entry->name);
     // A pointer gives the unaligned four-byte copy, as for sound emitters.
     const char *prefix = D_002B16B8;
     memcpy(name, prefix, sizeof(D_002B16B8) - 1);
-    func_00289910(recordName, record->name);
+    strcpy(recordName, record->name);
     elements = 0;
     for (count = CAMERA_ELEMENT_COUNT; count; count--) {
         if (strcmp(D_002B1300, record->elements[count - 1].name.Text())) {

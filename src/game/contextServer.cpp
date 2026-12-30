@@ -61,7 +61,7 @@ inline ContextHeader::ContextHeader(unsigned int type, const char *subName) {
 // the assert.
 inline void ContextHeader::SetName(const char *value) {
     GAME_ASSERT();
-    func_00289910(name, value);
+    strcpy(name, value);
 }
 
 // Copy the placement parameters as one block.

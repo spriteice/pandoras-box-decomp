@@ -221,7 +221,7 @@ void func_00188CA0(const char *name, Heap *heap, int channelMask, int arg3) {
     if (D_0029C838) {
         func_00188F20();
     }
-    func_00289910(D_00304D10.name, name);
+    strcpy(D_00304D10.name, name);
     char *dot = func_00289624(D_00304D10.name, '.');
     GAME_ASSERT();
     if (dot) {
