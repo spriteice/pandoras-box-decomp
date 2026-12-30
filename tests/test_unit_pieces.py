@@ -2,9 +2,12 @@ from contextlib import redirect_stdout
 from dataclasses import replace
 import hashlib
 import io
+import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -17,6 +20,7 @@ import elf32
 from elf_writer import BSS
 import hash_functions as hf
 import matches as m
+import unit_fixture
 import unit_layout as layout
 import unit_pieces as up
 
@@ -499,3 +503,26 @@ class Near(unittest.TestCase):
         self.base.segments = {s.name: s for s in (seg(CONST, 8, ".rodata"),
                               seg(CONST+8, 8, ".data"), seg(CONST+16, 4, ".rodata"))}
         self.assertEqual(cb.rodata(self.base), (range(CONST, CONST+8), range(CONST+16, CONST+20)))
+
+
+class Fixture(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("make") and sys.platform == "linux", "needs GNU make")
+    def test_missing_range_assembles_when_file_times_run_ahead_of_make(self):
+        build = hf.ROOT / "build"
+        build.mkdir(exist_ok=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=build)))
+        folder = root.relative_to(hf.ROOT)
+        for tool in ("as", "objcopy"):
+            path = root / f"mips-linux-gnu-{tool}"
+            path.write_text("#!/bin/sh\n")
+            path.chmod(0o755)
+        write_text = Path.write_text
+
+        def write_ahead(path, *args, **kwargs):
+            write_text(path, *args, **kwargs)
+            ahead = time.time() + 60
+            os.utime(path, (ahead, ahead))
+
+        with (patch.dict(os.environ, PATH=f"{root}:{os.environ['PATH']}"),
+              patch.object(Path, "write_text", write_ahead)):
+            unit_fixture.writable_assembly(folder, ".bss", bytes(4))

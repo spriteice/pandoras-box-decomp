@@ -1,4 +1,5 @@
 """Link a complete compiler fixture, then replace part of it with cut objects."""
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -12,6 +13,8 @@ import unit_layout
 import unit_pieces as pieces
 
 SOURCE = Path("tests/one_unit/unit.cpp")
+# Any time long past. The objects are always new, so make builds them anyway.
+SOURCE_TIME = 86400
 
 
 def run(*command):
@@ -32,6 +35,9 @@ def writable_assembly(folder, section, code):
     source = folder / f"missing{section}.s"
     body = f".space {len(code)}" if section == ".bss" else ".byte " + ", ".join(map(str, code))
     source.write_text(f'.section {section}, "wa"\n{body}\n', encoding="utf-8")
+    # Make compares its clock with the time of each file. On the PC the time
+    # comes from Windows and the clock from WSL, and the two differ a little.
+    os.utime(source, (SOURCE_TIME, SOURCE_TIME))
     # Keep the objects in the temporary tree. Game units have fixed build paths.
     build = folder / "objects"
     path = build / source.with_suffix(".s.o")
