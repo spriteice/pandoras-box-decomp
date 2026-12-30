@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 59 parts. Its one object supplies 154
-  `cpp` ranges and 82 `.rodata` ranges with 18 jump tables, 50 vtables,
+- `src/game.cpp` includes 59 parts. Its one object supplies 162
+  `cpp` ranges and 88 `.rodata` ranges with 18 jump tables, 56 vtables,
   108 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
@@ -81,8 +81,11 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/timeStep.cpp` has one near miss. It reads timer 0 twice and
   uses the first reading to measure the frame. The second starts the next
   interval. It stores the frame length in seconds and a scaled copy.
-- `src/game/setting.cpp` supplies one function. It passes a setting and
-  a group path in reverse order to the function that adds the setting.
+- `src/game/setting.cpp` supplies ten functions in three ordinary ranges.
+  They add a setting to a group, read and write bit fields, define the
+  base class's empty slot 4 and create number settings by name or hash.
+  The inline block adds 41 functions for the base and five number classes.
+  The source also supplies their six vtables.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -326,7 +329,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Fifty tables link this way, starting with `Class_002BE9F8` (an ordinary
+Fifty-six tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -388,6 +391,12 @@ our name for that common base. Its slots 2 and 3 are still in assembly.
 
 The action map `Class_002BAFC0` supplies its table through the destructor in
 slot 1. Slot 2 updates the axes and action masks.
+
+The setting base `Class_002C0308` has 13 slots. Slots 12 and 13 are pure.
+The four number classes hold pointers to a float (`Class_002BACF0`), an
+unsigned int (`Class_002BAD68`), an int (`Class_002BADE0`) or an unsigned
+short (`Class_002C0290`). The last is also the base of `Class_002C01A0`.
+It stores a float in 16 bits and transfers it as a full float.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

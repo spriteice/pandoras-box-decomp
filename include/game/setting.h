@@ -19,16 +19,14 @@ const unsigned int SETTING_INT = 1;
 const unsigned int SETTING_UNSIGNED_INT = 2;
 const unsigned int SETTING_UNSIGNED_SHORT = 4;
 
-// A named object: a setting, or a group of them. func_00180A10 and func_00180A48
-// construct it, both still in assembly.
+// Settings and their groups share this base. Both constructors are still in assembly.
 struct Class_002C0458 {
-    // Never called. Without it the destructors here and in Class_002C0308 would test
-    // the flag that asks them to free the object.
+    // Neither this destructor nor that of Class_002C0308 acts on the delete flag.
     void operator delete(void *) {}
 
-    unsigned int unk0;             // 0x0  hash of the name, or 0xFFFFFFFF without one
-    SettingGroup *unk4;            // 0x4  the group that holds it
-    unsigned int unk8;             // 0x8  bit 0 set by the constructors, bits 1 to 4 the kind
+    unsigned int nameHash;         // 0x0  SetName stores 0xFFFFFFFF for a null name
+    SettingGroup *group;           // 0x4  set when the group adds this entry
+    unsigned int flags;            // 0x8  constructors set bit 0 and put the kind in bits 1 to 4
 
     Class_002C0458(const char *name, int kind);
     Class_002C0458(unsigned int hash, int kind);
@@ -47,7 +45,7 @@ struct SettingBits {
     unsigned int shift : 5;
     unsigned int count : 4;
     unsigned int offset : 4;
-    unsigned int callback : 5;     // index into D_0029C680, called after a value is loaded
+    unsigned int callback : 5;     // index into D_0029C680 after loading, zero skips the call
 };
 
 union SettingFormat {
@@ -65,9 +63,8 @@ union SettingFormat {
     }
 };
 
-union SettingWord {
-    char bytes[4];
-    unsigned int word;
+struct SettingBytes {
+    unsigned char bytes[4];
 };
 
 extern "C" {
@@ -77,6 +74,17 @@ void func_0017D948(Class_002C0458 *setting, const char *path);
 void func_0017D970(const void *source, void *target, int shift, unsigned int count, int offset);
 // Read a bit field and take the offset away.
 int func_0017DA78(const void *source, int shift, unsigned int count, int offset);
+}
+
+// A bit field can start at an unaligned address. Copy the four bytes into a local word.
+inline int ReadSettingBits(const void *address, const SettingFormat &format) {
+    unsigned int word;
+    const unsigned char *bytes = static_cast<const unsigned char *>(address);
+    reinterpret_cast<SettingBytes &>(word).bytes[0] = bytes[0];
+    reinterpret_cast<SettingBytes &>(word).bytes[1] = bytes[1];
+    reinterpret_cast<SettingBytes &>(word).bytes[2] = bytes[2];
+    reinterpret_cast<SettingBytes &>(word).bytes[3] = bytes[3];
+    return func_0017DA78(&word, format.Shift(), format.Count(), format.Offset());
 }
 
 // A setting for one value. The derived classes hold the pointer to it.
@@ -99,6 +107,7 @@ struct Class_002C0308 : Class_002C0458 {
     virtual int GetInt() {
         return 0;
     }
+    // The string setting returns its buffer. Whether the result was const is unknown.
     virtual const char *GetString() {
         return 0;
     }
@@ -123,7 +132,7 @@ struct Class_002BACF0 : Class_002C0308 {
         }
         return func_0013DA10(D_0029C718);
     }
-    // The assert keeps the pool's address behind the test of the destructor's flag.
+    // The padding after the pool free in the destructor shows the assert.
     void operator delete(void *object) {
         GAME_ASSERT();
         func_0013DB18(D_0029C718, object);
@@ -144,8 +153,7 @@ struct Class_002BACF0 : Class_002C0308 {
     }
     virtual int GetInt() {
         if (format.Count()) {
-            SettingWord word = *reinterpret_cast<SettingWord *>(value);
-            return func_0017DA78(&word, format.Shift(), format.Count(), format.Offset());
+            return ReadSettingBits(value, format);
         }
         return static_cast<int>(*value);
     }
@@ -165,10 +173,10 @@ struct Class_002BACF0 : Class_002C0308 {
     virtual void Transfer(Class_002C03A8 *stream, int) {
         if (format.Count()) {
             int number = GetInt();
-            stream->Slot2(&number, sizeof(number));
+            stream->Transfer(&number, sizeof(number));
             SetInt(number);
         } else {
-            stream->Slot2(value, sizeof(*value));
+            stream->Transfer(value, sizeof(*value));
         }
     }
 };
@@ -182,7 +190,7 @@ struct Class_002BAD68 : Class_002C0308 {
         }
         return func_0013DA10(D_0029C714);
     }
-    // The assert keeps the pool's address behind the test of the destructor's flag.
+    // The padding after the pool free in the destructor shows the assert.
     void operator delete(void *object) {
         GAME_ASSERT();
         func_0013DB18(D_0029C714, object);
@@ -200,8 +208,7 @@ struct Class_002BAD68 : Class_002C0308 {
     }
     virtual int GetInt() {
         if (format.Count()) {
-            SettingWord word = *reinterpret_cast<SettingWord *>(value);
-            return func_0017DA78(&word, format.Shift(), format.Count(), format.Offset());
+            return ReadSettingBits(value, format);
         }
         return *value;
     }
@@ -221,10 +228,10 @@ struct Class_002BAD68 : Class_002C0308 {
     virtual void Transfer(Class_002C03A8 *stream, int) {
         if (format.Count()) {
             int number = GetInt();
-            stream->Slot2(&number, sizeof(number));
+            stream->Transfer(&number, sizeof(number));
             SetInt(number);
         } else {
-            stream->Slot2(value, sizeof(*value));
+            stream->Transfer(value, sizeof(*value));
         }
     }
 };
@@ -238,7 +245,7 @@ struct Class_002BADE0 : Class_002C0308 {
         }
         return func_0013DA10(D_0029C710);
     }
-    // The assert keeps the pool's address behind the test of the destructor's flag.
+    // The padding after the pool free in the destructor shows the assert.
     void operator delete(void *object) {
         GAME_ASSERT();
         func_0013DB18(D_0029C710, object);
@@ -256,8 +263,7 @@ struct Class_002BADE0 : Class_002C0308 {
     }
     virtual int GetInt() {
         if (format.Count()) {
-            SettingWord word = *reinterpret_cast<SettingWord *>(value);
-            return func_0017DA78(&word, format.Shift(), format.Count(), format.Offset());
+            return ReadSettingBits(value, format);
         }
         return *value;
     }
@@ -277,10 +283,10 @@ struct Class_002BADE0 : Class_002C0308 {
     virtual void Transfer(Class_002C03A8 *stream, int) {
         if (format.Count()) {
             int number = GetInt();
-            stream->Slot2(&number, sizeof(number));
+            stream->Transfer(&number, sizeof(number));
             SetInt(number);
         } else {
-            stream->Slot2(value, sizeof(*value));
+            stream->Transfer(value, sizeof(*value));
         }
     }
 };
@@ -294,7 +300,7 @@ struct Class_002C0290 : Class_002C0308 {
         }
         return func_0013DA10(D_0029C708);
     }
-    // The assert keeps the pool's address behind the test of the destructor's flag.
+    // The padding after the pool free in the destructor shows the assert.
     void operator delete(void *object) {
         GAME_ASSERT();
         func_0013DB18(D_0029C708, object);
@@ -312,8 +318,7 @@ struct Class_002C0290 : Class_002C0308 {
     }
     virtual int GetInt() {
         if (format.Count()) {
-            SettingWord word = *reinterpret_cast<SettingWord *>(value);
-            return func_0017DA78(&word, format.Shift(), format.Count(), format.Offset());
+            return ReadSettingBits(value, format);
         }
         return *value;
     }
@@ -333,21 +338,22 @@ struct Class_002C0290 : Class_002C0308 {
     virtual void Transfer(Class_002C03A8 *stream, int) {
         if (format.Count()) {
             int number = GetInt();
-            stream->Slot2(&number, sizeof(number));
+            stream->Transfer(&number, sizeof(number));
             SetInt(number);
         } else {
-            stream->Slot2(value, sizeof(*value));
+            stream->Transfer(value, sizeof(*value));
         }
     }
 };
 
-union FloatWord {
-    float number;
-    unsigned int word;
-};
-
-// 2 to the power -112, the difference between the exponents of a 16-bit float and a float.
+// Float bits of 2 to the power (15 - 127), from the two exponent biases.
 const unsigned int HALF_FLOAT_SCALE = 0x07800000;
+
+inline float FloatFromBits(unsigned int bits) {
+    float value;
+    reinterpret_cast<unsigned int &>(value) = bits;
+    return value;
+}
 
 // A float held in 16 bits: sign, five bits of exponent, ten of fraction.
 struct Class_002C01A0 : Class_002C0290 {
@@ -356,28 +362,24 @@ struct Class_002C01A0 : Class_002C0290 {
     }
 
     virtual float GetFloat() {
-        FloatWord half;
-        half.word = (*value & 0x7FFF) << 13 | (*value & 0x8000) << 16;
-        FloatWord scale;
-        scale.word = HALF_FLOAT_SCALE;
-        return half.number / scale.number;
+        unsigned int bits = *value;
+        unsigned int word = (bits & 0x8000) << 16 | (bits & 0x7FFF) << 13;
+        float scale = FloatFromBits(HALF_FLOAT_SCALE);
+        return FloatFromBits(word) / scale;
     }
     virtual void SetFloat(float number) {
-        FloatWord scale;
-        scale.word = HALF_FLOAT_SCALE;
-        FloatWord half;
-        half.number = number * scale.number;
-        *value = (half.word & 0x80000000 | half.word << 3) >> 16;
+        float scale = FloatFromBits(HALF_FLOAT_SCALE);
+        number *= scale;
+        unsigned int bits = reinterpret_cast<unsigned int &>(number);
+        *value = ((bits & 0x80000000) | (bits << 3)) >> 16;
     }
     // Takes the bits of a float.
     virtual void SetInt(int number) {
-        FloatWord bits;
-        bits.word = number;
-        SetFloat(bits.number);
+        SetFloat(FloatFromBits(number));
     }
     virtual void Transfer(Class_002C03A8 *stream, int) {
         float number = GetFloat();
-        stream->Slot2(&number, sizeof(number));
+        stream->Transfer(&number, sizeof(number));
         SetFloat(number);
     }
 };
@@ -391,7 +393,8 @@ Class_002C0308 *func_0017DC70(const char *path, const char *name, unsigned short
 Class_002C0308 *func_0017DD10(const char *path, const char *name, unsigned int *value);
 Class_002C0308 *func_0017DDB0(const char *path, const char *name, int *value);
 Class_002C0308 *func_0017DE50(const char *path, const char *name, unsigned short *value);
-void func_0017E0A8(const char *path, const char *name, int *value);
+// Callers pass a whole word. The entry reads and writes its low half as a signed short.
+Class_002C0308 *func_0017E0A8(const char *path, const char *name, int *value);
 // Does nothing.
 void func_0017E528(const char *path);
 // Find or create the group at this path and restore the previous group.

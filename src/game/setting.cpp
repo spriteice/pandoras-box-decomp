@@ -12,11 +12,20 @@ void func_0017D970(const void *source, void *target, int shift, unsigned int cou
     while (count--) {
         mask = mask << 1 | 1;
     }
-    SettingWord word = *static_cast<SettingWord *>(target);
     value = (value + offset) << shift;
     mask <<= shift;
-    word.word = (value & mask) | (word.word & ~mask);
-    *static_cast<SettingWord *>(target) = word;
+
+    unsigned int word;
+    unsigned char *bytes = static_cast<unsigned char *>(target);
+    reinterpret_cast<SettingBytes &>(word).bytes[0] = bytes[0];
+    reinterpret_cast<SettingBytes &>(word).bytes[1] = bytes[1];
+    reinterpret_cast<SettingBytes &>(word).bytes[2] = bytes[2];
+    reinterpret_cast<SettingBytes &>(word).bytes[3] = bytes[3];
+    word = (mask & value) | (word & ~mask);
+    bytes[0] = reinterpret_cast<SettingBytes &>(word).bytes[0];
+    bytes[1] = reinterpret_cast<SettingBytes &>(word).bytes[1];
+    bytes[2] = reinterpret_cast<SettingBytes &>(word).bytes[2];
+    bytes[3] = reinterpret_cast<SettingBytes &>(word).bytes[3];
 }
 
 int func_0017DA78(const void *source, int shift, unsigned int count, int offset) {
