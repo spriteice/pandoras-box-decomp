@@ -234,7 +234,10 @@ itself is in [classes.md](classes.md#layout).
 - A hash call must be its own statement before the lookup, or the argument of an
   inline function that holds the lookup (`stdDynaStringDB::Find` in
   `include/game/stdDynaStringDB.h`).
-- In a pointer test, the null case must come first.
+- A pointer test that sets a variable needs the null case first
+  (`stdDynaStringDB::Find`). With two returns the found case can come first
+  (`stdDynaStringDB::func_00175AB0`). There a conditional expression is eight
+  bytes longer.
 - `ringBuffer::GetBytes` needs an assert as its first statement. Only the
   instruction order shows it.
 - Swapped registers can mean a missing result. `func_0013FA78` returns the

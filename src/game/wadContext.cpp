@@ -4,7 +4,7 @@
 // falling back to a global string database. Matches with ee-gcc 2.95.3-136
 // -Os -G0 -fno-exceptions.
 void *wadContext::FindData(const char *name, int *found) {
-    void *data = func_00175AB0(m_db, name);
+    void *data = m_db->func_00175AB0(name);
     if (!m_db->m_notFound) {
         *found = 1;
         return data;
@@ -15,7 +15,7 @@ void *wadContext::FindData(const char *name, int *found) {
             return data;
         }
     }
-    data = func_00175AB0(func_00175948(), name);
+    data = func_00175948()->func_00175AB0(name);
     if (!func_00175948()->m_notFound) {
         *found = 1;
         return data;

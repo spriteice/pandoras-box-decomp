@@ -310,7 +310,7 @@ void Class_002C0620::func_00134C20() {
         }
         if (!parent) {
             ItemServerRecord *record = static_cast<ItemServerRecord *>(
-                func_00175AB0(func_00175958(), "CXT_Default"));
+                func_00175958()->func_00175AB0("CXT_Default"));
             Class_002C0620 *server = record ? static_cast<Class_002C0620 *>(record->server) : 0;
             if (server) {
                 parent = static_cast<ServerContext *>(server->func_00134A88(wad, parentId));

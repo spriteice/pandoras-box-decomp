@@ -72,7 +72,7 @@ Camera::Camera(CameraHeader *h) : PlacedInstance(h) {
     fov = h->params.settings.fov;
     unk100 = 1;
     if (!func_0017A658(Header()->name)) {
-        func_00175B38(func_00175958(), Header()->name, this);
+        func_00175958()->func_00175B38(Header()->name, this);
     }
     unkFC = 0.95002f;
     SetIdentity(matrixB0);
@@ -89,7 +89,7 @@ Camera::Camera(CameraHeader *h) : PlacedInstance(h) {
 // Remove the name only if it still stands for this camera.
 Camera::~Camera() {
     if (header && func_0017A658(Header()->name) == this) {
-        func_00175C08(func_00175958(), Header()->name);
+        func_00175958()->func_00175C08(Header()->name);
     }
 }
 
