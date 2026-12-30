@@ -241,7 +241,7 @@ class Plan:
                     word = words[source.offset+rel.offset]
                     if rel.type == m.R_MIPS_32:
                         address = word
-                    elif rel.type in (m.R_MIPS_HI16, m.R_MIPS_LO16) and rel.partner is not None:
+                    elif rel.type in (m.R_MIPS_HI16, m.R_MIPS_LO16) and rel.partner in words:
                         other = words[rel.partner]
                         hi, lo = (word, other) if rel.type == m.R_MIPS_HI16 else (other, word)
                         address = ((hi << 16) + m.signed_low(lo)) & m.WORD_MASK

@@ -8,11 +8,11 @@ Pool *func_0017E958(void) {
 }
 
 Pool *func_0017E978(void) {
-    return func_0017E9B8(0x34);
+    return func_0017E9B8(sizeof(Class_002BEB60));
 }
 
 Pool *func_0017E998(void) {
-    return func_0017E9B8(0x20);
+    return func_0017E9B8(sizeof(Class_002C0430));
 }
 
 // Find the smallest item size that fits. The first use of a pool makes all twelve.

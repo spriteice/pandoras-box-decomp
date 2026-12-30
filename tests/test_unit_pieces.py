@@ -385,6 +385,21 @@ class Dropped(unittest.TestCase):
         rel, = p.place().data[spec.segments[1].name].relocations
         self.assertEqual((rel.name, rel.delta), ("b", 4))
 
+    def test_address_pair_split_with_a_dropped_function(self):
+        # SN's assembler can list a's high half before the low half of b.
+        spec = replace(self.spec, segments=[seg(BASE), seg(CONST, 4, ".rodata")])
+        rel = [(0, 3, HI), (12, 3, LO), (4, 3, LO)]
+
+        def derive(table, low):
+            obj = unit(words(0, 0, 0, 0), [A, B, SECTION, LITERAL], table, rodata=b"abc\0")
+            p = up.Plan(obj, spec, self.symbols)
+            p.derive(original(words(0, low, 0, 0), b"abc\0"))
+            return p.rows()
+
+        self.assertEqual(derive(rel, CONST), [dict(address=CONST, first="a")])
+        with self.assertRaisesRegex(ValueError, "cannot derive .LC1 without a pair"):
+            derive(rel[:2], 0)
+
     def test_function_with_an_address_is_refused(self):
         with self.assertRaisesRegex(ValueError, "b: dropped.*has an address"):
             self.plan(symbols=SYMBOLS)

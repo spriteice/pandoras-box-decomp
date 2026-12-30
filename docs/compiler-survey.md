@@ -938,6 +938,12 @@ itself is in [classes.md](classes.md#layout).
 - Eight stores to neighbouring globals that each form the whole address show separate
   variables (`func_0017F1C8` in `src/game/Class_002C03D0.cpp`). With one array the
   compiler keeps its address in a register and the function is 16 bytes shorter.
+- In `func_0017FD10` the two passes over a group share one return for all
+  four successful comparisons. Each hash comparison has its own index store
+  and return in the source. With one block for each pass and a local for the
+  wanted hash, the registers differ. An inline function for the comparison makes
+  the function 8 bytes longer. The count is a `short`, as are the arguments of
+  both bounds helpers. An `int` count adds a conversion at the upper bound.
 
 ## Running the survey
 
