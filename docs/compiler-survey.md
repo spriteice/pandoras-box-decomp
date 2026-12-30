@@ -932,6 +932,12 @@ itself is in [classes.md](classes.md#layout).
 - In `func_0017E7A0` one pointer scans the name and then holds the result
   of the lookup. With separate variables the compiler swaps the registers
   of the saved block and the directory.
+- An `operator delete` with a body in its class, called out of line by the class's
+  destructor, is defined after it (`Class_002C03D0` in `include/game/setting.h`).
+  Defined before the destructor, it is inlined there.
+- Eight stores to neighbouring globals that each form the whole address show separate
+  variables (`func_0017F1C8` in `src/game/Class_002C03D0.cpp`). With one array the
+  compiler keeps its address in a register and the function is 16 bytes shorter.
 
 ## Running the survey
 

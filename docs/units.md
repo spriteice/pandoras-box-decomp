@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 64 parts. Its one object supplies 172
-  `cpp` ranges and 100 `.rodata` ranges with 18 jump tables, 62 vtables,
+- `src/game.cpp` includes 66 parts. Its one object supplies 178
+  `cpp` ranges and 102 `.rodata` ranges with 18 jump tables, 64 vtables,
   113 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
@@ -106,6 +106,15 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   loads settings from a file. It reads an optional version header and
   refills half of a shared buffer at a time. The inline block adds its
   destructor. The source also supplies the vtable and the buffer error text.
+- `src/game/Class_002C03D0.cpp` supplies eight functions for groups of settings.
+  They make a pool for each of the eight array sizes, add, remove and delete
+  entries and free the array. A full array moves to the next size, from 4 up to
+  650 entries. The inline block adds the destructor, `operator delete`, the walk
+  that marks a group and all its parents as changed, and three virtuals. The
+  source also supplies the vtable.
+- `src/game/Class_002C0458.cpp` supplies five functions for the base of settings
+  and groups in two ordinary ranges: both constructors, the destructor and the
+  two methods that set the name's hash. The source also supplies the vtable.
 - `src/game/namedSetting.cpp` supplies the two constructors for a short
   with named values. They follow the other ordinary functions. The inline
   block adds five methods from `setting.h`, which also supplies the vtable.
@@ -202,7 +211,8 @@ ours, make it a free function instead of listing it (`ContextServerOf` in
 `include/game/serverContext.h`). An inline `operator new` or `operator delete`
 can belong to a base class instead. For a base whose own virtuals are all
 inline or pure, the compiler writes out only what is used
-(`Class_002BDD10` in `include/game/ballHull.h`).
+(`Class_002BDD10` in `include/game/ballHull.h`). The same holds for a base without
+virtual functions (`SettingFields` in `include/game/setting.h`).
 
 - **(checked)** `tools/unit_pieces.py` drops a listed function only if no
   code or data in the object refers to it, itself included. It refuses every
@@ -425,6 +435,9 @@ It stores a float in 16 bits and transfers it as a full float.
 `Class_002C0128` tests and sets masked bits of a word. `Class_002C00B0`
 transfers text or reads text to make a hash. `Class_002BAC78` transfers
 a short. Its constructors take a table of names but keep no copy of it.
+
+The setting group `Class_002C03D0` has ten methods. It inherits slots 2 and 3
+from `Class_002C0458`, whose table has only its destructor and these two.
 
 The file stream `Class_002C0380` implements both pure virtuals of
 `Class_002C03A8`. One copies bytes and the other reads the next byte

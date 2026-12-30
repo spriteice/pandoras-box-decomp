@@ -27,16 +27,21 @@ const unsigned int SETTING_UNSIGNED_CHAR = 6;
 const unsigned int SETTING_NAMED_SHORT = 7;
 const unsigned int SETTING_STRING = 10;
 
-// Settings, their groups and entries that call a function share this base. Both
-// constructors are still in assembly.
-struct Class_002C0458 {
-    // Neither this destructor nor that of Class_002C0308 acts on the delete flag.
+// The fields of Class_002C0458, without its virtual functions. As a member of the class
+// itself, the empty operator delete would be written out, and the original holds no copy
+// that could be told from its other empty functions.
+struct SettingFields {
+    // Neither the destructor of Class_002C0458 nor that of Class_002C0308 acts on the
+    // delete flag.
     void operator delete(void *) {}
 
     unsigned int nameHash;         // 0x0  SetName stores 0xFFFFFFFF for a null name
     Class_002C03D0 *group;         // 0x4  the group that holds it, or null
     unsigned int flags;            // 0x8  constructors set bit 0 and put the kind in bits 1 to 4
+};
 
+// Settings, their groups and entries that call a function share this base.
+struct Class_002C0458 : SettingFields {
     Class_002C0458(const char *name, int kind);
     Class_002C0458(unsigned int hash, int kind);
     virtual ~Class_002C0458();
@@ -77,6 +82,10 @@ struct SettingBytes {
 };
 
 extern "C" {
+// The constructors of the base call these. They store the kind and set the hash through
+// slot 2 or 3.
+void func_00180A90(Class_002C0458 *entry, const char *name, int kind);
+void func_00180AE8(Class_002C0458 *entry, unsigned int hash, int kind);
 // Add an entry to the group at this path, which must exist.
 void func_0017D948(Class_002C0458 *setting, const char *path);
 // Write the word at the source, plus the offset, into a bit field of the target.
@@ -661,19 +670,37 @@ struct Class_002BAC78 : Class_002C0308 {
     }
 };
 
-// A group of settings and other groups. The slots after the base's are in assembly.
+// Pools for the arrays of entries, one for each capacity.
+extern Pool *D_0029C79C;            // 4 entries
+extern Pool *D_0029C7A0;            // 8
+extern Pool *D_0029C7A4;            // 16
+extern Pool *D_0029C7A8;            // 32
+extern Pool *D_0029C7AC;            // 64
+extern Pool *D_0029C7B0;            // 128
+extern Pool *D_0029C7B4;            // 270
+extern Pool *D_0029C7B8;            // 650
+
+extern "C" {
+// Give the array of entries back to its pool. The fields keep their values.
+void func_0017F260(Class_002C03D0 *group);
+// Delete all entries, the last one first.
+void func_0017FB50(Class_002C03D0 *group);
+// Return the index of an entry, or -1.
+int func_00180928(Class_002C03D0 *group, Class_002C0458 *entry);
+}
+
+// A group of settings and other groups.
 struct Class_002C03D0 : Class_002C0458 {
     void *operator new(unsigned int) {
         return func_0013DA10(func_0017E958());
     }
-    void operator delete(void *object);
 
     WadLists *lists;               // 0x10  the lists that hold the group, may be null
     Class_002C0458 **entries;      // 0x14
     unsigned int groupFlags;       // 0x18  bit 0 marks changes here and in all parents
     short unk1C;                   // 0x1C  starts at -1
     short selected;                // 0x1E  index of an entry, or -1
-    short count;                   // 0x20
+    unsigned short count;          // 0x20
     unsigned short capacity;       // 0x22
 
     Class_002C03D0(const char *name, Class_002C03D0 *parent, int kind)
@@ -691,14 +718,37 @@ struct Class_002C03D0 : Class_002C0458 {
         }
     }
 
-    virtual ~Class_002C03D0();
-    // Remove an entry and delete it, by index or by address.
+    virtual ~Class_002C03D0() {
+        func_0017FB50(this);
+        func_0017F260(this);
+        if (lists) {
+            func_0017ED28(lists, this);
+        }
+    }
+    // The destructor above calls this out of line, which shows that it comes later.
+    void operator delete(void *object) {
+        func_0013DB18(func_0017E958(), object);
+    }
+
+    void MarkChanged() {
+        groupFlags |= 1;
+        if (group) {
+            group->MarkChanged();
+        }
+    }
+
+    // Remove an entry and delete it, by index or by address. A negative index does
+    // nothing. The second returns the index, or -1 if the group does not hold the entry.
     virtual void Slot4(short index);
     virtual short Slot5(Class_002C0458 *entry);
     // Called on entering the group. Empty in this class.
-    virtual void Slot6();
-    virtual Class_002C0458 *Slot7(int index);
-    virtual short Slot8();
+    virtual void Slot6() {}
+    virtual Class_002C0458 *Slot7(int index) {
+        return entries[index];
+    }
+    virtual short Slot8() {
+        return count;
+    }
     // Take an entry out. The second leaves the flags alone.
     virtual void Slot9(int index);
     virtual void Slot10(int index);
@@ -779,9 +829,12 @@ int func_0017E7A0(const char *name, const char *path, int minVersion, int);
 void func_0017EAD0(WadEntry *entry, const void *payload);
 void func_0017EB40(WadEntry *entry, const void *payload);
 
-// Still in assembly. A cursor is in one group and has its own root.
+// Make the pools for the arrays of entries.
 void func_0017F1C8(void);
+// Add an entry at the end. A full array moves to the next larger size, up to 650 entries.
 void func_0017F448(Class_002C03D0 *group, Class_002C0458 *setting);
+
+// Still in assembly. A cursor is in one group and has its own root.
 Class_002C03D0 *func_00180BC8(SettingCursor *cursor, const char *path);
 Class_002C03D0 *func_00180C50(SettingCursor *cursor, const char *path);
 void func_00180CD8(SettingCursor *cursor, Class_002C03D0 *root);
