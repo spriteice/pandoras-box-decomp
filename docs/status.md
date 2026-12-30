@@ -76,9 +76,10 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with slot 3 of the sound server `Class_002BE470` at `0x00173F38`, the
-  update of the active sounds, and slot 10 at `0x001742D0`, which makes a bank or
-  a driver file. The manager of the sound servers starts at `0x001743E8`.
+- Continue with slot 3 of the sound server `Class_002BE470` at `0x00173F38`.
+  It walks the banks before updating active sounds. Slot 10 at `0x001742D0`
+  makes a bank for file kinds 0 and 3 or a driver file for kind 4.
+  The manager's slot 19 at `0x001743E8` makes the server.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,

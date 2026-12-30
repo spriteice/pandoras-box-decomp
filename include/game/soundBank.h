@@ -32,7 +32,7 @@ struct Class_002BE470 : Class_002BFC10 {
     virtual void Slot21(Class_002C0978 *item);
     virtual int Slot24(Class_002C0978 *item);
     virtual int Slot25(Class_002C0978 *item);
-    // Stop the active sounds.
+    // Apply Slot24 to every active sound without unlinking it.
     void func_00173E30();
 };
 
@@ -157,7 +157,7 @@ struct SoundDriverFileIterator {
 
 struct DriverFileStatus;
 
-// func_001742D0 uses the same file slot for banks and for kind 4.
+// Slot10 uses the same file slot for banks and for kind 4.
 extern const ItemHeader *D_0029C388;
 extern int D_0029C38C;              // the file is freed after use
 extern const SoundBankData *D_0029C390;
@@ -165,9 +165,9 @@ extern int D_0029C394;              // next sound to request, -1 when no bank is
 extern DriverFileStatus *D_0029C398; // in the status block
 extern int D_0029C39C;              // the lowest nonzero values seen in the status block
 extern int D_0029C3A0;
-extern int D_0029C3A8;              // first reply to command 0x1A, which nothing reads
-extern int D_0029C3AC;              // the update number sent last at the end of an update
-extern int D_0029C3B0;              // the last one that came back
+extern int D_0029C3A8;              // reply to the opening 0x1A, cleared by the closing reply
+extern int D_0029C3AC;              // update number sent with the last closing 0x1A
+extern int D_0029C3B0;              // last result returned for a closing 0x1A
 extern int D_0029C804;              // files held in the slot
 extern SoundBankList D_002FD8C8;    // banks being loaded
 

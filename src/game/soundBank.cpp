@@ -380,7 +380,8 @@ void func_001738D8(int handle, long user) {
     playing->params.handle = handle;
 }
 
-// The pool of playing sounds grows on the current heap.
+// Grow the pool on the current heap. Clearing bit 0x20 keeps the manager's
+// Slot12 from setting the skip flag on this server.
 Class_002BE470::Class_002BE470(const ServerRecord *record) : Class_002BFC10(record) {
     pool = func_0013D910(func_0013E090(), sizeof(PlayingSound), 0, 16,
                          ALLOCATION_ALIGNMENT);
@@ -408,23 +409,23 @@ Class_002BE470::~Class_002BE470() {
 
 // Make a playing sound from a sound, a reference to one or the first sound of a bank.
 ServerItem *Class_002BE470::Slot19(ItemHeader *header) {
-    PlayingSound *playing = 0;
-    const Sound *sound = static_cast<Sound *>(header);
+    ServerItem *item = 0;
     switch (header->Type()) {
     case SOUND_BANK_KIND:
-        sound = static_cast<SoundBank *>(header)->SoundAt(0);
+        header = static_cast<SoundBank *>(header)->SoundAt(0);
         // Fall through.
     case SOUND_KIND:
     case SOUND_REFERENCE_KIND:
         if (void *memory = func_0013DA10(pool)) {
-            playing = new (memory) PlayingSound(sound);
+            PlayingSound *playing = new (memory) PlayingSound(static_cast<Sound *>(header));
+            item = playing->AsItem();
         }
         break;
     }
-    if (playing) {
-        sounds.PushBack(playing->AsItem());
+    if (item) {
+        sounds.PushBack(item);
     }
-    return playing->AsItem();
+    return item;
 }
 
 // The id is copied to the stack only after the loop bit has been tested.
@@ -432,7 +433,7 @@ static inline bool IsCurrent(SoundId id) {
     return func_00173430(&id);
 }
 
-// Start a sound that repeats again, unless its bank is gone.
+// Restart a looping sound if its id still belongs to the bank in that slot.
 int Class_002BE470::Slot25(Class_002C0978 *item) {
     PlayingSound *playing = PlayingSound::FromItem(item);
     bool restart = playing->id.Loops() && IsCurrent(playing->id);
@@ -442,27 +443,25 @@ int Class_002BE470::Slot25(Class_002C0978 *item) {
     return 1;
 }
 
-// The assert keeps the addresses of both numbers inside the loop.
-static inline bool UpdatesAnswered() {
-    GAME_ASSERT();
-    return D_0029C3AC == D_0029C3B0;
-}
-
-// The assert pads the label after the wait.
-static inline bool NeedsStop(const PlayingSound *playing) {
-    GAME_ASSERT();
-    return playing->id.Loops() || playing->state == SOUND_STOP || (playing->soundFlags & 0x800);
-}
-
-// Wait for the reply to a pending request, or until the driver has answered every update.
-// A sound that will end by itself plays on. Then forget the handle.
+// Poll until the sound's callback clears waiting or the last closing reply
+// matches the update sent. Drop the handle even when no stop is sent.
 int Class_002BE470::Slot24(Class_002C0978 *item) {
     PlayingSound *playing = PlayingSound::FromItem(item);
     if (playing->params.handle) {
-        while (playing->waiting && !UpdatesAnswered()) {
+        while (playing->waiting) {
+            // Only the order shows this assert. Each pass forms both addresses again.
+            GAME_ASSERT();
+            if (D_0029C3AC == D_0029C3B0) {
+                break;
+            }
             func_0026B918();
         }
-        if (NeedsStop(playing)) {
+        // The assert pads the label after the wait. The emitter sets 0x800
+        // for its flag 0x40. Slot3 sends it as bit 0 of the start flags.
+        GAME_ASSERT();
+        bool stop = playing->id.Loops() || playing->state == SOUND_STOP ||
+                    (playing->soundFlags & 0x800);
+        if (stop) {
             QueueStop(playing, 0);
         }
         playing->params.handle = 0;
@@ -471,7 +470,7 @@ int Class_002BE470::Slot24(Class_002C0978 *item) {
     return 1;
 }
 
-// Deactivate the active sounds and leave them in the list.
+// The manager calls this before it decrements starts. Leave the sounds linked.
 void Class_002BE470::func_00173E30() {
     for (ManagerIterator it(first); !it.Done(); it.Advance()) {
         Slot24(it.Get());

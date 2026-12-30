@@ -16,10 +16,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
-- `src/game/soundBank.cpp` holds 37 functions in four ranges and four implicit
-  constructors in the inline block. They cover sound banks, driver files,
-  references to sounds, playing sounds and their server, whose vtable is the
-  only data.
+- `src/game/soundBank.cpp` supplies 37 functions in four ranges. They cover
+  banks, driver files, sound references, playing sounds and their server.
+  Four more functions in the inline block construct a sound link and the
+  server's three lists. The only data it supplies is the server's vtable.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -287,8 +287,8 @@ virtuals are all inline or pure. The next two are `Class_002BBB08` (the camera
 server), which also has the base `Class_002BFC10` and takes 22 of its 26 slots from its
 bases, and `Class_002BBA28` (the manager of the camera servers), which shares the base of
 `Class_002BE110` and defines three slots and a destructor of its own.
-The sound server `Class_002BE470` has the base `Class_002BFC10` too. Two of its own
-slots, 3 and 10, are still in assembly.
+The sound server `Class_002BE470` also derives from `Class_002BFC10`. It overrides
+7 of 26 slots. Slots 3 and 10 are still in assembly.
 The three packet contexts each have a destructor and a buffer swap.
 `Class_002BFD30` leaves the swap empty, `Class_002BFD10` alternates between
 two halves of a buffer and `Class_002BFCF0` also counts the space reserved

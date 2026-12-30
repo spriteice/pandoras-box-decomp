@@ -777,23 +777,23 @@ itself is in [classes.md](classes.md#layout).
   starts setting up the driver call before it reads the flags.
   In `func_001738D8` the assert follows the cast.
   Without it the handle is stored first in either source order.
-  `func_001737F8` matches without an assert when the source clears the
-  handle before the state.
+  `func_001737F8` matches with or without the assert in `QueueStop` when the
+  source clears the handle before the state.
 - `ItemHeader::IsType` as a condition compares with an exclusive or.
   `Type() == SOUND_KIND` loads the constant and compares directly, as in
   `func_00173570`.
-- Three asserts in slot 24 of the sound server (`src/game/soundBank.cpp`) are each the
-  first statement of an inline helper. In the test that ends the wait, the assert keeps
-  the addresses of both globals inside the loop. The one before the stop conditions pads
-  the label after the wait. The one before the driver call pads the join after it. With
-  that assert after the call, the compiler takes the branch to the join for a likely one
-  and moves the first store into its delay slot.
-- A result set to 0 or 1 and then tested, with the argument stored on the stack only
-  after the first test, is a `bool` local and a helper that takes the id by value
-  (slot 25 in the same file).
-- A null test after a pool allocation shows that the allocation and the placement `new`
-  are separate (slot 19 in the same file). A class's own `operator new` that takes the
-  pool gives no test.
+- In slot 24 of the sound server (`src/game/soundBank.cpp`), an assert inside
+  the wait makes the compiler form both global addresses on every pass.
+  Without it, two saved registers hold them across the call. A second assert
+  pads the label after the wait. Both tests also match in inline helpers.
+  The assert in `QueueStop` pads the join after the driver call. Moving it
+  after the call puts the first store in a likely branch's delay slot.
+- Slot 25 tests a `bool` local. A helper takes the id by value, so the stack
+  copy comes only after the loop bit passes. Testing the expression directly
+  or passing the address of the field changes the code.
+- Slot 19 tests the pool result before placement `new`. The pool overload
+  of `operator new` used for emitters omits that test. Adding `throw()` to
+  such an overload gives a test but changes how the result is returned.
 
 ## Running the survey
 

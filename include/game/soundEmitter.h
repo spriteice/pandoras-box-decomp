@@ -102,7 +102,7 @@ struct SoundDriverParams {
 
 struct PlayingSound : ServerItemBase, SoundLink {
     signed char state;              // 0x18  one of SoundState
-    unsigned char waiting;          // 0x19  update number until the driver replies, then 0
+    unsigned char waiting;          // 0x19  update number (1 to 255) until func_001738D8 clears it
     unsigned short soundFlags;      // 0x1A
     SoundId id;                     // 0x1C
     SoundDriverParams params;       // 0x20
@@ -248,10 +248,6 @@ struct SoundEmitterList : ServerNodeHead {
     void PushBack(SoundLink *link) {
         GAME_ASSERT();
         link->InsertBefore(this);
-    }
-
-    bool Empty() {
-        return next == this;
     }
 
     PlayingSound *PopFront() {
