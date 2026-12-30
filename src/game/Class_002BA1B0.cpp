@@ -24,7 +24,9 @@ extern "C" void func_0018AED0(Class_002BA1B0 *object) {
         object->unk18 = func_00182BD8(D_0029E208, object->unk28, 1);
     }
     if (object->unk3C != -1) {
-        object->unk1C = func_00182BD8(D_0029CA00, object->unk3C, 1) + 0x18;
+        Class_002BA210 *tree =
+            static_cast<Class_002BA210 *>(func_00182BD8(D_0029CA00, object->unk3C, 1));
+        object->unk1C = &tree->unk18;
     } else {
         object->unk1C = 0;
     }

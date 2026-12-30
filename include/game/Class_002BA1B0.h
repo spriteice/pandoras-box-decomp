@@ -4,17 +4,27 @@
 #include "game/heap.h"
 #include "game/instanceRegistry.h"
 
-struct Class_002BEAD8 {
-    char pad0[0x14];                // 0x0
+// The DTre instance constructs this member with both links pointing to itself.
+struct Class_002BA2A8 {
+    Class_002BA2A8 *unk0;           // 0x0
+    Class_002BA2A8 *unk4;           // 0x4
+    unsigned int unk8;             // 0x8
 
-    virtual ~Class_002BEAD8();
+    virtual ~Class_002BA2A8();
+};
+
+// Slot 4 of Class_002BA1D0 makes these.
+struct Class_002BA210 : Class_002BEAD8 {
+    Class_002BA2A8 unk18;           // 0x18
+
+    virtual ~Class_002BA210();
 };
 
 // Slot 4 of Class_002BA170, registered as "AI1", makes these. It clears both
 // addresses and sets both keys to -1.
 struct Class_002BA1B0 : Class_002BEAD8 {
-    int unk18;                      // 0x18  address found for unk28
-    int unk1C;                      // 0x1C  address found for unk3C, plus 0x18
+    Class_002BEAD8 *unk18;          // 0x18  instance found for unk28
+    Class_002BA2A8 *unk1C;          // 0x1C  member of the DTre instance for unk3C
     char pad20[8];                  // 0x20
     int unk28;                      // 0x28  key, -1 for none
     char pad2C[0x10];               // 0x2C
@@ -35,9 +45,6 @@ extern Class_002BEA98 *D_0029CA00;  // the Class_002BA1D0, registered as "DTre"
 extern int D_0032ED58;              // frame counter
 
 extern "C" {
-// The address stored for the key with its top bit cleared, or 0. If `load` is set,
-// a missing key is loaded first.
-int func_00182BD8(Class_002BEA98 *registry, int key, int load);
 Pool *func_0018AE60(void);
 void func_0018AED0(Class_002BA1B0 *object);
 }

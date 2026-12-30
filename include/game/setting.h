@@ -13,9 +13,10 @@ struct Class_002BD8E0;
 struct Class_002C03D0;
 struct WadEntry;
 
-// Two of the kinds stored in the flags of Class_002C0458.
+// Some of the kinds stored in the flags of Class_002C0458.
 const int SETTING_KIND_GROUP = 3;
 const int SETTING_KIND_VALUE = 4;
+const int SETTING_KIND_INSTANCE_GROUP = 5;
 
 // Codes for the type of a setting's value.
 const unsigned int SETTING_FLOAT = 0;
@@ -703,7 +704,10 @@ struct Class_002C03D0 : Class_002C0458 {
     unsigned short count;          // 0x20
     unsigned short capacity;       // 0x22
 
-    Class_002C03D0(const char *name, Class_002C03D0 *parent, int kind)
+    // The three callers in source match with the parent pointer by value or by reference.
+    // By value the assembler pairs a vtable address in func_0017FBC0 with
+    // the unused copy of this constructor. The reference keeps the pairs separate.
+    Class_002C03D0(const char *name, Class_002C03D0 *const &parent, int kind)
         : Class_002C0458(name, kind) {
         entries = 0;
         count = 0;
@@ -754,6 +758,31 @@ struct Class_002C03D0 : Class_002C0458 {
     virtual void Slot10(int index);
 };
 
+typedef void (*SettingCallback)(void *, void *, void *);
+
+// An entry that calls a function with three saved arguments.
+struct Class_002C0430 : Class_002C0458 {
+    SettingCallback callback;      // 0x10
+    void *arg1;                    // 0x14
+    void *arg2;                    // 0x18
+    void *arg3;                    // 0x1C
+
+    Class_002C0430(const char *name, SettingCallback callback,
+                   void *arg1, void *arg2, void *arg3);
+    virtual ~Class_002C0430();
+};
+
+// The settings group for one type of instance under /TweakTemplates.
+struct Class_002BEB60 : Class_002C03D0 {
+    Class_002C0430 *create;         // 0x24  Create Instance
+    Class_002BEA98 *registry;       // 0x28
+    Class_002C0290 *number;         // 0x2C  InstanceRefNum
+    unsigned int unk30;            // 0x30
+
+    Class_002BEB60(const char *name, Class_002C03D0 *parent);
+    virtual ~Class_002BEB60();
+};
+
 // A type 0x71 payload kept for a later load. The size excludes the added zero byte.
 struct SettingBlock {
     int size;                      // 0x0  bytes that follow
@@ -781,6 +810,7 @@ struct SettingCursor {
 
 extern Class_002C03D0 *D_0029C740;  // root of all groups
 extern SettingCursor *D_0029C744;   // current cursor
+extern Class_002C0430 *D_0029C748;  // entry during the callback
 extern int D_0029C73C;              // set while a wad entry's settings load
 extern const char *settingBoolNames[3];
 
@@ -834,14 +864,33 @@ void func_0017F1C8(void);
 // Add an entry at the end. A full array moves to the next larger size, up to 650 entries.
 void func_0017F448(Class_002C03D0 *group, Class_002C0458 *setting);
 
-// Still in assembly. A cursor is in one group and has its own root.
+// Make and append a child group of kind 3 or 6.
+Class_002C03D0 *func_0017FBC0(Class_002C03D0 *parent, const char *name);
+Class_002C03D0 *func_0017FC68(Class_002C03D0 *parent, const char *name);
+// Search from start, wrapping once. ".." gives the parent.
+Class_002C0458 *func_0017FD10(Class_002C03D0 *group, const char *name, short start, short *index);
+void func_001809D0(Class_002C0430 *entry);
+
+// A cursor is in one group and has its own root.
 Class_002C03D0 *func_00180BC8(SettingCursor *cursor, const char *path);
 Class_002C03D0 *func_00180C50(SettingCursor *cursor, const char *path);
 void func_00180CD8(SettingCursor *cursor, Class_002C03D0 *root);
 void func_00180D08(SettingCursor *cursor, Class_002C03D0 *group);
 void func_00180DF0(SettingCursor *cursor, const char *path);
+// Copy one part and return the text after the slash, or null at the end.
+const char *func_00180E10(char *dest, const char *src);
+void func_00180E50(SettingCursor *cursor, const char *name);
+// Stop at an empty part or the last part and return its start in the path.
+const char *func_00180E90(SettingCursor *cursor, const char *path, int enterLast);
+// Look up a path without moving the cursor.
+Class_002C0458 *func_00180F58(SettingCursor *cursor, const char *path, Class_002C03D0 *group,
+                              short start, short *index);
 Class_002C0458 *func_00181020(SettingCursor *cursor, const char *path);
 void func_00181068(void);
+// Test for an instance, retain it for the current wad or save a copy of its data.
+bool func_001810B8(Class_002BEB60 *group, unsigned short number);
+void func_001810E0(Class_002BEB60 *group, unsigned short number);
+void func_00181130(Class_002BEB60 *group, unsigned short number, const void *data, unsigned int size);
 // Return the stream version, or -1 for an unresolved path component. If the
 // minimum is nonnegative and the version is lower, return the minimum without
 // loading. The name is unused.

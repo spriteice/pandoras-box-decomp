@@ -1,5 +1,6 @@
 #include "game/libc.h"
 #include "game/setting.h"
+#include "game/stdDynaString.h"
 
 void func_0017F1C8(void) {
     D_0029C79C = func_0017E9B8(4 * sizeof(Class_002C0458 *));
@@ -124,4 +125,112 @@ void func_0017FB50(Class_002C03D0 *group) {
     for (int i = group->Slot8() - 1; i >= 0; i--) {
         group->Slot4(i);
     }
+}
+
+Class_002C03D0 *func_0017FBC0(Class_002C03D0 *parent, const char *name) {
+    Class_002C03D0 *group = new Class_002C03D0(name, parent, SETTING_KIND_GROUP);
+    func_0017F448(parent, group);
+    return group;
+}
+
+Class_002C03D0 *func_0017FC68(Class_002C03D0 *parent, const char *name) {
+    Class_002C03D0 *group = new Class_002C03D0(name, parent, 6);
+    func_0017F448(parent, group);
+    return group;
+}
+
+static inline short MaxIndex(short a, short b) {
+    return a < b ? b : a;
+}
+
+static inline short MinIndex(short a, short b) {
+    return a > b ? b : a;
+}
+
+Class_002C0458 *func_0017FD10(Class_002C03D0 *group, const char *name, short start, short *index) {
+    if (index) {
+        *index = 0;
+    }
+    if (strcmp("..", name) == 0) {
+        return group->group;
+    }
+    unsigned int hash = func_00175740(name, 0);
+    unsigned int groupHash = func_00175780(name, 0);
+    short count = group->Slot8();
+    start = MaxIndex(start, 0);
+    start = MinIndex(start, count);
+    int i;
+    for (i = start; i < count; i++) {
+        Class_002C0458 *entry = group->Slot7(i);
+        unsigned int kind = entry->flags >> 1 & 0xF;
+        if (kind == SETTING_KIND_GROUP || kind == 6 || kind == SETTING_KIND_INSTANCE_GROUP) {
+            if (entry->nameHash == groupHash) {
+                if (index) {
+                    *index = i;
+                }
+                return entry;
+            }
+        } else if (entry->nameHash == hash) {
+            if (index) {
+                *index = i;
+            }
+            return entry;
+        }
+    }
+    for (i = 0; i < start; i++) {
+        Class_002C0458 *entry = group->Slot7(i);
+        unsigned int kind = entry->flags >> 1 & 0xF;
+        if (kind == SETTING_KIND_GROUP || kind == 6 || kind == SETTING_KIND_INSTANCE_GROUP) {
+            if (entry->nameHash == groupHash) {
+                if (index) {
+                    *index = i;
+                }
+                return entry;
+            }
+        } else if (entry->nameHash == hash) {
+            if (index) {
+                *index = i;
+            }
+            return entry;
+        }
+    }
+    return 0;
+}
+
+int func_0017FF00(const char *path, unsigned int, const void *data, unsigned int size) {
+    char copy[256];
+    char *start = copy + 1;
+    char *end = start;
+    SettingCursor cursor;
+    func_00180D08(&cursor, D_0029C740);
+    func_00180CD8(&cursor, D_0029C740);
+    strcpy(copy, path);
+    func_00180DF0(&cursor, "/");
+    while (*start) {
+        while (*end && *end != '/') {
+            end++;
+        }
+        if (*end) {
+            *end = 0;
+        }
+        Class_002C03D0 *group = cursor.group;
+        if ((group->flags >> 1 & 0xF) == SETTING_KIND_INSTANCE_GROUP) {
+            Class_002BEB60 *instances = static_cast<Class_002BEB60 *>(group);
+            int number;
+            func_0028A338(start, "%d", &number);
+            if (func_001810B8(instances, number)) {
+                func_001810E0(instances, number);
+                return 0;
+            }
+            instances->number->SetInt((unsigned short)number);
+            func_001809D0(instances->create);
+            func_00181130(instances, number, data, size);
+            // The join after saving the data is padded.
+            GAME_ASSERT();
+        }
+        func_00180DF0(&cursor, start);
+        start = end + 1;
+        end = start;
+    }
+    return 1;
 }

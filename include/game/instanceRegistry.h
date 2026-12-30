@@ -1,9 +1,22 @@
 #ifndef GAME_INSTANCEREGISTRY_H
 #define GAME_INSTANCEREGISTRY_H
 
+#include "game/heap.h"
 #include "game/stdTree.h"
 
-struct Class_002BEAD8;
+// An instance in a registry. The destructor frees its saved data if present.
+// The vtable pointer follows at 0x14.
+struct Class_002BEAD8 {
+    unsigned int unk0;             // 0x0
+    unsigned int unk4;             // 0x4
+    void *data;                    // 0x8
+    Pool *pool;                    // 0xC
+    unsigned short references;     // 0x10
+
+    virtual ~Class_002BEAD8();
+    virtual void Slot2();
+};
+
 struct Class_002BEAF8;
 struct Class_002BEB60;
 struct InstanceSettingNode;
@@ -37,5 +50,8 @@ struct Class_002BEA98 : Class_002BEBC0 {
     virtual void Slot5(const char *path, const char *name, Class_002BEAD8 *instance) = 0;
     virtual void Slot6(Class_002BEAD8 *instance) = 0;
 };
+
+// Return the instance for the key or null. With load set, try loading a missing key once.
+extern "C" Class_002BEAD8 *func_00182BD8(Class_002BEA98 *registry, int key, int load);
 
 #endif
