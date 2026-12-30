@@ -380,3 +380,15 @@ file = "include/game/vector.h"
 function = "SubtractZFromZ"
 uses = ["asm"]
 why = "VU0's vsubz subtracts the z lanes of two vectors and writes z only."
+
+[[allow]]
+file = "src/game/scriptPlayer.cpp"
+function = "ReadUnalignedWord"
+uses = ["asm"]
+why = "lwl and lwr as separate instructions. The compiler's own unaligned load is one pattern that never lets another instruction between them, as all five loads in func_001452F8 have."
+
+[[allow]]
+file = "src/game/scriptPlayer.cpp"
+function = "ReadUnalignedFloat"
+uses = ["asm"]
+why = "lwl and lwr as separate instructions. The compiler's own unaligned load is one pattern that never lets another instruction between them, as all five loads in func_001452F8 have."

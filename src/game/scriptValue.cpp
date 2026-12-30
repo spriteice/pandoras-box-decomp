@@ -374,28 +374,32 @@ void ScriptStack::func_00144450(const char *text, int size) {
 
 // Pop the top value and convert it to a truth value. A boolean's byte stays as it is.
 extern "C" int func_00144520(ScriptPlayer *player) {
-    ScriptValue value;
-    player->stack.Pop(&value);
-    return func_00143C98(value.type, value.data);
+    int type;
+    const void *data;
+    player->stack.Pop(&type, &data);
+    return func_00143C98(type, data);
 }
 
 // Pop the top value and convert it to a float.
 extern "C" float func_00144578(ScriptPlayer *player) {
-    ScriptValue value;
-    player->stack.Pop(&value);
-    return func_00143E00(value.type, value.data);
+    int type;
+    const void *data;
+    player->stack.Pop(&type, &data);
+    return func_00143E00(type, data);
 }
 
 // Pop the top value and convert it to an integer.
 extern "C" int func_001445D0(ScriptPlayer *player) {
-    ScriptValue value;
-    player->stack.Pop(&value);
-    return func_00143D70(value.type, value.data);
+    int type;
+    const void *data;
+    player->stack.Pop(&type, &data);
+    return func_00143D70(type, data);
 }
 
 // Pop the top value and return a newly allocated copy of its text.
 extern "C" char *func_00144628(ScriptPlayer *player) {
-    ScriptValue value;
-    player->stack.Pop(&value);
-    return func_00143E98(value.type, value.data);
+    int type;
+    const void *data;
+    player->stack.Pop(&type, &data);
+    return func_00143E98(type, data);
 }

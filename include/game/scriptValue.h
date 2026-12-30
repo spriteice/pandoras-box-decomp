@@ -1,6 +1,7 @@
 #ifndef GAME_SCRIPTVALUE_H
 #define GAME_SCRIPTVALUE_H
 
+#include "game/assert.h"
 #include "game/heap.h"
 
 // Stack and property types handled by the conversions. The numbers and
@@ -34,12 +35,6 @@ struct ScriptVariableTable {
     int func_00144138(const unsigned char *name, int type, const void *data);
 };
 
-// A popped value. The pointer goes into the stack, where a later push can write over the data.
-struct ScriptValue {
-    int type;                      // 0x0
-    const void *data;              // 0x4
-};
-
 struct ScriptStackEntry {
     unsigned short type;           // 0x0
     unsigned short offset;         // 0x2  of the value in the stack's data
@@ -57,13 +52,22 @@ struct ScriptStack {
     void func_00144410(float value);
     void func_00144450(const char *text, int size);
 
-    // Remove the last entry and give its type and a pointer to its data. Nothing checks
-    // for an empty stack.
-    void Pop(ScriptValue *value) {
+    // Remove the last entry and give its type and a pointer to its data, which a later push
+    // can write over. Nothing checks for an empty stack. In actions 0x17 and 0x9D of
+    // func_001452F8 the next label is padded, which shows the assert.
+    void Pop(int *type, const void **value) {
+        GAME_ASSERT();
         count--;
         used = entries[count].offset;
-        value->type = entries[count].type;
-        value->data = data + used;
+        *type = entries[count].type;
+        *value = data + used;
+    }
+
+    // Remove the last entry without reading it.
+    void Drop() {
+        GAME_ASSERT();
+        count--;
+        used = entries[count].offset;
     }
 };
 

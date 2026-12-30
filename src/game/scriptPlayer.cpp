@@ -1,6 +1,10 @@
 #include "game/assert.h"
+#include "game/camera.h"
+#include "game/Class_002BA1B0.h"
 #include "game/libc.h"
+#include "game/random.h"
 #include "game/scriptPlayer.h"
+#include "game/startup.h"
 
 // Prepend without checking for duplicates, or unlink the first name match without freeing it.
 // The padded label for unlinking through the previous handler suggests an earlier assert.
@@ -396,4 +400,453 @@ extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, cons
 
 // Called with the text of a trace action. Empty in this build.
 extern "C" void func_001452F0(const char *) {
+}
+
+// Read a word at any address. In the original's five reads for the interpreter the compiler
+// moved an instruction between the two halves. It cannot do that inside its own unaligned
+// load, so each half was a statement of its own.
+static inline int ReadUnalignedWord(const unsigned char *code) {
+    int value;
+    asm("lwl %0, 3+%1" : "=r"(value) : "m"(*code));
+    asm("lwr %0, %1" : "=r"(value) : "m"(*code), "0"(value));
+    return value;
+}
+
+// The same for a float, which first goes to a general register.
+static inline float ReadUnalignedFloat(const unsigned char *code) {
+    float value;
+    asm("lwl %0, 3+%1" : "=r"(value) : "m"(*code));
+    asm("lwr %0, %1" : "=r"(value) : "m"(*code), "0"(value));
+    return value;
+}
+
+// The debug print, empty in this build.
+extern "C" inline void func_00241420(const char *, ...) {
+}
+
+// Timer 0 counts 576,000 times a second, so a unit of the script's time is close to 1 ms.
+const unsigned int SCRIPT_TIMER_TICKS = 586;
+const float EQUAL_TOLERANCE = 0.000001f;
+
+// Run byte code until an action of 0, for the nearest clip from the object up. An action
+// from 0x80 has a 16-bit length after it, and the next one follows its operands.
+// The padded label of the loop's end shows the assert for unknown actions.
+extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
+    char character[2];
+    Class_002BF4C0 *clip = func_00149B10(object);
+    Class_002BF4C0 *target = clip;
+    func_00241420("** %5d %s:%d ** ** ** ** **", D_0032ED58, clip->name, clip->frame);
+    ScriptPlayer *player = clip->player;
+    unsigned char *code = start;
+    for (;;) {
+        if (!*code) {
+            break;
+        }
+        int action = *code++;
+        int length = 0;
+        if (action & ACTION_HAS_LENGTH) {
+            length = (unsigned short)ReadUnalignedWord(code);
+            code += 2;
+        }
+        unsigned char *next = code + length;
+        switch (action) {
+        case ACTION_NEXT_FRAME:
+            if (target && target->frame + 1 < target->data->frameCount) {
+                target->nextFrame = target->frame + 1;
+                if (!target->playing) {
+                    target->playbackFlags = PLAYBACK_JUMP | PLAYBACK_STOP;
+                }
+            }
+            break;
+        case ACTION_PREVIOUS_FRAME:
+            if (target && target->frame) {
+                target->nextFrame = target->frame - 1;
+                if (!target->playing) {
+                    target->playbackFlags = PLAYBACK_JUMP | PLAYBACK_STOP;
+                }
+            }
+            break;
+        case ACTION_PLAY:
+            func_00241420("Play");
+            if (target) {
+                target->playbackFlags = (target->playbackFlags & PLAYBACK_JUMP) | PLAYBACK_PLAY;
+            }
+            break;
+        case ACTION_STOP:
+            func_00241420("Stop");
+            if (target) {
+                target->playbackFlags = (target->playbackFlags & PLAYBACK_JUMP) | PLAYBACK_STOP;
+            }
+            break;
+        case ACTION_TOGGLE_QUALITY:
+            if (player->quality) {
+                player->quality = 0;
+            } else {
+                player->quality = SCRIPT_MAX_QUALITY;
+            }
+            break;
+        case ACTION_ADD: {
+            float b = func_00144578(player);
+            float a = func_00144578(player);
+            player->stack.func_00144410(a + b);
+            break;
+        }
+        case ACTION_SUBTRACT: {
+            float b = func_00144578(player);
+            float a = func_00144578(player);
+            player->stack.func_00144410(a - b);
+            break;
+        }
+        case ACTION_MULTIPLY: {
+            float b = func_00144578(player);
+            float a = func_00144578(player);
+            player->stack.func_00144410(a * b);
+            break;
+        }
+        case ACTION_DIVIDE: {
+            float b = func_00144578(player);
+            float a = func_00144578(player);
+            if (b == 0.0f) {
+                player->stack.func_00144450("#ERROR#", sizeof("#ERROR#"));
+            } else {
+                player->stack.func_00144410(a / b);
+            }
+            break;
+        }
+        case ACTION_EQUALS: {
+            float b = func_00144578(player);
+            float a = func_00144578(player);
+            float difference = a - b;
+            player->stack.func_001443C8(difference > -EQUAL_TOLERANCE && difference < EQUAL_TOLERANCE);
+            break;
+        }
+        case ACTION_LESS: {
+            float b = func_00144578(player);
+            float a = func_00144578(player);
+            player->stack.func_001443C8(a < b);
+            break;
+        }
+        case ACTION_AND: {
+            int b = func_00144520(player);
+            int a = func_00144520(player);
+            player->stack.func_001443C8(a && b);
+            break;
+        }
+        case ACTION_OR: {
+            int b = func_00144520(player);
+            int a = func_00144520(player);
+            player->stack.func_001443C8(a || b);
+            break;
+        }
+        case ACTION_NOT: {
+            int value = func_00144520(player);
+            player->stack.func_001443C8(!value);
+            break;
+        }
+        case ACTION_STRING_EQUALS: {
+            char *b = func_00144628(player);
+            char *a = func_00144628(player);
+            player->stack.func_001443C8(strcmp(a, b) == 0);
+            func_00143C78(a);
+            func_00143C78(b);
+            break;
+        }
+        case ACTION_STRING_LENGTH: {
+            char *text = func_00144628(player);
+            player->stack.func_00144410(strlen(text));
+            func_00143C78(text);
+            break;
+        }
+        case ACTION_STRING_EXTRACT: {
+            float a = func_00144578(player);
+            float b = func_00144578(player);
+            int count = (int)a;
+            char *text = func_00144628(player);
+            int first = (int)b;
+            int size = strlen(text);
+            if (count == 0 || first > size) {
+                player->stack.func_00144450(D_002B1300, 1);
+            } else {
+                if (first <= 0) {
+                    first = 1;
+                }
+                if (count < 0 || count > 1 - first + size) {
+                    count = 1 - first + size;
+                }
+                char *part = (char *)func_00143C58(count + 1);
+                func_00289D38(part, text + (first - 1), count);
+                part[count] = 0;
+                player->stack.func_00144450(part, count + 1);
+                func_00143C78(part);
+            }
+            func_00143C78(text);
+            break;
+        }
+        case ACTION_POP:
+            player->stack.Drop();
+            break;
+        case ACTION_TO_INTEGER: {
+            int value = (int)func_00144578(player);
+            player->stack.func_00144410(value);
+            break;
+        }
+        case ACTION_GET_VARIABLE: {
+            int nameType;
+            const void *name;
+            int type = SCRIPT_STRING;
+            char *value = const_cast<char *>(D_002B1300);
+            player->stack.Pop(&nameType, &name);
+            if (target) {
+                func_00144A20(target, (const char *)name, &type, &value);
+            }
+            player->stack.func_00144278(type, value);
+            break;
+        }
+        case ACTION_SET_VARIABLE: {
+            int type;
+            const void *value;
+            int nameType;
+            const void *name;
+            player->stack.Pop(&type, &value);
+            player->stack.Pop(&nameType, &name);
+            if (target) {
+                func_00144BE8(target, (const char *)name, type, value);
+            }
+            break;
+        }
+        case ACTION_SET_TARGET_2: {
+            int type;
+            const void *path;
+            player->stack.Pop(&type, &path);
+            GAME_ASSERT();
+            target = func_001448A0((const char *)path, clip);
+            break;
+        }
+        case ACTION_STRING_ADD: {
+            char *b = func_00144628(player);
+            char *a = func_00144628(player);
+            int lengthA = strlen(a);
+            int size = lengthA + strlen(b) + 1;
+            char *text = (char *)func_00143C58(size);
+            strcpy(text, a);
+            strcpy(text + lengthA, b);
+            player->stack.func_00144450(text, size);
+            func_00143C78(text);
+            func_00143C78(a);
+            func_00143C78(b);
+            break;
+        }
+        case ACTION_GET_PROPERTY: {
+            int property = func_001445D0(player);
+            char *path = func_00144628(player);
+            Class_002BF4C0 *found = func_001448A0(path, clip);
+            if (found) {
+                int type;
+                const void *value;
+                func_00144F18(found, property, &type, &value);
+                player->stack.func_00144278(type, value);
+            }
+            func_00143C78(path);
+            break;
+        }
+        case ACTION_SET_PROPERTY: {
+            char *value = func_00144628(player);
+            int property = func_001445D0(player);
+            char *path = func_00144628(player);
+            Class_002BF4C0 *found = func_001448A0(path, clip);
+            if (found) {
+                func_001451E0(found, property, SCRIPT_STRING, value);
+            }
+            func_00143C78(path);
+            func_00143C78(value);
+            break;
+        }
+        case ACTION_TRACE: {
+            char *text = func_00144628(player);
+            func_001452F0(text);
+            func_00143C78(text);
+            break;
+        }
+        case ACTION_STRING_LESS: {
+            char *b = func_00144628(player);
+            char *a = func_00144628(player);
+            player->stack.func_001443C8(strcmp(a, b) < 0);
+            func_00143C78(a);
+            func_00143C78(b);
+            break;
+        }
+        case ACTION_RANDOM_NUMBER: {
+            int count = (int)func_00144578(player);
+            unsigned int number = func_0013E670(&D_002CB950, count);
+            player->stack.func_00144410(number);
+            break;
+        }
+        case ACTION_CHAR_TO_ASCII: {
+            char *text = func_00144628(player);
+            player->stack.func_00144410(*text);
+            func_00143C78(text);
+            break;
+        }
+        case ACTION_ASCII_TO_CHAR: {
+            int value = (int)func_00144578(player);
+            character[0] = value;
+            character[1] = 0;
+            player->stack.func_00144450(character, 2);
+            break;
+        }
+        case ACTION_GET_TIME: {
+            unsigned int time = ReadTimer0() / SCRIPT_TIMER_TICKS;
+            player->stack.func_00144410(time - player->startTime);
+            break;
+        }
+        case ACTION_GOTO_FRAME: {
+            int frame = (unsigned short)ReadUnalignedWord(code);
+            code += 2;
+            func_00241420("GotoFrame %d", frame);
+            if (target) {
+                target->nextFrame = frame;
+                target->playbackFlags = PLAYBACK_JUMP | PLAYBACK_STOP;
+            }
+            break;
+        }
+        case ACTION_GET_URL: {
+            char *url = func_00143C08(&code, 0);
+            char *window = func_00143C08(&code, 0);
+            if (target) {
+                func_00144E40(target, url, window);
+            }
+            break;
+        }
+        case ACTION_WAIT_FOR_FRAME:
+            code += 3;
+            break;
+        case ACTION_SET_TARGET: {
+            char *path = func_00143C08(&code, 0);
+            func_00241420("SetTarget \"%s\"", path);
+            target = func_001448A0(path, clip);
+            break;
+        }
+        case ACTION_GOTO_LABEL: {
+            char *label = func_00143C08(&code, 0);
+            if (target) {
+                int frame = func_00144D20(label, target);
+                func_00241420("GotoLabel \"%s\" == %d", label, frame);
+                if (frame >= 0) {
+                    target->nextFrame = frame;
+                    target->playbackFlags = PLAYBACK_JUMP | PLAYBACK_STOP;
+                }
+            }
+            break;
+        }
+        case ACTION_WAIT_FOR_FRAME_2: {
+            code++;
+            char *text = func_00144628(player);
+            const char *colon = func_00289624(text, ':');
+            if (colon) {
+                func_001449D0(text, colon - text, clip);
+            }
+            func_00143C78(text);
+            break;
+        }
+        case ACTION_PUSH:
+            while (code < next) {
+                int type = *code++;
+                if (type != SCRIPT_STRING) {
+                    float value = ReadUnalignedFloat(code);
+                    code += 4;
+                    player->stack.func_00144410(value);
+                } else {
+                    int size;
+                    char *text = func_00143C08(&code, &size);
+                    player->stack.func_00144450(text, size);
+                }
+            }
+            break;
+        case ACTION_JUMP: {
+            int offset = (short)ReadUnalignedWord(code);
+            code += 2;
+            next += offset;
+            break;
+        }
+        case ACTION_GET_URL_2: {
+            int method = *code++;
+            char *window = func_00144628(player);
+            char *url = func_00144628(player);
+            if (target) {
+                func_00144E40(target, window, url);
+            }
+            func_00143C78(url);
+            func_00143C78(window);
+            break;
+        }
+        case ACTION_IF: {
+            int offset = (short)ReadUnalignedWord(code);
+            code += 2;
+            int type;
+            const void *value;
+            player->stack.Pop(&type, &value);
+            if (func_00143C98(type, value)) {
+                next += offset;
+            }
+            break;
+        }
+        case ACTION_CALL: {
+            char *text = func_00144628(player);
+            Class_002BF4C0 *found = target;
+            func_00241420("CallFrame \"%s\"", text);
+            const char *rest = text;
+            const char *colon = func_00289624(text, ':');
+            if (colon) {
+                found = func_001449D0(text, colon - text, clip);
+                rest = colon + 1;
+            }
+            if (found) {
+                int frame = func_00144DE8(rest, found);
+                if (frame >= 0) {
+                    if (frame < found->data->frameCount) {
+                        for (unsigned int i = 0; i < found->data->recordCount; i++) {
+                            ScriptFrame *record = &found->data->frames[i];
+                            if (frame == record->frame) {
+                                for (unsigned int j = 0; j < record->actionCount; j++) {
+                                    func_001452F8(record->actions[j].code, found);
+                                }
+                                break;
+                            }
+                            if (frame < record->frame) {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            func_00143C78(text);
+            break;
+        }
+        case ACTION_GOTO_EXPRESSION: {
+            int play = *code++;
+            char *text = func_00144628(player);
+            func_00241420("GotoExpression \"%s\" (%s)", text, play ? "PLAY" : "STOP");
+            Class_002BF4C0 *found = target;
+            const char *rest = text;
+            const char *colon = func_00289624(text, ':');
+            if (colon) {
+                found = func_001449D0(text, colon - text, clip);
+                rest = colon + 1;
+            }
+            if (found) {
+                int frame = func_00144DE8(rest, found);
+                if (frame >= 0) {
+                    found->nextFrame = frame;
+                    found->playbackFlags = play ? PLAYBACK_JUMP | PLAYBACK_PLAY : PLAYBACK_JUMP | PLAYBACK_STOP;
+                }
+            }
+            func_00143C78(text);
+            break;
+        }
+        default:
+            GAME_ASSERT();
+            break;
+        }
+        code = next;
+    }
 }

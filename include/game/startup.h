@@ -9,6 +9,21 @@
 extern int D_0029BE14;
 extern unsigned long D_00303628;
 extern unsigned long D_00303630;
+// The count at the last read of timer 0.
+extern unsigned int D_002C7908;
+
+const unsigned int TIMER0_COUNT = 0x10000000;
+
+// Read timer 0 and add the earlier overflows of its 16 bits. This misses an overflow
+// if the count has passed the last one again.
+inline unsigned long ReadTimer0() {
+    unsigned int now = *(volatile unsigned int *)TIMER0_COUNT;
+    if (now < D_002C7908) {
+        D_00303628 += 0x10000;
+    }
+    D_002C7908 = now;
+    return D_00303628 + now;
+}
 
 struct Timers {
     unsigned int unk0;              // 0x0
