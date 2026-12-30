@@ -120,8 +120,7 @@ same shape. Nothing else is left of those functions, so the runs stay in
 assembly.
 
 A run can hide the start of the function after it, because splat takes both
-as one. `config/symbol_addrs.txt` still pins four such starts in assembly.
-A fifth, `func_001789E0`, now starts a source range of its own.
+as one. `config/symbol_addrs.txt` pins the four such starts still in assembly.
 
 ## Dropped functions
 
