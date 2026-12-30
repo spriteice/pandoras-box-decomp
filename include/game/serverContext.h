@@ -135,14 +135,20 @@ struct ServerItemLink : RenderLink {
     }
 };
 
+// What a server keeps in its list. A playing sound has no magic after it.
+struct ServerItemBase : ServerItemTag, ServerItemLink {
+    ServerItemBase(unsigned int tag) {
+        id = (tag >> 16) & 0xFFF;
+        type = tag;
+    }
+};
+
 // The magic member gives ServerItem a nontrivial implicit destructor.
-struct ServerItem : ServerItemTag, ServerItemLink {
+struct ServerItem : ServerItemBase {
     ServerMagic magic;              // 0x10
 
     // The original stores the magic last.
-    ServerItem(unsigned int tag) {
-        id = (tag >> 16) & 0xFFF;
-        type = tag;
+    ServerItem(unsigned int tag) : ServerItemBase(tag) {
         magic.value = SERVER_ITEM_MAGIC;
     }
 };

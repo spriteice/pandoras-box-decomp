@@ -10,14 +10,15 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 45 parts. Its one object supplies 124
+- `src/game.cpp` includes 45 parts. Its one object supplies 127
   `cpp` ranges and 57 `.rodata` ranges with 14 jump tables, 36 vtables,
   52 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
-- The sound bank range holds 19 functions. The last 12 cover pending
-  banks, driver files and sound lookups. They add no data ranges.
+- `src/game/soundBank.cpp` holds 30 functions in three ranges and an implicit
+  constructor in the inline block. They cover sound banks, driver files,
+  references to sounds and playing sounds, and add no data ranges.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |

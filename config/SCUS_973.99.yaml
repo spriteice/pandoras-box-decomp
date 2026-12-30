@@ -161,7 +161,11 @@ segments:
       - [0x73A60, cpp, game/00172A60]
       - [0x73CC0, asm, text_00172CC0]  # end of an unused function
       - [0x73CC8, cpp, game/00172CC8]  # sound banks
-      - [0x74528, asm, text_00173528]
+      - [0x74568, asm, text_00173568]  # end of an unused function
+      - [0x74570, cpp, game/00173570]  # playing sounds
+      - [0x747F0, asm, text_001737F0]  # end of an unused function
+      - [0x747F8, cpp, game/001737F8]
+      - [0x748F0, asm, text_001738F0]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
@@ -235,6 +239,8 @@ segments:
       - [0x13DC40, asm, text_0023CC40]
       - [0x13DC48, cpp, game/0023CC48]
       - [0x13DCB0, asm, text_0023CCB0]
+      - [0x13DF18, cpp, game/0023CF18]
+      - [0x13DF28, asm, text_0023CF28]
       - [0x13DF80, cpp, game/0023CF80]
       - [0x13DFA0, asm, text_0023CFA0]  # end of an unused function
       - [0x13DFA8, cpp, game/0023CFA8]

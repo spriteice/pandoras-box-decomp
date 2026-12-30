@@ -6,12 +6,15 @@
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/unknown.h"
+#include "game/wadManager.h"
 
 const int SMPD_FILE_LOAD = 3;
 const int SMPD_FILE_UNLOAD = 4;
+const int SMPD_SOUND_STOP = 0xC;
 const int SMPD_BANK_LOAD = 0xD;
 const int SMPD_BANK_UNLOAD = 0xE;
 const int SMPD_SOUND_ID = 0x13;
+const int SMPD_SOUND_PAUSE = 0x18;
 
 const int SOUND_REQUESTS_PER_UPDATE = 8;
 const int DRIVER_FILE_MAX_SIZE = 0x19000;
@@ -266,4 +269,101 @@ SoundReference::SoundReference(const char *name) : Sound(SOUND_REFERENCE_KIND) {
 
 bool func_00173510(const Sound *sound) {
     return sound->IsType(SOUND_REFERENCE_KIND);
+}
+
+// The id of a reference is known only after the lookup. The result of the lookup is ignored.
+unsigned int func_00173528(Sound *sound) {
+    if (func_00173510(sound)) {
+        func_00173570(static_cast<SoundReference *>(sound));
+    }
+    return sound->id.Loops();
+}
+
+// Keep the cached sound while its bank is loaded. Otherwise search the wads for the name.
+int func_00173570(SoundReference *reference) {
+    if (reference->sound) {
+        if (!func_00173430(&reference->id)) {
+            reference->id.value = 0;
+            reference->sound = 0;
+        }
+        if (reference->sound) {
+            return 1;
+        }
+    }
+    for (wadContext *wad = func_00187A08(WadManager()); wad; wad = func_00187A28(WadManager())) {
+        Sound *found = static_cast<Sound *>(func_00175AD8(wad->m_db, reference->hash));
+        if (found && found->Type() == SOUND_KIND) {
+            reference->sound = found;
+            reference->id = found->id;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The sound waits for a start request.
+PlayingSound::PlayingSound(const Sound *sound) : ServerItemBase(sound->tag) {
+    state = SOUND_IDLE;
+    waiting = 0;
+    soundFlags = 0;
+    id = sound->id;
+    func_0028943C(&params, 0, sizeof(params));
+}
+
+// Nothing to release. The emitter and the server have already unlinked the sound.
+PlayingSound::~PlayingSound() {}
+
+// Only the order shows the assert here and in the two functions for the pause.
+void func_00173718(PlayingSound *playing) {
+    GAME_ASSERT();
+    if (!func_00173430(&playing->id)) {
+        playing->id.value = SOUND_ID_INVALID;
+    } else {
+        playing->state = SOUND_START;
+        if (playing->id.Loops()) {
+            playing->soundFlags |= SOUND_RESTART;
+        }
+    }
+}
+
+// Start with another sound's id.
+void func_00173778(PlayingSound *playing, SoundId id) {
+    playing->id = id;
+    func_00173718(playing);
+}
+
+// A reference that no loaded wad resolves starts nothing.
+void func_00173798(PlayingSound *playing, const Sound *sound) {
+    if (!func_00173510(sound) ||
+        func_00173570(static_cast<SoundReference *>(const_cast<Sound *>(sound)))) {
+        func_00173778(playing, sound->id);
+    }
+}
+
+void func_001737F8(PlayingSound *playing) {
+    if (playing->params.handle) {
+        func_0026C980(SMPD, SMPD_SOUND_STOP, playing->params.handle, 1, 0, 0, 0);
+        playing->params.handle = 0;
+        playing->state = SOUND_IDLE;
+    }
+}
+
+void func_00173848(PlayingSound *playing) {
+    GAME_ASSERT();
+    playing->soundFlags |= SOUND_PAUSED;
+    func_0026C980(SMPD, SMPD_SOUND_PAUSE, playing->params.handle, 1, 0, 0, 0);
+}
+
+void func_00173890(PlayingSound *playing) {
+    GAME_ASSERT();
+    playing->soundFlags &= ~SOUND_PAUSED;
+    func_0026C980(SMPD, SMPD_SOUND_PAUSE, playing->params.handle, 0, 0, 0, 0);
+}
+
+// Keep the driver's handle and allow the next request. Only the order shows the assert.
+void func_001738D8(int handle, long user) {
+    PlayingSound *playing = (PlayingSound *)user;
+    GAME_ASSERT();
+    playing->waiting = 0;
+    playing->params.handle = handle;
 }

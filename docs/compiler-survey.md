@@ -771,6 +771,13 @@ itself is in [classes.md](classes.md#layout).
   with `break`. With an enum for the state, the original store order comes from
   clearing the data pointer, returning the bank to its server, and then setting
   the state and the counter.
+- An assert as the first statement of a function that takes a pointer can show only
+  in the order. `func_00173718`, `func_00173848` and `func_00173890` in
+  `src/game/soundBank.cpp` match with it and not without it. In the callback
+  `func_001738D8` it follows the cast of the user value.
+- `ItemHeader::IsType` as a condition compares with an exclusive or.
+  `Type() == SOUND_KIND` loads the constant and compares directly, as in
+  `func_00173570`.
 
 ## Running the survey
 
