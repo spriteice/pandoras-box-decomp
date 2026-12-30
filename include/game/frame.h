@@ -11,13 +11,14 @@ extern int D_0029C664;
 extern int D_0029C668;              // ticks of timer 0 the last frame took, only written
 extern volatile int D_0029C7D4;     // vblanks since the last wait, counted by func_00182F28
 extern int D_0029C7DC;              // which of two buffers, changes with every flip
-// Bit 2 is set while a flip's packets are drawn, and func_00182DD8 tests it. The
-// meaning of bit 3 is unknown.
+// The first word of the display mode. func_0017A0E0 clears bit 2 while the flip
+// packet is drawn and sets it for the frame's own packets. func_00182DD8 notes how
+// long the GS took only if it is set. The meaning of bit 3 is unknown.
 extern int D_0032F1B4;
 extern unsigned int D_00333978;     // bytes of D_0033105C the last frame used
 extern unsigned int D_0033397C;     // the most a frame has used
 extern int D_00334F4C;              // timer 0 at the start of the frame
-extern int D_00334F50;              // whether to draw the flip packet, set by func_00182FF0
+extern int D_00334F50;              // whether to draw the flip packet. func_00182FF0 sets it to 1
 extern int D_00334F54;              // timer 0 when the chain was sent
 
 extern "C" {
@@ -35,14 +36,19 @@ void func_001837D8(void);
 int func_0021FDA0(void);
 }
 
-// Spin for a while without touching memory.
+// Spin for a while without touching memory. The compiler picks the register that
+// counts down. The loop itself is part of the original's assembly: its head has no
+// padding, which a loop statement would give it.
 inline void BusyWait(unsigned int count) {
-    asm(".set noreorder\n"
-        "addu $2, %0, $0\n"
-        "1: nop\n nop\n nop\n nop\n"
-        "bnez $2, 1b\n"
-        "addiu $2, $2, -1\n"
-        ".set reorder" : : "r"(count) : "$2");
+    unsigned int left;
+    asm volatile(".set noreorder\n"
+                 "addu %0, %1, $0\n"
+                 "1: addiu %0, %0, -1\n"
+                 "nop\n nop\n nop\n nop\n"
+                 "bnez %0, 1b\n"
+                 "nop\n"
+                 "nop\n"
+                 ".set reorder" : "=r"(left) : "r"(count));
 }
 
 #endif

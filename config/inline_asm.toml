@@ -421,7 +421,7 @@ why = "Transfer the x lane of a VU0 register to a general register with qmfc2. T
 file = "include/game/frame.h"
 function = "BusyWait"
 uses = ["asm"]
-why = "The original's busy waits have four nops of their own in each pass and copy the count in a way the compiler does not. C++ cannot ask for a nop. The same loop occurs five times in the game."
+why = "Each pass of the original's busy wait has four nops of its own, which C++ cannot ask for. The loop belongs to the same assembly: its head is misaligned and has no padding, which the compiler adds to the head of a loop statement. About 80 C++ forms with only the nops in assembly do not match, loops with goto included. The same wait occurs five times in the game."
 
 [[allow]]
 file = "src/game/frame.cpp"

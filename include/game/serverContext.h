@@ -799,8 +799,8 @@ struct CountingServer : Class_002C0978 {
     CountingServer(const ServerRecord *record) : Class_002C0978(record), count(0) {
         magic.value = record->magic;
     }
-    // The servers' own destructors store only the root's table, as with
-    // ServerManager.
+    // The destructors of the servers of types 10, 11 and 21 store only the root's
+    // table, as with ServerManager.
     virtual ~CountingServer() {}
     // Slots 2, 4 to 6, 8 and 9 remain in assembly. Declaring them inline keeps the
     // compiler from looking elsewhere for the others.

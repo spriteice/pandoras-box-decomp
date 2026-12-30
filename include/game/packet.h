@@ -150,11 +150,13 @@ struct Class_002BFD10 : Class_002BFD30 {
     unsigned int mostUsed;         // 0x66C
 
     Class_002BFD10(unsigned int size) : Class_002BFD30(RoundPacketSize(size) * 2) {
+        // Slot 2 of Class_002BB348 shows that the counts are cleared before the
+        // pointers are set.
+        used = mostUsed = 0;
         halfSize = RoundPacketSize(size) / sizeof(*buffer);
         start = write = buffer;
         end = buffer + halfSize;
         firstHalf = 1;
-        used = mostUsed = 0;
     }
 
     virtual void SwapBuffers();

@@ -8,12 +8,6 @@
 
 const unsigned int FRAME_PACKET_SIZE = 0x300;
 
-// Whether the GS has yet to finish the last flip's packets.
-static inline bool FinishPending() {
-    GAME_ASSERT();
-    return D_0029C7D0 == GS_FINISH_PENDING;
-}
-
 extern "C" FrameCallback func_00179EF0(FrameCallback callback) {
     FrameCallback previous = D_0029C4D4;
     D_0029C4D4 = callback;
@@ -78,14 +72,16 @@ extern "C" void func_0017A1D0(int target) {
 }
 
 // End a frame: chain the packets, wait for the last ones and for the vblank, and
-// flip.
+// flip. The padded label of the test for the GS shows the assert.
 void Class_002BD7C8::Slot3() {
     func_001837D8();
     func_0013FE10();
     func_0021FDA0();
-    D_0029C668 = (int)ReadTimer0() - D_00334F4C;
-    while (FinishPending()) {
+    int now = ReadTimer0();
+    D_0029C668 = now - D_00334F4C;
+    while (D_0029C7D0 == GS_FINISH_PENDING) {
         BusyWait(20000);
+        GAME_ASSERT();
     }
     func_0017A1D0(D_0029C654);
     func_0017A0E0();
