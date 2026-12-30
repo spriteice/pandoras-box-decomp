@@ -61,7 +61,8 @@ CameraHeader::CameraHeader(const WadEntry *entry, const CameraRecord *record)
 
 // Take the memory from the current camera server's pool.
 void *Camera::operator new(unsigned int) {
-    return func_0013DA10(static_cast<Class_002BBB08 *>(ServerOf(CAMERA_SERVER_TYPE)->Slot18())->pool);
+    return func_0013DA10(
+        static_cast<Class_002BBB08 *>(ServerOf(CAMERA_SERVER_TYPE)->Slot18())->pool);
 }
 
 // Register the camera if the name is free, then initialise its matrix and other fields.

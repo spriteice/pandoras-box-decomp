@@ -11,9 +11,9 @@ const int DISPLAY_MODE_50HZ = 3;
 const float TICKS_PER_PERCENT_50HZ = 115.2f;
 const float TICKS_PER_PERCENT_60HZ = 96.1f;
 
-// The compiler prepares three global addresses before the division's zero
-// check. The original prepares them after it and stores the target refresh
-// count before converting it to seconds.
+// The order and some registers differ, in 16 words. The compiler prepares three
+// global addresses before the division's zero check. The original prepares them
+// after it and stores the target refresh count before converting it to seconds.
 void func_0017D778(void) {
     unsigned int now = ReadTimer0();
     D_0029C670 = now - D_0029C674;
