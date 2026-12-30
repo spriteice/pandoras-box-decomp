@@ -67,6 +67,8 @@ void func_0017CE00(const char *name, unsigned int type, unsigned int value8, uns
 void func_0017CF28(WadEntry **entry, const void **payload);
 // Create a type's default item server and make it current.
 void func_0017CF78(const char *name, unsigned int type);
+// Add the servers, their default items and the materials "stencil" and "trail1".
+void func_0017D0A0(void);
 }
 
 #endif

@@ -4,6 +4,7 @@
 #include "game/libc.h"
 #include "game/libkernl.h"
 #include "game/pad.h"
+#include "game/setting.h"
 #include "game/snd.h"
 #include "game/stdDynaString.h"
 #include "game/stdDynaStringDB.h"
@@ -86,7 +87,7 @@ SoundBank::SoundBank(const char *bankName, const SoundBankFile *file, Class_002B
     sounds = 0;
     handle = 0;
     owner = server;
-    tag = SOUND_TYPE;
+    tag = SOUND_SERVER_TYPE;
     if (!strncmp(bankName, "SBK_", 4)) {
         bankName += 4;
     }
@@ -187,7 +188,7 @@ void func_00173090() {
 // Have the driver load the file. For a file that is too large it only releases the
 // pending slot.
 SoundDriverFile::SoundDriverFile(const WadEntry *entry, const ItemHeader *file) {
-    tag = SOUND_TYPE | (SOUND_DRIVER_FILE_KIND << 16);
+    tag = SOUND_SERVER_TYPE | (SOUND_DRIVER_FILE_KIND << 16);
     // Only the order shows this assert. The tag is stored before the two links.
     GAME_ASSERT();
     strcpy(name, entry->name);
@@ -262,7 +263,7 @@ void func_00173490(int result, long) {
 
 // The id comes later from the driver.
 Sound::Sound(unsigned int kind) {
-    tag = SOUND_TYPE | (kind << 16);
+    tag = SOUND_SERVER_TYPE | (kind << 16);
     id.value = 0;
 }
 

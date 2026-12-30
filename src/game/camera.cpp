@@ -10,7 +10,7 @@ const char D_002B16B8[] = "RCM_";
 
 // Make a header without a file: the prefix and the given name, the default field of view and
 // no elements.
-CameraHeader::CameraHeader(const char *base) : InstanceHeader(CAMERA_TYPE, 0) {
+CameraHeader::CameraHeader(const char *base) : InstanceHeader(CAMERA_SERVER_TYPE, 0) {
     unk74 = 0;
     func_0028A2B0(name, D_002B16B0, base);
     func_0028943C(&params, 0, sizeof(params));
@@ -61,7 +61,7 @@ CameraHeader::CameraHeader(const WadEntry *entry, const CameraRecord *record)
 
 // Take the memory from the current camera server's pool.
 void *Camera::operator new(unsigned int) {
-    return func_0013DA10(static_cast<Class_002BBB08 *>(ServerOf(CAMERA_TYPE)->Slot18())->pool);
+    return func_0013DA10(static_cast<Class_002BBB08 *>(ServerOf(CAMERA_SERVER_TYPE)->Slot18())->pool);
 }
 
 // Register the camera if the name is free, then initialise its matrix and other fields.
@@ -123,9 +123,9 @@ float Camera::func_0013EC48() {
 // Use the camera pool of the last wad in the chain. If it has none, make one in the current wad.
 Class_002BBB08::Class_002BBB08(const ServerRecord *record) : Class_002BFC10(record) {
     wadContext *current = CurrentWad();
-    ServerNodeHead *list = current->PoolList(CAMERA_TYPE);
+    ServerNodeHead *list = current->PoolList(CAMERA_SERVER_TYPE);
     if (!list) {
-        pool = func_00187868(current, CAMERA_TYPE, sizeof(Camera), 0, 4, sizeof(Vector));
+        pool = func_00187868(current, CAMERA_SERVER_TYPE, sizeof(Camera), 0, 4, sizeof(Vector));
     } else {
         pool = static_cast<WadPoolNode *>(list->next)->pool;
     }

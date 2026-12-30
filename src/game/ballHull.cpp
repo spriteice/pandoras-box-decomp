@@ -3,7 +3,7 @@
 
 // Copy the file. The debug data comes in a file of its own.
 BallHullHeader::BallHullHeader(const BallHullFile *file) {
-    tag = BALL_HULL_TYPE;
+    tag = COLLISION_SERVER_TYPE;
     unk8 = 0;
     headers = 0;
     func_0011EA98(D_0029BCF8, file->unk30);

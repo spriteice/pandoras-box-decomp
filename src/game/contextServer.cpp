@@ -173,7 +173,7 @@ int Class_002C0620::Slot22(LinkedItem *item, ItemHeader *header) {
             for (link = headers->next; link != headers; link = link->next) {
                 ItemHeader *child = static_cast<ItemHeaderNode *>(link)->header;
                 unsigned int type = child->tag & 0xFFFF;
-                if (type != SCRIPT_SERVER_TYPE && type != 23) {
+                if (type != SCRIPT_SERVER_TYPE && type != BEHAVIOR_SERVER_TYPE) {
                     ServerItem *created = ServerOf(type)->Slot5(child);
                     context->func_00131248(static_cast<LinkedItem *>(created));
                 }
@@ -187,7 +187,7 @@ int Class_002C0620::Slot22(LinkedItem *item, ItemHeader *header) {
             for (link = headers->next; link != headers; link = link->next) {
                 ItemHeader *child = static_cast<ItemHeaderNode *>(link)->header;
                 unsigned int type = child->tag & 0xFFFF;
-                if (type == SCRIPT_SERVER_TYPE || type == 23) {
+                if (type == SCRIPT_SERVER_TYPE || type == BEHAVIOR_SERVER_TYPE) {
                     ContextServer()->current = context;
                     ServerItem *created = ServerOf(type)->Slot5(child);
                     context->func_00131248(static_cast<LinkedItem *>(created));
@@ -235,7 +235,7 @@ void Class_002C0620::func_00134980(unsigned int bits, unsigned int mask) {
     for (RenderLink *link = list.head.next; link != &list.head; link = link->next) {
         ServerItem *item = static_cast<ServerItemNode *>(link)->item;
         if (item->type == 15 || item->type == 19 ||
-            item->type == PRIM_SERVER_TYPE || item->type == 39) {
+            item->type == PRIM_SERVER_TYPE || item->type == SHADOW_SERVER_TYPE) {
             Class_002BF880 *server = static_cast<Class_002BF880 *>(item);
             server->drawMask = (server->drawMask & mask) | bits;
         }
@@ -247,7 +247,7 @@ unsigned int Class_002C0620::func_001349E8() {
     for (RenderLink *link = list.head.next; link != &list.head; link = link->next) {
         ServerItem *item = static_cast<ServerItemNode *>(link)->item;
         if (item->type == 15 || item->type == 19 ||
-            item->type == PRIM_SERVER_TYPE || item->type == 39) {
+            item->type == PRIM_SERVER_TYPE || item->type == SHADOW_SERVER_TYPE) {
             return static_cast<Class_002BF880 *>(item)->drawMask;
         }
     }

@@ -9,7 +9,6 @@ void func_00131A58(void);
 void func_00118798(void);
 void func_00182810(void);
 void func_0021C788(void);
-void func_0017D778(void);
 void handler_00157358(void);
 void func_00183360(void);
 char *func_0016D148(char *p, unsigned short type, unsigned short n);

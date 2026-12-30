@@ -129,7 +129,7 @@ void ContextMap::func_00132088(ServerContext *context) {
             func_0015BAB8(item);
         }
     }
-    for (ServerIterator it(context->List(SOUND_EMITTER_TYPE)); !it.Done(); it.Advance()) {
+    for (ServerIterator it(context->List(EMITTER_SERVER_TYPE)); !it.Done(); it.Advance()) {
         static_cast<SoundEmitter *>(it.Get())->Reset();
     }
 

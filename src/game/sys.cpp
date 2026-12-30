@@ -3,6 +3,7 @@
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/sys.h"
+#include "game/timeStep.h"
 #include "game/unknown.h"
 
 // sys: boot. sys::Boot2 runs the subsystem initialisers in order and installs

@@ -188,8 +188,8 @@ segments:
       - [0x7CBC8, cpp, game/0017BBC8]  # IOP startup
       - [0x7CDE0, cpp, game/0017BDE0]  # Pad
       - [0x7CFE8, asm, text_0017BFE8]  # end of an unused function
-      - [0x7CFF0, cpp, game/0017BFF0]  # pads and their sticks, wad entries built in memory
-      - [0x7E0A0, asm, text_0017D0A0]
+      - [0x7CFF0, cpp, game/0017BFF0]  # pads and their sticks, wad entries built in memory, the frame's length, settings
+      - [0x7E970, asm, text_0017D970]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
@@ -362,6 +362,8 @@ segments:
       - [0x1B23E0, rodata, rodata_002B13E0]
       - [0x1B24E0, .rodata, game/002B14E0]  # 0x2B14E0 the mirror script's callback
       - [0x1B24E4, rodata, rodata_002B14E4]
+      - [0x1B2520, .rodata, game/002B1520]  # name of the trail material
+      - [0x1B2530, rodata, rodata_002B1530]
       - [0x1B25C8, .rodata, game/002B15C8]  # 0x2B15C8 func_00131A58's strings
       - [0x1B25E8, rodata, rodata_002B15E8]
       - [0x1B25F8, .rodata, game/002B15F8]  # 0x2B15F8 func_00134C20's string
@@ -378,6 +380,8 @@ segments:
       # texts and jump table.
       - [0x1B2718, .rodata, game/002B1718]
       - [0x1B2C20, rodata, rodata_002B1C20]
+      - [0x1B33C0, .rodata, game/002B23C0]  # name of the stencil material
+      - [0x1B33D0, rodata, rodata_002B23D0]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix
@@ -397,9 +401,10 @@ segments:
       - [0x1B39C8, .rodata, game/002B29C8]  # module path format
       - [0x1B39D8, rodata, rodata_002B29D8]
       - [0x1B39E8, .rodata, game/002B29E8]  # IOP image name and disc error
-      - [0x1B3A20, rodata, rodata_002B2A20]
-      - [0x1B3A30, .rodata, game/002B2A30]  # material and engine name parts
-      - [0x1B3A40, rodata, rodata_002B2A40]
+      # Group, material and engine name parts, the names of the servers and
+      # their default items, and two materials.
+      - [0x1B3A20, .rodata, game/002B2A20]
+      - [0x1B3C88, rodata, rodata_002B2C88]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20

@@ -4,9 +4,6 @@
 #include "game/primInstance.h"
 #include "game/serverManager.h"
 
-// func_0017D0A0 makes the group of this type from a record named "renEEPrimSvr".
-const unsigned int PRIM_SERVER_TYPE = 0x1C;
-
 // Server of instances that build their own vertex packets (game/primInstance.h).
 // The class name is second-hand, from the reported demo symbol for Slot3
 // (config/symbol_addrs.txt).

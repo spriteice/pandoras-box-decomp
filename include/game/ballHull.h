@@ -3,8 +3,6 @@
 
 #include "game/serverManager.h"
 
-const unsigned int BALL_HULL_TYPE = 0x11;
-const unsigned int BALL_HULL_SERVER = 0x1B;
 
 // The kind of shape a file holds. Slot 2 of the sibling class with the table at
 // 0x2BDB90 returns 4, and the hull's slot 9 tests for that value.
@@ -278,7 +276,7 @@ struct BallHullItem : HeaderItem {
     Class_002C0978 *server;         // 0x4C
 
     BallHullItem(ItemHeader *h) : HeaderItem(h), shape(0) {
-        server = ServerOf(BALL_HULL_SERVER)->Slot18();
+        server = ServerOf(WAD_SERVER_TYPE)->Slot18();
         state.Reset();
     }
 
