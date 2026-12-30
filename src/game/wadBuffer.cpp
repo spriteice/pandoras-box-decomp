@@ -6,8 +6,10 @@ const int WAD_NAME_SIZE = 24;
 // The size in a WadEntry, written once the payload is complete.
 const int WAD_SIZE_OFFSET = 4;
 const int WAD_NAME_OFFSET = 8;
-// The type of an entry whose payload starts with the tag of a header or record.
+// Type 30 uses the tag at the start of the payload. With no payload
+// the handler looks up the header by name.
 const unsigned int HEADER_ENTRY_TYPE = 30;
+const unsigned int MATERIAL_SERVER_TYPE = 8;
 const unsigned int NAME_BUFFER_SIZE = 32;
 
 // Round the payload size up to a multiple of 16 after the handler has run.
@@ -64,16 +66,16 @@ void func_0017C808(void) {
     func_0017C628((WadEntry *)D_00304714, D_00304714 + sizeof(WadEntry));
 }
 
-static inline void MaterialName(char *text, const char *name) {
-    strcpy(text, "MAT_");
-    strcat(text, name);
-}
-
-void func_0017C860(const char *name, int a, int b, float f1, float f2, float f3, float f4,
-                   float f5, float f6, float f7, float f8, float f9, float f10) {
+void func_0017C860(const char *name, float f1, float f2, float f3, float f4, float f5,
+                   float f6, float f7, float f8, float f9, float f10, int value30, int partCount) {
     char text[NAME_BUFFER_SIZE];
-    MaterialName(text, name);
-    func_0017C790(text, 8, 0, 6);
+    const char *prefix = "MAT_";
+    strcpy(text, prefix);
+    strcat(text, name);
+    // Only the order shows the assert. Without it the compiler sets up
+    // the destination of strcat before the source.
+    GAME_ASSERT();
+    func_0017C790(text, MATERIAL_SERVER_TYPE, 0, 6);
     AppendInt(0);
     AppendFloat(f1);
     AppendFloat(f2);
@@ -85,23 +87,24 @@ void func_0017C860(const char *name, int a, int b, float f1, float f2, float f3,
     AppendFloat(f8);
     AppendFloat(f4);
     AppendFloat(f10);
-    AppendInt(a);
-    AppendInt(b);
+    AppendInt(value30);
+    AppendInt(partCount);
 }
 
-void func_0017CA38(const char *name, unsigned int a, unsigned int b, unsigned int c, unsigned int d,
-                   int e, float f1, float f2, float f3, float f4, float f5) {
-    AppendInt(b);
-    AppendInt(a);
-    AppendInt(d);
-    AppendInt(c);
+void func_0017CA38(const char *name, unsigned int setHigh, unsigned int setLow,
+                   unsigned int keepHigh, unsigned int keepLow, unsigned int flags,
+                   float f1, float f2, float f3, float f4, float f5) {
+    AppendInt(setLow);
+    AppendInt(setHigh);
+    AppendInt(keepLow);
+    AppendInt(keepHigh);
     func_0017C688(name);
     AppendFloat(f1);
     AppendFloat(f2);
     AppendFloat(f3);
     AppendFloat(f4);
     AppendFloat(f5);
-    AppendInt(e);
+    AppendInt(flags);
 }
 
 void func_0017CBD0(const char *name, unsigned int type, unsigned int id, unsigned int value8,
@@ -140,8 +143,8 @@ void func_0017CE00(const char *name, unsigned int type, unsigned int value8, uns
 }
 
 void func_0017CF28(WadEntry **entry, const void **payload) {
-    // The original writes the count over the start of the name. func_0017C808
-    // uses the offset of the size.
+    // The original overwrites the start of the name and leaves the size at zero.
+    // For the engine servers the count is 0x30, so the manager copies "0" as the name.
     D_00304718 = WAD_NAME_OFFSET;
     AppendInt(D_00304710);
     *entry = (WadEntry *)D_00304714;

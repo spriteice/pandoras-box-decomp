@@ -79,6 +79,8 @@
     { address = 0x002b29c8, first = "func_0017BBC8" },
     { address = 0x002b29f8, first = "func_0017BC80" },
     { address = 0x002b29e8, first = "func_0017BC80" },
+    { address = 0x002b2a30, first = "func_0017C860" },
+    { address = 0x002b2a38, first = "func_0017CF78" },
     { address = 0x002b2dc0, first = "func_00183150" },
     { address = 0x002b2f18, first = "func_00188CA0" },
     { address = 0x002b2f20, first = "func_00188F20" },

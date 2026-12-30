@@ -43,12 +43,15 @@ void func_0017C768(const char *name, unsigned int type, unsigned int flags);
 void func_0017C808(void);
 // Start an entry of a header or server record.
 void func_0017C790(const char *name, unsigned int type, unsigned int id, unsigned int flags);
-// Start a material's entry. The name gets the prefix "MAT_".
-void func_0017C860(const char *name, int a, int b, float f1, float f2, float f3, float f4,
-                   float f5, float f6, float f7, float f8, float f9, float f10);
-// Append the next part of a material.
-void func_0017CA38(const char *name, unsigned int a, unsigned int b, unsigned int c, unsigned int d,
-                   int e, float f1, float f2, float f3, float f4, float f5);
+// Start a material entry. func_00153728 reads the part count at 0x34
+// and takes that many parts starting at 0x38.
+void func_0017C860(const char *name, float f1, float f2, float f3, float f4, float f5,
+                   float f6, float f7, float f8, float f9, float f10, int value30, int partCount);
+// Append one material part. The two 64-bit masks go low word first.
+// func_00153290 copies the last word to DrawPart::flags.
+void func_0017CA38(const char *name, unsigned int setHigh, unsigned int setLow,
+                   unsigned int keepHigh, unsigned int keepLow, unsigned int flags,
+                   float f1, float f2, float f3, float f4, float f5);
 // Add a server.
 void func_0017CBD0(const char *name, unsigned int type, unsigned int id, unsigned int value8,
                    unsigned int valueC, unsigned int magic);
