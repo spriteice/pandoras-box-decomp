@@ -874,6 +874,12 @@ itself is in [classes.md](classes.md#layout).
   exits inside the inner switch. Without it the compiler starts reading the
   buffer on a failed read and starts setting up the motors even when the
   profile result is zero. The function is eight bytes shorter.
+- Several loops in a row can share one counter. `Class_002BAFC0::Slot2`
+  (`src/game/actionMap.cpp`) differs when each of its three binding loops
+  declares its own.
+- A test of one button can take the button's index and build the mask after its
+  assert (`Pad::PressedIndex` in `include/game/pad.h`). With the mask built by
+  the caller and passed to `Pad::Pressed`, the action map's update differs.
 
 ## Running the survey
 

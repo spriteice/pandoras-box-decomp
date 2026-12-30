@@ -51,7 +51,7 @@ static inline int MotorLevel(int value, int maximum) {
     // Only the order shows the assert. Without it the second motor is read first.
     GAME_ASSERT();
     value = value >? 0;
-    return value > maximum ? maximum : value;
+    return value <? maximum;
 }
 
 void Pad::Read() {
