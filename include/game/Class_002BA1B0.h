@@ -2,8 +2,7 @@
 #define GAME_CLASS_002BA1B0_H
 
 #include "game/heap.h"
-
-struct Class_002BEA98;
+#include "game/instanceRegistry.h"
 
 struct Class_002BEAD8 {
     char pad0[0x14];                // 0x0

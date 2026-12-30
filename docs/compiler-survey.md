@@ -446,9 +446,10 @@ itself is in [classes.md](classes.md#layout).
   `long` adds no instruction. One through `unsigned int` clears the upper half
   (`Read` and `Open` in `src/game/file.cpp`).
 - A copy with a run-time test of both addresses for 8-byte alignment and two
-  loops of 32 bytes a pass is the assignment of a struct that holds only `char`
-  data (`MovieBlock` in `include/game/movie.h`). The compiler writes both loops,
-  so their heads have no padding.
+  loops of 32 bytes a pass can come from assigning a struct of `char` data
+  (`MovieBlock` in `include/game/movie.h`) or from a fixed-size `memcpy`.
+  Both match the 0x800-byte copy in `Class_002C0380::Refill`. The compiler
+  writes both loops, so their heads have no padding.
 - One getter with an assert can explain padded labels in several places:
   `MovieReader::At` in `include/game/movie.h` gives one in the poll and one
   after the block is taken. With the asserts written out in place of the
@@ -921,6 +922,16 @@ itself is in [classes.md](classes.md#layout).
   in an extra saved register. The text helper computes the byte count
   before calling the stream. With `strlen` in the argument list the compiler
   can start the virtual call lookup before it measures the string.
+- In `src/game/wadLists.cpp` the two removal loops and the first loop of
+  the destructor need the list head on the left of the comparison, as in
+  `&lists->groups != node`.
+- The constructor of `Class_002C0380` forms the buffer's address before the test
+  of the in-use flag and stores it after. The address is the argument of an inline
+  function that makes the test (`ClaimBuffer` in `src/game/Class_002C0380.cpp`).
+  Written out in place, without a local for the address, it does not match.
+- In `func_0017E7A0` one pointer scans the name and then holds the result
+  of the lookup. With separate variables the compiler swaps the registers
+  of the saved block and the directory.
 
 ## Running the survey
 

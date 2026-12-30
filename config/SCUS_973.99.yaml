@@ -202,14 +202,9 @@ segments:
       - [0x7F208, asm, text_0017E208]  # end of an unused function
       - [0x7F210, cpp, game/0017E210]  # settings
       - [0x7F520, asm, text_0017E520]  # end of an unused function
-      - [0x7F528, cpp, game/0017E528]  # settings
-      - [0x7F7A0, asm, text_0017E7A0]
-      - [0x7F958, cpp, game/0017E958]  # shared pools
-      - [0x7FAD0, asm, text_0017EAD0]
-      - [0x7FCA8, cpp, game/0017ECA8]  # lists of a wad
-      - [0x7FD28, asm, text_0017ED28]
-      - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
-      - [0x7FF60, asm, text_0017EF60]
+      # settings, shared pools, lists of a wad and the stream from a file
+      - [0x7F528, cpp, game/0017E528]
+      - [0x801C8, asm, text_0017F1C8]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
       - [0x84190, asm, text_00183190]
       - [0x847B8, cpp, game/001837B8]  # 0x1837B8 Flip
@@ -263,7 +258,7 @@ segments:
       - [0x13A590, asm, text_00239590]
       - [0x13A5A0, cpp, game/002395A0]
       - [0x13A8B0, asm, text_002398B0]
-      - [0x13AAF8, cpp, game/00239AF8]
+      - [0x13AAC8, cpp, game/00239AC8]
       - [0x13AB68, asm, text_00239B68]
       - [0x13ABA0, cpp, game/00239BA0]
       - [0x13AC00, asm, text_00239C00]
@@ -397,7 +392,8 @@ segments:
       # runs to the next entry, so the zero padding that aligns the next
       # block is covered too.
       - [0x1B2300, .rodata, game/002B1300]  # the empty string of the camera header and others
-      - [0x1B2308, rodata, rodata_002B1308]
+      - [0x1B2308, .rodata, game/002B1308]  # shared buffer error
+      - [0x1B2310, rodata, rodata_002B1310]
       - [0x1B23D8, .rodata, game/002B13D8]  # "None"
       - [0x1B23E0, rodata, rodata_002B13E0]
       - [0x1B24E0, .rodata, game/002B14E0]  # 0x2B14E0 the mirror script's callback
@@ -447,7 +443,7 @@ segments:
       - [0x1B3C88, .rodata, game/002B2C88]  # "FALSE" and "TRUE"
       - [0x1B3C98, rodata, rodata_002B2C98]
       - [0x1B3CA0, .rodata, game/002B2CA0]  # settings heap name
-      - [0x1B3CA8, rodata, rodata_002B2CA8]
+      - [0x1B3CA8, .rodata, game/002B2CA8]  # saved settings name format
       - [0x1B3CB0, .rodata, game/002B2CB0]  # shared pool item sizes
       - [0x1B3CE0, .rodata, game/002B2CE0]  # shared pool item counts
       - [0x1B3D10, rodata, rodata_002B2D10]
@@ -520,7 +516,7 @@ segments:
       - [0x1C1218, rodata, rodata_002C0218]
       - [0x1C1290, .rodata, game/002C0290]  # vtable of Class_002C0290
       - [0x1C1308, .rodata, game/002C0308]  # vtable of Class_002C0308
-      - [0x1C1380, rodata, rodata_002C0380]
+      - [0x1C1380, .rodata, game/002C0380]  # vtable of Class_002C0380
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, rodata, rodata_002C03D0]
       - [0x1C1480, .rodata, game/002C0480]  # vtable of Class_002C0480

@@ -9,7 +9,9 @@
 
 // Named values that can be changed while the game runs, in groups with a path.
 // Probably a debug menu.
+struct Class_002BD8E0;
 struct Class_002C03D0;
+struct WadEntry;
 
 // Two of the kinds stored in the flags of Class_002C0458.
 const int SETTING_KIND_GROUP = 3;
@@ -702,6 +704,18 @@ struct Class_002C03D0 : Class_002C0458 {
     virtual void Slot10(int index);
 };
 
+// A type 0x71 payload kept for a later load. The size excludes the added zero byte.
+struct SettingBlock {
+    int size;                      // 0x0  bytes that follow
+    char data[1];                  // 0x4
+};
+
+// Type 0x72. A path names the instance. Its data follows the path's terminating zero.
+struct SettingInstancePayload {
+    unsigned int unk0;             // 0x0  passed to func_0017FF00 but ignored
+    char path[1];                  // 0x4
+};
+
 // A place in the tree of groups that a path starts from.
 struct SettingCursor {
     Class_002C0458 *entry;         // 0x0  selected entry, first entry or null
@@ -717,6 +731,7 @@ struct SettingCursor {
 
 extern Class_002C03D0 *D_0029C740;  // root of all groups
 extern SettingCursor *D_0029C744;   // current cursor
+extern int D_0029C73C;              // set while a wad entry's settings load
 extern const char *settingBoolNames[3];
 
 extern "C" {
@@ -756,6 +771,13 @@ void func_0017E708(const char *path, Class_002C0458 *setting);
 void func_0017E770(void);
 // Find an entry by its path. Null if there is none.
 Class_002C0458 *func_0017E778(const char *path);
+// Look up "TWK_" plus the name up to its first dot. Return -1 if absent,
+// otherwise the result of func_00180090. Both callers pass 1 last. It is unused.
+int func_0017E7A0(const char *name, const char *path, int minVersion, int);
+
+// Wad entries with settings, types 0x72 and 0x71.
+void func_0017EAD0(WadEntry *entry, const void *payload);
+void func_0017EB40(WadEntry *entry, const void *payload);
 
 // Still in assembly. A cursor is in one group and has its own root.
 void func_0017F1C8(void);
@@ -767,6 +789,13 @@ void func_00180D08(SettingCursor *cursor, Class_002C03D0 *group);
 void func_00180DF0(SettingCursor *cursor, const char *path);
 Class_002C0458 *func_00181020(SettingCursor *cursor, const char *path);
 void func_00181068(void);
+// Return the stream version, or -1 for an unresolved path component. If the
+// minimum is nonnegative and the version is lower, return the minimum without
+// loading. The name is unused.
+int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *name, int minVersion);
+// Return 1 at the end of the path or 0 after retaining an existing instance.
+// The second argument is unused.
+int func_0017FF00(const char *path, unsigned int, const void *data, unsigned int size);
 }
 
 #endif

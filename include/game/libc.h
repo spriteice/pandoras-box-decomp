@@ -1,6 +1,7 @@
 #ifndef GAME_LIBC_H
 #define GAME_LIBC_H
 
+extern "C" void exit(int status);
 extern "C" float logf(float value);
 extern "C" void *memcpy(void *dest, const void *src, unsigned int size);
 extern "C" void *memmove(void *dest, const void *src, unsigned int size);
