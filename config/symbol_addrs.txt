@@ -316,6 +316,18 @@ func_00172D60 = 0x00172D60; // type:func size:0x90
 __9SoundBankPCcPC13SoundBankFileP14Class_002BE470 = 0x00172DF0; // type:func size:0x228
 _$_9SoundBank = 0x00173018; // type:func size:0x68
 SoundAt__9SoundBanki = 0x00173080; // type:func size:0x10
+func_00173090 = 0x00173090; // type:func size:0x1C8
+__15SoundDriverFilePC8WadEntryPC10ItemHeader = 0x00173258; // type:func size:0xC0
+_$_15SoundDriverFile = 0x00173318; // type:func size:0x80
+func_00173398 = 0x00173398; // type:func size:0x28
+func_001733C0 = 0x001733C0; // type:func size:0x18
+func_001733D8 = 0x001733D8; // type:func size:0x58
+func_00173430 = 0x00173430; // type:func size:0x50
+func_00173480 = 0x00173480; // type:func size:0x10
+func_00173490 = 0x00173490; // type:func size:0x18
+__5SoundUi = 0x001734A8; // type:func size:0x18
+__14SoundReferencePCc = 0x001734C0; // type:func size:0x50
+func_00173510 = 0x00173510; // type:func size:0x18
 GetDynaStringNode__15stdDynaStringDBPCc = 0x00175890; // type:func size:0x68
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 func_0017AA78 = 0x0017AA78; // type:func size:0x10
@@ -679,8 +691,7 @@ Slot3__14Class_002C3040 = 0x0023B310; // type:func
 Slot3__14Class_002BF7A0 = 0x001511F0; // type:func
 _$_14Class_002BF7A0 = 0x0023B278; // type:func
 
-// Constructors of a sound in a bank and of the sound server, still in assembly.
-__5SoundUi = 0x001734A8; // type:func size:0x18
+// The constructor of the sound server, still in assembly.
 __14Class_002BE470PC12ServerRecord = 0x001738F0; // type:func size:0x130
 
 // The ball hull's virtual methods.

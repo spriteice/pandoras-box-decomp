@@ -16,6 +16,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
+- The sound bank range holds 19 functions. The last 12 cover pending
+  banks, driver files and sound lookups. They add no data ranges.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |

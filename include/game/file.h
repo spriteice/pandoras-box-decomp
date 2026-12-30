@@ -44,12 +44,29 @@ struct FileStatus {
     char name[16];                  // 0x20
 };
 
+// A slot for a file the driver has loaded. Unloading the file clears unk0.
+struct DriverFileStatus {
+    int unk0;                       // 0x0
+    int unk4;                       // 0x4
+};
+
+// A slot for a bank the driver has loaded.
+struct DriverBankStatus {
+    char pad0[0x1C];                // 0x0
+    unsigned int value;             // 0x1C  low 12 bits checked against the sound id
+};
+
 // Status block that the I/O processor writes, 0x280 bytes. The space before
-// other data at 0x24C suggests six file entries.
+// other data at 0x24C suggests six file entries. In the same way there is space for
+// five driver files and eight banks. The four-bit slot index alone gives no count.
 struct IopStatus {
-    char pad0[0x12C];               // 0x0
+    char pad0[4];                   // 0x0
+    DriverFileStatus driverFiles[5]; // 0x4
+    DriverBankStatus banks[8];      // 0x2C
     FileStatus files[6];            // 0x12C
-    char pad24C[0x2C];              // 0x24C
+    char pad24C[0x24];              // 0x24C
+    int unk270;                     // 0x270
+    int unk274;                     // 0x274
     int unk278;                     // 0x278  2 ends a movie
     char pad27C[4];                 // 0x27C
 };

@@ -31,6 +31,7 @@ const unsigned int SOUND_PAUSED = 0x1000;
 const unsigned int SOUND_RESTART = 0x2000;
 const unsigned int SOUND_PLAY_WHEN_SILENT = 0x4000;
 const unsigned int SOUND_HANDLE_PENDING = ~0U;
+const unsigned int SOUND_ID_INVALID = ~0U;
 
 enum SoundState {
     SOUND_IDLE = 0,
@@ -40,7 +41,7 @@ enum SoundState {
     SOUND_STOPPING = 4
 };
 
-// Bits 0 to 3 select a bank slot, 4 to 15 hold its serial number,
+// Bits 0 to 3 select a bank slot, 4 to 15 identify the bank in that slot,
 // 16 to 26 take the low 11 bits of the bank record's last word,
 // and 28 to 31 select the volume group.
 struct SoundId {
@@ -56,12 +57,22 @@ struct SoundId {
     }
 };
 
-// The tag has type 0x18. Kind 1 is a sound and kind 2 is a reference
-// by name. The additional fields of kind 2 are omitted here.
+const unsigned int SOUND_REFERENCE_KIND = 2;
+const unsigned int SOUND_DRIVER_FILE_KIND = 4;
+
+// The tag has type 0x18. Kind 1 is a sound in a bank.
 struct Sound : ItemHeader {
     SoundId id;                     // 0x4
 
     Sound(unsigned int kind = 1);
+};
+
+// Kind 2 finds its sound by name. func_00173570 caches the result.
+struct SoundReference : Sound {
+    unsigned int hash;              // 0x8  of the name
+    Sound *sound;                   // 0xC  null until found
+
+    SoundReference(const char *name);
 };
 
 // The emitter uses a second link, separate from the server's at 0x8.
@@ -372,8 +383,11 @@ extern "C" void func_0017E0A8(SettingList *list, const char *name, int *value);
 // Does nothing.
 extern "C" void func_0017E528(SettingList *list);
 
-// Zero makes the update drop a sound with this id.
+// Whether the id may be used. An empty id passes. An id with all bits set, or one whose
+// slot holds another bank now, fails. The callers then drop the sound, do not start it,
+// or look it up again.
 extern "C" int func_00173430(const SoundId *id);
+extern "C" bool func_00173510(const Sound *sound);
 // The angle of a direction, in radians.
 extern "C" float func_00183BF0(float x, float z);
 

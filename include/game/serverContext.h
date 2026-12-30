@@ -683,7 +683,7 @@ struct ItemServerRecord;
 
 struct WadEntry {
     unsigned int unk0;              // 0x0
-    unsigned int size;              // 0x4
+    int size;                       // 0x4
     char name[24];                  // 0x8
 };
 
