@@ -78,7 +78,7 @@ Functions marked `FAKEMATCH`: 0.
 
 - Continue with the string database from `0x00175A70`. The next functions test
   for a name, get and replace its value, and add and remove entries.
-  `func_00175CD0` creates the heap of tree nodes and the pool of entries.
+  `func_00175CD0` creates the heap "RB NODE Heap" and its pool of tree nodes.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.

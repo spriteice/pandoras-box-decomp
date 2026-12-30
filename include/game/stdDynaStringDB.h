@@ -18,7 +18,7 @@ struct stdDynaStringDB {
     int m_notFound;                 // 0x0
     stdTree m_tree;                 // 0x4
 
-    // Record a failed lookup. The null case must come first.
+    // Record whether the lookup failed. The null case must come first.
     stdDynaStringNode *Find(unsigned int hash) {
         stdTreeNode *found = func_001769F8(&m_tree, hash);
         stdDynaStringNode *node;
@@ -66,7 +66,8 @@ extern stdDynaStringDBStack D_002FD8D8;
 extern stdDynaStringDB *D_00304A64;
 
 extern "C" void *func_00175AB0(stdDynaStringDB *db, const char *name);
-// Look up a precomputed key. Sound references use func_00175780(name, 0).
+// Look up a precomputed key. Sound references use func_00175780(name, 0), which is
+// the stored key only for names shorter than DYNA_STRING_LENGTH.
 extern "C" void *func_00175AD8(stdDynaStringDB *db, unsigned int hash);
 extern "C" stdDynaStringDB *func_00175948(void);
 extern "C" stdDynaStringDB *func_00175958(void);

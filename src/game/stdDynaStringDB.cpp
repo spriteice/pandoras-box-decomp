@@ -37,8 +37,8 @@ void func_001757D8(stdDynaString *key, const char *name) {
     }
 }
 
-// The same as GetDynaStringNode. The callers pass 1 for the last argument,
-// which nothing reads, and expect the name to be there.
+// The same as GetDynaStringNode. Both callers pass 1 for the last argument, which
+// nothing reads, and use the result without a null test.
 stdDynaStringNode *stdDynaStringDB::func_00175828(const char *name, int) {
     stdDynaString key;
     func_001757D8(&key, name);
