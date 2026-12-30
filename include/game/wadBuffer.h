@@ -5,8 +5,8 @@
 
 // Wad entries that the game builds in memory and handles at once.
 extern char *D_00304714;        // the buffer
-extern int D_00304718;          // where the next value goes
-extern int D_00304710;          // the bytes written since the entry's header
+extern int D_00304718;          // byte offset of the next write
+extern int D_00304710;          // byte count, reset after the header
 
 typedef void (*WadHandler)(WadEntry *entry, const void *payload);
 
@@ -25,7 +25,7 @@ static inline void AppendInt(int value) {
 extern "C" {
 // The handler of an entry type, or null.
 WadHandler func_001863B8(unsigned int type);
-// Pass an entry to its handler. Returns the size of the entry with its payload.
+// Call the handler if present. Return the header size plus the rounded payload size.
 int func_0017C628(WadEntry *entry, const void *payload);
 // Append a name.
 void func_0017C688(const char *name);

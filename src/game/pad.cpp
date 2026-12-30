@@ -7,6 +7,7 @@ const int PAD_CENTRE = 0x80;
 
 // A stick this far from its centre still counts as let go.
 const float STICK_DEAD_ZONE = 0.33f;
+const float STICK_PI = 3.141592f;
 
 Pad::Pad() {
     Reset();
@@ -92,7 +93,7 @@ void Pad::Open(int newPort, int newSlot) {
     GAME_ASSERT();
     port = newPort;
     slot = newSlot;
-    params.unk0 = 2;
+    params.flags = 2;
     params.port = newPort;
     params.slot = newSlot;
     socket = scePad2CreateSocket(&params, buffer);
@@ -194,14 +195,14 @@ PadStick::PadStick() {
 }
 
 void PadStick::Update(Pad *pad, int xIndex, int yIndex) {
-    float newX = pad->values[xIndex] / 255.0f * 2.0f - 1.0f;
+    float newX = pad->Value(xIndex) / 255.0f * 2.0f - 1.0f;
+    float newY = -(pad->Value(yIndex) / 255.0f * 2.0f - 1.0f);
     smoothX = newX + (smoothX - newX) * 0.5f;
-    float newY = -(pad->values[yIndex] / 255.0f * 2.0f - 1.0f);
     smoothY = newY + (smoothY - newY) * 0.5f;
-    float angle = func_00183BF0(smoothX, smoothY) / 3.141592f * 180.0f;
+
+    float angle = func_00183BF0(smoothX, smoothY) / STICK_PI * 180.0f;
     // Fold the angle into the eighth of a circle next to an axis.
     float folded = __builtin_fabsf(angle);
-    GAME_ASSERT();
     if (folded > 90.0f) {
         folded = 180.0f - folded;
     }
@@ -209,14 +210,16 @@ void PadStick::Update(Pad *pad, int xIndex, int yIndex) {
         folded = 90.0f - folded;
     }
     float length = SquareRoot(smoothX * smoothX + smoothY * smoothY)
-        * ((func_00183948(folded / 180.0f * 3.141592f) + 1.0f) * 0.5f);
-    GAME_ASSERT();
+        * ((func_00183948(folded / 180.0f * STICK_PI) + 1.0f) * 0.5f);
     magnitude = (length - STICK_DEAD_ZONE) / (1.0f - STICK_DEAD_ZONE);
     magnitude = magnitude >? 0.0f;
     magnitude = magnitude <? 1.0f;
+
+    // The assert pads the join after the direction update.
+    GAME_ASSERT();
     if (magnitude > 0.0f) {
         angleDegrees = angle;
-        float radians = angle / 180.0f * 3.141592f;
+        float radians = angle / 180.0f * STICK_PI;
         directionX = func_00183A00(radians);
         directionY = func_00183948(radians);
     }

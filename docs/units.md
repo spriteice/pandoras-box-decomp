@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 56 parts. Its one object supplies 156
+- `src/game.cpp` includes 57 parts. Its one object supplies 154
   `cpp` ranges and 79 `.rodata` ranges with 18 jump tables, 50 vtables,
   62 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
@@ -67,9 +67,13 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   setter and update of the pad's action map. It shares a range with vibration.
 - `src/game/iop.cpp` supplies the module loader and I/O processor startup.
   It also supplies the module path format, image name and disc error string.
-- `src/game/pad.cpp` supplies seven functions in five ranges. They construct
-  the pad and its sticks, reset, disconnect and read the pad, update the
-  button history and test it for a sequence.
+- `src/game/pad.cpp` supplies 14 functions in two ranges. They start and
+  stop the pad library, construct the pads and sticks, open, reset, read
+  and disconnect the pads, and set individual values. They also track
+  buttons, test sequences and smooth the stick axes.
+- `src/game/wadBuffer.cpp` supplies five functions in two ranges. They
+  build wad entries in memory, fill in the payload size and call the
+  handler for each known type. The first range is shared with the pads.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |

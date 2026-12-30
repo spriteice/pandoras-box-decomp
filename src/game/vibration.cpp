@@ -1,3 +1,4 @@
+#include "game/math.h"
 #include "game/timeStep.h"
 #include "game/vibration.h"
 

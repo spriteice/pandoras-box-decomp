@@ -4,8 +4,8 @@ const int WAD_NAME_SIZE = 24;
 // The size in a WadEntry, written once the payload is complete.
 const int WAD_SIZE_OFFSET = 4;
 
-// The payload of the next entry starts at a multiple of 16. The size is unsigned
-// here, although the constructor of SoundDriverFile compares it as a signed one.
+// Round the payload size up to a multiple of 16 after the handler has run.
+// This calculation is unsigned. SoundDriverFile compares the size as a signed int.
 static inline unsigned int RoundUp(unsigned int size) {
     return (size + 15) & ~15;
 }

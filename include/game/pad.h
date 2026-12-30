@@ -87,14 +87,15 @@ struct Pad {
     // Read the buttons and sticks and send the motors' values.
     void Read();
 
-    // The assert pads the branch without a table in the action map.
+    // The assert pads the branch without a table in the action map and
+    // the join after the first angle fold in PadStick::Update.
     unsigned char Value(int index) {
         GAME_ASSERT();
         return values[index];
     }
 
-    // Only the order in func_0017C398 shows the assert. The address of each stick is
-    // computed after the other arguments of the call before it.
+    // Only the order in func_0017C398 shows the assert. Without it the loop
+    // counter advances before the first stick update.
     PadStick &Stick(int index) {
         GAME_ASSERT();
         return sticks[index];
