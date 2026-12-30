@@ -234,7 +234,7 @@ Class_002C0458 *func_0017E778(const char *path) {
 }
 
 // The second copy of the path is never read.
-int func_0017E7A0(const char *name, const char *path, int version, int) {
+int func_0017E7A0(const char *name, const char *path, int minVersion, int) {
     int result = -1;
     Class_002C03D0 *previous = D_0029C744->group;
     char tag[32];
@@ -244,12 +244,13 @@ int func_0017E7A0(const char *name, const char *path, int version, int) {
         p++;
     }
     *p = 0;
-    SettingBlock *block = static_cast<SettingBlock *>(func_0017A658(tag));
-    if (block) {
+    p = static_cast<char *>(func_0017A658(tag));
+    if (p) {
+        SettingBlock *block = reinterpret_cast<SettingBlock *>(p);
         func_001865A8(func_0017A7A8(tag), tag);
         Class_002BD8A8 file(block->data, block->size);
-        char directory[FILE_PATH_CAPACITY];
         char copy[FILE_PATH_CAPACITY];
+        char directory[FILE_PATH_CAPACITY];
         strcpy(directory, path);
         if (directory[strlen(directory) - 1] != '/') {
             strcat(directory, "/");
@@ -259,9 +260,9 @@ int func_0017E7A0(const char *name, const char *path, int version, int) {
         func_00180D08(&cursor, D_0029C740);
         func_00180CD8(&cursor, D_0029C740);
         func_00180DF0(&cursor, directory);
-        result = func_00180090(&file, &cursor, tag, version);
+        result = func_00180090(&file, &cursor, tag, minVersion);
         file.Close();
-        __builtin_delete(block);
+        __builtin_delete(p);
     }
     func_00180D08(D_0029C744, previous);
     return result;

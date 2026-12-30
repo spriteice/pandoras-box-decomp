@@ -1,17 +1,41 @@
 #ifndef GAME_INSTANCEREGISTRY_H
 #define GAME_INSTANCEREGISTRY_H
 
+#include "game/stdTree.h"
+
 struct Class_002BEAD8;
+struct Class_002BEAF8;
+struct Class_002BEB60;
+struct InstanceSettingNode;
 
-// Makes and releases the instances of one type, by number. The rest of the class is
-// still in assembly. It derives from Class_002BEBC0, which holds the two words.
-struct Class_002BEA98 {
-    void *unk0;                     // 0x0  the object itself at first, probably a link
-    void *unk4;                     // 0x4  the same
+// Head of the circular list of settings shared by instances. The links
+// initially point to the head itself. The vtable pointer follows at 0x8.
+struct Class_002BEBC0 {
+    InstanceSettingNode *next;      // 0x0
+    InstanceSettingNode *prev;      // 0x4
 
-    virtual ~Class_002BEA98();
-    // Drop one use of an instance. The last one removes it.
+    virtual ~Class_002BEBC0();
+    // Release one use of the instance.
     virtual void Slot2(Class_002BEAD8 *instance) = 0;
+    // Empty here. Two derived classes pass the group's instance to slot 2.
+    virtual void Slot3(Class_002BEAF8 *group);
+};
+
+// Registry for one type. The constructor puts the number and a command
+// to create an instance in the type's settings group.
+struct Class_002BEA98 : Class_002BEBC0 {
+    int unkC;                       // 0xC   nonzero skips the saved settings lookup
+    unsigned short number;          // 0x10
+    char name[32];                  // 0x12  length inferred from the space before the tree
+    stdTree instances;              // 0x34  keyed by number
+    Class_002BEB60 *group;          // 0x38
+
+    Class_002BEA98(const char *name);
+    virtual ~Class_002BEA98();
+    // Slots 2 and 3 are inherited. Create, rebuild or delete an instance.
+    virtual Class_002BEAD8 *Slot4(const char *path, const char *name, unsigned short number) = 0;
+    virtual void Slot5(const char *path, const char *name, Class_002BEAD8 *instance) = 0;
+    virtual void Slot6(Class_002BEAD8 *instance) = 0;
 };
 
 #endif

@@ -104,8 +104,8 @@ struct Class_002BD8A8 : Class_002BD8E0 {
     char *data;                     // 0x18
 
     Class_002BD8A8(char *start, int size) {
-        left = size;
         data = start;
+        left = size;
     }
     virtual unsigned int Read(void *dst, unsigned int count, int);
     virtual bool Done();

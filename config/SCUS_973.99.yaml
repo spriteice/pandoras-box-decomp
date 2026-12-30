@@ -392,7 +392,8 @@ segments:
       # runs to the next entry, so the zero padding that aligns the next
       # block is covered too.
       - [0x1B2300, .rodata, game/002B1300]  # the empty string of the camera header and others
-      - [0x1B2308, rodata, rodata_002B1308]
+      - [0x1B2308, .rodata, game/002B1308]  # shared buffer error
+      - [0x1B2310, rodata, rodata_002B1310]
       - [0x1B23D8, .rodata, game/002B13D8]  # "None"
       - [0x1B23E0, rodata, rodata_002B13E0]
       - [0x1B24E0, .rodata, game/002B14E0]  # 0x2B14E0 the mirror script's callback
@@ -442,7 +443,7 @@ segments:
       - [0x1B3C88, .rodata, game/002B2C88]  # "FALSE" and "TRUE"
       - [0x1B3C98, rodata, rodata_002B2C98]
       - [0x1B3CA0, .rodata, game/002B2CA0]  # settings heap name
-      - [0x1B3CA8, rodata, rodata_002B2CA8]
+      - [0x1B3CA8, .rodata, game/002B2CA8]  # saved settings name format
       - [0x1B3CB0, .rodata, game/002B2CB0]  # shared pool item sizes
       - [0x1B3CE0, .rodata, game/002B2CE0]  # shared pool item counts
       - [0x1B3D10, rodata, rodata_002B2D10]

@@ -1,5 +1,4 @@
 #include "game/wadLists.h"
-#include "game/instanceRegistry.h"
 #include "game/setting.h"
 #include "game/sharedPool.h"
 

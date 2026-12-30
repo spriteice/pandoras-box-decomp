@@ -10,9 +10,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 62 parts. Its one object supplies 175
-  `cpp` ranges and 97 `.rodata` ranges with 18 jump tables, 61 vtables,
-  111 non-empty strings, two empty strings and five other constants.
+- `src/game.cpp` includes 64 parts. Its one object supplies 172
+  `cpp` ranges and 100 `.rodata` ranges with 18 jump tables, 62 vtables,
+  113 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
   One `.bss` range holds the clip property text buffer, two prefix lengths
@@ -62,6 +62,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   server update of a frame. The inline block adds seven methods of the root.
 - `src/game/sys.cpp` supplies four functions in one ordinary range: boot,
   shutdown, the step of a frame and the main loop.
+- `src/game/file.cpp` supplies 18 functions in four ordinary ranges.
+  They build paths, open and read files through the sound driver and
+  read and write files in memory. The inline block adds the memory file's
+  destructor. Its constructor in `file.h` is inlined in both settings loaders.
 - `src/game/vibration.cpp` supplies six functions and two jump tables.
   The tables select a motor waveform and a stage of the second motor's envelope.
 - `src/game/actionMap.cpp` supplies the constructor, destructor, configuration
@@ -82,19 +86,26 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/timeStep.cpp` has one near miss. It reads timer 0 twice and
   uses the first reading to measure the frame. The second starts the next
   interval. It stores the frame length in seconds and a scaled copy.
-- `src/game/setting.cpp` supplies 28 functions in eight ordinary ranges.
+- `src/game/setting.cpp` supplies 29 functions in eight ordinary ranges.
   They start the settings system, find groups and entries by path, create
-  settings, read and write bit fields and transfer strings. The inline
-  block adds 63 functions for the base and nine derived classes. The source
-  supplies their ten vtables, the heap name "VFS" and the boolean name
-  table with its strings "FALSE" and "TRUE". The root path "/" is shared
-  with `scriptPlayer.cpp`.
+  settings, read and write bit fields, transfer strings and load saved
+  settings by name. The inline block adds 63 functions for the base and
+  nine derived classes. The source supplies their ten vtables, "TWK_%s",
+  the heap name "VFS" and the boolean name table with its strings "FALSE"
+  and "TRUE". The root path "/" is shared with `scriptPlayer.cpp`.
 - `src/game/sharedPool.cpp` supplies four functions and the tables of item
   sizes and counts. The first request that fits creates all twelve pools.
   Each request takes the smallest size that fits.
-- `src/game/wadLists.cpp` supplies two functions. One selects the pools
-  for both lists of a wad. The other adds a group to the front of the
-  first list. The second list holds registry and instance pairs.
+- `src/game/settingEntry.cpp` supplies two wad handlers. Type 0x72 gives
+  data for a numbered instance. Type 0x71 loads settings and keeps a copy
+  in the database if the load fails.
+- `src/game/wadLists.cpp` supplies six functions. They select the pools,
+  add and remove groups and registry and instance pairs, and destroy the
+  lists. The destructor deletes the groups before releasing the instances.
+- `src/game/Class_002C0380.cpp` supplies five functions for a stream that
+  loads settings from a file. It reads an optional version header and
+  refills half of a shared buffer at a time. The inline block adds its
+  destructor. The source also supplies the vtable and the buffer error text.
 - `src/game/namedSetting.cpp` supplies the two constructors for a short
   with named values. They follow the other ordinary functions. The inline
   block adds five methods from `setting.h`, which also supplies the vtable.
@@ -341,7 +352,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Sixty-one tables link this way, starting with `Class_002BE9F8` (an ordinary
+Sixty-two tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -414,6 +425,10 @@ It stores a float in 16 bits and transfers it as a full float.
 `Class_002C0128` tests and sets masked bits of a word. `Class_002C00B0`
 transfers text or reads text to make a hash. `Class_002BAC78` transfers
 a short. Its constructors take a table of names but keep no copy of it.
+
+The file stream `Class_002C0380` implements both pure virtuals of
+`Class_002C03A8`. One copies bytes and the other reads the next byte
+without advancing. The destructor releases the shared buffer.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

@@ -704,16 +704,16 @@ struct Class_002C03D0 : Class_002C0458 {
     virtual void Slot10(int index);
 };
 
-// Saved settings in memory.
+// A type 0x71 payload kept for a later load. The size excludes the added zero byte.
 struct SettingBlock {
     int size;                      // 0x0  bytes that follow
     char data[1];                  // 0x4
 };
 
-// The payload of a wad entry of type 0x72.
-struct SettingTextPayload {
-    unsigned int unk0;             // 0x0  func_0017FF00 never reads it
-    char path[1];                  // 0x4  the data follows the string
+// Type 0x72. A path names the instance. Its data follows the path's terminating zero.
+struct SettingInstancePayload {
+    unsigned int unk0;             // 0x0  passed to func_0017FF00 but ignored
+    char path[1];                  // 0x4
 };
 
 // A place in the tree of groups that a path starts from.
@@ -771,10 +771,9 @@ void func_0017E708(const char *path, Class_002C0458 *setting);
 void func_0017E770(void);
 // Find an entry by its path. Null if there is none.
 Class_002C0458 *func_0017E778(const char *path);
-// Load settings from the data of a wad entry, whose name is "TWK_" and the given name up
-// to its first dot. The version is the lowest one accepted. The result is negative
-// if nothing was loaded. Both callers pass 1 last, and nothing reads it.
-int func_0017E7A0(const char *name, const char *path, int version, int);
+// Look up "TWK_" plus the name up to its first dot. Return -1 if absent,
+// otherwise the result of func_00180090. Both callers pass 1 last. It is unused.
+int func_0017E7A0(const char *name, const char *path, int minVersion, int);
 
 // Wad entries with settings, types 0x72 and 0x71.
 void func_0017EAD0(WadEntry *entry, const void *payload);
@@ -790,9 +789,13 @@ void func_00180D08(SettingCursor *cursor, Class_002C03D0 *group);
 void func_00180DF0(SettingCursor *cursor, const char *path);
 Class_002C0458 *func_00181020(SettingCursor *cursor, const char *path);
 void func_00181068(void);
-// Load the settings in a file into the cursor's group.
-int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *name, int version);
-void func_0017FF00(const char *path, unsigned int id, const void *data, unsigned int size);
+// Return the stream version, or -1 for an unresolved path component. If the
+// minimum is nonnegative and the version is lower, return the minimum without
+// loading. The name is unused.
+int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *name, int minVersion);
+// Return 1 at the end of the path or 0 after retaining an existing instance.
+// The second argument is unused.
+int func_0017FF00(const char *path, unsigned int, const void *data, unsigned int size);
 }
 
 #endif

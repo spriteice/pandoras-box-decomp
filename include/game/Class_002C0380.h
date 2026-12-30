@@ -4,6 +4,8 @@
 #include "game/Class_002C03A8.h"
 #include "game/file.h"
 
+// A path record starts with this byte.
+const unsigned char SETTING_PATH_TAG = 0x80;
 const int SETTING_FILE_BUFFER_SIZE = 0x1000;
 const int SETTING_FILE_HALF_SIZE = SETTING_FILE_BUFFER_SIZE / 2;
 // Starts a file that has a version in its second word. Others count as version 0.
@@ -14,7 +16,7 @@ struct SettingFileHeader {
     int version;                    // 0x4
 };
 
-extern int D_0029C790;              // set while a stream uses the buffer
+extern bool D_0029C790;             // set while a stream uses the buffer
 extern char D_00303638[SETTING_FILE_BUFFER_SIZE];
 
 // A stream that loads settings from a file through the one buffer.
@@ -27,12 +29,12 @@ struct Class_002C0380 : Class_002C03A8 {
 
     Class_002C0380(Class_002BD8E0 *file);
     virtual ~Class_002C0380() {
-        D_0029C790 = 0;
+        D_0029C790 = false;
     }
     virtual void Transfer(void *data, unsigned int size);
     virtual unsigned char PeekByte();
 
-    // Whether the last byte of the file has been used.
+    // Stop when a short final buffer has been consumed.
     bool AtEnd();
     // Once the first half is used up, move the second half down and read more.
     void Refill();

@@ -99,8 +99,9 @@ wadContext *func_00186678(wadContext *wad, const char *name);
 // Search the tree of wads by name or hash, then the global database.
 void *func_00186818(wadContext *wad, const char *name);
 void *func_001868F0(wadContext *wad, unsigned int hash);
-// Take a name out of this wad's database.
-void func_001865A8(wadContext *wad, const char *name);
+// Remove a name from this wad, a child or the global database.
+// Return 1 if found, 0 otherwise.
+int func_001865A8(wadContext *wad, const char *name);
 Pool *func_00187868(wadContext *wad, unsigned int index, unsigned int itemSize,
                     int count, int grow, unsigned int alignment);
 }

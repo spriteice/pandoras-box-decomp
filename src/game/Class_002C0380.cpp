@@ -3,14 +3,15 @@
 
 // The buffer has one user at a time.
 Class_002C0380::Class_002C0380(Class_002BD8E0 *source) : Class_002C03A8(0) {
+    char *storage = D_00303638;
     if (D_0029C790) {
         func_0028A0C8("Used!\n");
         exit(-1);
     }
-    buffer = D_00303638;
+    D_0029C790 = true;
+    buffer = storage;
     file = source;
     position = 0;
-    D_0029C790 = 1;
     available = file->Read(buffer, SETTING_FILE_BUFFER_SIZE, SETTING_FILE_BUFFER_SIZE);
     SettingFileHeader *header = reinterpret_cast<SettingFileHeader *>(buffer);
     if (header->magic == SETTING_FILE_MAGIC) {

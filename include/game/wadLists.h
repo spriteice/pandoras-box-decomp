@@ -2,9 +2,8 @@
 #define GAME_WADLISTS_H
 
 #include "game/heap.h"
+#include "game/instanceRegistry.h"
 
-struct Class_002BEA98;
-struct Class_002BEAD8;
 struct Class_002C03D0;
 
 extern Pool *D_0029C78C;            // pool of the lists
@@ -22,7 +21,7 @@ struct WadInstanceNode {
 };
 
 // Each head is a full node. func_00186418 points both links back to their
-// own head and clears the payloads. func_0017ED88 drains both lists.
+// own head and clears the payloads. The destructor drains both lists.
 struct WadLists {
     SettingGroupNode groups;        // 0x0
     WadInstanceNode instances;      // 0x8
