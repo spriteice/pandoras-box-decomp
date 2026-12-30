@@ -4,7 +4,8 @@
 #include "game/serverManager.h"
 #include "game/soundEmitter.h"
 
-// The sound server. The load callback moves a bank to its list if the load failed.
+// The sound server. A bank joins its list once func_00173090 has asked for all its
+// sounds, or at once if the load failed.
 struct Class_002BE470 : Class_002BFC10 {
     char pad48[4];                  // 0x48
     ServerNodeHead banks;           // 0x4C
@@ -118,7 +119,7 @@ extern DriverFileStatus *D_0029C398; // in the status block
 extern int D_0029C39C;              // the lowest nonzero values seen in the status block
 extern int D_0029C3A0;
 extern int D_0029C3A8;              // first reply to command 0x1A, which nothing reads
-extern int D_0029C3B0;              // second reply, compared with the last number sent
+extern int D_0029C3B0;              // second reply, compared with the last number sent for it
 extern int D_0029C804;              // files held in the slot
 extern ServerNodeHead D_002FD8C8;   // banks being loaded
 

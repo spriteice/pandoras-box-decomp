@@ -176,7 +176,8 @@ void func_00173090() {
     }
 }
 
-// Have the driver load the file. A file that is too large is only released.
+// Have the driver load the file. For a file that is too large it only releases the
+// pending slot.
 SoundDriverFile::SoundDriverFile(const WadEntry *entry, const ItemHeader *file) {
     tag = SOUND_TYPE | (SOUND_DRIVER_FILE_KIND << 16);
     // Only the order shows this assert. The tag is stored before the two links.

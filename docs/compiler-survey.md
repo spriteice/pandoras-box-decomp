@@ -768,8 +768,9 @@ itself is in [classes.md](classes.md#layout).
 - An inline request takes the handle and the sound pointer. Written out in
   the loop, the handle load moves into the call's delay slot.
 - Put the finish path in the `else` after the request and leave the loop
-  with `break`. With an enum for the state, returning the bank to its server
-  before setting the state and counter gives the original store order.
+  with `break`. With an enum for the state, the original store order comes from
+  clearing the data pointer, returning the bank to its server, and then setting
+  the state and the counter.
 
 ## Running the survey
 

@@ -383,8 +383,9 @@ extern "C" void func_0017E0A8(SettingList *list, const char *name, int *value);
 // Does nothing.
 extern "C" void func_0017E528(SettingList *list);
 
-// An empty id passes. An id with all bits set or a different bank fails.
-// On failure the emitter drops the sound and a reference clears its cache.
+// Whether the id may be used. An empty id passes. An id with all bits set, or one whose
+// slot holds another bank now, fails. The callers then drop the sound, do not start it,
+// or look it up again.
 extern "C" int func_00173430(const SoundId *id);
 extern "C" bool func_00173510(const Sound *sound);
 // The angle of a direction, in radians.
