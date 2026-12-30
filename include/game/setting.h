@@ -10,7 +10,8 @@
 // Probably a debug menu.
 struct SettingGroup;
 
-// The kind that the base class of all settings gets. Groups have others.
+// The kind that the base class of all settings gets. Groups and entries that call a
+// function have others.
 const int SETTING_KIND_VALUE = 4;
 
 // Codes for the type of a setting's value.
@@ -19,13 +20,14 @@ const unsigned int SETTING_INT = 1;
 const unsigned int SETTING_UNSIGNED_INT = 2;
 const unsigned int SETTING_UNSIGNED_SHORT = 4;
 
-// Settings and their groups share this base. Both constructors are still in assembly.
+// Settings, their groups and entries that call a function share this base. Both
+// constructors are still in assembly.
 struct Class_002C0458 {
     // Neither this destructor nor that of Class_002C0308 acts on the delete flag.
     void operator delete(void *) {}
 
     unsigned int nameHash;         // 0x0  SetName stores 0xFFFFFFFF for a null name
-    SettingGroup *group;           // 0x4  set when the group adds this entry
+    SettingGroup *group;           // 0x4  the group that holds it, or null
     unsigned int flags;            // 0x8  constructors set bit 0 and put the kind in bits 1 to 4
 
     Class_002C0458(const char *name, int kind);
@@ -68,7 +70,7 @@ struct SettingBytes {
 };
 
 extern "C" {
-// Add an entry to the group at this path.
+// Add an entry to the group at this path, which must exist.
 void func_0017D948(Class_002C0458 *setting, const char *path);
 // Write the word at the source, plus the offset, into a bit field of the target.
 void func_0017D970(const void *source, void *target, int shift, unsigned int count, int offset);
@@ -76,7 +78,7 @@ void func_0017D970(const void *source, void *target, int shift, unsigned int cou
 int func_0017DA78(const void *source, int shift, unsigned int count, int offset);
 }
 
-// A bit field can start at an unaligned address, so copy its four bytes into a local word.
+// Copy the four bytes into a local word, probably because the address can be unaligned.
 inline int ReadSettingBits(const void *address, const SettingFormat &format) {
     unsigned int word;
     const unsigned char *bytes = static_cast<const unsigned char *>(address);
@@ -107,7 +109,8 @@ struct Class_002C0308 : Class_002C0458 {
     virtual int GetInt() {
         return 0;
     }
-    // The string setting returns its buffer. Whether the result was const is unknown.
+    // The string setting returns its value pointer. Whether the result was const is
+    // unknown.
     virtual const char *GetString() {
         return 0;
     }
@@ -117,12 +120,13 @@ struct Class_002C0308 : Class_002C0458 {
     virtual void Slot11() {}
     // Set the address of the value.
     virtual void SetValue(void *address) = 0;
-    // Save the value to the stream or load it, whichever the stream does.
+    // Pass the value through the stream, which saves or loads it. The string setting
+    // that holds a hash always loads.
     virtual void Transfer(Class_002C03A8 *stream, int) = 0;
 };
 
-// The settings for one number. The next four classes differ only in the number's
-// type, so the original probably has a template here.
+// The settings for one number. The next four classes differ only in the number's type,
+// their type code and their pool, so the original probably has a template here.
 extern Pool *D_0029C718;            // pool of the objects
 
 struct Class_002BACF0 : Class_002C0308 {
@@ -291,7 +295,7 @@ struct Class_002BADE0 : Class_002C0308 {
     }
 };
 
-extern Pool *D_0029C708;            // pool of the objects
+extern Pool *D_0029C708;            // pool of the objects, those of Class_002C01A0 too
 
 struct Class_002C0290 : Class_002C0308 {
     void *operator new(unsigned int) {
@@ -400,7 +404,8 @@ Class_002C0308 *func_0017DE50(const char *path, const char *name, unsigned short
 Class_002C0308 *func_0017E0A8(const char *path, const char *name, int *value);
 // Does nothing.
 void func_0017E528(const char *path);
-// Find or create the group at this path and restore the previous group.
+// Find or create the group at this path and restore the previous group. Only the last
+// part of the path is created.
 SettingGroup *func_0017E6E0(const char *path);
 // The same as func_0017D948 with the path first. Restores the previous group.
 void func_0017E708(const char *path, Class_002C0458 *setting);

@@ -4,7 +4,7 @@
 // A stream that settings save to or load from. The table shows two pure virtuals after
 // the destructor.
 struct Class_002C03A8 {
-    int saving;                    // 0x0  nonzero to save, zero to load
+    int saving;                    // 0x0  probably nonzero to save, zero to load
 
     virtual ~Class_002C03A8();
     // Move bytes between the data and the stream.
