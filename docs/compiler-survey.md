@@ -231,7 +231,9 @@ itself is in [classes.md](classes.md#layout).
 
 - Six chained float stores keep `0.0` in `$f0`; separate assignments become
   integer `sw $0`.
-- A hash call must be its own statement before the lookup.
+- A hash call must be its own statement before the lookup, or the argument of an
+  inline function that holds the lookup (`stdDynaStringDB::Find` in
+  `include/game/stdDynaStringDB.h`).
 - In a pointer test, the null case must come first.
 - `ringBuffer::GetBytes` needs an assert as its first statement. Only the
   instruction order shows it.

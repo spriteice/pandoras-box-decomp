@@ -1,4 +1,5 @@
 #include "game/libkernl.h"
+#include "game/stdDynaStringDB.h"
 #include "game/sys.h"
 #include "game/unknown.h"
 
