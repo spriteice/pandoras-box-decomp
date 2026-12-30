@@ -15,7 +15,7 @@ const int SMPD_SOUND_ID = 0x13;
 
 const int SOUND_REQUESTS_PER_UPDATE = 8;
 const int DRIVER_FILE_MAX_SIZE = 0x19000;
-const unsigned int BANK_LOADED = 0x2000;
+const unsigned int BANK_READY_FOR_IDS = 0x2000;
 
 // Keep the file available until the driver has finished with it.
 void func_00172CC8(const ItemHeader *file, int freeAfter) {
@@ -40,6 +40,13 @@ void func_00172D50(int value, long user) {
     sound->id.value = value;
 }
 
+// Move a finished or failed bank from the pending list to its server.
+static inline void ReturnBank(SoundBank *bank) {
+    ServerItemLink *link = bank;
+    link->Unlink();
+    bank->owner->banks.PushBack(bank);
+}
+
 // A failed load returns the bank to its server immediately.
 void func_00172D60(int handle, long user) {
     SoundBank *bank = (SoundBank *)user;
@@ -47,9 +54,7 @@ void func_00172D60(int handle, long user) {
     if (handle) {
         bank->state = SOUND_BANK_HAS_HANDLE;
     } else {
-        ServerItemLink *link = bank;
-        link->Unlink();
-        bank->owner->banks.PushBack(bank);
+        ReturnBank(bank);
         func_00172D08();
         bank->state = SOUND_BANK_FAILED;
         D_0029C390 = 0;
@@ -131,21 +136,26 @@ static inline void QueueSoundId(int handle, Sound *sound) {
                   func_00172D50, (long)sound);
 }
 
-// Continue the banks being loaded. Once the driver has a bank, ask for the ids of its
-// sounds, a few in each call, then hand the bank to its server.
+// Only the order shows the assert. The handle is masked before the compiler
+// starts to form the address of the status pointer.
+static inline const DriverBankStatus &BankStatus(int handle) {
+    GAME_ASSERT();
+    unsigned int slot = handle & 0xF;
+    return D_0029BE50->banks[slot];
+}
+
+// Request up to eight ids per bank each update. Return the bank after the last request.
 void func_00173090() {
     for (SoundBankIterator it(&D_002FD8C8); it.More();) {
         SoundBank *bank = it.Get();
         it.Advance();
         switch (bank->state) {
-        case SOUND_BANK_HAS_HANDLE: {
-            DriverBankStatus *status = &D_0029BE50->banks[bank->handle & 0xF];
-            if (status->value & BANK_LOADED) {
+        case SOUND_BANK_HAS_HANDLE:
+            if (BankStatus(bank->handle).value & BANK_READY_FOR_IDS) {
                 bank->state = SOUND_BANK_RESOLVING;
                 D_0029C394 = 0;
             }
             break;
-        }
         case SOUND_BANK_RESOLVING:
             for (int i = 0; i < SOUND_REQUESTS_PER_UPDATE; i++) {
                 if (D_0029C394 < bank->count) {
@@ -153,12 +163,10 @@ void func_00173090() {
                     D_0029C394++;
                 } else {
                     func_00172D08();
-                    ServerItemLink *link = bank;
-                    link->Unlink();
+                    D_0029C390 = 0;
+                    ReturnBank(bank);
                     bank->state = SOUND_BANK_READY;
                     D_0029C394 = -1;
-                    D_0029C390 = 0;
-                    bank->owner->banks.PushBack(bank);
                     break;
                 }
             }
@@ -170,11 +178,11 @@ void func_00173090() {
 // Have the driver load the file. A file that is too large is only released.
 SoundDriverFile::SoundDriverFile(const WadEntry *entry, const ItemHeader *file) {
     tag = SOUND_TYPE | (SOUND_DRIVER_FILE_KIND << 16);
-    // Only the order shows this assert. The tag is stored before the name is copied.
+    // Only the order shows this assert. The tag is stored before the two links.
     GAME_ASSERT();
     strcpy(name, entry->name);
     index = -1;
-    if ((int)entry->size <= DRIVER_FILE_MAX_SIZE) {
+    if (entry->size <= DRIVER_FILE_MAX_SIZE) {
         func_0026C9C8(SMPD, SMPD_FILE_LOAD, (int)this, (int)file, entry->size, 0, 0,
                       func_00173398, (unsigned int)this);
     } else {
@@ -184,7 +192,7 @@ SoundDriverFile::SoundDriverFile(const WadEntry *entry, const ItemHeader *file) 
     GAME_ASSERT();
 }
 
-// Clear the file's entry in the status block and tell the driver to release it.
+// Clear the first word of the file's slot and tell the driver to release it.
 SoundDriverFile::~SoundDriverFile() {
     if (index >= 0) {
         D_0029C398[index].unk0 = 0;
@@ -192,7 +200,7 @@ SoundDriverFile::~SoundDriverFile() {
     }
 }
 
-// Keep the index from the driver and release the wad's copy.
+// Keep the index from the driver and release the pending file slot.
 void func_00173398(int index, long user) {
     SoundDriverFile *file = (SoundDriverFile *)user;
     file->index = index;
@@ -204,7 +212,7 @@ void func_001733C0() {
     D_0029C398 = D_0029BE50->driverFiles;
 }
 
-// Keep the lowest value that the driver reports in each of the two words.
+// Keep the lowest nonzero value the driver reports in each word.
 void func_001733D8() {
     if (D_0029C398) {
         int first = D_0029BE50->unk270;
@@ -220,12 +228,12 @@ void func_001733D8() {
     }
 }
 
-// The serial number tells whether the slot still holds the id's bank.
+// Compare the bank bits of the id with the current occupant of its slot.
 int func_00173430(const SoundId *id) {
     if (!id->value) {
         return 1;
     }
-    if (id->value == SOUND_HANDLE_PENDING) {
+    if (id->value == SOUND_ID_INVALID) {
         return 0;
     }
     return ((id->value >> 4) & 0xFFF) == (D_0029BE50->banks[id->value & 0xF].value & 0xFFF);

@@ -53,12 +53,12 @@ struct DriverFileStatus {
 // A slot for a bank the driver has loaded.
 struct DriverBankStatus {
     char pad0[0x1C];                // 0x0
-    unsigned int value;             // 0x1C  serial number in bits 0 to 11
+    unsigned int value;             // 0x1C  low 12 bits checked against the sound id
 };
 
 // Status block that the I/O processor writes, 0x280 bytes. The space before
 // other data at 0x24C suggests six file entries. In the same way there is space for
-// five driver files and eight banks.
+// five driver files and eight banks. The four-bit slot index alone gives no count.
 struct IopStatus {
     char pad0[4];                   // 0x0
     DriverFileStatus driverFiles[5]; // 0x4

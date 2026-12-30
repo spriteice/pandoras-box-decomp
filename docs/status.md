@@ -76,6 +76,8 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
+- Continue with `func_00173528`. It resolves a sound reference before testing
+  the loop bit. Follow `func_00173570` through the name lookup and cache.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,

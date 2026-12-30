@@ -54,7 +54,7 @@ enum SoundBankState {
     SOUND_BANK_LOADING = 1,
     SOUND_BANK_HAS_HANDLE = 2,
     SOUND_BANK_RESOLVING = 3,       // asking the driver for each sound's id
-    SOUND_BANK_READY = 4,
+    SOUND_BANK_READY = 4,           // all id requests sent
     SOUND_BANK_FAILED = 5
 };
 
@@ -64,7 +64,7 @@ struct SoundBank : ItemHeader, ServerItemLink {
     int count;                      // 0x28
     Sound *sounds;                  // 0x2C
     Class_002BE470 *owner;          // 0x30
-    int state;                      // 0x34  a SoundBankState
+    SoundBankState state;           // 0x34
 
     SoundBank(const char *name, const SoundBankFile *file, Class_002BE470 *owner);
     ~SoundBank();
@@ -98,7 +98,7 @@ struct SoundBankIterator {
     }
 };
 
-// Kind 4: a wad file that the driver keeps a copy of. The server holds it in a list.
+// The sound server keeps kind 4 files in a separate list from the banks.
 struct SoundDriverFile : ItemHeader, ServerItemLink {
     char name[SOUND_BANK_NAME_SIZE]; // 0xC
     int index;                      // 0x24  from the driver, -1 until loaded
@@ -109,16 +109,16 @@ struct SoundDriverFile : ItemHeader, ServerItemLink {
 
 struct DriverFileStatus;
 
-// func_001742D0 uses the same file slot for banks and for type 4.
+// func_001742D0 uses the same file slot for banks and for kind 4.
 extern const ItemHeader *D_0029C388;
 extern int D_0029C38C;              // the file is freed after use
 extern const SoundBankData *D_0029C390;
-extern int D_0029C394;              // sounds of the pending bank resolved, -1 for none
+extern int D_0029C394;              // next sound to request, -1 when no bank is resolving
 extern DriverFileStatus *D_0029C398; // in the status block
 extern int D_0029C39C;              // the lowest nonzero values seen in the status block
 extern int D_0029C3A0;
-extern int D_0029C3A8;
-extern int D_0029C3B0;
+extern int D_0029C3A8;              // first reply to command 0x1A, cleared by the second
+extern int D_0029C3B0;              // second reply, compared with the last number sent
 extern int D_0029C804;              // files held in the slot
 extern ServerNodeHead D_002FD8C8;   // banks being loaded
 

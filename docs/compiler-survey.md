@@ -760,6 +760,16 @@ itself is in [classes.md](classes.md#layout).
   region 53 of 54 such reads are together. The other is in `func_0016F1D8`,
   which has four of the 53. Any other function that needs the helper needs a
   new approval.
+- In `func_00173090` the iterator holds a bank pointer and compares its link
+  with the head using `!=`. Negating an equality test at the call loses the
+  likely branch at the end of the loop.
+- The bank status getter takes the handle and starts with an assert. With
+  the masked slot in a local, the mask comes before the status pointer load.
+- An inline request takes the handle and the sound pointer. Written out in
+  the loop, the handle load moves into the call's delay slot.
+- Put the finish path in the `else` after the request and leave the loop
+  with `break`. With an enum for the state, returning the bank to its server
+  before setting the state and counter gives the original store order.
 
 ## Running the survey
 

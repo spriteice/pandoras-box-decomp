@@ -31,6 +31,7 @@ const unsigned int SOUND_PAUSED = 0x1000;
 const unsigned int SOUND_RESTART = 0x2000;
 const unsigned int SOUND_PLAY_WHEN_SILENT = 0x4000;
 const unsigned int SOUND_HANDLE_PENDING = ~0U;
+const unsigned int SOUND_ID_INVALID = ~0U;
 
 enum SoundState {
     SOUND_IDLE = 0,
@@ -40,7 +41,7 @@ enum SoundState {
     SOUND_STOPPING = 4
 };
 
-// Bits 0 to 3 select a bank slot, 4 to 15 hold its serial number,
+// Bits 0 to 3 select a bank slot, 4 to 15 identify the bank in that slot,
 // 16 to 26 take the low 11 bits of the bank record's last word,
 // and 28 to 31 select the volume group.
 struct SoundId {
@@ -382,8 +383,8 @@ extern "C" void func_0017E0A8(SettingList *list, const char *name, int *value);
 // Does nothing.
 extern "C" void func_0017E528(SettingList *list);
 
-// Whether the id's bank is still loaded. An empty id counts as valid, one that waits
-// for the driver does not. Zero makes the update drop a sound with this id.
+// An empty id passes. An id with all bits set or a different bank fails.
+// On failure the emitter drops the sound and a reference clears its cache.
 extern "C" int func_00173430(const SoundId *id);
 extern "C" bool func_00173510(const Sound *sound);
 // The angle of a direction, in radians.
