@@ -3,6 +3,7 @@
 #include "game/snd.h"
 #include "game/pad.h"
 #include "game/serverContext.h"
+#include "game/soundBank.h"
 #include "game/unknown.h"
 #include "game/vid.h"
 

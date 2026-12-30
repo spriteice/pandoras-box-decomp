@@ -891,9 +891,9 @@ void func_00172778(const char *path) {
     func_0017DB30(path, "Slow Mo Max Slew", &soundSlowMoMaxSlew);
 }
 
-// Add a value, relative to the whole part of D_00334ED4, to a weighted sum.
+// Accumulate the weighted difference from the integer base reverb.
 void func_00172870(int value, float weight) {
-    D_0029C370 += (value - (int)D_00334ED4) * weight;
+    D_0029C370 += (value - (int)D_00334E98.current.level[SOUND_GROUP_BASE_REVERB]) * weight;
     D_0029C374 += weight;
 }
 
@@ -928,12 +928,12 @@ void Class_002BE050::Slot3() {
     }
     Class_002C2F80::Slot3();
 
-    int base = (int)D_00334ED4;
+    int base = (int)D_00334E98.current.level[SOUND_GROUP_BASE_REVERB];
     int reverb = base;
     if (D_0029C374 != 0.0f) {
         reverb += (int)(D_0029C370 / D_0029C374);
     }
-    D_00334F18 = overrideReverb ? base : reverb;
+    D_00334F18.value = overrideReverb ? base : reverb;
 }
 
 // Make a listener and add it to the list. One without an owner is not given to the

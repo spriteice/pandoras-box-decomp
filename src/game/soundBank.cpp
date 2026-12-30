@@ -3,6 +3,7 @@
 #include "game/heap.h"
 #include "game/libc.h"
 #include "game/libkernl.h"
+#include "game/pad.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/unknown.h"
@@ -17,6 +18,7 @@ const int SMPD_BANK_LOAD = 0xD;
 const int SMPD_BANK_UNLOAD = 0xE;
 const int SMPD_SOUND_ID = 0x13;
 const int SMPD_SOUND_PAUSE = 0x18;
+const int SMPD_UPDATE_NUMBER = 0x1A;
 
 const int SOUND_REQUESTS_PER_UPDATE = 8;
 const int DRIVER_FILE_MAX_SIZE = 0x19000;
@@ -669,3 +671,135 @@ void func_00174768() {
     func_0017DB30(D_0029C490, "Mic Max Distance", &soundMicMaxDistance);
     func_0017DB30(D_0029C490, "Mic Boom Ratio", &soundMicBoomRatio);
 }
+
+// Read the 15 group volumes from the driver. D_0029C48C starts set,
+// so the first update sends even those whose volume is zero.
+Class_002BE2D0::Class_002BE2D0(const ServerGroupRecord *record) : Class_002C2F80(record) {
+    D_0029C4AC = this;
+    func_0026BDE0(1);
+    func_0026C728(1, 0);
+    func_0026C728(2, 4);
+    func_0026BDA0(1, 0x18, 0x2F);
+    func_0026BDA0(2, 0x18, 0x2F);
+    func_0026BDA0(3, 0x18, 0x2F);
+    func_0026BDA0(7, 0x18, 0x2F);
+    func_0026BDA0(8, 0x18, 0x2F);
+    func_0026BDA0(0xE, 0x18, 0x2F);
+    func_001746D8(SOUND_MODE_STEREO);
+    D_00334F18.value = 8000;
+    D_00334F18.sent = 0;
+    for (int i = 0; i < 3; i++) {
+        D_00334F20[i] = SOUND_SCALE_ONE;
+    }
+    for (int i = 0; i < SOUND_FADE_COUNT; i++) {
+        D_00334E98.current.level[i] = func_0026BD28(i);
+        D_003049B0[i].state = SOUND_FADE_NONE;
+        D_003049B0[i].time = 0.0f;
+        D_003049B0[i].duration = 0.0f;
+    }
+    D_00334E98.current.level[SOUND_GROUP_BASE_REVERB] = 8000.0f;
+    for (int i = 0; i < SOUND_GROUP_COUNT; i++) {
+        D_00334E98.sent.level[i] = 0.0f;
+    }
+    func_001733C0();
+}
+
+// Wait for driver command 1 before destroying the base group.
+Class_002BE2D0::~Class_002BE2D0() {
+    func_0026BB30();
+}
+
+// Use the group's own id for both halves of the new manager's tag.
+Class_002C3040 *Class_002BE2D0::Slot22() {
+    ServerGroupRecord record(id, unk18, unk14, unkCC, unkD0);
+    return new Class_002BE390(&record);
+}
+
+// Keep the driver's reply to one of the group update's queries.
+void func_00174D10(int result, long user) {
+    D_00334F30[(int)user] = result;
+}
+
+// Queue bank requests, then send the same update number before the group
+// volumes and after the manager update and the five queries.
+void Class_002BE2D0::Slot3() {
+    D_0029C3B4 = 0;
+    func_0026B918();
+    func_0026C5E8();
+    func_00173090();
+    D_0029C3A4++;
+    if (D_0029C3A4 > 0xFF) {
+        D_0029C3A4 = 1;
+    }
+    func_0026C9C8(SMPD, SMPD_UPDATE_NUMBER, D_0029C3A4, 0, 0, 0, 0, func_00173480, 0);
+    func_001733D8();
+    func_0026C980(SMPD, 2, D_0032ED58, 0, 0, 0, 0);
+    unsigned int fadedOut = 0;
+    for (int i = 0; i < SOUND_FADE_COUNT; i++) {
+        SoundFade *fade = &D_003049B0[i];
+        // Each call advances an active fade by a fixed step, even during movie playback.
+        float step = 1.0f / 60.0f;
+        bool changed = false;
+        switch (fade->state) {
+        case SOUND_FADE_NONE:
+        case SOUND_FADE_OUT_DONE:
+            break;
+        case SOUND_FADE_OUT:
+            fade->time += step;
+            if (fade->time > fade->duration) {
+                fade->state = SOUND_FADE_OUT_DONE;
+                fadedOut |= 1 << i;
+            }
+            changed = true;
+            break;
+        case SOUND_FADE_IN:
+            fade->time -= step;
+            if (fade->time <= 0.0f) {
+                fade->state = SOUND_FADE_NONE;
+            }
+            changed = true;
+            break;
+        }
+        if (D_00334E98.current.level[i] != D_00334E98.sent.level[i]
+            || D_0029C48C || changed) {
+            int volume = (int)D_00334E98.current.level[i];
+            D_00334E98.sent.level[i] = D_00334E98.current.level[i];
+            volume = volume * D_00334F20[D_0029C3F8[i]] >> 10;
+            // No zero check. Duration stays zero until this group first fades out.
+            func_0026BCF0(i, (int)(volume * (1.0f - fade->time / fade->duration)));
+        }
+    }
+    if (fadedOut) {
+        // The padded join shows the assert. It also matches just after the call.
+        GAME_ASSERT();
+        // func_00175148 sends 0 with the returning groups and clears their bits.
+        func_0026C980(SMPD, 0x10, 1, fadedOut, 0, 0, 0);
+        D_0029C4B0 |= fadedOut;
+    }
+    D_0029C48C = 0;
+    if (!D_0029C4B0 && D_00334F18.value != D_00334F18.sent) {
+        func_0026C760(2, D_00334F18.value, D_00334F18.value);
+        D_00334F18.sent = D_00334F18.value;
+    }
+    Class_002C2F80::Slot3();
+    func_0026BEF8(0, func_00174D10, 0);
+    func_0026BEF8(1, func_00174D10, 1);
+    func_0026BB68(func_00174D10, 2);
+    func_0026C7E0(func_00174D10, 3);
+    func_0026C818(func_00174D10, 4);
+    if (D_0029C448 != D_0029C44C) {
+        func_001746D8(D_0029C448);
+    }
+    D_0029C3AC = D_0029C3A4;
+    func_0026C9C8(SMPD, SMPD_UPDATE_NUMBER, D_0029C3A4, 0, 0, 0, 0, func_00173490, 0);
+    if (PadAt(1).Pressed(PAD_SELECT) || PadAt(1).Pressed(PAD_START)) {
+        func_0026C980(SMPD, 0x12, 0, 0, 0, 0, 0);
+    }
+    func_0026C5F8();
+}
+
+// The group ignores suspend.
+void Class_002BE2D0::Slot12() {}
+
+// The group ignores resume.
+void Class_002BE2D0::Slot13() {}

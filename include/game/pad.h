@@ -9,6 +9,8 @@ const unsigned int PAD_TRIANGLE = 0x10;
 const unsigned int PAD_CIRCLE = 0x20;
 const unsigned int PAD_CROSS = 0x40;
 const unsigned int PAD_SQUARE = 0x80;
+const unsigned int PAD_SELECT = 0x100;
+const unsigned int PAD_START = 0x800;
 
 struct Pad {
     char pad0[0x28];                // 0x0
@@ -23,9 +25,22 @@ struct Pad {
         GAME_ASSERT();
         return ((buttons | previous) ^ buttons) & mask;
     }
+
+    // Masked buttons that went down since the last reading. Only the load order
+    // shows the assert. Without it the sound group reads previous before buttons.
+    unsigned int Pressed(unsigned int mask) {
+        GAME_ASSERT();
+        return buttons & (buttons ^ previous) & mask;
+    }
 };
 
 extern Pad D_002FD9C0[PAD_COUNT];
+
+// The sound group, func_0021EBF8 and func_0021F638 all add the offset of pad 1
+// separately. With a literal subscript the compiler folds it into the address.
+static inline Pad &PadAt(int index) {
+    return D_002FD9C0[index];
+}
 
 // Read both pads.
 extern "C" void func_0017C398(void);

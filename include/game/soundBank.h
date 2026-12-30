@@ -38,11 +38,21 @@ struct Class_002BE470 : Class_002BFC10 {
 
 // The manager of the sound servers.
 struct Class_002BE390 : Class_002C3040 {
-    Class_002BE390(const ServerGroupRecord *record);
+    Class_002BE390(const ServerGroupRecord *record) : Class_002C3040(record) {}
     virtual Class_002C0978 *Slot19(ItemHeader *header);
     virtual void Slot21(Class_002C0978 *server);
     virtual int Slot23(Class_002C0978 *server);
     virtual int Slot24(Class_002C0978 *server);
+};
+
+// The sound group. Its default manager is a Class_002BE390.
+struct Class_002BE2D0 : Class_002C2F80 {
+    Class_002BE2D0(const ServerGroupRecord *record);
+    virtual ~Class_002BE2D0();
+    virtual void Slot3();
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual Class_002C3040 *Slot22();
 };
 
 // Sent to the driver to start a sound.
@@ -171,6 +181,31 @@ struct SoundDriverFileIterator {
     }
 };
 
+// Inferred from the order of the mode names after the volume scale indices.
+enum SoundMode {
+    SOUND_MODE_SURROUND = 0,
+    SOUND_MODE_MONO = 1,
+    SOUND_MODE_STEREO = 2
+};
+
+enum SoundFadeState {
+    SOUND_FADE_NONE = 0,
+    SOUND_FADE_OUT = 1,
+    SOUND_FADE_OUT_DONE = 2,
+    SOUND_FADE_IN = 3
+};
+
+// Slot 3 counts time up on a fade out and down on a fade in.
+// func_00175148 can reverse a fade without resetting the time.
+struct SoundFade {
+    SoundFadeState state;           // 0x0
+    float time;                     // 0x4
+    float duration;                 // 0x8
+};
+
+// Only the first 15 levels go to the driver as group volumes.
+const int SOUND_FADE_COUNT = 15;
+
 struct DriverFileStatus;
 
 // Slot10 uses the same file slot for banks and for kind 4.
@@ -198,9 +233,14 @@ extern float soundMicMaxDistance;
 extern float soundMicBoomRatio;
 extern int D_0029C804;              // files held in the slot
 extern SoundBankList D_002FD8C8;    // banks being loaded
-// Volume scales. The group's constructor sets all three to SOUND_SCALE_ONE. The menu's
-// music volume sets the first and its sound volume the second.
+extern Class_002BE2D0 *D_0029C4AC;  // the movie player calls the group's Slot3 directly
+extern unsigned int D_0029C4B0;     // bits set at the end of a fade out, cleared on fade in
+extern SoundFade D_003049B0[SOUND_FADE_COUNT];
+// The menu sets scale 0 for music and 1 for sound. Groups 1 and 9 use the
+// music scale. The other 13 use the sound scale. Slot 3 skips base reverb.
 extern int D_00334F20[3];
+extern int D_0029C3F8[SOUND_GROUP_COUNT];
+extern int D_00334F30[5];           // replies to commands 0x42 (0 and 1), 0x41, 0x4A and 0x4B
 
 extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
 extern "C" void func_00172D08(void);
@@ -216,5 +256,6 @@ extern "C" void func_001746D8(int mode);
 extern "C" int func_00174728(int index);
 extern "C" void func_00174740(int index, int scale);
 extern "C" void func_00174768(void);
+extern "C" void func_00174D10(int result, long user);
 
 #endif

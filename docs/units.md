@@ -10,17 +10,18 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 45 parts. Its one object supplies 128
-  `cpp` ranges and 61 `.rodata` ranges with 15 jump tables, 38 vtables,
+- `src/game.cpp` includes 45 parts. Its one object supplies 129
+  `cpp` ranges and 62 `.rodata` ranges with 15 jump tables, 39 vtables,
   58 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
-- `src/game/soundBank.cpp` supplies 47 functions in four ranges. They cover
-  banks, driver files, sound references, playing sounds, their server and
-  its manager. Five more functions in the inline block construct a sound link
-  and the server's three lists and destroy the manager. The same source supplies
-  two vtables, the update's jump table, two bank name strings and six setting names.
+- `src/game/soundBank.cpp` supplies 54 functions in five ordinary ranges.
+  They cover banks, driver files, sound references, playing sounds, the
+  sound server, its manager and its group. The inline block adds four
+  constructors for a sound link and the server's three lists, plus the
+  manager's destructor. The same source supplies three vtables, the sound
+  server's update jump table, two bank name strings and six setting names.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -264,7 +265,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Thirty-eight tables link this way, starting with `Class_002BE9F8` (an ordinary
+Thirty-nine tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -291,6 +292,9 @@ bases, and `Class_002BBA28` (the manager of the camera servers), which shares th
 The sound server `Class_002BE470` also derives from `Class_002BFC10` and overrides
 7 of 26 slots. Its manager `Class_002BE390` derives from `Class_002C3040`. It
 defines slots 19, 21, 23 and 24 and has an implicit destructor.
+The sound group `Class_002BE2D0` derives from `Class_002C2F80`. It has a
+written destructor and empty slots 12 and 13. Slot 22 makes the manager.
+Slot 3 updates group volumes before it calls the manager.
 The three packet contexts each have a destructor and a buffer swap.
 `Class_002BFD30` leaves the swap empty, `Class_002BFD10` alternates between
 two halves of a buffer and `Class_002BFCF0` also counts the space reserved
