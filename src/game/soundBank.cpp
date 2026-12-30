@@ -271,15 +271,16 @@ bool func_00173510(const Sound *sound) {
     return sound->IsType(SOUND_REFERENCE_KIND);
 }
 
-// The id of a reference is known only after the lookup. The result of the lookup is ignored.
-unsigned int func_00173528(Sound *sound) {
+// Test the id even if the lookup fails.
+bool func_00173528(Sound *sound) {
     if (func_00173510(sound)) {
         func_00173570(static_cast<SoundReference *>(sound));
     }
     return sound->id.Loops();
 }
 
-// Keep the cached sound while its bank is loaded. Otherwise search the wads for the name.
+// A zero id passes the bank check too. If the cache is stale, clear both
+// fields before searching the wads by name hash.
 int func_00173570(SoundReference *reference) {
     if (reference->sound) {
         if (!func_00173430(&reference->id)) {
@@ -301,7 +302,7 @@ int func_00173570(SoundReference *reference) {
     return 0;
 }
 
-// The sound waits for a start request.
+// Start idle with the supplied id and no driver handle.
 PlayingSound::PlayingSound(const Sound *sound) : ServerItemBase(sound->tag) {
     state = SOUND_IDLE;
     waiting = 0;
@@ -310,10 +311,11 @@ PlayingSound::PlayingSound(const Sound *sound) : ServerItemBase(sound->tag) {
     func_0028943C(&params, 0, sizeof(params));
 }
 
-// Nothing to release. The emitter and the server have already unlinked the sound.
+// The server frees the list node before this call and the sound after it.
 PlayingSound::~PlayingSound() {}
 
-// Only the order shows the assert here and in the two functions for the pause.
+// Only the order shows the assert. The return address is saved before the
+// sound pointer is copied.
 void func_00173718(PlayingSound *playing) {
     GAME_ASSERT();
     if (!func_00173430(&playing->id)) {
@@ -348,21 +350,25 @@ void func_001737F8(PlayingSound *playing) {
     }
 }
 
+// Only the order shows the assert. The flags are read before the driver
+// arguments are set up.
 void func_00173848(PlayingSound *playing) {
     GAME_ASSERT();
     playing->soundFlags |= SOUND_PAUSED;
     func_0026C980(SMPD, SMPD_SOUND_PAUSE, playing->params.handle, 1, 0, 0, 0);
 }
 
+// The same order as in func_00173848 shows the assert.
 void func_00173890(PlayingSound *playing) {
     GAME_ASSERT();
     playing->soundFlags &= ~SOUND_PAUSED;
     func_0026C980(SMPD, SMPD_SOUND_PAUSE, playing->params.handle, 0, 0, 0, 0);
 }
 
-// Keep the driver's handle and allow the next request. Only the order shows the assert.
+// Keep the driver's handle and allow the next request.
 void func_001738D8(int handle, long user) {
     PlayingSound *playing = (PlayingSound *)user;
+    // Only the order shows the assert. The update number is cleared before the handle is stored.
     GAME_ASSERT();
     playing->waiting = 0;
     playing->params.handle = handle;

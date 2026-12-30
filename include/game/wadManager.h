@@ -4,15 +4,19 @@
 #include "game/serverManager.h"
 #include "game/wadContext.h"
 
-// The manager of all loaded wads. Its size is 0x40.
+struct Class_002C3B28;
+
+// The wad manager takes the two defaults in the same order as Class_002C3040.
 struct Class_002BFE10 : ServerManager {
-    char pad30[0xC];                // 0x30
-    RenderLink *cursor;             // 0x3C  of the walk by the two functions below
+    Class_002C3B28 *group;          // 0x30
+    unsigned int unk34;             // 0x34  from the group's unkD0
+    unsigned int unk38;             // 0x38  from the group's unkCC
+    RenderLink *cursor;             // 0x3C  current server link
 
     Class_002BFE10(const ServerGroupRecord *record);
 };
 
-// The group of the wads. Its fields repeat those of Class_002C2F80.
+// The wad group Class_002BFD50 derives from this class and supplies slot 22.
 struct Class_002C3B28 : Class_002C07E0 {
     ServerObjectStack objects;      // 0x48
     unsigned int unkCC;             // 0xCC
@@ -31,7 +35,7 @@ inline Class_002BFE10 *WadManager() {
         static_cast<Class_002C3B28 *>(ServerOf(27))->DefaultServer());
 }
 
-// Walk all loaded wads. Both return null at the end.
+// Start or advance the walk over the manager's list. Both return null at the end.
 extern "C" wadContext *func_00187A08(Class_002BFE10 *manager);
 extern "C" wadContext *func_00187A28(Class_002BFE10 *manager);
 

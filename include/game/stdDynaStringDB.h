@@ -10,7 +10,7 @@ struct stdDynaStringDB {
 };
 
 extern "C" void *func_00175AB0(stdDynaStringDB *db, const char *name);
-// The same with the name's hash.
+// Look up a precomputed key. Sound references use func_00175780(name, 0).
 extern "C" void *func_00175AD8(stdDynaStringDB *db, unsigned int hash);
 extern "C" stdDynaStringDB *func_00175948(void);
 extern "C" stdDynaStringDB *func_00175958(void);
