@@ -31,9 +31,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   name or hash. The last three functions set up the tree node pool, allocate
   a node and free one. The source also supplies the heap name "RB NODE Heap".
   The inline block adds the implicit constructor of the database.
-- `src/game/stdTree.cpp` supplies the left rotation of the red-black tree.
-  It shares a range with the string database. The inline block adds the
-  node constructor and the two methods that set the color. The top bit
+- `src/game/stdTree.cpp` supplies both rotations of the red-black tree,
+  the search by key and the deletion of a subtree. These four functions
+  share a range with the string database. The inline block adds the node
+  constructor and the two methods that set the color. The top bit
   of the value marks a red node. Empty links point to a shared black node.
 - Assembly supplies the rest of the code and data.
 

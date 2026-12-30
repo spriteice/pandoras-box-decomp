@@ -842,6 +842,9 @@ itself is in [classes.md](classes.md#layout).
 - Neighbouring fields set to one value out of order can come from a chained
   assignment, which stores from right to left. The constructor of
   `stdTreeNode` clears its three links this way.
+- A `while` can pad a forward target at the jump to its first test.
+  In `func_001769F8` the compiler aligns that jump to eight bytes and the
+  loop body to four. The loop alone explains the padding.
 
 ## Running the survey
 
