@@ -11,6 +11,7 @@ extern int D_0029C300;             // identifies the current use of the scratchp
 extern unsigned int D_0029C794;    // bytes in use by settings
 extern unsigned char *D_0029C798;  // scratchpad base
 
+// Only the order of the stores in func_00180090 shows an inline function here.
 inline void SetScratchpadUse(int use) {
     D_0029C300 = use;
 }

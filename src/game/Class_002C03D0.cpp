@@ -252,6 +252,12 @@ static inline void RemoveSettingGroup(Class_002C03D0 *parent, Class_002C03D0 *gr
     }
 }
 
+// The loader's stream is a local, but its calls for the tag and the hash go through the
+// vtable. That fits an inline function that takes any stream.
+static inline void TransferBytes(Class_002C03A8 *stream, void *data, unsigned int size) {
+    stream->Transfer(data, size);
+}
+
 int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *, int minVersion) {
     int depth = 0;  // nesting of groups we could not enter
     Class_002C03D0 *last = 0;  // last group entered by a path
@@ -263,9 +269,8 @@ int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *, int
         return minVersion;
     }
     while (!stream.AtEnd()) {
-        Class_002C03A8 *input = &stream;
         unsigned char tag;
-        input->Transfer(&tag, sizeof(tag));
+        TransferBytes(&stream, &tag, sizeof(tag));
         switch (tag & 0xF0) {
         case SETTING_PATH_TAG: {
             char path[256];
@@ -344,7 +349,7 @@ int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *, int
             Class_002C03D0 *group = cursor->group;
             unsigned int hash;
             unsigned int size = 0;
-            input->Transfer(&hash, sizeof(hash));
+            TransferBytes(&stream, &hash, sizeof(hash));
             switch (tag & 0xF) {
             case 0: size = 4; break;
             case 1: size = 0x20; break;
@@ -355,7 +360,8 @@ int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *, int
             case 6: size = 0x800; break;
             case 7: size = 0x1000; break;
             default:
-                // Only the order shows this assert.
+                // No padding shows this assert. Without it the function is one
+                // instruction shorter, besides padding.
                 GAME_ASSERT();
                 break;
             }

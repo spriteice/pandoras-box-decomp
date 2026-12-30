@@ -153,23 +153,6 @@ inline void ReadSettingHash(Class_002C03A8 *stream, unsigned int *address, unsig
     *address = func_00175780(text, 0);
 }
 
-inline void TransferSettingText(Class_002C03A8 *stream, char *text, unsigned int size) {
-    if (stream->saving) {
-        unsigned int bytes = strlen(text) + 1;
-        stream->Transfer(text, bytes);
-    } else {
-        for (unsigned int i = 0; i < size; i++) {
-            unsigned char character;
-            stream->Transfer(&character, sizeof(character));
-            text[i] = character;
-            if (!character) {
-                break;
-            }
-        }
-        text[size - 1] = 0;
-    }
-}
-
 void Class_002C00B0::Transfer(Class_002C03A8 *stream, int) {
     if (hashed) {
         ReadSettingHash(stream, reinterpret_cast<unsigned int *>(value), length);

@@ -4,6 +4,7 @@
 #include "game/Class_002C03A8.h"
 #include "game/assert.h"
 #include "game/heap.h"
+#include "game/libc.h"
 #include "game/sharedPool.h"
 #include "game/wadLists.h"
 
@@ -144,8 +145,24 @@ struct Class_002C0308 : Class_002C0458 {
     virtual void Transfer(Class_002C03A8 *stream, int) = 0;
 };
 
-// The loader uses the same text transfer as the string setting for paths and group names.
-inline void TransferSettingText(Class_002C03A8 *stream, char *text, unsigned int size);
+// Save a string with its terminating zero, or load one into a buffer of the given size.
+// The string setting uses it, and the loader for paths and names of groups.
+inline void TransferSettingText(Class_002C03A8 *stream, char *text, unsigned int size) {
+    if (stream->saving) {
+        unsigned int bytes = strlen(text) + 1;
+        stream->Transfer(text, bytes);
+    } else {
+        for (unsigned int i = 0; i < size; i++) {
+            unsigned char character;
+            stream->Transfer(&character, sizeof(character));
+            text[i] = character;
+            if (!character) {
+                break;
+            }
+        }
+        text[size - 1] = 0;
+    }
+}
 
 typedef void (*SettingLoadCallback)(Class_002C0308 *setting);
 extern SettingLoadCallback D_0029C680[32];
