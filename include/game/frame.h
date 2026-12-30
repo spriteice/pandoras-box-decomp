@@ -4,7 +4,6 @@
 typedef void (*FrameCallback)(void);
 
 extern FrameCallback D_0029C4D4;    // called after each flip
-extern int D_0029C654;              // vblanks per frame, set by func_0017D778
 // Starts at 1, and nothing found changes it. If it is 0, func_0017A1D0 waits for
 // a vblank even when the target is already reached.
 extern int D_0029C664;

@@ -502,7 +502,7 @@ itself is in [classes.md](classes.md#layout).
   arms. With the first form for the work size in `func_00189BD0`, 55 words
   differ, a few of them far before it.
 - `max.s` and `min.s` come from GNU C++'s `>?` and `<?` (`Clamp` in
-  `src/game/serverAttachment.cpp`). The compiler makes a compare and a branch
+  `include/game/math.h`). The compiler makes a compare and a branch
   from `a > b ? a : b`.
 - Two stores of a vector to one stack slot that nothing reads can mean an inline
   function that takes it by reference and changes it in place (`Normalize` in
@@ -893,6 +893,15 @@ itself is in [classes.md](classes.md#layout).
   registers hold them across calls. In the same function, putting both
   integers after eight, nine or ten floats gives the same code. With both
   before the floats the compiler swaps their saved registers.
+- A caller can show the sign of a mask word that the callee only copies.
+  In `func_0017D0A0` the high word of the keep mask for "trail1" is a
+  signed -1. With an unsigned parameter the call takes one more instruction.
+  Putting the five floats before the masks matches both calls and
+  `func_0017CA38` itself. Putting them between the two masks also matches.
+- The assert at the start of the float `Clamp` pads the fallback in
+  `func_0017D778` and puts the upper limit first. An assert before the
+  call also pads the fallback but changes the calculation. The call in
+  `ServerAttachment::func_001383A8` matches with or without the assert.
 
 ## Running the survey
 

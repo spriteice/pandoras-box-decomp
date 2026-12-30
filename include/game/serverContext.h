@@ -7,11 +7,12 @@
 #include "game/instanceHeader.h"
 #include "game/libc.h"
 #include "game/packet.h"
+#include "game/serverTypes.h"
+#include "game/timeStep.h"
 
 // These names are ours and describe only the structure of the objects.
 const unsigned int SERVER_RECORD_FLAG = 0x8000;
 const unsigned int SERVER_INDEX_STACK_CAPACITY = 16;
-const unsigned int CONTEXT_SERVER_TYPE = 1;
 const unsigned int CONTEXT_LIST_INDEX_COUNT = 64;
 const unsigned int SERVER_LIST_COUNT = 13;
 const unsigned int SERVER_NODE_STACK_CAPACITY = 16;
@@ -38,7 +39,6 @@ extern unsigned int D_0032EC58[CONTEXT_LIST_INDEX_COUNT];
 extern "C" void func_00135FC0(unsigned int type);
 extern "C" ServerContext *func_00135FE8(const char *name);
 extern unsigned long D_0029BDF8;
-extern float D_0029C658; // Seconds per frame
 
 struct ServerFile;
 

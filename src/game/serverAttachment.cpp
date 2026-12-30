@@ -1,4 +1,5 @@
 #include "game/contextServer.h"
+#include "game/math.h"
 #include "game/wadContext.h"
 
 // Take the arrays of the type 4 record and allocate the matrices, plus one value
@@ -502,11 +503,6 @@ int ServerAttachment::func_00138360(unsigned int hash) const {
         }
     }
     return -1;
-}
-
-// Clamp a scalar to the given interval.
-static inline float Clamp(float value, float low, float high) {
-    return (value >? low) <? high;
 }
 
 // Test the bone from a parent to one element. If it is nearer to the point than

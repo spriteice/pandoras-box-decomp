@@ -4,6 +4,7 @@
 #include "game/serverItem4.h"
 #include "game/libc.h"
 #include "game/math.h"
+#include "game/setting.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/timeStep.h"
@@ -70,14 +71,14 @@ SoundEmitterHeader::SoundEmitterHeader(const SoundEmitterRecord *record, const W
 
 // Make an unnamed header with caller-supplied parameters.
 SoundEmitterHeader::SoundEmitterHeader(int type, float value28, float value2C)
-    : InstanceHeader(SOUND_EMITTER_TYPE, 0) {
+    : InstanceHeader(EMITTER_SERVER_TYPE, 0) {
     ClearSounds();
     Init(type, value28, value2C);
     name[0] = 0;
 }
 
 // The default header also clears both floats.
-SoundEmitterHeader::SoundEmitterHeader() : InstanceHeader(SOUND_EMITTER_TYPE, 0) {
+SoundEmitterHeader::SoundEmitterHeader() : InstanceHeader(EMITTER_SERVER_TYPE, 0) {
     ClearSounds();
     Init(0, 0.0f, 0.0f);
     name[0] = 0;
@@ -519,14 +520,14 @@ static inline SoundEmitter *EmitterOf(Class_002C0978 *item) {
 // the wad's pool list.
 Class_002BE1F0::Class_002BE1F0(const ServerRecord *record) : Class_002BFC10(record) {
     wadContext *current = CurrentWad();
-    ServerNodeHead *list = current->PoolList(SOUND_EMITTER_TYPE);
+    ServerNodeHead *list = current->PoolList(EMITTER_SERVER_TYPE);
     if (!list) {
-        pool = func_00187868(current, SOUND_EMITTER_TYPE, sizeof(SoundEmitter), 0, 16,
+        pool = func_00187868(current, EMITTER_SERVER_TYPE, sizeof(SoundEmitter), 0, 16,
                              sizeof(Vector));
     } else {
         pool = static_cast<WadPoolNode *>(list->next)->pool;
     }
-    soundServer = static_cast<Class_002C2F80 *>(ServerOf(SOUND_TYPE))->objects.Top();
+    soundServer = static_cast<Class_002C2F80 *>(ServerOf(SOUND_SERVER_TYPE))->objects.Top();
 }
 
 Class_002BE1F0::~Class_002BE1F0() {}
@@ -869,7 +870,7 @@ inline void Class_002C2F80::Slot2() {
 // Assign the next context list to emitters, make the listener that has no owner and
 // set every sound group to unit scale without an offset.
 Class_002BE050::Class_002BE050(const ServerGroupRecord *record) : Class_002C2F80(record) {
-    func_00135FC0(SOUND_EMITTER_TYPE);
+    func_00135FC0(EMITTER_SERVER_TYPE);
     D_003053EC = func_00172A60(0);
     func_00170300(-1, SOUND_SCALE_ONE, 0);
 }

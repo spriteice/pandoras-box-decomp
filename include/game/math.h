@@ -1,6 +1,8 @@
 #ifndef GAME_MATH_H
 #define GAME_MATH_H
 
+#include "game/assert.h"
+
 extern "C" {
 // Sine and cosine approximations in radians.
 float func_00183A00(float x);
@@ -11,6 +13,13 @@ float func_00183BF0(float x, float z);
 
 static inline float AtLeast(float value, float low) {
     return low >? value;
+}
+
+// The padded fallback in func_0017D778 shows the assert. As in the integer
+// clamp, the compiler loads the upper limit first.
+static inline float Clamp(float value, float low, float high) {
+    GAME_ASSERT();
+    return (value >? low) <? high;
 }
 
 // Truncate within one FPU register, then move the result to a general register.

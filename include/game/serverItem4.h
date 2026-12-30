@@ -11,7 +11,6 @@ typedef void (*ServerItemCallback)(ServerItem4 *);
 extern "C" void func_00131AB0(ServerItem4 *item);
 extern ServerItem4 *D_0029BE04;
 
-const unsigned int SCRIPT_SERVER_TYPE = 4;
 const unsigned int SCRIPT_WORD_COUNT = 4;
 const unsigned int SCRIPT_BYTECODE = 1;
 const unsigned int SCRIPT_OFFSET_TABLE = 8;

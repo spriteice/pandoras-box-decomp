@@ -49,9 +49,8 @@ void func_0017C860(const char *name, float f1, float f2, float f3, float f4, flo
                    float f6, float f7, float f8, float f9, float f10, int value30, int partCount);
 // Append one material part. The two 64-bit masks go low word first.
 // func_00153290 copies the last word to DrawPart::flags.
-void func_0017CA38(const char *name, unsigned int setHigh, unsigned int setLow,
-                   unsigned int keepHigh, unsigned int keepLow, unsigned int flags,
-                   float f1, float f2, float f3, float f4, float f5);
+void func_0017CA38(const char *name, float f1, float f2, float f3, float f4, float f5,
+                   int setHigh, int setLow, int keepHigh, int keepLow, unsigned int flags);
 // Add a server.
 void func_0017CBD0(const char *name, unsigned int type, unsigned int id, unsigned int value8,
                    unsigned int valueC, unsigned int magic);
@@ -67,6 +66,8 @@ void func_0017CE00(const char *name, unsigned int type, unsigned int value8, uns
 void func_0017CF28(WadEntry **entry, const void **payload);
 // Create a type's default item server and make it current.
 void func_0017CF78(const char *name, unsigned int type);
+// Add the servers, their default items and the materials "stencil" and "trail1".
+void func_0017D0A0(void);
 }
 
 #endif

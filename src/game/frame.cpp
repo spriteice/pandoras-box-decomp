@@ -4,6 +4,7 @@
 #include "game/primInstance.h"
 #include "game/serverFactory.h"
 #include "game/startup.h"
+#include "game/timeStep.h"
 #include "game/vid.h"
 
 const unsigned int FRAME_PACKET_SIZE = 0x300;

@@ -5,7 +5,6 @@
 #include "game/serverContext.h"
 
 // The type 9 name prefix "RCM_" precedes "Camera Server" in the original constants.
-const unsigned int CAMERA_TYPE = 9;
 const int CAMERA_NAME_SIZE = 24;
 const int CAMERA_ELEMENT_COUNT = 12;
 

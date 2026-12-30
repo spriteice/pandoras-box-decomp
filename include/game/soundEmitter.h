@@ -4,8 +4,6 @@
 #include "game/libc.h"
 #include "game/serverContext.h"
 
-const unsigned int SOUND_TYPE = 0x18;
-const unsigned int SOUND_EMITTER_TYPE = 0x1A;
 const int EMITTER_SOUND_COUNT = 4;
 const int EMITTER_NAME_SIZE = 24;
 const int EMITTER_BIND_COUNT = 9;
@@ -418,26 +416,13 @@ extern float soundDopplerLimit;
 extern float soundSlowMoScale;
 extern float soundSlowMoMaxSlew;
 extern float D_0029C384;            // the slow-motion offset before truncation
-extern float D_0029C644;            // the offset follows the log of these two multiplied
-extern float D_0029C648;
 extern SoundVolumes D_00334E98;
 extern SoundReverb D_00334F18;
 
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);
 extern "C" void func_00172870(int value, float weight);
-
-struct Setting;
-struct SettingGroup;
 extern "C" void func_00172778(const char *path);
-// Both return the entry they make for the value.
-extern "C" Setting *func_0017DB30(const char *path, const char *name, float *value);
-extern "C" Setting *func_0017DDB0(const char *path, const char *name, int *value);
-extern "C" void func_0017E0A8(const char *path, const char *name, int *value);
-// Does nothing.
-extern "C" void func_0017E528(const char *path);
-// Find or create the group at this path and restore the previous group.
-extern "C" SettingGroup *func_0017E6E0(const char *path);
 
 // Whether the id may be used. An empty id passes. An id with all bits set, or one whose
 // slot holds another bank now, fails. The callers then drop the sound, do not start it,

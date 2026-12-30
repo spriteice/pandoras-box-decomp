@@ -46,6 +46,8 @@
 #include "game/iop.cpp"
 #include "game/pad.cpp"
 #include "game/wadBuffer.cpp"
+#include "game/timeStep.cpp"
+#include "game/setting.cpp"
 #include "game/Class_002C03A8.cpp"
 #include "game/func_00183150.cpp"
 #include "game/vid.cpp"

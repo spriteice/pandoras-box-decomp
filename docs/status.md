@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 833 / 5,935 | 9 | 171,856 / 1,488,080 | 11.55% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 835 / 5,935 | 10 | 173,648 / 1,488,080 | 11.67% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 833 / 6,839 | 9 | 171,856 / 1,686,436 | 10.19% |
+| All of `.text` |  | 835 / 6,839 | 10 | 173,648 / 1,686,436 | 10.30% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -33,7 +33,7 @@ Functions marked `FAKEMATCH`: 0.
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 1 / 3 | 12 / 87,808 | 0.01% |
-| `.rodata` | 80 / 123 | 10,428 / 89,368 | 11.67% |
+| `.rodata` | 82 / 126 | 11,060 / 89,368 | 12.38% |
 
 <!-- progress: end -->
 
@@ -138,6 +138,12 @@ Functions marked `FAKEMATCH`: 0.
   stores of the arms. The original cannot share them, because its arms use
   different registers. So that assert is probably wrong, and what is missing is
   what gives the first arm `$v1`. About 15,000 shapes gave no match.
+- A seventh near miss, `func_0017D778` in `src/game/timeStep.cpp`, differs in 16
+  of 116 words, all around the target refresh count. The original prepares three
+  global addresses after the zero check of the division, the draft before it.
+  The timer reads, the limits and the final products agree. About 11,000 shapes
+  gave no match. An assert after the division moves the addresses, but it changes
+  the code around it too much.
 - Reach every path of `func_00137AF8`. It is `func_00137508` with one more
   test, and its draft differs in 39 of 388 words. The check compared 1,260
   inputs without a difference but missed 7 instructions. They need a mask word

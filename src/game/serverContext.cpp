@@ -73,13 +73,13 @@ void ServerContext::func_001309C0(int flag) {
             for (ServerIterator it(*head); !it.Done(); it.Advance()) {
                 LinkedItem *entry = it.Get();
                 switch (entry->type) {
-                case CAMERA_TYPE:
+                case CAMERA_SERVER_TYPE:
                     static_cast<Camera *>(entry)->Bind();
                     break;
                 case 30:
                     static_cast<ServerItem30 *>(entry)->Slot4();
                     break;
-                case SOUND_EMITTER_TYPE:
+                case EMITTER_SERVER_TYPE:
                     static_cast<SoundEmitter *>(entry)->Bind();
                     break;
                 case 15:
