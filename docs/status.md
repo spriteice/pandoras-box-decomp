@@ -76,10 +76,6 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with the wad entry handler `func_001789E0` and the four short
-  handlers that follow it. The first finds or creates an item header.
-  It can register the name and append the header to a list using the
-  pools in `src/game/listPool.cpp`.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.

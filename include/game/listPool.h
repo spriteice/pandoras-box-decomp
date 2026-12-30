@@ -18,8 +18,8 @@ Pool *func_00178DF8(void);
 void func_00178E50(Pool *pool);
 }
 
-// The compiler emits this struct's implicit constructor at 0x00238800. The
-// result is ignored, so a written constructor must sit between the two.
+// All three callers keep the allocated head across this implicit constructor
+// and ignore its result. The written constructor below sets the pool.
 struct ItemHeaderListBase : ServerNodeHead {};
 
 // The head of the circular list of headers that a record can own. It keeps the
@@ -29,6 +29,15 @@ struct ItemHeaderList : ItemHeaderListBase {
 
     ItemHeaderList() {
         pool = func_00178DF8();
+    }
+
+    // In func_001789E0 the assert pads the join after the head is made.
+    void Add(ItemHeader *header) {
+        GAME_ASSERT();
+        func_00178E50(pool);
+        ItemHeaderNode *node = static_cast<ItemHeaderNode *>(func_00178DA8());
+        node->Init(header);
+        PushBack(node);
     }
 
     void *operator new(unsigned int) {

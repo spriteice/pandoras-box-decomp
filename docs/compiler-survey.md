@@ -854,6 +854,10 @@ itself is in [classes.md](classes.md#layout).
   inside: `CurrentWadListPool` in `src/game/listPool.cpp`. Reading the field
   directly or testing in the caller changes four words of `func_00178DF8`. The
   assert in `ServerOf` pads the join after the test.
+- Two calls of an inline helper at the ends of separate branches can leave
+  one copy of its code and still pad the second branch. In `func_001789E0`
+  both branches call `AppendToCurrentRecord`. A single call after them
+  loses the padding and tests the header for null again.
 
 ## Running the survey
 
