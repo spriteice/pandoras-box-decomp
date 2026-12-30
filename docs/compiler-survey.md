@@ -850,10 +850,10 @@ itself is in [classes.md](classes.md#layout).
   `func_00176FC8` needs one in `stdTreeNode::SetParent` and one that returns by
   value in the tree's own functions (`include/game/stdTree.h`). No single
   accessor tried matches all of the tree. The original declarations are unknown.
-- In `func_00178DF8`, the null path sets the result to zero. The join is
-  padded even with a plain getter in `CurrentWadListPool`. Reading the
-  field directly or moving the test into the caller changes four words.
-  The two calls to `ServerOf(27)` share one load.
+- A null test and the field read behind it can need an inline helper with a getter
+  inside: `CurrentWadListPool` in `src/game/listPool.cpp`. Reading the field
+  directly or testing in the caller changes four words of `func_00178DF8`. The
+  assert in `ServerOf` pads the join after the test.
 
 ## Running the survey
 
