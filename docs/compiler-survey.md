@@ -902,6 +902,19 @@ itself is in [classes.md](classes.md#layout).
   `func_0017D778` and puts the upper limit first. An assert before the
   call also pads the fallback but changes the calculation. The call in
   `ServerAttachment::func_001383A8` matches with or without the assert.
+- When copying four bytes into a local word, build 136 merges the first
+  byte into the word and stores the other three separately. This needs
+  the byte view of the word at each assignment (`ReadSettingBits` in
+  `include/game/setting.h` and `func_0017D970` in `src/game/setting.cpp`).
+  With a local pointer to the destination bytes it stores all four separately,
+  and an inline helper for the copy alone changes the code too.
+- A bit-field that is shifted down before the test for zero, then masked again
+  when it is used, comes from a getter (`SettingFormat::Count` in
+  `include/game/setting.h`). A direct read of the field tests it in place, and
+  a getter that shifts and masks a plain word is masked only once.
+- The 16-bit float conversions in `Class_002C01A0` use `FloatFromBits`
+  to set the scale through an unsigned integer reference to a float.
+  With a union for the scale the compiler orders both conversions differently.
 
 ## Running the survey
 

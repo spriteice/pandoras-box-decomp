@@ -1,14 +1,15 @@
 #ifndef GAME_CLASS_002C03A8_H
 #define GAME_CLASS_002C03A8_H
 
-// The table shows two pure virtuals after the destructor. Their parameters
-// and return types are unknown.
+// A stream that settings save to or load from. The table shows two pure virtuals after
+// the destructor.
 struct Class_002C03A8 {
-    int unk0;                      // 0x0
+    int saving;                    // 0x0  probably nonzero to save, zero to load
 
     virtual ~Class_002C03A8();
-    virtual void Slot2() = 0;
-    virtual void Slot3() = 0;
+    // Move bytes between the data and the stream.
+    virtual void Transfer(void *data, unsigned int size) = 0;
+    virtual unsigned char PeekByte() = 0;
 };
 
 #endif

@@ -44,6 +44,7 @@ class Member:
     line: int
     comment: str
     start: int
+    bits: bool = False              # a bit-field
 
 
 @dataclass
@@ -253,6 +254,11 @@ class File:
             self.fail(start, "use one plain declarator per statement")
         while head and head[-1] == "[":
             head.pop()
+        bits = ":" in head
+        if bits:
+            if not owner or len(head) < 4 or head[-2] != ":":
+                self.fail(start, "expected a named bit-field with a plain width")
+            head = head[:-2]
         if not head or not head[-1].isidentifier():
             self.fail(start, "cannot identify declarator")
         if owner:
@@ -262,7 +268,7 @@ class File:
                 comment = next((part for pos, part in self.comments.get(line, [])
                                 if pos >= after and not self.text[after:pos].strip()), "")
                 pos = self.tokens[indices[len(head) - 1]].start()
-                owner.members.append(Member(head[-1], line, comment, pos))
+                owner.members.append(Member(head[-1], line, comment, pos, bits))
         else:
             external = prefix + head[-1] if "extern" in head else None
             self.decls.append(Declaration(start, head, external=external))
