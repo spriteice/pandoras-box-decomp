@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 661 / 5,935 | 6 | 137,392 / 1,488,080 | 9.23% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 670 / 5,935 | 9 | 138,216 / 1,488,080 | 9.29% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 661 / 6,839 | 6 | 137,392 / 1,686,436 | 8.15% |
+| All of `.text` |  | 670 / 6,839 | 9 | 138,216 / 1,686,436 | 8.20% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -82,6 +82,9 @@ Functions marked `FAKEMATCH`: 0.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.
+  All three match in a trial that takes the sign from the 128-bit value with
+  one `sra` in inline assembly. C++ has a shift for this, so that helper
+  needs an exception from spriteice.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
