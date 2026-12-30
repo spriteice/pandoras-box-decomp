@@ -20,6 +20,7 @@ struct Class_002BAFC0 {
 
     Class_002BAFC0(Pad *pad, const ActionMapConfig *config);
     virtual ~Class_002BAFC0();
+    // Read the axes and the actions. Still in assembly.
     virtual void Slot2();
     void SetConfig(const ActionMapConfig *config);
 };

@@ -44,6 +44,8 @@ float func_0017B288(unsigned int kind, float phase) {
     }
 }
 
+// A modulator that adds has a factor of 1, one that multiplies adds 0. Both are 0
+// once the vibration is off.
 static inline void Modulate(float &target, float factor, float add) {
     target = target * factor + add;
 }
@@ -111,7 +113,7 @@ void Vibration::Update() {
             factor = value;
             add = 0.0f;
         }
-        // The padded label after the first frequency change shows the assert.
+        // The padded label after the change to the first frequency shows the assert.
         GAME_ASSERT();
         if (targets & VIBRATE_FREQUENCY_1) {
             Modulate(waves.motor1.frequency, factor, add);
@@ -143,8 +145,8 @@ void Vibration::Update() {
     }
     unsigned int value1 = (unsigned int)(func_0017B288(waves.motor1.kind, phase1)
                                          * waves.motor1.amplitude + waves.motor1.offset);
-    // Only the order shows the assert. Without it the first wave and pad
-    // calls both prepare their arguments in a different order.
+    // Only the order shows the assert. Without it the arguments of the wave and the
+    // pad call are prepared in another order. Motor 2 has none.
     GAME_ASSERT();
     func_0017BF20(controller, PAD_MOTOR_1, value1);
 

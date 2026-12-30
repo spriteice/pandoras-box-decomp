@@ -59,7 +59,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/serverTable.cpp` supplies ten functions in one ordinary range. They
   fill the server table with its root, look up data by name or hash, and run the
   server update of a frame. The inline block adds seven methods of the root.
-- `src/game/sys.cpp` runs the main loop until the exit flag is set.
+- `src/game/sys.cpp` supplies four functions in one ordinary range: boot,
+  shutdown, the step of a frame and the main loop.
 - `src/game/vibration.cpp` supplies six functions and two jump tables.
   The tables select a motor waveform and a stage of the second motor's envelope.
 - `src/game/actionMap.cpp` supplies the constructor, destructor and configuration

@@ -868,9 +868,8 @@ itself is in [classes.md](classes.md#layout).
   keeps the index load ahead of the address of the separate copy.
 - In `Vibration::Update` the two motors share one local for the phase step.
   Giving each motor its own local changes both phase calculations and
-  shortens the function by eight bytes. The assert after the unsigned
-  conversion shows only in the order in which the compiler prepares the
-  arguments for the first wave and pad calls.
+  shortens the function by eight bytes. An inline helper for the phase
+  does not match either.
 
 ## Running the survey
 

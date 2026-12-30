@@ -22,6 +22,7 @@ enum VibrationStage {
     VIBRATION_RELEASE
 };
 
+// The kinds of wave, for func_0017B288.
 enum VibrationWaveKind {
     VIBRATION_WAVE_OFF,
     VIBRATION_WAVE_CONSTANT,
@@ -77,9 +78,12 @@ struct Vibration {
     VibrationStage stage;           // 0x28
 
     Vibration(Pad *pad);
+    // Start the envelope at its attack.
     void Start(const VibrationParams *params);
     void SetInput(int index, float value);
+    // Stop holding. The next update in the sustain stage starts the release.
     void Release();
+    // Advance by one frame and send the motors' values to the pad.
     void Update();
 };
 

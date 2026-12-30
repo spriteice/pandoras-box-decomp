@@ -1147,14 +1147,10 @@ func_0014A8D0 = 0x0014A8D0; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
 
-// Main loop, pad vibration and action map.
+// The main loop's end flag, the default vibration and the action map's update.
 D_0029C4D8 = 0x0029C4D8; // size:0x4
 D_0029C570 = 0x0029C570; // size:0x88
-D_0029C64C = 0x0029C64C; // size:0x4
 Slot2__14Class_002BAFC0 = 0x0017B8D0; // type:func size:0x2F8
-func_0017BF20 = 0x0017BF20; // type:func size:0x58
-func_00183A00 = 0x00183A00; // type:func size:0xB8
-func_0028943C = 0x0028943C; // type:func size:0xB8
 
 // memcpy copies forward. memmove copies backwards when the destination starts
 // inside the source. Both return the destination.
