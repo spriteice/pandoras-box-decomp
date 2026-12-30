@@ -39,8 +39,8 @@ struct ItemServerRecord : ServerRecord {
         : ServerRecord(type, id | SERVER_RECORD_FLAG, value8, valueC, value10) {
         unshared = separate;
         server = 0;
-        func_00289910(parentName, parent);
-        func_00289910(name, own);
+        strcpy(parentName, parent);
+        strcpy(name, own);
     }
 };
 

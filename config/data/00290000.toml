@@ -2,5 +2,15 @@
 
 [[data]]
 address = 0x0029bc00
-size = 0x15700
-sha256 = "b9aad9aa231aa4274c5542efe1c975b38e6f1edf5f57fcaceb6ff98813403b5b"
+size = 0x3f0
+sha256 = "5b67fafc5f4c3c0e150557f3c94d9888f6e74c3e99a4e5ae9d88784fa34ea6b7"
+
+[[data]]
+address = 0x0029bff0
+size = 0xc
+sha256 = "15ec7bf0b50732b49f8228e07d24365338f9e3ab994b00af08e5a3bffe55fd8b"
+
+[[data]]
+address = 0x0029bffc
+size = 0x15304
+sha256 = "303a8451138b74ebc8bf307d1dfedfac0d1d72840c85ded78d6fcb8fba8c821c"

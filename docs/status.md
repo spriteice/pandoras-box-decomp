@@ -23,17 +23,17 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 604 / 5,935 | 6 | 124,336 / 1,488,080 | 8.36% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 607 / 5,935 | 6 | 125,328 / 1,488,080 | 8.42% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 604 / 6,839 | 6 | 124,336 / 1,686,436 | 7.37% |
+| All of `.text` |  | 607 / 6,839 | 6 | 125,328 / 1,686,436 | 7.43% |
 
 Functions marked `FAKEMATCH`: 0.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
-| `.bss` | 1 / 3 | 16 / 610,600 | 0.00% |
-| `.data` | 0 / 1 | 0 / 87,808 | 0.00% |
-| `.rodata` | 57 / 95 | 6,300 / 89,368 | 7.05% |
+| `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
+| `.data` | 1 / 3 | 12 / 87,808 | 0.01% |
+| `.rodata` | 57 / 95 | 6,468 / 89,368 | 7.24% |
 
 <!-- progress: end -->
 
@@ -88,10 +88,9 @@ Functions marked `FAKEMATCH`: 0.
   image in `func_00143620` make the next flip rebuild its packet. The latter
   stretches the top 448 rows of the 640 by 480 playback buffer, which lies in
   the depth buffer's pages, over the display buffer.
-- Continue at `func_00144F18`, which reads a clip property by number and
-  returns its type and a pointer to its value through two arguments.
-  `func_001451E0` sets properties. The first probably has local statics in
-  `.data` and `.bss`, and would be the first code with a `.data` range.
+- Continue at `func_001452F8`, the interpreter for the script byte code.
+  Its 881 instructions exceed the batch picker's limit. Take it as a batch
+  of its own.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

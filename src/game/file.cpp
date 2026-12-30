@@ -49,16 +49,16 @@ char *func_0017AB28(const char *path, char *out, int mode) {
         out = D_00304A68;
     }
     if (!func_0028D2F0(path, "host0:", 6)) {
-        func_00289910(out, path);
+        strcpy(out, path);
         return out;
     }
     switch (mode) {
     case PATH_COPY:
-        func_00289910(out, path);
+        strcpy(out, path);
         break;
     case PATH_DISC: {
         char disc[FILE_PATH_CAPACITY];
-        func_00289910(disc, path);
+        strcpy(disc, path);
         func_0028D4D0(disc);
         for (char *p = disc; *p; p++) {
             if (*p == '/') {

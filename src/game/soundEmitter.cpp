@@ -43,7 +43,7 @@ static inline Sound *FindSound(const char *name) {
 SoundEmitterHeader::SoundEmitterHeader(const SoundEmitterRecord *record, const WadEntry *entry)
     : InstanceHeader(record, 0) {
     if (entry) {
-        func_00289910(name, entry->name);
+        strcpy(name, entry->name);
         // A pointer to the prefix gives the unaligned four-byte copy.
         const char *prefix = D_002B25E0;
         memcpy(name, prefix, sizeof(D_002B25E0) - 1);

@@ -51,7 +51,7 @@ void func_00172D60(int handle, long user) {
 static inline void QueueBankLoad(const char *name, const SoundBankData *data, int value,
                                  SndCallback callback, long user) {
     SoundBankRequest request;
-    func_00289910(request.name, name);
+    strcpy(request.name, name);
     request.data = data;
     request.unk14 = value;
     func_0026CA90(SMPD, SMPD_BANK_LOAD, sizeof(request), &request, callback, user);
@@ -69,7 +69,7 @@ SoundBank::SoundBank(const char *bankName, const SoundBankFile *file, Class_002B
         bankName += 4;
     }
     func_0026B918();
-    func_00289910(name, bankName);
+    strcpy(name, bankName);
     char key[256];
     func_0028A2B0(key, "SB_%s", bankName);
     func_00175B38(func_00175958(), key, this);
