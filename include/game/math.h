@@ -1,6 +1,14 @@
 #ifndef GAME_MATH_H
 #define GAME_MATH_H
 
+extern "C" {
+// Sine and cosine approximations in radians.
+float func_00183A00(float x);
+float func_00183948(float x);
+// The angle of a direction, in radians.
+float func_00183BF0(float x, float z);
+}
+
 static inline float AtLeast(float value, float low) {
     return low >? value;
 }

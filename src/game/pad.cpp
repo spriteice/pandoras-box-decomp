@@ -1,11 +1,27 @@
+#include "game/math.h"
 #include "game/padLibrary.h"
 #include "game/pad.h"
+#include "game/vector.h"
 
 const int PAD_CENTRE = 0x80;
+
+// A stick this far from its centre still counts as let go.
+const float STICK_DEAD_ZONE = 0.33f;
 
 Pad::Pad() {
     Reset();
     vibrationStrength = 1.0f;
+}
+
+void func_0017BE48(void) {
+    D_0029C604 = D_0029C600;
+    D_0029C600 = 0;
+    for (int i = 0; i < PAD_COUNT; i++) {
+        Pad &pad = D_002FD9C0[i];
+        pad.Read();
+        pad.UpdateHistory();
+        D_0029C600 |= pad.buttons;
+    }
 }
 
 void Pad::Reset() {
@@ -19,6 +35,20 @@ void Pad::Reset() {
     values[PAD_LEFT_Y] = PAD_CENTRE;
     values[PAD_RIGHT_X] = PAD_CENTRE;
     values[PAD_RIGHT_Y] = PAD_CENTRE;
+}
+
+void Pad::SetValue(int index, unsigned char value) {
+    // The assert pads the join after the motor's value is limited.
+    GAME_ASSERT();
+    if (index == PAD_MOTOR_1 && value) {
+        value = 1;
+    }
+    values[index] = value;
+    if (value) {
+        buttons |= 1 << index;
+    } else {
+        buttons &= ~(1 << index);
+    }
 }
 
 void Pad::UpdateHistory() {
@@ -38,6 +68,36 @@ int Pad::FindSequence(unsigned int sequence) {
         sequenceFound = 1;
     }
     return sequenceFound;
+}
+
+void func_0017BFF0(void) {
+    scePad2Init(0);
+    for (int i = 0; i < PAD_COUNT; i++) {
+        D_002FD9C0[i].Open(i, 0);
+    }
+}
+
+void func_0017C050(void) {
+    for (int i = 0; i < PAD_COUNT; i++) {
+        Pad &pad = D_002FD9C0[i];
+        scePad2DeleteSocket(pad.socket);
+    }
+    scePad2End();
+}
+
+void Pad::Open(int newPort, int newSlot) {
+    PadSocketParams params;
+    // The assert shows in the order and the size. Without it the port is copied
+    // once more.
+    GAME_ASSERT();
+    port = newPort;
+    slot = newSlot;
+    params.unk0 = 2;
+    params.port = newPort;
+    params.slot = newSlot;
+    socket = scePad2CreateSocket(&params, buffer);
+    setupStep = 0;
+    type = PAD_TYPE_NONE;
 }
 
 void Pad::Disconnect() {
@@ -120,6 +180,46 @@ void Pad::Read() {
     }
 }
 
+void func_0017C398(void) {
+    func_0017BE48();
+    for (int i = 0; i < PAD_COUNT; i++) {
+        Pad &pad = D_002FD9C0[i];
+        pad.Stick(0).Update(&pad, PAD_LEFT_X, PAD_LEFT_Y);
+        pad.Stick(1).Update(&pad, PAD_RIGHT_X, PAD_RIGHT_Y);
+    }
+}
+
 PadStick::PadStick() {
     smoothX = smoothY = angleDegrees = magnitude = directionX = directionY = 0.0f;
+}
+
+void PadStick::Update(Pad *pad, int xIndex, int yIndex) {
+    float newX = pad->values[xIndex] / 255.0f * 2.0f - 1.0f;
+    smoothX = newX + (smoothX - newX) * 0.5f;
+    float newY = -(pad->values[yIndex] / 255.0f * 2.0f - 1.0f);
+    smoothY = newY + (smoothY - newY) * 0.5f;
+    float angle = func_00183BF0(smoothX, smoothY) / 3.141592f * 180.0f;
+    // Fold the angle into the eighth of a circle next to an axis.
+    float folded = __builtin_fabsf(angle);
+    GAME_ASSERT();
+    if (folded > 90.0f) {
+        folded = 180.0f - folded;
+    }
+    if (folded > 45.0f) {
+        folded = 90.0f - folded;
+    }
+    float length = SquareRoot(smoothX * smoothX + smoothY * smoothY)
+        * ((func_00183948(folded / 180.0f * 3.141592f) + 1.0f) * 0.5f);
+    GAME_ASSERT();
+    magnitude = (length - STICK_DEAD_ZONE) / (1.0f - STICK_DEAD_ZONE);
+    magnitude = magnitude >? 0.0f;
+    magnitude = magnitude <? 1.0f;
+    if (magnitude > 0.0f) {
+        angleDegrees = angle;
+        float radians = angle / 180.0f * 3.141592f;
+        directionX = func_00183A00(radians);
+        directionY = func_00183948(radians);
+    }
+    x = directionX * magnitude;
+    y = directionY * magnitude;
 }

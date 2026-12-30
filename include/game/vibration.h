@@ -94,8 +94,6 @@ extern VibrationParams D_0029C570;
 extern "C" {
 // The value of a wave at a phase from 0 to 1.
 float func_0017B288(unsigned int kind, float phase);
-// Sine approximation in radians.
-float func_00183A00(float x);
 }
 
 #endif

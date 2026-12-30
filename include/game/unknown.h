@@ -5,7 +5,6 @@ struct Pool;
 
 extern "C" {
 void func_0017E530(void);
-void func_0017BFF0(void);
 void func_00131A58(void);
 void func_00118798(void);
 void func_00182810(void);
