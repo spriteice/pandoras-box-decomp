@@ -1,4 +1,5 @@
 #include "game/movie.h"
+#include "game/frame.h"
 #include "game/libkernl.h"
 #include "game/snd.h"
 #include "game/pad.h"

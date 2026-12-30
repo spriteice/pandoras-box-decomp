@@ -19,6 +19,7 @@ struct Timers {
 extern Timers D_002C7908;
 
 const unsigned int TIMER0_COUNT = 0x10000000;
+const unsigned int TIMER1_COUNT = 0x10000800;
 
 // Extend the 16-bit counter by one wrap when the new count is lower.
 // The elapsed time loses a wrap for every full 65,536 ticks between reads.
@@ -29,6 +30,16 @@ inline unsigned long ReadTimer0() {
     }
     D_002C7908.lastTimer0 = now;
     return D_00303628 + now;
+}
+
+// The same for timer 1.
+inline unsigned long ReadTimer1() {
+    unsigned int now = *(volatile unsigned int *)TIMER1_COUNT;
+    if (now < D_002C7908.lastTimer1) {
+        D_00303630 += 0x10000;
+    }
+    D_002C7908.lastTimer1 = now;
+    return D_00303630 + now;
 }
 
 // What the sound module on the I/O processor needs to know. func_0017BC80 fills

@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 50 parts. Its one object supplies 141
-  `cpp` ranges and 71 `.rodata` ranges with 16 jump tables, 46 vtables,
+- `src/game.cpp` includes 51 parts. Its one object supplies 146
+  `cpp` ranges and 73 `.rodata` ranges with 16 jump tables, 48 vtables,
   59 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
@@ -52,6 +52,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/serverFactory.cpp` supplies slot 19 of the type 5 server and
   its jump table. It creates servers for 24 types. The inline block adds
   34 functions for the groups and their bases.
+- `src/game/frame.cpp` supplies seven functions that start and end a frame:
+  the updates of the type 10 and type 11 servers, the wait for the vertical blank,
+  the flip and the callback after it. The inline block adds the two servers'
+  destructors and twelve default methods of `CountingServer`.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -295,7 +299,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Forty-six tables link this way, starting with `Class_002BE9F8` (an ordinary
+Forty-eight tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -346,6 +350,10 @@ The factory brings in the groups for scripts (`Class_002BD910`), lights
 and wads (`Class_002BFD50`). The script and wad groups also bring in their
 bases `Class_002C2A78` and `Class_002C3B28`. All seven tables have 22 methods.
 The wad group overrides slots 16 and 17 to push and pop a wad and its children.
+
+The servers of types 10 (`Class_002BB348`) and 11 (`Class_002BD7C8`) share the base
+`CountingServer`. Slots 4 to 6, 8 and 9 of both tables are still in assembly, and so
+is slot 2 of the second.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

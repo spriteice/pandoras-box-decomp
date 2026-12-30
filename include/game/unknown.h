@@ -3,8 +3,6 @@
 
 struct Pool;
 
-typedef void (*FrameCallback)(void);
-
 extern "C" {
 void func_0017E530(void);
 void func_0017BFF0(void);
@@ -18,9 +16,6 @@ void func_00183360(void);
 char *func_0016D148(char *p, unsigned short type, unsigned short n);
 int func_00183150(unsigned int id);
 int func_001D8730(void *self, int kind);
-// Wait until the vblank counter reaches the target, or for the next vblank if the
-// target is -1, and clear the counter.
-void func_0017A1D0(int target);
 // Send the packets "Black Screen Kick" and "MPEG End Copy Kick" and wait for DMA.
 void func_00140AB8(void);
 void func_00140C28(void);
@@ -28,8 +23,6 @@ void func_00140C28(void);
 void func_0017E770(void);
 // Only returns 0.
 int func_0021FEF8(void);
-// Set the function called after each frame flip and return the previous one.
-FrameCallback func_00179EF0(FrameCallback callback);
 void func_0017A910(void);
 void func_0017A9B0(void);
 // Run the game until D_0029C4D8 is set.

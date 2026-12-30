@@ -165,7 +165,8 @@ No toolchain change is needed; a padded label is a fact about the source.
   targets, in 1,716 functions.
 - **A loop head without padding** (about 150 of them) most likely means another
   label came between the loop note and the head, or the loop was written
-  with `goto`; none has been matched yet to show which.
+  with `goto`; none has been matched yet to show which. A loop in inline
+  assembly has no padding either (`BusyWait` in `include/game/frame.h`).
 - **Proof.** With `default: do {} while (0); break;` added, `func_0016D148`
   matches byte for byte, padding included; without it, the compiler emits no
   padding there and stops at 17 of 22. A test file with a `for` loop, a
@@ -487,6 +488,9 @@ itself is in [classes.md](classes.md#layout).
 - A hardware register read twice through one address register can show an assert
   between the reads. Without the one in `func_0018A5E0`, the compiler forms the
   address again for the second read.
+- Clearing one low bit of a global shows its sign. The compiler loads the mask of
+  an `int` in one instruction and that of an `unsigned int` in two
+  (`D_0032F1B4` in `include/game/frame.h`).
 - A C library function under a placeholder name can cost a match, because the
   compiler knows the real one as a built-in function. As `func_00289294`, the
   copy in `func_0018A8F8` adds up its destination in another order. As `memcpy`

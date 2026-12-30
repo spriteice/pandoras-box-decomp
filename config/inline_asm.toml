@@ -416,3 +416,15 @@ file = "include/game/vector.h"
 function = "GetXBits"
 uses = ["asm"]
 why = "Transfer the x lane of a VU0 register to a general register with qmfc2. The original tests its sign as an integer."
+
+[[allow]]
+file = "include/game/frame.h"
+function = "BusyWait"
+uses = ["asm"]
+why = "Each pass of the original's busy wait has four nops of its own, which C++ cannot ask for. The loop belongs to the same assembly: its head is misaligned and has no padding, which the compiler adds to the head of a loop statement. About 80 C++ forms with only the nops in assembly do not match, loops with goto included. The same wait occurs five times in the game."
+
+[[allow]]
+file = "src/game/frame.cpp"
+function = "func_0017A380"
+uses = ["asm"]
+why = "The whole body of the original is three nops, which C++ cannot ask for. The function has no label, so they cannot be padding."
