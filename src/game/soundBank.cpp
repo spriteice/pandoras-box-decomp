@@ -380,7 +380,7 @@ void func_001738D8(int handle, long user) {
     playing->params.handle = handle;
 }
 
-// Grow the pool on the current heap. Clearing bit 0x20 keeps the manager's
+// The pool starts empty and grows on the current heap. Clearing bit 0x20 keeps the manager's
 // Slot12 from setting the skip flag on this server.
 Class_002BE470::Class_002BE470(const ServerRecord *record) : Class_002BFC10(record) {
     pool = func_0013D910(func_0013E090(), sizeof(PlayingSound), 0, 16,
@@ -449,7 +449,8 @@ int Class_002BE470::Slot24(Class_002C0978 *item) {
     PlayingSound *playing = PlayingSound::FromItem(item);
     if (playing->params.handle) {
         while (playing->waiting) {
-            // Only the order shows this assert. Each pass forms both addresses again.
+            // Without this assert the compiler keeps both addresses in registers across
+            // the call. The original forms them again on each pass.
             GAME_ASSERT();
             if (D_0029C3AC == D_0029C3B0) {
                 break;
