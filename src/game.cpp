@@ -53,6 +53,8 @@
 #include "game/wadLists.cpp"
 #include "game/Class_002C03A8.cpp"
 #include "game/Class_002C0380.cpp"
+#include "game/Class_002C03D0.cpp"
+#include "game/Class_002C0458.cpp"
 #include "game/func_00183150.cpp"
 #include "game/vid.cpp"
 #include "game/wadContext.cpp"
