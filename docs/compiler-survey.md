@@ -850,10 +850,10 @@ itself is in [classes.md](classes.md#layout).
   `func_00176FC8` needs one in `stdTreeNode::SetParent` and one that returns by
   value in the tree's own functions (`include/game/stdTree.h`). No single
   accessor tried matches all of the tree. The original declarations are unknown.
-- A pointer test whose result shares the pointer's register, with no zero of its
-  own, can come from an inline helper `return p ? p->Get() : 0;` whose getter has an
-  assert. The compiler then uses the pointer, known to be null, as the null
-  result. `func_00178DF8` does not match with the assert or the helper alone.
+- In `func_00178DF8`, the null path sets the result to zero. The join is
+  padded even with a plain getter in `CurrentWadListPool`. Reading the
+  field directly or moving the test into the caller changes four words.
+  The two calls to `ServerOf(27)` share one load.
 
 ## Running the survey
 

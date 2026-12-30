@@ -32,8 +32,8 @@ struct Class_002C3B28 : Class_002C07E0 {
 
 // The server of type 27.
 struct Class_002BFD50 : Class_002C3B28 {
-    char padD8[4];                  // 0xD8
-    Pool *listPool;                 // 0xDC, may be null
+    Pool *unkD8;                    // 0xD8, 16-byte records for func_00186418
+    Pool *listPool;                 // 0xDC, cleared when a wad takes it
 
     Class_002BFD50(const ServerGroupRecord *record);
 };

@@ -174,8 +174,8 @@ void func_00176FC8(stdTree *tree, stdTreeNode *node, unsigned int key) {
     }
 }
 
-// Take a node out of the tree. A node with children gets the key and the value
-// of the one that replaces it, and that one is freed instead.
+// A leaf is freed directly. Otherwise copy the replacement's value and key
+// into the node and free the replacement.
 void func_00177B80(stdTree *tree, stdTreeNode *node) {
     if (!tree->m_root) {
         tree->m_root = stdTree::Sentinel();
@@ -195,10 +195,11 @@ void func_00177B80(stdTree *tree, stdTreeNode *node) {
         delete node;
         return;
     }
-    stdTreeNode *next;
+    // The original tests both links again and returns without freeing a node.
     if (node->Left() == stdTree::Sentinel() && node->Right() == stdTree::Sentinel()) {
         return;
     }
+    stdTreeNode *next;
     if (node->Left() != stdTree::Sentinel() && node->Right() != stdTree::Sentinel()) {
         next = node->Right();
         while (next->Left() != stdTree::Sentinel()) {
@@ -222,7 +223,7 @@ void func_00177B80(stdTree *tree, stdTreeNode *node) {
     delete next;
 }
 
-// Restore the colors before a black node is taken out.
+// Restore the colors before removal. A red node skips the loop and turns black.
 void func_001785F0(stdTree *tree, stdTreeNode *node) {
     while (node != tree->m_root && !node->IsRed()) {
         stdTreeNode *parent = node->Parent();
@@ -246,11 +247,7 @@ void func_001785F0(stdTree *tree, stdTreeNode *node) {
                     parent = node->Parent();
                     sibling = parent->Right();
                 }
-                if (parent->IsRed()) {
-                    sibling->func_00239140();
-                } else {
-                    sibling->func_00239168();
-                }
+                sibling->CopyColor(parent);
                 parent->func_00239168();
                 sibling->Right()->func_00239168();
                 func_00175DD8(tree, parent);
@@ -276,11 +273,7 @@ void func_001785F0(stdTree *tree, stdTreeNode *node) {
                     parent = node->Parent();
                     sibling = parent->Left();
                 }
-                if (parent->IsRed()) {
-                    sibling->func_00239140();
-                } else {
-                    sibling->func_00239168();
-                }
+                sibling->CopyColor(parent);
                 parent->func_00239168();
                 sibling->Left()->func_00239168();
                 func_001763E8(tree, parent);

@@ -6,7 +6,7 @@
 // The default pool for lists. func_00178DF8 returns it when neither the wad
 // group nor the current wad has a pool of its own.
 extern Pool *D_0029C4C0;
-// The pool that func_00178DA8 and func_00178DD0 use.
+// func_00178E50 selects the head's pool for taking and freeing nodes.
 extern Pool *D_0029C4C4;
 
 extern "C" {

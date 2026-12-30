@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 47 parts. Its one object supplies 130
+- `src/game.cpp` includes 48 parts. Its one object supplies 131
   `cpp` ranges and 63 `.rodata` ranges with 15 jump tables, 39 vtables,
   59 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
@@ -32,17 +32,19 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   a node and free one. The source also supplies the heap name "RB NODE Heap".
   The inline block adds the implicit constructor of the database.
 - `src/game/stdTree.cpp` supplies both rotations of the red-black tree,
-  the search by key, the deletion of a subtree, and the insertion and the
-  removal of a node, each with its recoloring. These nine functions share a
-  range with the string database. The removal of a node with children copies
-  the key and the value of its replacement and frees the replacement instead.
+  search by key, subtree deletion, insertion, removal and both recoloring
+  routines. These nine functions share a range with the string database.
+  Removing a leaf frees it. For a node with children, removal copies the
+  replacement's value and key into the node and frees the replacement.
   A duplicate key leaves the new node unlinked, and the caller still gets it.
   The inline block adds the node constructor and the two methods that set
   the color. The top bit of the value marks a red node. Empty links point
   to a shared black node.
-- `src/game/listPool.cpp` supplies six functions for the pools of 12-byte list
-  items. They make the default pool, select a pool, take and free items, and
-  choose the pool for a new list.
+- `src/game/listPool.cpp` supplies six functions for lists of item headers.
+  A head and a node each take 12 bytes. The head stores a pool pointer
+  where a node stores the header pointer. The head's pool is selected
+  before taking or freeing nodes. For the head itself, allocation and
+  release each look up the pool again.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
