@@ -82,9 +82,9 @@ Functions marked `FAKEMATCH`: 0.
 - The three searches in `src/game/sphereList.cpp` each differ in two words.
   In `SphereGapSign` the compiler reuses the register holding the low word
   for its sign. The original keeps them separate.
-  All three match in a trial that takes the sign from the 128-bit value with
-  one `sra` in inline assembly. C++ has a shift for this, so that helper
-  needs an exception from spriteice.
+  About 60 C++ forms do not match. A trial with one `sra` in inline assembly
+  on the 128-bit value matches all three. C++ has a shift for this, and on
+  2026-12-30 spriteice chose to keep them as near misses. Look for a C++ form.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
