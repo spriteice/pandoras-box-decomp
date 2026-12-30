@@ -25,8 +25,6 @@ void func_0017E770(void);
 int func_0021FD20(void);
 int func_0021FEF0(void);
 int func_0021FEF8(void);
-// Run the game until D_0029C4D8 is set.
-void func_0017AA18(void);
 void func_0017BC80(void);
 // The shared pool for items of up to the given size.
 Pool *func_0017E9B8(unsigned int size);

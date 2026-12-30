@@ -440,6 +440,7 @@ func_0017A910 = 0x0017A910; // type:func size:0x30
 Boot2__3sysv = 0x0017A940; // type:func size:0x70
 func_0017A9B0 = 0x0017A9B0; // type:func size:0x38
 func_0017A9E8 = 0x0017A9E8; // type:func size:0x30
+func_0017AA18 = 0x0017AA18; // type:func size:0x48
 func_0017AA78 = 0x0017AA78; // type:func size:0x10
 func_0017AA88 = 0x0017AA88; // type:func size:0xA0
 func_0017AB28 = 0x0017AB28; // type:func size:0x160
@@ -458,6 +459,15 @@ func_0017B0C8 = 0x0017B0C8; // type:func size:0x40
 Read__14Class_002BD8A8PvUii = 0x0017B110; // type:func size:0x58
 Done__14Class_002BD8A8 = 0x0017B168; // type:func size:0x10
 Write__14Class_002BD8A8PCci = 0x0017B178; // type:func size:0x58
+__9VibrationP3Pad = 0x0017B200; // type:func size:0x48
+Start__9VibrationPC15VibrationParams = 0x0017B248; // type:func size:0x28
+SetInput__9Vibrationif = 0x0017B270; // type:func size:0x10
+Release__9Vibration = 0x0017B280; // type:func size:0x8
+func_0017B288 = 0x0017B288; // type:func size:0xE0
+Update__9Vibration = 0x0017B368; // type:func size:0x458
+__14Class_002BAFC0P3PadPC15ActionMapConfig = 0x0017B7C0; // type:func size:0x98
+_$_14Class_002BAFC0 = 0x0017B858; // type:func size:0x70
+SetConfig__14Class_002BAFC0PC15ActionMapConfig = 0x0017B8C8; // type:func size:0x8
 _$_14Class_002C03A8 = 0x0017EF30; // type:func size:0x30
 Flip__3vidv = 0x001837B8; // type:func size:0x20
 FindData__10wadContextPCcPi = 0x00186710; // type:func size:0x108
@@ -755,6 +765,7 @@ Slot17__14Class_002C3B28 = 0x002631E0; // type:func size:0x38
 
 // Vtables compiled from src/. check_matches.py holds each class and address to
 // config/classes.toml.
+_vt$14Class_002BAFC0 = 0x002BAFC0; // size:0x20
 _vt$14Class_002BB968 = 0x002BB968; // size:0xC0
 _vt$14Class_002BBA28 = 0x002BBA28; // size:0xE0
 _vt$14Class_002BBB08 = 0x002BBB08; // size:0xE0
@@ -1133,9 +1144,13 @@ func_001452F8 = 0x001452F8; // type:func size:0xDC8
 func_00241420 = 0x00241420; // type:func size:0x38
 func_0014A8A0 = 0x0014A8A0; // type:func
 func_0014A8D0 = 0x0014A8D0; // type:func
-func_0017B200 = 0x0017B200; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
+
+// The main loop's end flag, the default vibration and the action map's update.
+D_0029C4D8 = 0x0029C4D8; // size:0x4
+D_0029C570 = 0x0029C570; // size:0x88
+Slot2__14Class_002BAFC0 = 0x0017B8D0; // type:func size:0x2F8
 
 // memcpy copies forward. memmove copies backwards when the destination starts
 // inside the source. Both return the destination.

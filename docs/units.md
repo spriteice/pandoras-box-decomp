@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 52 parts. Its one object supplies 149
-  `cpp` ranges and 74 `.rodata` ranges with 16 jump tables, 49 vtables,
+- `src/game.cpp` includes 54 parts. Its one object supplies 150
+  `cpp` ranges and 77 `.rodata` ranges with 18 jump tables, 50 vtables,
   59 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
@@ -59,6 +59,12 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/serverTable.cpp` supplies ten functions in one ordinary range. They
   fill the server table with its root, look up data by name or hash, and run the
   server update of a frame. The inline block adds seven methods of the root.
+- `src/game/sys.cpp` supplies four functions in one ordinary range: boot,
+  shutdown, the step of a frame and the main loop.
+- `src/game/vibration.cpp` supplies six functions and two jump tables.
+  The tables select a motor waveform and a stage of the second motor's envelope.
+- `src/game/actionMap.cpp` supplies the constructor, destructor and configuration
+  setter of the pad's action map. It shares a range with vibration.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -302,7 +308,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Forty-nine tables link this way, starting with `Class_002BE9F8` (an ordinary
+Fifty tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -361,6 +367,9 @@ is slot 2 of the second.
 The root server `Class_002C0898` shares slots 2, 3 and 23 to 26 with the type 16 server
 (`Class_002BB268`) and slots 3 and 23 to 26 with `Class_002BFC10`. `RegisteredManager` is
 our name for that common base. Its slots 2 and 3 are still in assembly.
+
+The action map `Class_002BAFC0` supplies its table through the destructor in
+slot 1. Slot 2 updates the axes and action masks and stays in assembly.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`
