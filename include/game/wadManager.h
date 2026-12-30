@@ -7,19 +7,27 @@
 struct Class_002C3B28;
 
 // The wad manager takes the two defaults in the same order as Class_002C3040.
-struct Class_002BFE10 : ServerManager {
+struct WadServerManager : ServerManager {
     Class_002C3B28 *group;          // 0x30
     unsigned int unk34;             // 0x34  from the group's unkD0
     unsigned int unk38;             // 0x38  from the group's unkCC
-    RenderLink *cursor;             // 0x3C  current server link
 
-    Class_002BFE10(const ServerGroupRecord *record)
-        : ServerManager(record), unk34(record->unk18), unk38(record->unk14), cursor(0) {
+    WadServerManager(const ServerGroupRecord *record)
+        : ServerManager(record), unk34(record->unk18), unk38(record->unk14) {
         flags &= ~0x20;
     }
+};
+
+// func_00187A08 sets the cursor when a walk begins.
+struct Class_002BFE10 : WadServerManager {
+    RenderLink *cursor;             // 0x3C
+
+    Class_002BFE10(const ServerGroupRecord *record) : WadServerManager(record) {}
+    virtual ~Class_002BFE10();
     virtual void Slot2();
     virtual void Slot3();
     virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
+    virtual ItemHeader *Slot14(int useDefault);
     virtual ServerItem *Slot19(ItemHeader *header);
     virtual void Slot21(Class_002C0978 *server);
     virtual int Slot22(Class_002C0978 *server, ItemHeader *header);
@@ -44,6 +52,8 @@ struct Class_002C3B28 : Class_002C07E0 {
         defaultIndex = 0;
         magic.value = record->magic;
     }
+
+    inline wadContext *TopWad();
 
     // Slot2 installs the manager in this slot.
     Class_002C0978 *DefaultServer() {

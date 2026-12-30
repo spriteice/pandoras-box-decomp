@@ -791,6 +791,34 @@ struct Class_002C0978 : ServerItem {
     virtual Class_002C0978 *Slot18() { return 0; }
 };
 
+// Slots 6 and 8 count active items without linking them.
+struct CountingServer : Class_002C0978 {
+    unsigned int unk24;             // 0x24
+    unsigned int count;             // 0x28
+
+    CountingServer(const ServerRecord *record) : Class_002C0978(record), count(0) {
+        magic.value = record->magic;
+    }
+    virtual void Slot2();
+    virtual void Slot4();
+    virtual ServerItem *Slot5(ItemHeader *header);
+    virtual int Slot6(ServerItem *item);
+    virtual int Slot8(ServerItem *item);
+    virtual void Slot9(ServerItem *item);
+    virtual ItemHeader *Slot10(WadEntry *entry, const ItemHeader *data);
+    virtual void Slot11(WadEntry *entry, const ItemHeader *data);
+    virtual void Slot12();
+    virtual void Slot13();
+    virtual ServerItem *Slot19(ItemHeader *header);
+    virtual ServerItem *Slot20();
+    virtual void Slot21(ServerItem *item);
+    virtual int Slot22(ServerItem *item, ItemHeader *header);
+    virtual int Slot23(ServerItem *item);
+    virtual int Slot24(ServerItem *item);
+    virtual int Slot25(ServerItem *item);
+    virtual ServerItem *Slot26(ItemHeader *header);
+};
+
 struct ContextServerManager;
 
 // The server of each item type.

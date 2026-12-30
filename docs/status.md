@@ -157,8 +157,8 @@ Functions marked `FAKEMATCH`: 0.
   template. The tools refuse templates, so the source writes the two bases as
   separate plain classes. The bases of their managers are another such set:
   `ItemServerManager`, `ContextServerManager` and `Class_002C3040` (partly in assembly).
-  So are the bases of the managers' groups: `Class_002C2A78` (still in
-  assembly), `Class_002C3120` and `Class_002C2F80`. The array
+  The group bases `Class_002C2A78`, `Class_002C3120`, `Class_002C2F80`
+  and `Class_002C3B28` also repeat the same methods. The array
   `Class_002BF448` and its base `Class_002C2E18` were probably templates too:
   16 and 8 other functions have the code of their destructors.
 - Add game functions that share strings or use out-of-line inline

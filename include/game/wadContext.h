@@ -10,13 +10,29 @@ struct WadPoolNode : RenderLink {
     Pool *pool;                     // 0x8
 };
 
-// Class_002BFEF0. A class between the two, Class_002BFFD0, owns the first
-// fields. Where it ends is unknown.
-struct wadContext : Class_002C0978 {
-    char pad24[0x14];               // 0x24
-    ServerNodeHead children;        // 0x38
-    char pad40[8];                  // 0x40
-    void *unk48;                    // 0x48  current in D_002FDDC8 while the wad is
+// func_00186418 allocates this 20-byte object with the wad's database.
+// func_0017ED88 drains two lists with heads at offsets 0 and 8.
+struct WadLists;
+
+// The wad counts active items and keeps a separate list of child servers.
+struct Class_002BFFD0 : CountingServer {
+    unsigned int references;        // 0x2C
+    unsigned int starts;            // 0x30
+    ItemServerRecord *record;       // 0x34
+    ServerItemListBase children;    // 0x38
+
+    Class_002BFFD0(const ServerRecord *record);
+    virtual ~Class_002BFFD0();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual int Slot22(ServerItem *item, ItemHeader *header);
+};
+
+// Class_002BFEF0.
+struct wadContext : Class_002BFFD0 {
+    wadContext *parent;             // 0x40  current wad when the manager adds this one
+    void *unk44;                    // 0x44
+    WadLists *lists;                // 0x48
     stdDynaStringDB *m_db;          // 0x4C
     wadContext *m_children[6];      // 0x50
     char pad68[0xC];                // 0x68
@@ -29,6 +45,7 @@ struct wadContext : Class_002C0978 {
     char pad19C[8];                 // 0x19C
 
     wadContext(const ServerRecord *record);
+    virtual ~wadContext();
     void *FindData(const char *name, int *found);
 
     Pool *ListPool() const {
@@ -45,24 +62,26 @@ struct wadContext : Class_002C0978 {
     }
 };
 
-// The unk48 of the wads that are current. D_0029C74C holds a copy of the top.
-struct WadUnk48Stack {
-    void *entries[16];              // 0x0
+// Slot16 also copies the pushed pointer to D_0029C74C. Slot17 leaves that
+// copy alone when there is no current wad.
+struct WadListStack {
+    WadLists *entries[16];          // 0x0
     int top;                        // 0x40
 
-    void Push(void *value) {
+    // Only the order in Slot16 shows the assert. The top is read before
+    // the address of the separate copy is formed.
+    void Push(WadLists *lists) {
         GAME_ASSERT();
-        entries[++top] = value;
+        entries[++top] = lists;
     }
 
     void Pop() {
-        GAME_ASSERT();
         top--;
     }
 };
 
-extern WadUnk48Stack D_002FDDC8;
-extern void *D_0029C74C;
+extern WadListStack D_002FDDC8;
+extern WadLists *D_0029C74C;
 
 inline wadContext *CurrentWad() {
     return static_cast<wadContext *>(ServerOf(27)->Slot18());

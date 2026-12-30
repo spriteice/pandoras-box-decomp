@@ -22,7 +22,7 @@ const unsigned int PRIM_ONE_BUFFER = 0x40;
 
 struct RenderTexture;
 struct LightBlock;
-struct LightObject;
+struct Class_002BBCA8;
 
 struct DrawPart {
     char pad0[0x38];               // 0x0
@@ -338,12 +338,12 @@ extern int D_00331058;             // pass
 extern char *D_0033105C;           // arena of the nodes and items
 extern unsigned int D_00331060;    // bytes used in it
 extern void *D_00331068[2];        // func_00152E28 fills it for each view
-extern LightObject *D_0029C084;
+extern Class_002BBCA8 *D_0029C084;
 extern RenderList *D_0029C2B8;
 extern RenderList *D_0029C2BC;
 
 // Pick the lights near a point and describe them in a block of the shared context.
-extern "C" LightBlock *func_00152110(LightObject *lights, Vector *, Vector position, int);
+extern "C" LightBlock *func_00152110(Class_002BBCA8 *lights, Vector *, Vector position, int);
 extern "C" void func_00166BE8(RenderTexture *texture);
 // Test a sphere against the view. The result is 0x80000000 outside. Otherwise it
 // names the first planes found that the sphere crosses: 0x20 for the near plane, 2 and
