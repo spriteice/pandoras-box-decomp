@@ -297,6 +297,10 @@ struct ServerNodeHead : RenderLink {
         Reset();
     }
 
+    bool Empty() {
+        return next == this;
+    }
+
     // Only the order in func_00172D60 shows the assert. Unlink reads the next link
     // again before the previous one.
     void PushBack(RenderLink *link) {
@@ -1244,6 +1248,15 @@ struct ServerItemList {
         node->prev = 0;
         node->item = item;
         node->InsertBefore(&head);
+    }
+
+    bool Empty() {
+        return head.Empty();
+    }
+
+    // The list must not be empty.
+    ServerItem *First() const {
+        return static_cast<ServerItemNode *>(head.next)->item;
     }
 
     // Null if the item is not in the list.

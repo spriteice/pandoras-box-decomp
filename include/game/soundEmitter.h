@@ -57,6 +57,7 @@ struct SoundId {
     }
 };
 
+const unsigned int SOUND_BANK_KIND = 0;
 const unsigned int SOUND_KIND = 1;
 const unsigned int SOUND_REFERENCE_KIND = 2;
 const unsigned int SOUND_DRIVER_FILE_KIND = 4;
@@ -101,13 +102,17 @@ struct SoundDriverParams {
 
 struct PlayingSound : ServerItemBase, SoundLink {
     signed char state;              // 0x18  one of SoundState
-    unsigned char waiting;          // 0x19  update number until the driver replies, then 0
+    unsigned char waiting;          // 0x19  update number (1 to 255) until func_001738D8 clears it
     unsigned short soundFlags;      // 0x1A
     SoundId id;                     // 0x1C
     SoundDriverParams params;       // 0x20
 
     PlayingSound(const Sound *sound);
     ~PlayingSound();
+
+    void *operator new(unsigned int, void *memory) {
+        return memory;
+    }
 
     // The server returns the sound to its pool.
     void operator delete(void *) {}
@@ -243,10 +248,6 @@ struct SoundEmitterList : ServerNodeHead {
     void PushBack(SoundLink *link) {
         GAME_ASSERT();
         link->InsertBefore(this);
-    }
-
-    bool Empty() {
-        return next == this;
     }
 
     PlayingSound *PopFront() {

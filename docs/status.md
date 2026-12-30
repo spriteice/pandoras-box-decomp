@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 633 / 5,935 | 6 | 131,056 / 1,488,080 | 8.81% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 643 / 5,935 | 6 | 132,712 / 1,488,080 | 8.92% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 633 / 6,839 | 6 | 131,056 / 1,686,436 | 7.77% |
+| All of `.text` |  | 643 / 6,839 | 6 | 132,712 / 1,686,436 | 7.87% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -33,7 +33,7 @@ Functions marked `FAKEMATCH`: 0.
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 1 / 3 | 12 / 87,808 | 0.01% |
-| `.rodata` | 57 / 95 | 7,276 / 89,368 | 8.14% |
+| `.rodata` | 58 / 97 | 7,500 / 89,368 | 8.39% |
 
 <!-- progress: end -->
 
@@ -48,7 +48,7 @@ Functions marked `FAKEMATCH`: 0.
 | [One-command PC setup](build.md#one-time-setup) | Offline tests in place | `tools/setup_pc.py` imports WSL 2, runs `tools/setup_distro.py` and sets up the Windows venv and guard hook. Fresh PC run pending |
 | Pin every tool | In use | `config/toolchain.toml` covers Ubuntu, compilers, official wibo, Codex, objdiff-cli and Python. `config/requirements.txt` pins Python packages by hash. Selected apt packages have version prefixes |
 | Split and relink | Done | splat and GNU ld; the executable relinks to its SHA-1 |
-| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions, 11 switch tables, 36 [vtables](units.md#linking-a-vtable-from-source) and two local statics with their guards link from its pieces |
+| [Unit data](units.md#splat-segments) | Done | The game compiles as one unit. The matched functions link from its pieces with their switch tables, [vtables](units.md#linking-a-vtable-from-source), strings and local statics ([counts](units.md#where-it-stands)) |
 | [Reference map](refmap.md) | Done | `tools/refmap.py` maps the split and checks call and reference targets against compiled objects |
 | [Classes](classes.md) | In use | `tools/classes.py` recovers installers, base chains and allocation sizes and checks `config/classes.toml` |
 | [Batch picker](batch.md) | In use | `tools/batch.py` picks related functions and writes the map, assembly and a draft from the pinned m2c checkout |
@@ -76,9 +76,10 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with the sound server at `0x001738F0`. Its list at `0x5C` tracks
-  all the sounds it allocates. Slot 3 (`func_00173F38`) walks the active
-  list at `0x24`. Slot 21 returns each sound to the pool at `0x48`.
+- Continue with slot 3 of the sound server `Class_002BE470` at `0x00173F38`.
+  It walks the banks before updating active sounds. Slot 10 at `0x001742D0`
+  makes a bank for file kinds 0 and 3 or a driver file for kind 4.
+  The manager's slot 19 at `0x001743E8` makes the server.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,
