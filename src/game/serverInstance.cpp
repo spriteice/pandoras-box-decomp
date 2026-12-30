@@ -1,10 +1,6 @@
 #include "game/instanceHeader.h"
 #include "game/serverContext.h"
 
-inline void *operator new(unsigned int size, Heap *heap, unsigned int align) {
-    return func_0013DC78(heap, size, align);
-}
-
 // Store only the parts that differ from identity. The padded full-matrix
 // branch and return show the asserts after allocation. For the translation
 // only the instruction order shows it. The basis array runs three empty

@@ -4,21 +4,27 @@
 #include "game/Class_002C03A8.h"
 #include "game/assert.h"
 #include "game/heap.h"
-#include "game/unknown.h"
+#include "game/sharedPool.h"
+#include "game/wadLists.h"
 
 // Named values that can be changed while the game runs, in groups with a path.
 // Probably a debug menu.
-struct SettingGroup;
+struct Class_002C03D0;
 
-// The kind that the base class of all settings gets. Groups and entries that call a
-// function have others.
+// The kind that the base class of all settings gets. Entries that call a function have
+// others.
+const int SETTING_KIND_GROUP = 3;
 const int SETTING_KIND_VALUE = 4;
 
 // Codes for the type of a setting's value.
 const unsigned int SETTING_FLOAT = 0;
 const unsigned int SETTING_INT = 1;
 const unsigned int SETTING_UNSIGNED_INT = 2;
+const unsigned int SETTING_SHORT = 3;
 const unsigned int SETTING_UNSIGNED_SHORT = 4;
+const unsigned int SETTING_UNSIGNED_CHAR = 6;
+const unsigned int SETTING_NAMED_SHORT = 7;
+const unsigned int SETTING_STRING = 10;
 
 // Settings, their groups and entries that call a function share this base. Both
 // constructors are still in assembly.
@@ -27,7 +33,7 @@ struct Class_002C0458 {
     void operator delete(void *) {}
 
     unsigned int nameHash;         // 0x0  SetName stores 0xFFFFFFFF for a null name
-    SettingGroup *group;           // 0x4  the group that holds it, or null
+    Class_002C03D0 *group;         // 0x4  the group that holds it, or null
     unsigned int flags;            // 0x8  constructors set bit 0 and put the kind in bits 1 to 4
 
     Class_002C0458(const char *name, int kind);
@@ -125,7 +131,7 @@ struct Class_002C0308 : Class_002C0458 {
     virtual void Transfer(Class_002C03A8 *stream, int) = 0;
 };
 
-// The settings for one number. The next four classes differ only in the number's type,
+// The settings for one number. The next six classes differ only in the number's type,
 // their type code and their pool, so the original probably has a template here.
 extern Pool *D_0029C718;            // pool of the objects
 
@@ -295,6 +301,116 @@ struct Class_002BADE0 : Class_002C0308 {
     }
 };
 
+extern Pool *D_0029C70C;            // pool of the objects
+
+struct Class_002BAE58 : Class_002C0308 {
+    void *operator new(unsigned int) {
+        if (!D_0029C70C) {
+            D_0029C70C = func_0017E9B8(sizeof(Class_002BAE58));
+        }
+        return func_0013DA10(D_0029C70C);
+    }
+    // The padding after the pool free in the destructor shows the assert.
+    void operator delete(void *object) {
+        GAME_ASSERT();
+        func_0013DB18(D_0029C70C, object);
+    }
+
+    short *value;                  // 0x18
+
+    Class_002BAE58(const char *name, short *address) : Class_002C0308(name), value(address) {
+        format.word = SETTING_SHORT;
+    }
+
+    virtual ~Class_002BAE58() {}
+    virtual float GetFloat() {
+        return *value;
+    }
+    virtual int GetInt() {
+        if (format.Count()) {
+            return ReadSettingBits(value, format);
+        }
+        return *value;
+    }
+    virtual void SetFloat(float number) {
+        *value = static_cast<short>(number);
+    }
+    virtual void SetInt(int number) {
+        if (format.Count()) {
+            func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
+        } else {
+            *value = number;
+        }
+    }
+    virtual void SetValue(void *address) {
+        value = static_cast<short *>(address);
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int) {
+        if (format.Count()) {
+            int number = GetInt();
+            stream->Transfer(&number, sizeof(number));
+            SetInt(number);
+        } else {
+            stream->Transfer(value, sizeof(*value));
+        }
+    }
+};
+
+extern Pool *D_0029C700;            // pool of the objects
+
+struct Class_002BAF48 : Class_002C0308 {
+    void *operator new(unsigned int) {
+        if (!D_0029C700) {
+            D_0029C700 = func_0017E9B8(sizeof(Class_002BAF48));
+        }
+        return func_0013DA10(D_0029C700);
+    }
+    // The padding after the pool free in the destructor shows the assert.
+    void operator delete(void *object) {
+        GAME_ASSERT();
+        func_0013DB18(D_0029C700, object);
+    }
+
+    unsigned char *value;          // 0x18
+
+    Class_002BAF48(const char *name, unsigned char *address) : Class_002C0308(name), value(address) {
+        format.word = SETTING_UNSIGNED_CHAR;
+    }
+
+    virtual ~Class_002BAF48() {}
+    virtual float GetFloat() {
+        return *value;
+    }
+    virtual int GetInt() {
+        if (format.Count()) {
+            return ReadSettingBits(value, format);
+        }
+        return *value;
+    }
+    virtual void SetFloat(float number) {
+        *value = static_cast<unsigned char>(number);
+    }
+    virtual void SetInt(int number) {
+        if (format.Count()) {
+            func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
+        } else {
+            *value = number;
+        }
+    }
+    virtual void SetValue(void *address) {
+        value = static_cast<unsigned char *>(address);
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int) {
+        if (format.Count()) {
+            int number = GetInt();
+            stream->Transfer(&number, sizeof(number));
+            SetInt(number);
+        } else {
+            stream->Transfer(value, sizeof(*value));
+        }
+    }
+};
+
 extern Pool *D_0029C708;            // pool of the objects, those of Class_002C01A0 too
 
 struct Class_002C0290 : Class_002C0308 {
@@ -392,24 +508,273 @@ struct Class_002C01A0 : Class_002C0290 {
     }
 };
 
+// A setting for one or more bits of a word, read and set as 0 or 1.
+extern Pool *D_0029C724;            // pool of the objects
+
+struct Class_002C0128 : Class_002C0308 {
+    void *operator new(unsigned int) {
+        if (!D_0029C724) {
+            D_0029C724 = func_0017E9B8(sizeof(Class_002C0128));
+        }
+        return func_0013DA10(D_0029C724);
+    }
+    void operator delete(void *object) {
+        GAME_ASSERT();
+        func_0013DB18(D_0029C724, object);
+    }
+
+    unsigned int *value;           // 0x18
+    unsigned int mask;             // 0x1C
+
+    Class_002C0128(unsigned int hash, unsigned int *address, unsigned int mask);
+
+    virtual ~Class_002C0128() {}
+    virtual int GetInt() {
+        unsigned int word;
+        const unsigned char *bytes = reinterpret_cast<const unsigned char *>(value);
+        reinterpret_cast<SettingBytes &>(word).bytes[0] = bytes[0];
+        reinterpret_cast<SettingBytes &>(word).bytes[1] = bytes[1];
+        reinterpret_cast<SettingBytes &>(word).bytes[2] = bytes[2];
+        reinterpret_cast<SettingBytes &>(word).bytes[3] = bytes[3];
+        return (word & mask) != 0;
+    }
+    virtual void SetInt(int number) {
+        unsigned int word;
+        const unsigned char *bytes = reinterpret_cast<const unsigned char *>(value);
+        reinterpret_cast<SettingBytes &>(word).bytes[0] = bytes[0];
+        reinterpret_cast<SettingBytes &>(word).bytes[1] = bytes[1];
+        reinterpret_cast<SettingBytes &>(word).bytes[2] = bytes[2];
+        reinterpret_cast<SettingBytes &>(word).bytes[3] = bytes[3];
+        if (number) {
+            word |= mask;
+        } else {
+            word &= ~mask;
+        }
+        reinterpret_cast<SettingBytes *>(value)->bytes[0] = reinterpret_cast<SettingBytes &>(word).bytes[0];
+        reinterpret_cast<SettingBytes *>(value)->bytes[1] = reinterpret_cast<SettingBytes &>(word).bytes[1];
+        reinterpret_cast<SettingBytes *>(value)->bytes[2] = reinterpret_cast<SettingBytes &>(word).bytes[2];
+        reinterpret_cast<SettingBytes *>(value)->bytes[3] = reinterpret_cast<SettingBytes &>(word).bytes[3];
+    }
+    virtual void SetValue(void *address) {
+        value = static_cast<unsigned int *>(address);
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int) {
+        unsigned char number = GetInt();
+        stream->Transfer(&number, sizeof(number));
+        SetInt(number);
+    }
+};
+
+// A setting for a string in a buffer, or for the hash of a string.
+extern Pool *D_0029C728;            // pool of the objects
+
+struct Class_002C00B0 : Class_002C0308 {
+    void *operator new(unsigned int) {
+        if (!D_0029C728) {
+            D_0029C728 = func_0017E9B8(sizeof(Class_002C00B0));
+        }
+        return func_0013DA10(D_0029C728);
+    }
+    void operator delete(void *object) {
+        GAME_ASSERT();
+        func_0013DB18(D_0029C728, object);
+    }
+
+    char *value;                   // 0x18  the text, or an unsigned int with its hash
+    // The word at 0x1C.
+    int length : 31;               // size of the buffer
+    unsigned int hashed : 1;       // store a hash instead of the text
+
+    Class_002C00B0(const char *name, char *address, int size, int hash);
+    Class_002C00B0(unsigned int nameHash, char *address, int size, int hash);
+
+    virtual ~Class_002C00B0() {}
+    virtual const char *GetString() {
+        return value;
+    }
+    virtual void SetValue(void *address) {
+        value = static_cast<char *>(address);
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int);
+};
+
+// Read text up to the final zero, one byte at a time.
+inline void ReadSettingText(Class_002C03A8 *stream, char *text, unsigned int size) {
+    for (unsigned int i = 0; i < size; i++) {
+        unsigned char character;
+        stream->Transfer(&character, sizeof(character));
+        text[i] = character;
+        if (!character) {
+            break;
+        }
+    }
+    text[size - 1] = 0;
+}
+
+// A setting for a short with a name for each value. The entry does not keep the names.
+// Another vtable has the same methods for a signed char, so the original probably has a
+// template here.
+extern Pool *D_0029C71C;            // pool of the objects
+
+struct Class_002BAC78 : Class_002C0308 {
+    void *operator new(unsigned int) {
+        if (!D_0029C71C) {
+            D_0029C71C = func_0017E9B8(sizeof(Class_002BAC78));
+        }
+        return func_0013DA10(D_0029C71C);
+    }
+    void operator delete(void *object) {
+        GAME_ASSERT();
+        func_0013DB18(D_0029C71C, object);
+    }
+
+    short *value;                  // 0x18
+
+    Class_002BAC78(const char *name, short *address, const char **names, int);
+    Class_002BAC78(unsigned int hash, short *address, const char **names, int);
+
+    // The bit field is read through the value's own address, which reads two bytes more.
+    short Get() const {
+        if (format.Count()) {
+            return func_0017DA78(value, format.Shift(), format.Count(), format.Offset());
+        }
+        return *value;
+    }
+    void Set(short number) {
+        if (format.Count()) {
+            func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
+        } else {
+            *value = number;
+        }
+    }
+
+    virtual ~Class_002BAC78() {}
+    virtual int GetInt() {
+        return Get();
+    }
+    virtual void SetInt(int number) {
+        if (format.Count()) {
+            func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
+        } else {
+            *value = number;
+        }
+    }
+    virtual void SetValue(void *address) {
+        value = static_cast<short *>(address);
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int) {
+        short number = Get();
+        stream->Transfer(&number, sizeof(number));
+        Set(number);
+    }
+};
+
+// A group of settings and other groups. The slots after the base's are in assembly.
+struct Class_002C03D0 : Class_002C0458 {
+    void *operator new(unsigned int) {
+        return func_0013DA10(func_0017E958());
+    }
+
+    WadLists *lists;               // 0x10  the lists that hold the group, may be null
+    Class_002C0458 **entries;      // 0x14
+    unsigned int unk18;            // 0x18  bit 0 set here and in every parent on a removal
+    short unk1C;                   // 0x1C
+    short selected;                // 0x1E  index of an entry, or -1
+    short count;                   // 0x20
+    unsigned short capacity;       // 0x22
+
+    Class_002C03D0(const char *name, Class_002C03D0 *parent, int kind)
+        : Class_002C0458(name, kind) {
+        group = parent;
+        lists = D_0029C74C;
+        entries = 0;
+        unk18 = 0;
+        unk1C = -1;
+        selected = -1;
+        count = 0;
+        capacity = 0;
+        if (lists) {
+            func_0017ECE0(lists, this);
+        }
+    }
+
+    virtual ~Class_002C03D0();
+    // Remove an entry and delete it, by index or by address.
+    virtual void Slot4(short index);
+    virtual short Slot5(Class_002C0458 *entry);
+    virtual void Slot6();
+    virtual Class_002C0458 *Slot7(int index);
+    virtual short Slot8();
+    // Take an entry out. The second leaves the flags alone.
+    virtual void Slot9(int index);
+    virtual void Slot10(int index);
+};
+
+// A place in the tree of groups that a path starts from.
+struct SettingCursor {
+    unsigned int unk0;             // 0x0
+    Class_002C03D0 *group;         // 0x4
+    unsigned int unk8;             // 0x8
+
+    SettingCursor() {
+        unk0 = 0;
+        group = 0;
+        unk8 = 0;
+    }
+};
+
+extern Class_002C03D0 *D_0029C740;  // root of all groups
+extern SettingCursor *D_0029C744;   // the group in use
+extern const char *D_0029C730[3];   // "FALSE", "TRUE" and null
+
 extern "C" {
-// These six return the entry they make for the value. The second takes the hash of
-// the name, the third a float in 16 bits.
+// These return the entry they make for the value. The second takes the hash of the name,
+// the third a float in 16 bits.
 Class_002C0308 *func_0017DB30(const char *path, const char *name, float *value);
 Class_002C0308 *func_0017DBD0(const char *path, unsigned int hash, float *value);
 Class_002C0308 *func_0017DC70(const char *path, const char *name, unsigned short *value);
 Class_002C0308 *func_0017DD10(const char *path, const char *name, unsigned int *value);
 Class_002C0308 *func_0017DDB0(const char *path, const char *name, int *value);
 Class_002C0308 *func_0017DE50(const char *path, const char *name, unsigned short *value);
-// Callers pass a whole word. The entry reads and writes its low half as a signed short.
+Class_002C0308 *func_0017DEF0(const char *path, const char *name, short *value);
+Class_002C0308 *func_0017DF90(const char *path, const char *name, unsigned char *value);
+// An entry named "FALSE" or "TRUE". Callers pass a whole word. The entry reads and writes
+// its low half as a signed short.
 Class_002C0308 *func_0017E0A8(const char *path, const char *name, int *value);
+// The text in a buffer of the given size.
+Class_002C0308 *func_0017E0D8(const char *path, const char *name, char *value, int size);
+// The value is the address of a 32-bit hash. The size limits the text it is made from.
+Class_002C0308 *func_0017E170(const char *path, const char *name, char *value, int size);
+// The names end with null. The callers pass 0 last, and nothing reads the last two.
+Class_002C0308 *func_0017E478(const char *path, const char *name, short *value,
+                              const char **names, int);
 // Does nothing.
 void func_0017E528(const char *path);
+// Make the heap for the settings and the shared pools, then the root of all groups.
+void func_0017E530(void);
+// Make the group at this path the one in use.
+void func_0017E690(const char *path);
+void func_0017E6B8(const char *path);
 // Find or create the group at this path and restore the previous group. Only the last
 // part of the path is created.
-SettingGroup *func_0017E6E0(const char *path);
+Class_002C03D0 *func_0017E6E0(const char *path);
 // The same as func_0017D948 with the path first. Restores the previous group.
 void func_0017E708(const char *path, Class_002C0458 *setting);
+// Does nothing. Called with every flip.
+void func_0017E770(void);
+// Find an entry by its path. Null if there is none.
+Class_002C0458 *func_0017E778(const char *path);
+
+// Still in assembly. A cursor is in one group and has its own root.
+void func_0017F1C8(void);
+void func_0017F448(Class_002C03D0 *group, Class_002C0458 *setting);
+void func_00180BC8(SettingCursor *cursor, const char *path);
+Class_002C03D0 *func_00180C50(SettingCursor *cursor, const char *path);
+void func_00180CD8(SettingCursor *cursor, Class_002C03D0 *root);
+void func_00180D08(SettingCursor *cursor, Class_002C03D0 *group);
+void func_00180DF0(SettingCursor *cursor, const char *path);
+Class_002C0458 *func_00181020(SettingCursor *cursor, const char *path);
+void func_00181068(void);
 }
 
 #endif

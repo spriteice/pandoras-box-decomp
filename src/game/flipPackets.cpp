@@ -1,5 +1,6 @@
 #include "game/packet.h"
 #include "game/dmaChannel.h"
+#include "game/setting.h"
 #include "game/unknown.h"
 #include "game/vid.h"
 

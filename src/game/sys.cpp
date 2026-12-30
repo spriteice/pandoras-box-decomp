@@ -1,5 +1,6 @@
 #include "game/libkernl.h"
 #include "game/serverTable.h"
+#include "game/setting.h"
 #include "game/snd.h"
 #include "game/stdDynaStringDB.h"
 #include "game/sys.h"

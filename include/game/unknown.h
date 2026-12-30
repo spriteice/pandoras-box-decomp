@@ -1,10 +1,7 @@
 #ifndef GAME_UNKNOWN_H
 #define GAME_UNKNOWN_H
 
-struct Pool;
-
 extern "C" {
-void func_0017E530(void);
 void func_00131A58(void);
 void func_00118798(void);
 void func_00182810(void);
@@ -17,14 +14,10 @@ int func_001D8730(void *self, int kind);
 // Send the packets "Black Screen Kick" and "MPEG End Copy Kick" and wait for DMA.
 void func_00140AB8(void);
 void func_00140C28(void);
-// Empty in the original.
-void func_0017E770(void);
 // These three only return 0.
 int func_0021FD20(void);
 int func_0021FEF0(void);
 int func_0021FEF8(void);
-// The shared pool for items of up to the given size.
-Pool *func_0017E9B8(unsigned int size);
 void func_001838D0(void);
 void func_0021FF60(void);
 }

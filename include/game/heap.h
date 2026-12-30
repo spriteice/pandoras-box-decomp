@@ -198,4 +198,8 @@ inline void *AllocateAligned(unsigned int size, unsigned int align) {
     return func_0013DC78(func_0013E090(), size, align);
 }
 
+inline void *operator new(unsigned int size, Heap *heap, unsigned int align) {
+    return func_0013DC78(heap, size, align);
+}
+
 #endif
