@@ -7,12 +7,12 @@
 const int SHARED_POOL_COUNT = 12;
 
 extern Heap *D_0032EC4C;            // heap for the settings and the shared pools
-extern const unsigned int D_002B2CB0[SHARED_POOL_COUNT];    // item sizes, in rising order
-extern const unsigned short D_002B2CE0[SHARED_POOL_COUNT];  // number of items
+extern const unsigned int sharedPoolItemSizes[SHARED_POOL_COUNT];
+extern const unsigned short sharedPoolItemCounts[2][SHARED_POOL_COUNT];
 extern Pool *D_0029C750[SHARED_POOL_COUNT];
 
 extern "C" {
-// Pools for items of 0x24 bytes (setting groups), 0x34 and 0x20.
+// Groups, derived groups of 0x34 bytes and callback entries of 0x20 bytes.
 Pool *func_0017E958(void);
 Pool *func_0017E978(void);
 Pool *func_0017E998(void);

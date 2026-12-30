@@ -204,7 +204,9 @@ segments:
       - [0x7F520, asm, text_0017E520]  # end of an unused function
       - [0x7F528, cpp, game/0017E528]  # settings
       - [0x7F7A0, asm, text_0017E7A0]
-      - [0x7F958, cpp, game/0017E958]  # shared pools and the lists of a wad
+      - [0x7F958, cpp, game/0017E958]  # shared pools
+      - [0x7FAD0, asm, text_0017EAD0]
+      - [0x7FCA8, cpp, game/0017ECA8]  # lists of a wad
       - [0x7FD28, asm, text_0017ED28]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]
@@ -388,6 +390,8 @@ segments:
       # Values of the clip properties: a boolean, an integer and a float.
       - [0x19CFF0, .data, game/0029BFF0]
       - [0x19CFFC, data, data_0029BFFC]
+      - [0x19D730, .data, game/0029C730]  # boolean setting names
+      - [0x19D73C, data, data_0029C73C]
       # .rodata 0x2B1300 (align 0x10). Holds the GCC 2.x vtables. A .rodata
       # entry links a piece of the compiled unit at its address. Each
       # runs to the next entry, so the zero padding that aligns the next
@@ -440,7 +444,13 @@ segments:
       # Group, material and engine name parts, the names of the servers and
       # their default items, and two materials.
       - [0x1B3A20, .rodata, game/002B2A20]
-      - [0x1B3C88, rodata, rodata_002B2C88]
+      - [0x1B3C88, .rodata, game/002B2C88]  # "FALSE" and "TRUE"
+      - [0x1B3C98, rodata, rodata_002B2C98]
+      - [0x1B3CA0, .rodata, game/002B2CA0]  # settings heap name
+      - [0x1B3CA8, rodata, rodata_002B2CA8]
+      - [0x1B3CB0, .rodata, game/002B2CB0]  # shared pool item sizes
+      - [0x1B3CE0, .rodata, game/002B2CE0]  # shared pool item counts
+      - [0x1B3D10, rodata, rodata_002B2D10]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20

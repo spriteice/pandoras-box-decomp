@@ -12,5 +12,15 @@ sha256 = "15ec7bf0b50732b49f8228e07d24365338f9e3ab994b00af08e5a3bffe55fd8b"
 
 [[data]]
 address = 0x0029bffc
-size = 0x15304
-sha256 = "303a8451138b74ebc8bf307d1dfedfac0d1d72840c85ded78d6fcb8fba8c821c"
+size = 0x734
+sha256 = "16b9b4eb6696d4a07408d74978ac2fd5a9b7e5ce6a3043287b42ab8b7f4073ee"
+
+[[data]]
+address = 0x0029c730
+size = 0xc
+sha256 = "583d05db49efa984461fe5eb48e9568ca187d39dfb4869779e89a50c88a5aa77"
+
+[[data]]
+address = 0x0029c73c
+size = 0x14bc4
+sha256 = "2e041de71b0c04d04a887d19fb783da6679bb9e76ea04bd5b2c64e09f9348d40"

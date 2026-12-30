@@ -4,6 +4,8 @@
 
 // The heap for the settings and the shared pools.
 const unsigned int SETTING_HEAP_SIZE = 0xB9800;
+const unsigned int SETTING_HEAP_ENTRIES = 64;
+const unsigned int SETTING_HASH_TEXT_SIZE = 64;
 
 void func_0017D948(Class_002C0458 *setting, const char *path) {
     func_0017E708(path, setting);
@@ -100,45 +102,77 @@ Class_002C0128::Class_002C0128(unsigned int hash, unsigned int *address, unsigne
     format.word = SETTING_INT;
 }
 
+const char *settingBoolNames[3] = {"FALSE", "TRUE", 0};
+
 Class_002C0308 *func_0017E0A8(const char *path, const char *name, int *value) {
-    return func_0017E478(path, name, reinterpret_cast<short *>(value), D_0029C730, 0);
+    return func_0017E478(path, name, reinterpret_cast<short *>(value), settingBoolNames, 0);
 }
 
 Class_002C0308 *func_0017E0D8(const char *path, const char *name, char *value, int size) {
-    Class_002C00B0 *setting = new Class_002C00B0(name, value, size, 0);
+    Class_002C00B0 *setting = new Class_002C00B0(name, value, size, false);
     func_0017D948(setting, path);
     return setting;
 }
 
-Class_002C0308 *func_0017E170(const char *path, const char *name, char *value, int size) {
-    Class_002C00B0 *setting = new Class_002C00B0(name, value, size, 1);
+Class_002C0308 *func_0017E170(const char *path, const char *name, unsigned int *value, int size) {
+    Class_002C00B0 *setting =
+        new Class_002C00B0(name, reinterpret_cast<char *>(value), size, true);
     func_0017D948(setting, path);
     return setting;
 }
 
-Class_002C00B0::Class_002C00B0(const char *name, char *address, int size, int hash)
+Class_002C00B0::Class_002C00B0(const char *name, char *address, int size, bool hash)
     : Class_002C0308(name), value(address) {
     length = size;
     hashed = hash;
     format.word = SETTING_STRING;
 }
 
-Class_002C00B0::Class_002C00B0(unsigned int nameHash, char *address, int size, int hash)
+Class_002C00B0::Class_002C00B0(unsigned int nameHash, char *address, int size, bool hash)
     : Class_002C0308(nameHash), value(address) {
     length = size;
     hashed = hash;
     format.word = SETTING_STRING;
 }
 
+// A hash setting always reads text, even on a saving stream. The length comes
+// from the setting and is not clamped to the local buffer.
+inline void ReadSettingHash(Class_002C03A8 *stream, unsigned int *address, unsigned int size) {
+    char text[SETTING_HASH_TEXT_SIZE];
+    for (unsigned int i = 0; i < size; i++) {
+        unsigned char character;
+        stream->Transfer(&character, sizeof(character));
+        text[i] = character;
+        if (!character) {
+            break;
+        }
+    }
+    text[size - 1] = 0;
+    *address = func_00175780(text, 0);
+}
+
+inline void TransferSettingText(Class_002C03A8 *stream, char *text, unsigned int size) {
+    if (stream->saving) {
+        unsigned int bytes = strlen(text) + 1;
+        stream->Transfer(text, bytes);
+    } else {
+        for (unsigned int i = 0; i < size; i++) {
+            unsigned char character;
+            stream->Transfer(&character, sizeof(character));
+            text[i] = character;
+            if (!character) {
+                break;
+            }
+        }
+        text[size - 1] = 0;
+    }
+}
+
 void Class_002C00B0::Transfer(Class_002C03A8 *stream, int) {
     if (hashed) {
-        char text[64];
-        ReadSettingText(stream, text, length);
-        *reinterpret_cast<unsigned int *>(value) = func_00175780(text, 0);
-    } else if (stream->saving) {
-        stream->Transfer(value, strlen(value) + 1);
+        ReadSettingHash(stream, reinterpret_cast<unsigned int *>(value), length);
     } else {
-        ReadSettingText(stream, value, length);
+        TransferSettingText(stream, value, length);
     }
 }
 
@@ -155,15 +189,15 @@ void func_0017E528(const char *) {
 // Make the heap for the settings and the shared pools, then the root of all groups.
 void func_0017E530(void) {
     Heap *heap = func_0013E090();
-    void *memory = func_0013DC78(D_0032F198, SETTING_HEAP_SIZE, 8);
-    D_0032EC4C = func_0013D710(memory, SETTING_HEAP_SIZE, "VFS", 0x40);
+    void *memory = func_0013DC78(D_0032F198, SETTING_HEAP_SIZE, ALLOCATION_ALIGNMENT);
+    D_0032EC4C = func_0013D710(memory, SETTING_HEAP_SIZE, "VFS", SETTING_HEAP_ENTRIES);
     func_0013E0C0(heap);
     func_0013E158(D_0032EC4C);
     func_0017ECA8();
     func_0017F1C8();
     D_0029C74C = 0;
     D_0029C740 = new Class_002C03D0(0, 0, SETTING_KIND_GROUP);
-    D_0029C744 = new (D_0032EC4C, 8) SettingCursor;
+    D_0029C744 = new (D_0032EC4C, ALLOCATION_ALIGNMENT) SettingCursor;
     func_0013E180();
     func_00180D08(D_0029C744, D_0029C740);
     func_00180CD8(D_0029C744, D_0029C740);

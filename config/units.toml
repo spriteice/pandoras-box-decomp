@@ -62,3 +62,11 @@ why = "Build 136 writes out the inline constructor because the unit defines Slot
 [[game.dropped]]
 function = "__14Class_002C0308Ui"
 why = "Build 136 writes out the inline constructor because the unit defines Slot4, the first ordinary virtual of Class_002C0308. func_0017DBD0 inlines it. Nothing refers to the copy and its code is absent from the original."
+
+[[game.dropped]]
+function = "__nw__14Class_002C00B0Ui"
+why = "Build 136 writes out operator new because the unit defines Transfer, the first ordinary virtual of Class_002C00B0. Both func_0017E0D8 and func_0017E170 inline it. Nothing refers to the copy and its code is absent from the original."
+
+[[game.dropped]]
+function = "__dl__14Class_002C00B0Pv"
+why = "Build 136 writes out operator delete because the unit defines Transfer, the first ordinary virtual of Class_002C00B0. The destructor inlines it. Nothing refers to the copy and its code is absent from the original."

@@ -11,8 +11,7 @@
 // Probably a debug menu.
 struct Class_002C03D0;
 
-// The kind that the base class of all settings gets. Entries that call a function have
-// others.
+// Two of the kinds stored in the flags of Class_002C0458.
 const int SETTING_KIND_GROUP = 3;
 const int SETTING_KIND_VALUE = 4;
 
@@ -518,6 +517,7 @@ struct Class_002C0128 : Class_002C0308 {
         }
         return func_0013DA10(D_0029C724);
     }
+    // The padding after the pool free in the destructor shows the assert.
     void operator delete(void *object) {
         GAME_ASSERT();
         func_0013DB18(D_0029C724, object);
@@ -575,6 +575,7 @@ struct Class_002C00B0 : Class_002C0308 {
         }
         return func_0013DA10(D_0029C728);
     }
+    // The padding after the pool free in the destructor shows the assert.
     void operator delete(void *object) {
         GAME_ASSERT();
         func_0013DB18(D_0029C728, object);
@@ -585,8 +586,8 @@ struct Class_002C00B0 : Class_002C0308 {
     int length : 31;               // size of the buffer
     unsigned int hashed : 1;       // store a hash instead of the text
 
-    Class_002C00B0(const char *name, char *address, int size, int hash);
-    Class_002C00B0(unsigned int nameHash, char *address, int size, int hash);
+    Class_002C00B0(const char *name, char *address, int size, bool hash);
+    Class_002C00B0(unsigned int nameHash, char *address, int size, bool hash);
 
     virtual ~Class_002C00B0() {}
     virtual const char *GetString() {
@@ -597,19 +598,6 @@ struct Class_002C00B0 : Class_002C0308 {
     }
     virtual void Transfer(Class_002C03A8 *stream, int);
 };
-
-// Read text up to the final zero, one byte at a time.
-inline void ReadSettingText(Class_002C03A8 *stream, char *text, unsigned int size) {
-    for (unsigned int i = 0; i < size; i++) {
-        unsigned char character;
-        stream->Transfer(&character, sizeof(character));
-        text[i] = character;
-        if (!character) {
-            break;
-        }
-    }
-    text[size - 1] = 0;
-}
 
 // A setting for a short with a name for each value. The entry does not keep the names.
 // Another vtable has the same methods for a signed char, so the original probably has a
@@ -623,6 +611,7 @@ struct Class_002BAC78 : Class_002C0308 {
         }
         return func_0013DA10(D_0029C71C);
     }
+    // The padding after the pool free in the destructor shows the assert.
     void operator delete(void *object) {
         GAME_ASSERT();
         func_0013DB18(D_0029C71C, object);
@@ -633,7 +622,7 @@ struct Class_002BAC78 : Class_002C0308 {
     Class_002BAC78(const char *name, short *address, const char **names, int);
     Class_002BAC78(unsigned int hash, short *address, const char **names, int);
 
-    // The bit field is read through the value's own address, which reads two bytes more.
+    // Reading a bit field reads four bytes from the address of the short.
     short Get() const {
         if (format.Count()) {
             return func_0017DA78(value, format.Shift(), format.Count(), format.Offset());
@@ -652,6 +641,7 @@ struct Class_002BAC78 : Class_002C0308 {
     virtual int GetInt() {
         return Get();
     }
+    // SetInt passes the address of the int. Transfer passes a copy of the short.
     virtual void SetInt(int number) {
         if (format.Count()) {
             func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
@@ -674,25 +664,26 @@ struct Class_002C03D0 : Class_002C0458 {
     void *operator new(unsigned int) {
         return func_0013DA10(func_0017E958());
     }
+    void operator delete(void *object);
 
     WadLists *lists;               // 0x10  the lists that hold the group, may be null
     Class_002C0458 **entries;      // 0x14
-    unsigned int unk18;            // 0x18  bit 0 set here and in every parent on a removal
-    short unk1C;                   // 0x1C
+    unsigned int groupFlags;       // 0x18  bit 0 marks changes here and in all parents
+    short unk1C;                   // 0x1C  starts at -1
     short selected;                // 0x1E  index of an entry, or -1
     short count;                   // 0x20
     unsigned short capacity;       // 0x22
 
     Class_002C03D0(const char *name, Class_002C03D0 *parent, int kind)
         : Class_002C0458(name, kind) {
-        group = parent;
-        lists = D_0029C74C;
         entries = 0;
-        unk18 = 0;
-        unk1C = -1;
-        selected = -1;
         count = 0;
         capacity = 0;
+        group = parent;
+        selected = -1;
+        unk1C = -1;
+        groupFlags = 0;
+        lists = D_0029C74C;
         if (lists) {
             func_0017ECE0(lists, this);
         }
@@ -702,6 +693,7 @@ struct Class_002C03D0 : Class_002C0458 {
     // Remove an entry and delete it, by index or by address.
     virtual void Slot4(short index);
     virtual short Slot5(Class_002C0458 *entry);
+    // Called on entering the group. Empty in this class.
     virtual void Slot6();
     virtual Class_002C0458 *Slot7(int index);
     virtual short Slot8();
@@ -712,20 +704,20 @@ struct Class_002C03D0 : Class_002C0458 {
 
 // A place in the tree of groups that a path starts from.
 struct SettingCursor {
-    unsigned int unk0;             // 0x0
+    Class_002C0458 *entry;         // 0x0  selected entry, first entry or null
     Class_002C03D0 *group;         // 0x4
-    unsigned int unk8;             // 0x8
+    Class_002C03D0 *root;          // 0x8  starting group for absolute paths
 
     SettingCursor() {
-        unk0 = 0;
+        entry = 0;
         group = 0;
-        unk8 = 0;
+        root = 0;
     }
 };
 
 extern Class_002C03D0 *D_0029C740;  // root of all groups
-extern SettingCursor *D_0029C744;   // the group in use
-extern const char *D_0029C730[3];   // "FALSE", "TRUE" and null
+extern SettingCursor *D_0029C744;   // current cursor
+extern const char *settingBoolNames[3];
 
 extern "C" {
 // These return the entry they make for the value. The second takes the hash of the name,
@@ -738,14 +730,14 @@ Class_002C0308 *func_0017DDB0(const char *path, const char *name, int *value);
 Class_002C0308 *func_0017DE50(const char *path, const char *name, unsigned short *value);
 Class_002C0308 *func_0017DEF0(const char *path, const char *name, short *value);
 Class_002C0308 *func_0017DF90(const char *path, const char *name, unsigned char *value);
-// An entry named "FALSE" or "TRUE". Callers pass a whole word. The entry reads and writes
-// its low half as a signed short.
+// The names "FALSE" and "TRUE" go to the constructor. The setting uses the low
+// half of the word as a signed short.
 Class_002C0308 *func_0017E0A8(const char *path, const char *name, int *value);
 // The text in a buffer of the given size.
 Class_002C0308 *func_0017E0D8(const char *path, const char *name, char *value, int size);
 // The value is the address of a 32-bit hash. The size limits the text it is made from.
-Class_002C0308 *func_0017E170(const char *path, const char *name, char *value, int size);
-// The names end with null. The callers pass 0 last, and nothing reads the last two.
+Class_002C0308 *func_0017E170(const char *path, const char *name, unsigned int *value, int size);
+// All three callers pass zero last. The constructor ignores the names and the last argument.
 Class_002C0308 *func_0017E478(const char *path, const char *name, short *value,
                               const char **names, int);
 // Does nothing.
@@ -754,9 +746,9 @@ void func_0017E528(const char *path);
 void func_0017E530(void);
 // Make the group at this path the one in use.
 void func_0017E690(const char *path);
+// Find or create a group of kind 3 and restore the previous group.
 void func_0017E6B8(const char *path);
-// Find or create the group at this path and restore the previous group. Only the last
-// part of the path is created.
+// The same for kind 6. Both functions can create only the last part of the path.
 Class_002C03D0 *func_0017E6E0(const char *path);
 // The same as func_0017D948 with the path first. Restores the previous group.
 void func_0017E708(const char *path, Class_002C0458 *setting);
@@ -768,7 +760,7 @@ Class_002C0458 *func_0017E778(const char *path);
 // Still in assembly. A cursor is in one group and has its own root.
 void func_0017F1C8(void);
 void func_0017F448(Class_002C03D0 *group, Class_002C0458 *setting);
-void func_00180BC8(SettingCursor *cursor, const char *path);
+Class_002C03D0 *func_00180BC8(SettingCursor *cursor, const char *path);
 Class_002C03D0 *func_00180C50(SettingCursor *cursor, const char *path);
 void func_00180CD8(SettingCursor *cursor, Class_002C03D0 *root);
 void func_00180D08(SettingCursor *cursor, Class_002C03D0 *group);

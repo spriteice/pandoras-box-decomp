@@ -10,10 +10,11 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 59 parts. Its one object supplies 162
-  `cpp` ranges and 88 `.rodata` ranges with 18 jump tables, 56 vtables,
-  108 non-empty strings, two empty strings and three other constants.
-  One `.data` range holds three local statics for clip properties.
+- `src/game.cpp` includes 62 parts. Its one object supplies 175
+  `cpp` ranges and 97 `.rodata` ranges with 18 jump tables, 61 vtables,
+  111 non-empty strings, two empty strings and five other constants.
+  Two `.data` ranges hold three local statics for clip properties and
+  the name table for boolean settings.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
 - `src/game/soundBank.cpp` supplies 58 functions in four ordinary ranges.
@@ -81,11 +82,22 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/timeStep.cpp` has one near miss. It reads timer 0 twice and
   uses the first reading to measure the frame. The second starts the next
   interval. It stores the frame length in seconds and a scaled copy.
-- `src/game/setting.cpp` supplies ten functions in three ordinary ranges.
-  They add a setting to a group, read and write bit fields, define the
-  base class's empty slot 4 and create number settings by name or hash.
-  The inline block adds 41 functions for the base and five number classes.
-  The source also supplies their six vtables.
+- `src/game/setting.cpp` supplies 28 functions in eight ordinary ranges.
+  They start the settings system, find groups and entries by path, create
+  settings, read and write bit fields and transfer strings. The inline
+  block adds 63 functions for the base and nine derived classes. The source
+  supplies their ten vtables, the heap name "VFS" and the boolean name
+  table with its strings "FALSE" and "TRUE". The root path "/" is shared
+  with `scriptPlayer.cpp`.
+- `src/game/sharedPool.cpp` supplies four functions and the tables of item
+  sizes and counts. The first request that fits creates all twelve pools.
+  Each request takes the smallest size that fits.
+- `src/game/wadLists.cpp` supplies two functions. One selects the pools
+  for both lists of a wad. The other adds a group to the front of the
+  first list. The second list holds registry and instance pairs.
+- `src/game/namedSetting.cpp` supplies the two constructors for a short
+  with named values. They follow the other ordinary functions. The inline
+  block adds five methods from `setting.h`, which also supplies the vtable.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -329,7 +341,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Fifty-six tables link this way, starting with `Class_002BE9F8` (an ordinary
+Sixty-one tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -393,10 +405,15 @@ The action map `Class_002BAFC0` supplies its table through the destructor in
 slot 1. Slot 2 updates the axes and action masks.
 
 The setting base `Class_002C0308` has 13 slots. Slots 12 and 13 are pure.
-The four number classes hold pointers to a float (`Class_002BACF0`), an
-unsigned int (`Class_002BAD68`), an int (`Class_002BADE0`) or an unsigned
+Six number classes hold pointers to a float (`Class_002BACF0`), an
+unsigned int (`Class_002BAD68`), an int (`Class_002BADE0`), a short
+(`Class_002BAE58`), an unsigned char (`Class_002BAF48`) or an unsigned
 short (`Class_002C0290`). The last is also the base of `Class_002C01A0`.
 It stores a float in 16 bits and transfers it as a full float.
+
+`Class_002C0128` tests and sets masked bits of a word. `Class_002C00B0`
+transfers text or reads text to make a hash. `Class_002BAC78` transfers
+a short. Its constructors take a table of names but keep no copy of it.
 
 Once the source defines a class's first ordinary virtual, or refers to a
 table whose virtuals are all inline, the object holds the table. `config/`

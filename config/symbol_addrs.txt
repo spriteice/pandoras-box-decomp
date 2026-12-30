@@ -516,8 +516,8 @@ __14Class_002C0128UiPUiUi = 0x0017E040; // type:func size:0x68
 func_0017E0A8 = 0x0017E0A8; // type:func size:0x28
 func_0017E0D8 = 0x0017E0D8; // type:func size:0x98
 func_0017E170 = 0x0017E170; // type:func size:0x98
-__14Class_002C00B0PCcPcii = 0x0017E210; // type:func size:0x98
-__14Class_002C00B0UiPcii = 0x0017E2A8; // type:func size:0x98
+__14Class_002C00B0PCcPcib = 0x0017E210; // type:func size:0x98
+__14Class_002C00B0UiPcib = 0x0017E2A8; // type:func size:0x98
 Transfer__14Class_002C00B0P14Class_002C03A8i = 0x0017E340; // type:func size:0x138
 func_0017E478 = 0x0017E478; // type:func size:0xA8
 func_0017E528 = 0x0017E528; // type:func size:0x8
@@ -925,6 +925,11 @@ _vt$14Class_002BFCF0 = 0x002BFCF0; // size:0x20
 _vt$14Class_002BFD10 = 0x002BFD10; // size:0x20
 _vt$14Class_002BFD30 = 0x002BFD30; // size:0x20
 _vt$14Class_002BFD50 = 0x002BFD50; // size:0xC0
+_vt$14Class_002C00B0 = 0x002C00B0; // size:0x78
+_vt$14Class_002C0128 = 0x002C0128; // size:0x78
+_vt$14Class_002C01A0 = 0x002C01A0; // size:0x78
+_vt$14Class_002C0290 = 0x002C0290; // size:0x78
+_vt$14Class_002C0308 = 0x002C0308; // size:0x78
 _vt$14Class_002C03A8 = 0x002C03A8; // size:0x28
 _vt$14Class_002C0480 = 0x002C0480; // size:0xC0
 _vt$14Class_002C0540 = 0x002C0540; // size:0xE0
@@ -1002,11 +1007,10 @@ _vt$14Class_002BD6E8 = 0x002BD6E8; // size:0xE0
 _vt$14Class_002BD7C8 = 0x002BD7C8; // size:0xE0
 _vt$14Class_002BFA70 = 0x002BFA70; // size:0xC0
 _vt$14Class_002BFE10 = 0x002BFE10; // size:0xE0
-_vt$14Class_002C00B0 = 0x002C00B0; // size:0x78
-_vt$14Class_002C0128 = 0x002C0128; // size:0x78
-_vt$14Class_002C01A0 = 0x002C01A0; // size:0x78
-_vt$14Class_002C0290 = 0x002C0290; // size:0x78
-_vt$14Class_002C0308 = 0x002C0308; // size:0x78
+
+// The setting group still has its table and operator delete in assembly.
+_vt$14Class_002C03D0 = 0x002C03D0; // size:0x60
+__dl__14Class_002C03D0Pv = 0x002399F8; // type:func size:0x30
 
 // The stack of lists in use. Its index is at offset 0x40.
 D_002FDDC8 = 0x002FDDC8; // size:0x44
@@ -1105,12 +1109,14 @@ func_00188688 = 0x00188688; // type:func size:0x1B0
 // of their segment, splat merged each start into the two words before it
 // (docs/build.md#traps).
 func_0011EF28 = 0x0011EF28; // type:func
-func_0017E040 = 0x0017E040; // type:func
 func_00187508 = 0x00187508; // type:func
 func_001B54A0 = 0x001B54A0; // type:func
 func_001CA928 = 0x001CA928; // type:func
 func_001CA970 = 0x001CA970; // type:func
+func_001DCB38 = 0x001DCB38; // type:func
 func_001ED018 = 0x001ED018; // type:func
+func_00200060 = 0x00200060; // type:func
+func_00221720 = 0x00221720; // type:func
 func_0023B0B8 = 0x0023B0B8; // type:func
 func_0023C5E0 = 0x0023C5E0; // type:func
 
@@ -1316,15 +1322,15 @@ D_0029C718 = 0x0029C718; // size:0x4
 D_0029C71C = 0x0029C71C; // size:0x4
 D_0029C724 = 0x0029C724; // size:0x4
 D_0029C728 = 0x0029C728; // size:0x4
-D_0029C730 = 0x0029C730; // size:0xC
+settingBoolNames = 0x0029C730; // size:0xC
 D_0029C740 = 0x0029C740; // size:0x4
 D_0029C744 = 0x0029C744; // size:0x4
 D_0029C74C = 0x0029C74C; // size:0x4
 D_0029C750 = 0x0029C750; // size:0x30
 D_0029C784 = 0x0029C784; // size:0x4
 D_0029C788 = 0x0029C788; // size:0x4
-D_002B2CB0 = 0x002B2CB0; // size:0x30
-D_002B2CE0 = 0x002B2CE0; // size:0x30
+sharedPoolItemSizes = 0x002B2CB0; // size:0x30
+sharedPoolItemCounts = 0x002B2CE0; // size:0x30
 D_0032EC4C = 0x0032EC4C; // size:0x4
 D_002FD970 = 0x002FD970; // size:0x40
 D_002FD9C0 = 0x002FD9C0; // size:0x380
