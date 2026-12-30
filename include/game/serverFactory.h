@@ -106,6 +106,7 @@ struct Class_002BB268 : ServerManager {
     unsigned int nextId;            // 0x30  Slot10 assigns it when Type() is zero
 
     Class_002BB268(const ServerGroupRecord *record) : ServerManager(record), nextId(0) {
+        // The original reads the capacity before it asks for the heap.
         unsigned int capacity = unk18;
         D_00334F44 = func_0013D910(func_0013E090(), 0xA4, capacity, 0, ALLOCATION_ALIGNMENT);
         D_00334F48 = func_0013D910(func_0013E090(), 0x14, 0x20, 0, ALLOCATION_ALIGNMENT);

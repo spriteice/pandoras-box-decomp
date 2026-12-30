@@ -8,7 +8,7 @@
 
 // Only the order in Slot16 shows the assert. The wad supplies the pointer
 // before the address of the stack is formed.
-inline void PushWadLists(WadLists *lists) {
+static inline void PushWadLists(WadLists *lists) {
     GAME_ASSERT();
     D_002FDDC8.Push(lists);
 }
@@ -129,7 +129,7 @@ Class_002C0978 *Class_002BD6E8::Slot19(const ServerGroupRecord *record) {
     case 2:
         return new Class_002BC9E8(record);
     default:
-        // The common exit is padded after the unknown type.
+        // The padded common exit shows the assert for an unknown type.
         GAME_ASSERT();
         return 0;
     }
