@@ -52,8 +52,8 @@ struct ScriptStack {
     void func_00144450(const char *text, int size);
 
     // Remove the last entry and give its type and a pointer to its data, which a later push
-    // can write over. Nothing checks for an empty stack. The padded label after
-    // ACTION_IF and the two stack slots in each conversion suggest an assert.
+    // can write over. Nothing checks for an empty stack. The padded label after ACTION_IF
+    // and the stores of both results to the stack in each conversion suggest an assert.
     void Pop(int *type, const void **value) {
         GAME_ASSERT();
         count--;

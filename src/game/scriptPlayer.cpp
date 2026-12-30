@@ -424,9 +424,11 @@ const float EQUAL_TOLERANCE = 0.000001f;
 
 // Run until a zero action. The object must be a clip or have one as an ancestor.
 // Actions from 0x80 carry a 16-bit length. Jumps start at the end of the operands.
-// ACTION_SET_TARGET and ACTION_SET_TARGET_2 can leave target null. Actions that
-// need it skip playback changes and commands. Stack operations and explicit
-// paths from the original clip still work.
+// All paths start at the original clip, not at the current target, so an empty path
+// in ACTION_SET_TARGET or ACTION_SET_TARGET_2 gives that clip back. Both can leave
+// target null. Then playback changes, commands and new variable values are dropped,
+// and every variable reads as an empty string, even one named with a path. Properties
+// and a frame named with a path still work.
 // Pushes and pops never check the stack bounds. For an unknown property,
 // ACTION_GET_PROPERTY pushes a type and pointer that the getter never set.
 extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
@@ -717,7 +719,7 @@ extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
             }
             break;
         }
-        // Both wait actions ignore the skip count, as if every frame were loaded.
+        // Both wait actions ignore the frame and the skip count, as if every frame were loaded.
         case ACTION_WAIT_FOR_FRAME:
             code += 3;
             break;

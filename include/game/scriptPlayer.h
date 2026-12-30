@@ -19,7 +19,7 @@ struct Class_002C2E30 {
     virtual int Slot1(const char *text, int *type, char **value);
     virtual int Slot2(const char *text, int type, const void *data);
     // Run a command. The player ignores the return code.
-    virtual int Slot3(const char *text, const char *target, int number);
+    virtual int Slot3(const char *text, const char *arguments, int number);
     // The result of the command with this number as text, or null.
     virtual char *Slot4(int number);
     // Update the handler before the player visits the clips.
@@ -113,7 +113,9 @@ enum ScriptProperty {
     PROPERTY_SOUND_BUFFER_TIME = 18,
 };
 
-// A jump queues the frame's actions even if the clip stops on its current frame.
+// Without a flag a playing clip also moves to nextFrame. PLAYBACK_STOP alone keeps the
+// frame. PLAYBACK_JUMP moves there before stopping, and queues the frame's actions even
+// if the frame stays the same.
 const int PLAYBACK_PLAY = 1;
 const int PLAYBACK_STOP = 2;
 const int PLAYBACK_JUMP = 0x80;
@@ -125,7 +127,7 @@ struct Class_002BF4C0 : Class_002BF4E0 {
     unsigned int frame;            // 0x10  starts at -1 before the first update
     int nextFrame;                 // 0x14
     int playbackFlags;             // 0x18  PLAYBACK_PLAY or PLAYBACK_STOP, optionally with
-                                   //       PLAYBACK_JUMP to nextFrame. Cleared when processed.
+                                   //       PLAYBACK_JUMP. Cleared when processed.
     ScriptClipData *data;          // 0x1C
     ScriptPlayer *player;          // 0x20
     ScriptVariableTable variables; // 0x24
