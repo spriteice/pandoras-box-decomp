@@ -845,6 +845,11 @@ itself is in [classes.md](classes.md#layout).
 - A `while` can pad a forward target at the jump to its first test.
   In `func_001769F8` the compiler aligns that jump to eight bytes and the
   loop body to four. The loop alone explains the padding.
+- The address of a global pointer kept in a register of its own for one later
+  read can mean an inline accessor that returns the pointer by reference.
+  `func_00176FC8` needs one in `stdTreeNode::SetParent` and one that returns by
+  value in the tree's own functions (`include/game/stdTree.h`). No single
+  accessor tried matches all of the tree. The original declarations are unknown.
 
 ## Running the survey
 

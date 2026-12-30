@@ -29,6 +29,16 @@ struct stdTreeNode {
         return (void *)(m_value & TREE_NODE_VALUE_MASK);
     }
 
+    // Returns the bit itself. As a bool, func_00176CF8 is shorter.
+    unsigned int IsRed() const {
+        return m_value & TREE_NODE_RED;
+    }
+
+    // Keeps the color.
+    void SetValue(void *value) {
+        m_value = ((unsigned int)value & TREE_NODE_VALUE_MASK) | (m_value & TREE_NODE_RED);
+    }
+
     static void *operator new(unsigned int size);
     static void operator delete(void *p);
 
@@ -38,18 +48,23 @@ struct stdTreeNode {
     }
 
     // Order matters. Calls to methods defined later in the class stay out of line.
-    static stdTreeNode *Sentinel() {
-        if (!D_0029C4B4) {
-            D_0029C4B4 = new stdTreeNode;
-            D_0029C4B4->m_key = 0;
-            D_0029C4B4->m_value = 0;
-            unsigned int index = IndexOf(D_0029C4B4);
-            D_0029C4B4->m_parent = index;
-            D_0029C4B4->m_left = index;
-            D_0029C4B4->m_right = index;
-            D_0029C4B4->func_00239168();
-        }
+    static stdTreeNode *const &CreateSentinel() {
+        D_0029C4B4 = new stdTreeNode;
+        D_0029C4B4->m_key = 0;
+        D_0029C4B4->m_value = 0;
+        unsigned int index = IndexOf(D_0029C4B4);
+        D_0029C4B4->m_parent = index;
+        D_0029C4B4->m_left = index;
+        D_0029C4B4->m_right = index;
+        D_0029C4B4->func_00239168();
         return D_0029C4B4;
+    }
+
+    // Returns the pointer by reference, the tree's own accessor by value.
+    // func_00176FC8 shows the difference in SetParent, where the address of
+    // the pointer stays in a register. SetLeft and SetRight match with both.
+    static stdTreeNode *const &Sentinel() {
+        return D_0029C4B4 ? D_0029C4B4 : CreateSentinel();
     }
 
     stdTreeNode *Parent() const {
@@ -120,10 +135,21 @@ struct stdTree {
 
     stdTree() : m_root(0) {
     }
+
+    // By value. With the node's accessor here the rotations, the search and
+    // the insertion do not match.
+    static stdTreeNode *Sentinel() {
+        if (!D_0029C4B4) {
+            stdTreeNode::CreateSentinel();
+        }
+        return D_0029C4B4;
+    }
 };
 
 extern "C" stdTreeNode *func_001769F8(stdTree *tree, unsigned int key);
 extern "C" stdTreeNode *func_00176C58(stdTree *tree, void *value, unsigned int key);
+extern "C" void func_00176CF8(stdTree *tree, stdTreeNode *node);
+extern "C" void func_00176FC8(stdTree *tree, stdTreeNode *node, unsigned int key);
 extern "C" void func_00177B80(stdTree *tree, stdTreeNode *node);
 // Make the pool of the nodes on a heap of its own.
 extern "C" void func_00175CD0(void);
