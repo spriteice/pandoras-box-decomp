@@ -658,7 +658,7 @@ _vt$14Class_002C0700 = 0x002C0700; // size:0xE0
 // Next context list index.
 D_0029BE08 = 0x0029BE08; // size:0x4
 
-// Sound settings. func_00172778 passes most of them on under these names, and
+// Sound settings named by func_00172778 and func_00174768.
 // reverbPresetNames holds the names of the presets.
 soundDoppler = 0x0029C304; // size:0x4
 soundDirectionality = 0x0029C308; // size:0x4
@@ -668,6 +668,12 @@ reverbPresets = 0x0029C350; // size:0x20
 overrideReverb = 0x0029C378; // size:0x4
 soundSlowMoScale = 0x0029C37C; // size:0x4
 soundSlowMoMaxSlew = 0x0029C380; // size:0x4
+soundUnderwaterVolumeScale = 0x0029C494; // size:0x4
+soundUnderwaterPitchOffset = 0x0029C498; // size:0x4
+soundUnderwaterMusicVolScale = 0x0029C49C; // size:0x4
+soundUnderwaterTweenTime = 0x0029C4A0; // size:0x4
+soundMicMaxDistance = 0x0029C4A4; // size:0x4
+soundMicBoomRatio = 0x0029C4A8; // size:0x4
 
 // The registry's count and its pool.
 D_0029BE0C = 0x0029BE0C; // size:0x1

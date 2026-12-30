@@ -12,8 +12,8 @@ extern "C" {
 int func_0026B6D0(int flags);
 // Poll for completion and run callbacks. Returns 1 while busy.
 int func_0026B918(void);
-// Send one word without waiting.
-void func_0026BD58(int value);
+// Queue the sound mode as one word in command 0xB, with no callback.
+void func_0026BD58(int mode);
 
 // Set up, close, start and query the movie sound stream.
 int func_0026C848(int size, int, int step, int, int, int kind);

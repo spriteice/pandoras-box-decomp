@@ -344,15 +344,15 @@ void func_00173798(PlayingSound *playing, const Sound *sound) {
     }
 }
 
-// The assert pads the join after the stop in Slot24 of the server.
-static inline void QueueStop(const PlayingSound *playing, int now) {
+// The assert pads the join after the stop in both Slot3 and Slot24.
+static inline void QueueStop(unsigned int handle, int now) {
     GAME_ASSERT();
-    func_0026C980(SMPD, SMPD_SOUND_STOP, playing->params.handle, now, 0, 0, 0);
+    func_0026C980(SMPD, SMPD_SOUND_STOP, handle, now, 0, 0, 0);
 }
 
 void func_001737F8(PlayingSound *playing) {
     if (playing->params.handle) {
-        QueueStop(playing, 1);
+        QueueStop(playing->params.handle, 1);
         playing->params.handle = 0;
         playing->state = SOUND_IDLE;
     }
@@ -465,7 +465,7 @@ int Class_002BE470::Slot24(Class_002C0978 *item) {
         bool stop = playing->id.Loops() || playing->state == SOUND_STOP ||
                     (playing->soundFlags & 0x800);
         if (stop) {
-            QueueStop(playing, 0);
+            QueueStop(playing->params.handle, 0);
         }
         playing->params.handle = 0;
         playing->state = SOUND_IDLE;
@@ -492,7 +492,7 @@ static inline short Louder(short a, short b) {
     return a < b ? b : a;
 }
 
-// The louder of the two channels.
+// The largest positive channel volume, or zero if neither is positive.
 static inline short MaxVolume(const PlayingSound *playing) {
     short most = 0;
     for (int i = 0; i < 2; i++) {
@@ -501,20 +501,10 @@ static inline short MaxVolume(const PlayingSound *playing) {
     return most;
 }
 
-// Queue the start. The driver gets the sound's parameters, its id and the flags as one block.
-static inline void QueueStart(const SoundDriverParams &params, SoundId id, unsigned int flags,
-                              SndCallback callback, long user) {
-    SoundStartRequest request;
-    request.params = params;
-    request.id = id;
-    request.flags = flags;
-    func_0026CA90(SMPD, SMPD_SOUND_START, sizeof(request), &request, callback, user);
-}
-
 // Start, update and stop the active sounds. One that still waits for the driver's reply is
 // left for a later update.
 void Class_002BE470::Slot3() {
-    // Nothing is left of what this did with each bank.
+    // Only the walk over the bank links remains.
     for (SoundBankIterator it(&banks); it.More(); it.Advance()) {
     }
     ManagerIterator it(first);
@@ -532,7 +522,7 @@ void Class_002BE470::Slot3() {
             playing->id.value = 0;
             continue;
         }
-        int volume = MaxVolume(playing);
+        short volume = MaxVolume(playing);
         bool audible = volume > 0 ||
                        (playing->soundFlags & SOUND_PLAY_WHEN_SILENT);
         if (playing->waiting) {
@@ -546,14 +536,10 @@ void Class_002BE470::Slot3() {
             if (!audible && playing->state == SOUND_PLAYING) {
                 playing->state = SOUND_STOP;
             }
-            // The original loads the handle again and keeps it for the call.
-            int handle = playing->params.handle;
-            if (handle && playing->state != SOUND_IDLE &&
+            if (playing->params.handle && playing->state != SOUND_IDLE &&
                 (playing->state == SOUND_START || playing->state == SOUND_STOP || !audible)) {
                 if (playing->state != SOUND_STOPPING) {
-                    // The label after this block is padded.
-                    GAME_ASSERT();
-                    func_0026C980(SMPD, SMPD_SOUND_STOP, handle, 0, 0, 0, 0);
+                    QueueStop(playing->params.handle, 0);
                     playing->params.handle = 0;
                 }
             }
@@ -572,7 +558,13 @@ void Class_002BE470::Slot3() {
                 }
                 playing->waiting = D_0029C3A4;
                 playing->params.handle = SOUND_HANDLE_PENDING;
-                QueueStart(playing->params, playing->id, flags, func_001738D8, (long)playing);
+                SoundId id = playing->id;
+                SoundStartRequest request;
+                request.params = playing->params;
+                request.id = id;
+                request.flags = flags;
+                func_0026CA90(SMPD, SMPD_SOUND_START, sizeof(request), &request,
+                              func_001738D8, (long)playing);
                 playing->state = SOUND_PLAYING;
                 if (!playing->id.Loops()) {
                     playing->soundFlags &= ~SOUND_RESTART;
@@ -599,27 +591,19 @@ void Class_002BE470::Slot3() {
     }
 }
 
-// Set 0x1000 on an entry that has 0x2000.
-static inline void MarkEntry(WadEntry *entry) {
-    if (entry->flags & 0x2000) {
-        entry->flags |= 0x1000;
-    }
-}
-
-// Make a bank or a driver file. Either keeps the file in the pending slot, without freeing
-// it afterwards.
+// Hold the file until the driver is done with it. The wad loader owns the buffer.
 ItemHeader *Class_002BE470::Slot10(WadEntry *entry, const ItemHeader *data) {
     switch (data->Type()) {
     case SOUND_BANK_KIND:
     case 3: {
-        MarkEntry(entry);
+        entry->MarkIfAllocated();
         func_00172CC8(data, 0);
         // The name's address is formed before the allocation.
         const char *name = entry->name;
         return new SoundBank(name, static_cast<const SoundBankFile *>(data), this);
     }
     case SOUND_DRIVER_FILE_KIND: {
-        MarkEntry(entry);
+        entry->MarkIfAllocated();
         func_00172CC8(data, 0);
         SoundDriverFile *file = new SoundDriverFile(entry, data);
         driverFiles.PushBack(file);
@@ -650,14 +634,14 @@ int Class_002BE390::Slot24(Class_002C0978 *server) {
     return Class_002C3040::Slot24(server);
 }
 
-// Pass on a value that differs from the last one. The assert at entry keeps the register
+// Send the sound mode only when it changes. The assert at entry keeps the register
 // saves ahead of the load and pads the label after the test.
-void func_001746D8(int value) {
+void func_001746D8(int mode) {
     GAME_ASSERT();
-    if (D_0029C44C != value) {
-        func_0026BD58(value);
-        D_0029C44C = value;
-        D_0029C448 = value;
+    if (D_0029C44C != mode) {
+        func_0026BD58(mode);
+        D_0029C44C = mode;
+        D_0029C448 = mode;
     }
 }
 
@@ -665,9 +649,9 @@ int func_00174728(int index) {
     return D_00334F20[index];
 }
 
-// The update that finds D_0029C48C set clears it.
-void func_00174740(int index, int value) {
-    D_00334F20[index] = value;
+// Make the next group update recalculate the driver volumes.
+void func_00174740(int index, int scale) {
+    D_00334F20[index] = scale;
     D_0029C48C = 1;
 }
 
@@ -676,10 +660,10 @@ void func_00174768() {
     func_0017E6E0(D_0029C490);
     func_00172778(D_0029C490);
     func_0017E528(D_0029C490);
-    func_0017DDB0(D_0029C490, "Underwater Volume Scale", &D_0029C494);
-    func_0017DDB0(D_0029C490, "Underwater Pitch Offset", &D_0029C498);
-    func_0017DDB0(D_0029C490, "Underwater Music Vol Scale", &D_0029C49C);
-    func_0017DB30(D_0029C490, "Underwater Tween Time", &D_0029C4A0);
-    func_0017DB30(D_0029C490, "Mic Max Distance", &D_0029C4A4);
-    func_0017DB30(D_0029C490, "Mic Boom Ratio", &D_0029C4A8);
+    func_0017DDB0(D_0029C490, "Underwater Volume Scale", &soundUnderwaterVolumeScale);
+    func_0017DDB0(D_0029C490, "Underwater Pitch Offset", &soundUnderwaterPitchOffset);
+    func_0017DDB0(D_0029C490, "Underwater Music Vol Scale", &soundUnderwaterMusicVolScale);
+    func_0017DB30(D_0029C490, "Underwater Tween Time", &soundUnderwaterTweenTime);
+    func_0017DB30(D_0029C490, "Mic Max Distance", &soundMicMaxDistance);
+    func_0017DB30(D_0029C490, "Mic Boom Ratio", &soundMicBoomRatio);
 }

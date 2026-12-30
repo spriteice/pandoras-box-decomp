@@ -19,8 +19,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/soundBank.cpp` supplies 47 functions in four ranges. They cover
   banks, driver files, sound references, playing sounds, their server and
   its manager. Five more functions in the inline block construct a sound link
-  and the server's three lists and destroy the manager. Its data are the two
-  vtables, the jump table of the server's update and the names of six settings.
+  and the server's three lists and destroy the manager. The same source supplies
+  two vtables, the update's jump table, two bank name strings and six setting names.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |

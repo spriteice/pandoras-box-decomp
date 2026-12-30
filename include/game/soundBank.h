@@ -181,24 +181,25 @@ extern int D_0029C394;              // next sound to request, -1 when no bank is
 extern DriverFileStatus *D_0029C398; // in the status block
 extern int D_0029C39C;              // the lowest nonzero values seen in the status block
 extern int D_0029C3A0;
-extern unsigned int D_0029C3A4;     // number of the current update, 1 to 0xFF
+extern unsigned int D_0029C3A4;     // zero before the first update, then cycles from 1 to 0xFF
 extern int D_0029C3A8;              // reply to the opening 0x1A, cleared by the closing reply
 extern int D_0029C3AC;              // update number sent with the last closing 0x1A
 extern int D_0029C3B0;              // last result returned for a closing 0x1A
 extern int D_0029C3B4;              // sounds skipped in this update because they wait for a reply
-extern short D_0029C448;            // the low half of D_0029C44C
-extern int D_0029C44C;              // the value last passed to func_0026BD58, -1 at first
-extern int D_0029C48C;              // set when a value in D_00334F20 changes
+extern short D_0029C448;            // sound mode checked against the last one sent each update
+extern int D_0029C44C;              // last mode sent to the driver, initially -1
+extern int D_0029C48C;              // set on every volume scale write, cleared by the group update
 extern const char *D_0029C490;      // "/System/Sound", where the settings are listed
-extern int D_0029C494;              // the sound settings of func_00174768, by the names there
-extern int D_0029C498;
-extern int D_0029C49C;
-extern float D_0029C4A0;
-extern float D_0029C4A4;
-extern float D_0029C4A8;
+extern int soundUnderwaterVolumeScale;
+extern int soundUnderwaterPitchOffset;
+extern int soundUnderwaterMusicVolScale;
+extern float soundUnderwaterTweenTime;
+extern float soundMicMaxDistance;
+extern float soundMicBoomRatio;
 extern int D_0029C804;              // files held in the slot
 extern SoundBankList D_002FD8C8;    // banks being loaded
-extern int D_00334F20[4];           // the first three start at SOUND_SCALE_ONE
+// The group sets three scales to SOUND_SCALE_ONE. Music uses 0 and other sounds use 1.
+extern int D_00334F20[3];
 
 extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
 extern "C" void func_00172D08(void);
@@ -210,9 +211,9 @@ extern "C" void func_001733C0(void);
 extern "C" void func_001733D8(void);
 extern "C" void func_00173480(int result, long user);
 extern "C" void func_00173490(int result, long user);
-extern "C" void func_001746D8(int value);
+extern "C" void func_001746D8(int mode);
 extern "C" int func_00174728(int index);
-extern "C" void func_00174740(int index, int value);
+extern "C" void func_00174740(int index, int scale);
 extern "C" void func_00174768(void);
 
 #endif

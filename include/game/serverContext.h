@@ -691,11 +691,22 @@ struct Class_002C0620;
 struct wadContext;
 struct ItemServerRecord;
 
+// The wad loader sets this when it allocates a buffer to assemble the data.
+const unsigned int WAD_ENTRY_ALLOCATED = 0x2000;
+
 struct WadEntry {
-    unsigned short unk0;            // 0x0
+    unsigned short type;            // 0x0  selects the wad handler
     unsigned short flags;           // 0x2
     int size;                       // 0x4
     char name[24];                  // 0x8
+
+    // Several handlers set this bit. The loader tests 0x4000 to leave
+    // the buffer with the handler.
+    void MarkIfAllocated() {
+        if (flags & WAD_ENTRY_ALLOCATED) {
+            flags |= 0x1000;
+        }
+    }
 };
 
 struct ServerRecord : ItemRecord {
