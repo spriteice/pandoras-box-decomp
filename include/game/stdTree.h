@@ -151,6 +151,7 @@ extern "C" stdTreeNode *func_00176C58(stdTree *tree, void *value, unsigned int k
 extern "C" void func_00176CF8(stdTree *tree, stdTreeNode *node);
 extern "C" void func_00176FC8(stdTree *tree, stdTreeNode *node, unsigned int key);
 extern "C" void func_00177B80(stdTree *tree, stdTreeNode *node);
+extern "C" void func_001785F0(stdTree *tree, stdTreeNode *node);
 // Make the pool of the nodes on a heap of its own.
 extern "C" void func_00175CD0(void);
 
