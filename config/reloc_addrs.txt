@@ -67,6 +67,20 @@ rom:0x7722C reloc:MIPS_LO16 symbol:D_0029C4B4
 rom:0x77248 reloc:MIPS_LO16 symbol:D_0029C4B4
 rom:0x7726C reloc:MIPS_LO16 symbol:D_0029C4B4
 
+// func_001763E8: the same four lookups in the right rotation.
+rom:0x776D4 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x776F0 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77714 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77724 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77740 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77764 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x777E8 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77804 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77828 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x7783C reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x77858 reloc:MIPS_LO16 symbol:D_0029C4B4
+rom:0x7787C reloc:MIPS_LO16 symbol:D_0029C4B4
+
 // func_00189020: five low halves whose high half was set before the loop or before
 // a branch.
 rom:0x8A170 reloc:MIPS_LO16 symbol:D_002FDE10

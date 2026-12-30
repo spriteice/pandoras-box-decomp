@@ -129,5 +129,7 @@ extern "C" void func_00177B80(stdTree *tree, stdTreeNode *node);
 extern "C" void func_00175CD0(void);
 
 extern "C" void func_00175DD8(stdTree *tree, stdTreeNode *node);
+extern "C" void func_001763E8(stdTree *tree, stdTreeNode *node);
+extern "C" void func_00176B28(stdTree *tree, stdTreeNode *node);
 
 #endif
