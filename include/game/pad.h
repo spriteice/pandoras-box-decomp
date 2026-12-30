@@ -13,7 +13,7 @@ const unsigned int PAD_SELECT = 0x100;
 const unsigned int PAD_L3 = 0x200;
 const unsigned int PAD_START = 0x800;
 
-// Indices of the motors for func_0017BF20.
+// Indices of the motors for Pad::SetValue.
 const int PAD_MOTOR_1 = 0x14;
 const int PAD_MOTOR_2 = 0x15;
 
@@ -33,7 +33,8 @@ const int PAD_TYPE_NONE = 0;
 const int PAD_TYPE_1 = 1;
 const int PAD_TYPE_7 = 7;
 
-// func_0017C440 smooths both axes and scales the direction by the magnitude.
+struct Pad;
+
 struct PadStick {
     float smoothX;                  // 0x0
     float smoothY;                  // 0x4
@@ -45,6 +46,8 @@ struct PadStick {
     float y;                        // 0x1C
 
     PadStick();
+    // Smooth both axes and scale the direction by the magnitude.
+    void Update(Pad *pad, int xIndex, int yIndex);
 };
 
 struct Pad {
@@ -72,18 +75,30 @@ struct Pad {
     Pad();
     // Let go of every button and centre the sticks.
     void Reset();
+    // Set a value and its bit in the buttons. The value for the first motor
+    // becomes 0 or 1.
+    void SetValue(int index, unsigned char value);
     // Add the buttons that went down to the history.
     void UpdateHistory();
     // Once any sequence matches, all tests succeed until UpdateHistory clears the flag.
     int FindSequence(unsigned int sequence);
+    void Open(int port, int slot);
     void Disconnect();
     // Read the buttons and sticks and send the motors' values.
     void Read();
 
-    // The assert pads the branch without a table in the action map.
+    // The assert pads the branch without a table in the action map and
+    // the join after the first angle fold in PadStick::Update.
     unsigned char Value(int index) {
         GAME_ASSERT();
         return values[index];
+    }
+
+    // Only the order in func_0017C398 shows the assert. Without it the loop
+    // counter advances before the first stick update.
+    PadStick &Stick(int index) {
+        GAME_ASSERT();
+        return sticks[index];
     }
 
     // The assert pads the join after the button value choice in Read.
@@ -116,6 +131,9 @@ struct Pad {
 
 // Index in values for each pressure byte in the library's data.
 extern const int D_0029C610[PAD_PRESSURE_COUNT];
+// The buttons held on either pad, now and at the reading before.
+extern unsigned int D_0029C600;
+extern unsigned int D_0029C604;
 extern Pad D_002FD9C0[PAD_COUNT];
 
 // The sound group, func_0021EBF8 and func_0021F638 all add the offset of pad 1
@@ -125,13 +143,14 @@ static inline Pad &PadAt(int index) {
 }
 
 extern "C" {
+// Read the buttons of both pads.
+void func_0017BE48(void);
+// Start the pad library and open both pads.
+void func_0017BFF0(void);
 // Close both pads and end the pad library.
 void func_0017C050(void);
-// Read both pads.
+// Read both pads and their sticks.
 void func_0017C398(void);
-// Set the value of an index and its bit in the buttons. The value for the first motor
-// becomes 0 or 1.
-void func_0017BF20(Pad *pad, int index, unsigned char value);
 }
 
 #endif

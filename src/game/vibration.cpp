@@ -1,3 +1,4 @@
+#include "game/math.h"
 #include "game/timeStep.h"
 #include "game/vibration.h"
 
@@ -148,7 +149,7 @@ void Vibration::Update() {
     // Only the order shows the assert. Without it the arguments of the wave and the
     // pad call are prepared in another order. Motor 2 has none.
     GAME_ASSERT();
-    func_0017BF20(controller, PAD_MOTOR_1, value1);
+    controller->SetValue(PAD_MOTOR_1, value1);
 
     step = waves.motor2.frequency * D_0029C64C;
     phase2 += step;
@@ -160,5 +161,5 @@ void Vibration::Update() {
     }
     int value2 = (int)(func_0017B288(waves.motor2.kind, phase2)
                        * waves.motor2.amplitude + waves.motor2.offset);
-    func_0017BF20(controller, PAD_MOTOR_2, value2);
+    controller->SetValue(PAD_MOTOR_2, value2);
 }

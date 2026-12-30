@@ -880,6 +880,11 @@ itself is in [classes.md](classes.md#layout).
 - A test of one button can take the button's index and build the mask after its
   assert (`Pad::PressedIndex` in `include/game/pad.h`). With the mask built by
   the caller and passed to `Pad::Pressed`, the action map's update differs.
+- In `PadStick::Update` both calls to `Pad::Value` come before either axis
+  is smoothed. If X is smoothed before Y is read, the compiler omits a
+  copy of X for the angle call and leaves the first fold without padding.
+  The assert in `Value` already aligns that join. Another just before the
+  fold changes four words.
 
 ## Running the survey
 

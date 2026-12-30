@@ -450,7 +450,5 @@ extern "C" bool func_00173528(Sound *sound);
 extern "C" int func_00173570(SoundReference *reference);
 // The driver's reply to a start or a change of a playing sound.
 extern "C" void func_001738D8(int handle, long user);
-// The angle of a direction, in radians.
-extern "C" float func_00183BF0(float x, float z);
 
 #endif

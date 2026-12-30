@@ -186,16 +186,12 @@ segments:
       - [0x7C1D0, asm, text_0017B1D0]  # ends of unused functions
       - [0x7C200, cpp, game/0017B200]  # pad vibration and action map
       - [0x7CBC8, cpp, game/0017BBC8]  # IOP startup
-      - [0x7CDE0, cpp, game/0017BDE0]  # Pad constructor
-      - [0x7CE48, asm, text_0017BE48]
-      - [0x7CED0, cpp, game/0017BED0]  # Pad reset
-      - [0x7CF20, asm, text_0017BF20]
-      - [0x7CF78, cpp, game/0017BF78]  # button history and sequence test
-      - [0x7CFE8, asm, text_0017BFE8]
-      - [0x7D0F8, cpp, game/0017C0F8]  # disconnect and read one pad
-      - [0x7D398, asm, text_0017C398]
-      - [0x7D418, cpp, game/0017C418]  # PadStick constructor
-      - [0x7D440, asm, text_0017C440]
+      - [0x7CDE0, cpp, game/0017BDE0]  # Pad
+      - [0x7CFE8, asm, text_0017BFE8]  # end of an unused function
+      - [0x7CFF0, cpp, game/0017BFF0]  # pads and their sticks, wad entries built in memory
+      - [0x7D790, asm, text_0017C790]
+      - [0x7D808, cpp, game/0017C808]  # finish a wad entry
+      - [0x7D860, asm, text_0017C860]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
