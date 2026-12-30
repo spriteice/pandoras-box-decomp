@@ -125,8 +125,7 @@ void stdDynaStringDB::func_00175B08(const char *name, void *value) {
     func_00175828(name, 1)->m_value = value;
 }
 
-// Only the order of the argument copies before allocation shows the assert
-// here and in the insertion by hash. Both save the database pointer last.
+// Only the instruction order shows the assert here and in func_00175BA0.
 unsigned int stdDynaStringDB::func_00175B38(const char *name, void *value) {
     GAME_ASSERT();
     stdDynaStringNode *node = new stdDynaStringNode(name, value);
@@ -151,11 +150,11 @@ void stdDynaStringDB::func_00175C78(unsigned int hash) {
     Remove(hash);
 }
 
-// The 8000 nodes leave 0x2BC bytes in the heap for overhead.
+// The nodes take all but 0x2BC bytes of the memory for the heap.
 void func_00175CD0() {
     if (!D_0029C4B8) {
-        // The padded join also fits an assert after restoring the heap.
-        // One just after pool creation stores the pool before reading its heap.
+        // The padded label at the end shows an assert. One after the heap is
+        // restored matches too.
         GAME_ASSERT();
         Heap *saved = func_0013E090();
         void *mem = func_0013DC78(D_0032F198, TREE_NODE_HEAP_SIZE, ALLOCATION_ALIGNMENT);

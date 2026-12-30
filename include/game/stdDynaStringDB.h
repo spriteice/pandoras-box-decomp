@@ -31,9 +31,8 @@ struct stdDynaStringDB {
         return node;
     }
 
-    // Removal assumes the key exists and leaves m_notFound alone.
-    // Only the order shows the assert. Both callers read the value
-    // before forming the mask that clears its top bit.
+    // The hash must be in the tree. m_notFound does not change.
+    // Only the instruction order shows the assert.
     void Remove(unsigned int hash) {
         stdTreeNode *node = func_001769F8(&m_tree, hash);
         GAME_ASSERT();
@@ -45,11 +44,11 @@ struct stdDynaStringDB {
     stdDynaStringNode *GetDynaStringNode(const char *name);
     stdDynaStringNode *func_001758F8(unsigned int hash);
     int func_00175A70(const char *name);
-    // This getter and the setter require an existing entry.
+    // This and func_00175B08 need an existing entry.
     void *func_00175A90(const char *name);
     // Both return null on a miss. A stored value can also be null.
-    // The hash lookup takes the key as supplied. Sound references hash
-    // the whole name, while the name lookup copies at most DYNA_STRING_LENGTH.
+    // Sound references pass func_00175780(name, 0) as the hash. That is the
+    // stored one only for names shorter than DYNA_STRING_LENGTH.
     void *func_00175AB0(const char *name);
     void *func_00175AD8(unsigned int hash);
     void func_00175B08(const char *name, void *value);
