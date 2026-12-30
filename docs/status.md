@@ -76,10 +76,9 @@ Functions marked `FAKEMATCH`: 0.
 
 ## Suggested next work
 
-- Continue with the constructor of the sound group `Class_002BE2D0` at
-  `0x00174830`. Slot 22 at `0x00174BF8` makes the manager `Class_002BE390`.
-  Slot 3 at `0x00174D30` sends the update number in `D_0029C3A4` to the
-  driver before and after the manager's update.
+- Continue with the fades of the driver groups. `func_00175148` sets a record
+  in `D_003049B0`, which slot 3 of the sound group `Class_002BE2D0` counts up
+  or down. `func_00175258` reads the mask of silent groups in `D_0029C4B0`.
 - Follow the lists from `renEEPrimContext::Slot3` into `func_001685F8`,
   which reads the head of a bucket. Find what keeps the bucket index in
   range. Slot 3 takes the low 15 bits of the sort key plus the part index,

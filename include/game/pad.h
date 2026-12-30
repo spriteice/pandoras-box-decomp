@@ -23,9 +23,22 @@ struct Pad {
         GAME_ASSERT();
         return ((buttons | previous) ^ buttons) & mask;
     }
+
+    // The buttons of the mask that went down since the last reading. Only the order shows
+    // the assert. The update of the sound group loads `buttons` before `previous`.
+    unsigned int Pressed(unsigned int mask) {
+        GAME_ASSERT();
+        return buttons & (buttons ^ previous) & mask;
+    }
 };
 
 extern Pad D_002FD9C0[PAD_COUNT];
+
+// The update of the sound group adds the pad's offset to the array in an instruction of
+// its own, so the index is an argument there.
+static inline Pad &PadAt(int index) {
+    return D_002FD9C0[index];
+}
 
 // Read both pads.
 extern "C" void func_0017C398(void);

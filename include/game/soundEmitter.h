@@ -9,6 +9,7 @@ const int EMITTER_SOUND_COUNT = 4;
 const int EMITTER_NAME_SIZE = 24;
 const int EMITTER_BIND_COUNT = 9;
 const int SOUND_GROUP_COUNT = 16;
+const int SOUND_GROUP_REVERB = 15;  // its volume is the base of the reverb value
 const int SOUND_SCALE_ONE = 0x400;
 const int REVERB_PRESET_COUNT = 8;
 const unsigned int EMITTER_REGISTER_BY_NAME = 2;
@@ -364,12 +365,23 @@ struct SoundRegion {
     unsigned char endVolume[2];     // 0x3E  at depth 1
 };
 
+// The volumes of the driver groups. The last entry is no volume but the base of the reverb
+// value (func_00172870).
+struct SoundVolumes {
+    float current[SOUND_GROUP_COUNT]; // 0x0  before the scale and the fade
+    float sent[SOUND_GROUP_COUNT];  // 0x40  the current ones at the last send
+};
+
+struct SoundReverb {
+    int value;                      // 0x0  picked by Slot3 of the emitters' group
+    int sent;                       // 0x4  the value last sent to the driver
+};
+
 extern ServerNodeHead D_002FD8C0;   // the listeners
 extern int D_0029C314;              // listeners made
 extern SoundListener *D_003053EC;   // the first listener, made without an owner
 extern float D_0029C370;            // weighted sum of func_00172870
 extern float D_0029C374;            // sum of the weights
-extern float D_00334ED4;
 extern int D_0032EC50;              // nonzero blocks sound selection in the update
 extern float soundDirectionality;   // of type 1 emitters
 extern int D_0029C320;              // slow-motion offset, except for groups 1 and 11
@@ -383,7 +395,8 @@ extern float soundSlowMoMaxSlew;
 extern float D_0029C384;            // the slow-motion offset before truncation
 extern float D_0029C644;            // the offset follows the log of these two multiplied
 extern float D_0029C648;
-extern int D_00334F18;              // the reverb value that Slot3 of the emitters' group picks
+extern SoundVolumes D_00334E98;
+extern SoundReverb D_00334F18;
 
 extern "C" int func_00171318(int start, int end, float amount);
 extern "C" int func_00171370(void);

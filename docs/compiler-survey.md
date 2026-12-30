@@ -814,6 +814,16 @@ itself is in [classes.md](classes.md#layout).
   saves ahead of the load and pads the label at the end.
 - In slot 10 of the sound server a local holds the entry's name before the
   allocation. As a direct argument it is formed after the call.
+- In slot 3 of the sound group the conversion of the volume to `int` is a
+  statement of its own, before the scale. Written into the product, the
+  scale is loaded before the volume is saved as sent.
+- The constant step of the group's fades is a local variable set in the
+  loop. With the constant written in both cases, each case loads it.
+- `Pad::Pressed` in `include/game/pad.h` needs an assert, as `Released`
+  does. Without it `previous` is loaded first.
+- An offset into a global array added by an instruction of its own can mean
+  that the constant index was an argument of an inline function (`PadAt` in
+  the same header).
 
 ## Running the survey
 

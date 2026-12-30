@@ -166,7 +166,9 @@ segments:
       - [0x747F0, asm, text_001737F0]  # end of an unused function
       - [0x747F8, cpp, game/001737F8]
       - [0x748F0, cpp, game/001738F0]  # the sound server
-      - [0x75830, asm, text_00174830]
+      - [0x76148, asm, text_00175148]
+      - [0x76370, cpp, game/00175370]
+      - [0x76380, asm, text_00175380]
       - [0x76890, cpp, game/00175890]  # 0x175890 GetDynaStringNode
       - [0x768F8, asm, text_001758F8]
       - [0x7B940, cpp, game/0017A940]  # 0x17A940 Boot2
@@ -383,7 +385,7 @@ segments:
       - [0x1BF050, .rodata, game/002BE050]  # vtable of Class_002BE050
       - [0x1BF110, .rodata, game/002BE110]  # vtable of Class_002BE110
       - [0x1BF1F0, .rodata, game/002BE1F0]  # vtable of Class_002BE1F0
-      - [0x1BF2D0, rodata, rodata_002BE2D0]
+      - [0x1BF2D0, .rodata, game/002BE2D0]  # vtable of Class_002BE2D0
       - [0x1BF390, .rodata, game/002BE390]  # vtable of Class_002BE390
       - [0x1BF470, .rodata, game/002BE470]  # vtable of Class_002BE470
       - [0x1BF550, rodata, rodata_002BE550]

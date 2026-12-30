@@ -12,8 +12,24 @@ extern "C" {
 int func_0026B6D0(int flags);
 // Poll for completion and run callbacks. Returns 1 while busy.
 int func_0026B918(void);
+void func_0026BB30(void);
+int func_0026BB68(SndCallback callback, long user);
+// Queue a group's volume, and read it back.
+void func_0026BCF0(int group, int volume);
+int func_0026BD28(int group);
 // Queue the sound mode as one word in command 0xB, with no callback.
 void func_0026BD58(int mode);
+void func_0026BDA0(int group, int first, int last);
+void func_0026BDE0(int);
+int func_0026BEF8(int, SndCallback callback, long user);
+// Open and close a batch of commands.
+void func_0026C5E8(void);
+void func_0026C5F8(void);
+void func_0026C728(int, int);
+// The sound group passes its reverb value twice.
+void func_0026C760(int, int, int);
+int func_0026C7E0(SndCallback callback, long user);
+int func_0026C818(SndCallback callback, long user);
 
 // Set up, close, start and query the movie sound stream.
 int func_0026C848(int size, int, int step, int, int, int kind);
