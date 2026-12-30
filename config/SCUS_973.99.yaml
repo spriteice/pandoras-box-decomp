@@ -188,7 +188,9 @@ segments:
       - [0x7CBC8, cpp, game/0017BBC8]  # IOP startup
       - [0x7CDE0, cpp, game/0017BDE0]  # Pad
       - [0x7CFE8, asm, text_0017BFE8]  # end of an unused function
-      - [0x7CFF0, cpp, game/0017BFF0]  # pads and their sticks, wad entries built in memory, the frame's length, settings
+      - [0x7CFF0, cpp, game/0017BFF0]  # pads and their sticks, wad entries built in memory
+      - [0x7E778, asm, text_0017D778]  # the frame's length
+      - [0x7E948, cpp, game/0017D948]  # settings
       - [0x7E970, asm, text_0017D970]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]

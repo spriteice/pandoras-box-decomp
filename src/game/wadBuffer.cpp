@@ -70,8 +70,8 @@ void func_0017C808(void) {
     func_0017C628((WadEntry *)D_00304714, D_00304714 + sizeof(WadEntry));
 }
 
-// The place of the string among the constants shows that something
-// before func_0017C860 holds it.
+// "GroupStart" precedes "MAT_" in the string pool, though its first
+// use is later. An inline helper here gives that order.
 static inline void StartGroup() {
     func_0017C768("GroupStart", GROUP_START_ENTRY_TYPE, 0);
 }
@@ -101,9 +101,8 @@ void func_0017C860(const char *name, float f1, float f2, float f3, float f4, flo
     AppendInt(partCount);
 }
 
-void func_0017CA38(const char *name, unsigned int setHigh, unsigned int setLow,
-                   unsigned int keepHigh, unsigned int keepLow, unsigned int flags,
-                   float f1, float f2, float f3, float f4, float f5) {
+void func_0017CA38(const char *name, float f1, float f2, float f3, float f4, float f5,
+                   int setHigh, int setLow, int keepHigh, int keepLow, unsigned int flags) {
     AppendInt(setLow);
     AppendInt(setHigh);
     AppendInt(keepLow);
@@ -223,7 +222,7 @@ void func_0017D0A0(void) {
     func_0017CCB8("renEEPrimSvr", RENDER_MASTER_SERVER_TYPE, PRIM_SERVER_TYPE, 128, 128, 0x1000,
                   500, 500);
     func_0017CBD0("renPrimMaster", MASTER_SERVER_TYPE, PRIM_MASTER_SERVER_TYPE, 128, 128, 0x5700);
-    func_0017CBD0("renSTriStripSvr", PRIM_MASTER_SERVER_TYPE, SKINNED_STRIP_SERVER_TYPE, 128, 128,
+    func_0017CBD0("renSTriStripSvr", PRIM_MASTER_SERVER_TYPE, S_TRI_STRIP_SERVER_TYPE, 128, 128,
                   0x3000);
     func_0017CBD0("renTriStripSvr", PRIM_MASTER_SERVER_TYPE, TRI_STRIP_SERVER_TYPE, 128, 128,
                   0x2000);
@@ -243,15 +242,15 @@ void func_0017D0A0(void) {
 
     StartGroup();
     func_0017C860("stencil", 0.4f, 0.4f, 0.4f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 1);
-    func_0017CA38(D_002B1300, 0x10000000, 0x44000000, 0xEFFFFFFF, 0x00FEFF7B, 0,
-                  2.0f, 2.0f, 2.0f, 1.0f, 1.0f);
+    func_0017CA38(D_002B1300, 2.0f, 2.0f, 2.0f, 1.0f, 1.0f,
+                  0x10000000, 0x44000000, 0xEFFFFFFF, 0x00FEFF7B, 0);
     func_0017C808();
     func_0017C768("MAT_stencil", GROUP_END_ENTRY_TYPE, 0);
 
     StartGroup();
     func_0017C860("trail1", 1.0f, 1.0f, 1.0f, 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 1);
-    func_0017CA38(D_002B1300, 0, 0x48090000, 0xFFFFFFFF, 0x00F6FF7B, 0,
-                  1.0f, 1.0f, 1.0f, 1.0f, 1.0f);
+    func_0017CA38(D_002B1300, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+                  0, 0x48090000, -1, 0x00F6FF7B, 0);
     func_0017C808();
     func_0017C768("MAT_trail1", GROUP_END_ENTRY_TYPE, 0);
 }

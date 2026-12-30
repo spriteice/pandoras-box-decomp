@@ -1,8 +1,8 @@
 #ifndef GAME_SERVERTYPES_H
 #define GAME_SERVERTYPES_H
 
-// The type of each server, which its items have too. func_0017D0A0 adds the
-// servers and names them. These names follow the ones it uses.
+// Server types named by func_0017D0A0. The low half of a server entry's
+// tag selects the parent. The high half gives the new server's type.
 const unsigned int CONTEXT_SERVER_TYPE = 1;         // "GOServer"
 const unsigned int PRIM_MASTER_SERVER_TYPE = 2;     // parent of the strip servers
 const unsigned int ANIM_SERVER_TYPE = 3;
@@ -27,7 +27,7 @@ const unsigned int SOUND_SERVER_TYPE = 24;
 const unsigned int EMITTER_SERVER_TYPE = 26;
 const unsigned int WAD_SERVER_TYPE = 27;
 const unsigned int PRIM_SERVER_TYPE = 28;           // "renEEPrimSvr"
-const unsigned int SKINNED_STRIP_SERVER_TYPE = 29;  // "renSTriStripSvr", a guess
+const unsigned int S_TRI_STRIP_SERVER_TYPE = 29;    // "renSTriStripSvr"
 const unsigned int EFFECTS_SERVER_TYPE = 30;
 const unsigned int PARTICLE_PRIM_SERVER_TYPE = 32;
 const unsigned int FLASH_SERVER_TYPE = 33;

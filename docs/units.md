@@ -10,9 +10,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 57 parts. Its one object supplies 153
-  `cpp` ranges and 80 `.rodata` ranges with 18 jump tables, 50 vtables,
-  64 non-empty strings, two empty strings and three other constants.
+- `src/game.cpp` includes 59 parts. Its one object supplies 154
+  `cpp` ranges and 82 `.rodata` ranges with 18 jump tables, 50 vtables,
+  108 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
@@ -71,12 +71,18 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   stop the pad library, construct the pads and sticks, open, reset, read
   and disconnect the pads, and set individual values. They also track
   buttons, test sequences and smooth the stick axes.
-- `src/game/wadBuffer.cpp` supplies 13 functions in one range shared with
+- `src/game/wadBuffer.cpp` supplies 14 functions in one range shared with
   the pads. They build wad entries in memory for materials, servers and
   server groups. They fill in the payload size and call the type's handler.
   For engine servers they overwrite the start of the name with the size
-  and call the servers directly. The source also supplies the name prefix
-  "MAT_" and suffix "_engine".
+  and call the servers directly. At startup they add 32 servers, seven
+  default item servers and the materials "stencil" and "trail1". The source
+  supplies 46 strings, including two material names shared with assembly.
+- `src/game/timeStep.cpp` has one near miss. It reads timer 0 twice and
+  uses the first reading to measure the frame. The second starts the next
+  interval. It stores the frame length in seconds and a scaled copy.
+- `src/game/setting.cpp` supplies one function. It passes a setting and
+  a group path in reverse order to the function that adds the setting.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
