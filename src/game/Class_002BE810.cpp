@@ -1,6 +1,6 @@
 #include "game/Class_002BE810.h"
 #include "game/libc.h"
-#include "game/unknown.h"
+#include "game/sharedPool.h"
 
 // The result is ignored, so an object that finds the array full is not in it.
 Class_002BE810::Class_002BE810() {

@@ -194,7 +194,20 @@ segments:
       - [0x7E970, cpp, game/0017D970]  # settings
       - [0x7EB10, asm, text_0017DB10]  # ends of unused functions
       - [0x7EB30, cpp, game/0017DB30]  # settings
-      - [0x7EEF0, asm, text_0017DEF0]
+      - [0x7EEF0, cpp, game/0017DEF0]  # settings
+      - [0x7F030, asm, text_0017E030]  # ends of unused functions
+      - [0x7F040, cpp, game/0017E040]  # settings
+      - [0x7F0D0, asm, text_0017E0D0]  # end of an unused function
+      - [0x7F0D8, cpp, game/0017E0D8]  # settings
+      - [0x7F208, asm, text_0017E208]  # end of an unused function
+      - [0x7F210, cpp, game/0017E210]  # settings
+      - [0x7F520, asm, text_0017E520]  # end of an unused function
+      - [0x7F528, cpp, game/0017E528]  # settings
+      - [0x7F7A0, asm, text_0017E7A0]
+      - [0x7F958, cpp, game/0017E958]  # shared pools
+      - [0x7FAD0, asm, text_0017EAD0]
+      - [0x7FCA8, cpp, game/0017ECA8]  # lists of a wad
+      - [0x7FD28, asm, text_0017ED28]
       - [0x7FF30, cpp, game/0017EF30]  # Class_002C03A8's destructor
       - [0x7FF60, asm, text_0017EF60]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
@@ -209,11 +222,14 @@ segments:
       - [0x8BF50, asm, text_0018AF50]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
+      - [0x133F88, cpp, game/00232F88]  # constructors of Class_002BAC78
+      - [0x134038, asm, text_00233038]
       - [0x1370E0, cpp, game/002360E0]
       - [0x137108, cpp, game/00236108]
       - [0x137158, asm, text_00236158]
       - [0x137210, cpp, game/00236210]
-      - [0x137270, asm, text_00236270]
+      - [0x137270, cpp, game/00236270]
+      - [0x137330, asm, text_00236330]
       - [0x137358, cpp, game/00236358]
       - [0x137378, asm, text_00236378]
       - [0x137838, cpp, game/00236838]
@@ -226,6 +242,8 @@ segments:
       - [0x137CC8, asm, text_00236CC8]
       - [0x137D40, cpp, game/00236D40]
       - [0x137D68, asm, text_00236D68]
+      - [0x137DB8, cpp, game/00236DB8]
+      - [0x137E18, asm, text_00236E18]
       - [0x139800, cpp, game/00238800]
       - [0x139810, asm, text_00238810]
       - [0x139860, cpp, game/00238860]
@@ -250,7 +268,10 @@ segments:
       - [0x13ABA0, cpp, game/00239BA0]
       - [0x13AC00, asm, text_00239C00]
       - [0x13ACF8, cpp, game/00239CF8]
-      - [0x13AE08, asm, text_00239E08]
+      - [0x13AE08, cpp, game/00239E08]
+      - [0x13AF80, asm, text_00239F80]
+      - [0x13AF88, cpp, game/00239F88]
+      - [0x13AF90, asm, text_00239F90]
       - [0x13AFD8, cpp, game/00239FD8]
       - [0x13B000, asm, text_0023A000]
       - [0x13B6C8, cpp, game/0023A6C8]
@@ -323,8 +344,9 @@ segments:
       - [0x146910, asm, text_00245910]
       - [0x146938, cpp, game/00245938]
       - [0x146940, asm, text_00245940]
-      - [0x14F9C8, cpp, game/0024E9C8]
-      - [0x150088, asm, text_0024F088]
+      - [0x14F828, cpp, game/0024E828]
+      - [0x1502B8, asm, text_0024F2B8]
+      - [0x1504E8, cpp, game/0024F4E8]
       - [0x150718, cpp, game/0024F718]
       - [0x150E40, cpp, game/0024FE40]
       - [0x150E88, cpp, game/0024FE88]
@@ -368,6 +390,8 @@ segments:
       # Values of the clip properties: a boolean, an integer and a float.
       - [0x19CFF0, .data, game/0029BFF0]
       - [0x19CFFC, data, data_0029BFFC]
+      - [0x19D730, .data, game/0029C730]  # boolean setting names
+      - [0x19D73C, data, data_0029C73C]
       # .rodata 0x2B1300 (align 0x10). Holds the GCC 2.x vtables. A .rodata
       # entry links a piece of the compiled unit at its address. Each
       # runs to the next entry, so the zero padding that aligns the next
@@ -420,7 +444,13 @@ segments:
       # Group, material and engine name parts, the names of the servers and
       # their default items, and two materials.
       - [0x1B3A20, .rodata, game/002B2A20]
-      - [0x1B3C88, rodata, rodata_002B2C88]
+      - [0x1B3C88, .rodata, game/002B2C88]  # "FALSE" and "TRUE"
+      - [0x1B3C98, rodata, rodata_002B2C98]
+      - [0x1B3CA0, .rodata, game/002B2CA0]  # settings heap name
+      - [0x1B3CA8, rodata, rodata_002B2CA8]
+      - [0x1B3CB0, .rodata, game/002B2CB0]  # shared pool item sizes
+      - [0x1B3CE0, .rodata, game/002B2CE0]  # shared pool item counts
+      - [0x1B3D10, rodata, rodata_002B2D10]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20
@@ -429,10 +459,13 @@ segments:
       - [0x1B3FC8, rodata, rodata_002B2FC8]
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
+      - [0x1BBC78, .rodata, game/002BAC78]  # vtable of Class_002BAC78
       - [0x1BBCF0, .rodata, game/002BACF0]  # vtable of Class_002BACF0
       - [0x1BBD68, .rodata, game/002BAD68]  # vtable of Class_002BAD68
       - [0x1BBDE0, .rodata, game/002BADE0]  # vtable of Class_002BADE0
-      - [0x1BBE58, rodata, rodata_002BAE58]
+      - [0x1BBE58, .rodata, game/002BAE58]  # vtable of Class_002BAE58
+      - [0x1BBED0, rodata, rodata_002BAED0]
+      - [0x1BBF48, .rodata, game/002BAF48]  # vtable of Class_002BAF48
       - [0x1BBFC0, .rodata, game/002BAFC0]  # vtable of Class_002BAFC0
       - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string
       - [0x1BBFE8, rodata, rodata_002BAFE8]
@@ -481,6 +514,8 @@ segments:
       - [0x1C0D30, .rodata, game/002BFD30]  # vtable of Class_002BFD30
       - [0x1C0D50, .rodata, game/002BFD50]  # vtable of Class_002BFD50
       - [0x1C0E10, rodata, rodata_002BFE10]
+      - [0x1C10B0, .rodata, game/002C00B0]  # vtable of Class_002C00B0
+      - [0x1C1128, .rodata, game/002C0128]  # vtable of Class_002C0128
       - [0x1C11A0, .rodata, game/002C01A0]  # vtable of Class_002C01A0
       - [0x1C1218, rodata, rodata_002C0218]
       - [0x1C1290, .rodata, game/002C0290]  # vtable of Class_002C0290

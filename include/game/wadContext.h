@@ -3,16 +3,13 @@
 
 #include "game/contextPool.h"
 #include "game/stdDynaStringDB.h"
+#include "game/wadLists.h"
 
 const unsigned int WAD_POOL_LIST_COUNT = 64;
 
 struct WadPoolNode : RenderLink {
     Pool *pool;                     // 0x8
 };
-
-// func_00186418 allocates this 20-byte object with the wad's database.
-// func_0017ED88 drains two lists with heads at offsets 0 and 8.
-struct WadLists;
 
 // The wad counts active items and keeps a separate list of child servers.
 struct Class_002BFFD0 : CountingServer {
@@ -81,7 +78,6 @@ struct WadListStack {
 };
 
 extern WadListStack D_002FDDC8;
-extern WadLists *D_0029C74C;
 
 inline wadContext *CurrentWad() {
     return static_cast<wadContext *>(ServerOf(27)->Slot18());

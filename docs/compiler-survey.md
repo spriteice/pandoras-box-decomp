@@ -915,6 +915,12 @@ itself is in [classes.md](classes.md#layout).
 - The 16-bit float conversions in `Class_002C01A0` use `FloatFromBits`
   to set the scale through an unsigned integer reference to a float.
   With a union for the scale the compiler orders both conversions differently.
+- In `Class_002C00B0::Transfer`, the two inline helpers each take the
+  destination and length. The hash helper reads into its own local array.
+  Passing that array on to a common reader makes build 136 keep its address
+  in an extra saved register. The text helper computes the byte count
+  before calling the stream. With `strlen` in the argument list the compiler
+  can start the virtual call lookup before it measures the string.
 
 ## Running the survey
 
