@@ -6,6 +6,9 @@
 struct Class_002C03A8 {
     int saving;                    // 0x0  probably nonzero to save, zero to load
 
+    Class_002C03A8(int save) {
+        saving = save;
+    }
     virtual ~Class_002C03A8();
     // Move bytes between the data and the stream.
     virtual void Transfer(void *data, unsigned int size) = 0;

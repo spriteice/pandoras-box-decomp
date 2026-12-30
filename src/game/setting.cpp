@@ -1,6 +1,8 @@
 #include "game/setting.h"
+#include "game/file.h"
 #include "game/libc.h"
 #include "game/stdDynaString.h"
+#include "game/wadContext.h"
 
 // The heap for the settings and the shared pools.
 const unsigned int SETTING_HEAP_SIZE = 0xB9800;
@@ -229,4 +231,38 @@ void func_0017E770(void) {
 
 Class_002C0458 *func_0017E778(const char *path) {
     return func_00181020(D_0029C744, path);
+}
+
+// The second copy of the path is never read.
+int func_0017E7A0(const char *name, const char *path, int version, int) {
+    int result = -1;
+    Class_002C03D0 *previous = D_0029C744->group;
+    char tag[32];
+    func_0028A2B0(tag, "TWK_%s", name);
+    char *p = tag;
+    while (*p && *p != '.') {
+        p++;
+    }
+    *p = 0;
+    SettingBlock *block = static_cast<SettingBlock *>(func_0017A658(tag));
+    if (block) {
+        func_001865A8(func_0017A7A8(tag), tag);
+        Class_002BD8A8 file(block->data, block->size);
+        char directory[FILE_PATH_CAPACITY];
+        char copy[FILE_PATH_CAPACITY];
+        strcpy(directory, path);
+        if (directory[strlen(directory) - 1] != '/') {
+            strcat(directory, "/");
+        }
+        strcpy(copy, directory);
+        SettingCursor cursor;
+        func_00180D08(&cursor, D_0029C740);
+        func_00180CD8(&cursor, D_0029C740);
+        func_00180DF0(&cursor, directory);
+        result = func_00180090(&file, &cursor, tag, version);
+        file.Close();
+        __builtin_delete(block);
+    }
+    func_00180D08(D_0029C744, previous);
+    return result;
 }

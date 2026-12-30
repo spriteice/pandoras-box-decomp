@@ -98,12 +98,15 @@ struct Class_002BD8E0 {
     const char *Name();
 };
 
-// A file in memory. func_0017E7A0 and func_0017EB40 fill both fields after
-// constructing the base. The implicit destructor just calls the base's.
+// A file in memory. The implicit destructor just calls the base's.
 struct Class_002BD8A8 : Class_002BD8E0 {
     int left;                       // 0x14  bytes after `data`
     char *data;                     // 0x18
 
+    Class_002BD8A8(char *start, int size) {
+        left = size;
+        data = start;
+    }
     virtual unsigned int Read(void *dst, unsigned int count, int);
     virtual bool Done();
     virtual int Write(const char *src, int count);
