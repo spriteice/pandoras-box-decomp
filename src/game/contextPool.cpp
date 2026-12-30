@@ -248,7 +248,7 @@ extern "C" void func_001327B8(const char *name, int count) {
 
 // Add unused contexts by database key.
 extern "C" void func_00132820(unsigned int key, int count) {
-    ServerHeader *header = func_0017A700(key);
+    ServerHeader *header = static_cast<ServerHeader *>(func_0017A700(key));
     if (header) {
         CurrentWad()->m_contexts.func_00131F40(header, count);
     }

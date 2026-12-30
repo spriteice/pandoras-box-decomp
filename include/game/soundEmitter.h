@@ -1,6 +1,7 @@
 #ifndef GAME_SOUNDEMITTER_H
 #define GAME_SOUNDEMITTER_H
 
+#include "game/libc.h"
 #include "game/serverContext.h"
 
 const unsigned int SOUND_TYPE = 0x18;
@@ -70,12 +71,28 @@ struct Sound : ItemHeader {
     Sound(unsigned int kind = SOUND_KIND);
 };
 
-// Kind 2 finds its sound by name. func_00173570 caches the result.
+// A copy of a name cut to 23 characters.
+struct SoundName {
+    char text[EMITTER_NAME_SIZE];
+
+    SoundName(const char *name) {
+        func_00289D38(text, name, sizeof(text));
+        text[sizeof(text) - 1] = 0;
+    }
+};
+
+// Kind 2 finds its sound by hash. func_00173570 caches the result.
 struct SoundReference : Sound {
     unsigned int hash;              // 0x8  of the name
     Sound *sound;                   // 0xC  null until found
 
     SoundReference(const char *name);
+
+    // For a caller that has the hash already.
+    SoundReference(unsigned int hash) : Sound(SOUND_REFERENCE_KIND) {
+        this->hash = hash;
+        sound = 0;
+    }
 };
 
 // The written constructor makes the compiler emit SoundLink's implicit one.
@@ -174,6 +191,10 @@ extern "C" void func_00173890(PlayingSound *playing);
 
 struct Class_002BE1F0;
 struct SoundEmitter;
+
+// Find a sound by the hash of its name, or make a reference that
+// looks for it when it is needed.
+extern "C" Sound *func_00175268(unsigned int hash);
 extern "C" Sound *func_001752E8(const char *name);
 extern "C" void func_00172B20(SoundEmitter *emitter);
 
@@ -350,7 +371,7 @@ struct SoundEmitter : ServerInstance {
 
 const int SOUND_REGION_NAME_SIZE = 24;
 
-// The record of one part of a collision shape in the sound tree. With a mode the
+// The record of one part of a collision shape in the sound list. With a mode the
 // part has a direction, and the hit's depth is a fraction of the way through it
 // (func_0013A570). Without one it is the distance to the nearest face. The names
 // are of emitters in the shape's wad.

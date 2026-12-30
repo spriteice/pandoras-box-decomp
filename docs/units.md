@@ -10,18 +10,23 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 45 parts. Its one object supplies 129
+- `src/game.cpp` includes 46 parts. Its one object supplies 130
   `cpp` ranges and 62 `.rodata` ranges with 15 jump tables, 39 vtables,
   58 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
-- `src/game/soundBank.cpp` supplies 54 functions in five ordinary ranges.
-  They cover banks, driver files, sound references, playing sounds, the
-  sound server, its manager and its group. The inline block adds four
+- `src/game/soundBank.cpp` supplies 58 functions in four ordinary ranges.
+  They cover banks, driver files, sound references, playing sounds, group
+  fades, the sound server, its manager and its group. The inline block adds four
   constructors for a sound link and the server's three lists, plus the
   manager's destructor. The same source supplies three vtables, the sound
   server's update jump table, two bank name strings and six setting names.
+- `src/game/sphereList.cpp` supplies the constructor, destructor, clear and
+  append for the lists used by collision and lights. The three searches are
+  near misses.
+- `src/game/stdDynaStringDB.cpp` supplies the case-sensitive string hash
+  and a lookup that uppercases the key before hashing it.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |

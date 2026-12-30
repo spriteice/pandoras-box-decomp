@@ -15,6 +15,7 @@ extern "C" void *func_00175AD8(stdDynaStringDB *db, unsigned int hash);
 extern "C" stdDynaStringDB *func_00175948(void);
 extern "C" stdDynaStringDB *func_00175958(void);
 extern "C" unsigned int func_00175B38(stdDynaStringDB *db, const char *name, void *value);
+extern "C" unsigned int func_00175BA0(stdDynaStringDB *db, unsigned int key, void *value);
 // Remove a name.
 extern "C" void func_00175C08(stdDynaStringDB *db, const char *name);
 extern "C" void func_00175C78(stdDynaStringDB *db, unsigned int key);
