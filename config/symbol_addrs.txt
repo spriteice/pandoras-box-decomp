@@ -900,8 +900,8 @@ func_0017B200 = 0x0017B200; // type:func
 func_0017E0D8 = 0x0017E0D8; // type:func
 func_001811E0 = 0x001811E0; // type:func
 
-// The C library's memcpy: it copies forward and returns the destination. The next
-// function handles overlap.
+// memcpy copies forward. memmove copies backwards when the destination starts
+// inside the source. Both return the destination.
 memcpy = 0x00289294; // type:func size:0xAC
 memmove = 0x00289340; // type:func size:0xFC
 strcat = 0x002894F4; // type:func size:0x130

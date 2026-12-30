@@ -743,6 +743,8 @@ itself is in [classes.md](classes.md#layout).
   guard word, is a local static set from the `strlen` of a literal. The
   compiler puts in the number only after it has made the static one that
   needs code. `func_00144A20` and `func_00144BE8` match this way.
+- In `func_00144F18`, build 136 puts the three explicitly zero-initialised
+  local statics in `.data`. Without the initialisers they go in `.bss`.
 
 ## Running the survey
 

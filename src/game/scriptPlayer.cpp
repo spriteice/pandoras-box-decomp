@@ -228,7 +228,7 @@ extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const cha
 
 // Read a property as a type and a pointer to its value. Most values go into statics, so the
 // next call can overwrite them. An unknown number leaves both outputs alone.
-// The padded exit label suggests an assert for unknown numbers.
+// The padded exit label suggests an assert in the default case.
 extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, const void **value) {
     static unsigned char boolean = 0;
     static int integer = 0;
@@ -261,7 +261,7 @@ extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, con
         *value = &integer;
         break;
     case PROPERTY_TOTAL_FRAMES:
-        // The reader takes a word here, so it gets the child count in the upper half.
+        // The stack copies a word, including the child count in the upper half.
         *type = SCRIPT_INTEGER;
         *value = &clip->data->frameCount;
         break;
@@ -291,8 +291,9 @@ extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, con
         *value = &number;
         break;
     case PROPERTY_TARGET:
-        // Put each parent's name in front of the path. The move leaves the terminator behind,
-        // so the middle levels can be lost. Null names and the buffer's size are not checked.
+        // Each strcpy ends the string at the moved slash. Only the outermost clip name remains.
+        // A null root name goes to strlen for a descendant and to strcat for the root itself.
+        // Nothing checks that the path fits.
         *type = SCRIPT_STRING;
         text[0] = 0;
         for (Class_002BF4E0 *object = clip->parent; object; object = object->parent) {
@@ -311,6 +312,7 @@ extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, con
         *value = text;
         break;
     case PROPERTY_FRAMES_LOADED:
+        // Always true, even though Flash defines this as a frame count.
         *type = SCRIPT_BOOLEAN;
         boolean = 1;
         *value = &boolean;
@@ -329,7 +331,7 @@ extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, con
         strcpy(text, "Flash Movie");
         *value = text;
         break;
-    case PROPERTY_QUALITY:
+    case PROPERTY_HIGH_QUALITY:
         *type = SCRIPT_INTEGER;
         *value = &clip->player->quality;
         break;
@@ -348,7 +350,7 @@ extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, con
     }
 }
 
-// Set a property from a value of any type. The read-only and the unknown ones are ignored.
+// The interpreter converts the value to a string before calling this setter.
 extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, const void *data) {
     switch (property) {
     case PROPERTY_X:
@@ -378,7 +380,7 @@ extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, cons
     case PROPERTY_ROTATION:
         clip->rotation = func_00143E00(type, data);
         break;
-    case PROPERTY_QUALITY: {
+    case PROPERTY_HIGH_QUALITY: {
         int quality = func_00143D70(type, data);
         if (quality < 0) {
             quality = 0;

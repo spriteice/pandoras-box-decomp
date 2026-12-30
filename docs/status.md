@@ -88,10 +88,9 @@ Functions marked `FAKEMATCH`: 0.
   image in `func_00143620` make the next flip rebuild its packet. The latter
   stretches the top 448 rows of the 640 by 480 playback buffer, which lies in
   the depth buffer's pages, over the display buffer.
-- Continue at `func_00144F18`, which reads a clip property by number and
-  returns its type and a pointer to its value through two arguments.
-  `func_001451E0` sets properties. The first probably has local statics in
-  `.data` and `.bss`, and would be the first code with a `.data` range.
+- Continue at `func_001452F8`, the interpreter for the script byte code.
+  Its 881 instructions exceed the batch picker's limit. Take it as a batch
+  of its own.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

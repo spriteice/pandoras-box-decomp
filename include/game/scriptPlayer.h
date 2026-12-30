@@ -108,7 +108,7 @@ enum ScriptProperty {
     PROPERTY_NAME = 13,
     PROPERTY_DROP_TARGET = 14,
     PROPERTY_URL = 15,
-    PROPERTY_QUALITY = 16,
+    PROPERTY_HIGH_QUALITY = 16,
     PROPERTY_FOCUS_RECT = 17,
     PROPERTY_SOUND_BUFFER_TIME = 18,
 };
@@ -125,16 +125,17 @@ struct Class_002BF4C0 : Class_002BF4E0 {
     ScriptPlayer *player;          // 0x20
     ScriptVariableTable variables; // 0x24
     ScriptChild *children;         // 0x28
-    unsigned char pad2C[8];
+    unsigned int dropShadowColor;  // 0x2C  set by the DropShadowColor handler
+    float dropShadowOffset;        // 0x30  scaled by the font size when drawing text
     int visible;                   // 0x34
     float x;                       // 0x38
     float y;                       // 0x3C
-    float xScale;                  // 0x40
-    float yScale;                  // 0x44
+    float xScale;                  // 0x40  percent
+    float yScale;                  // 0x44  percent
     float width;                   // 0x48
     float height;                  // 0x4C
     float alpha;                   // 0x50
-    float rotation;                // 0x54
+    float rotation;                // 0x54  degrees
 
     virtual ~Class_002BF4C0();
     virtual int Slot2();
@@ -152,7 +153,7 @@ struct ScriptPlayer {
     Class_002C2E30 *handlers;      // 0xCE0
     unsigned char padCE4[0x4C];
     Class_002BF4C0 *current;       // 0xD30  clip for slots 1 to 3, cleared after the call
-    int quality;                   // 0xD34  0 to 2
+    int quality;                   // 0xD34  0 to 2, initially 2
 };
 
 const int SCRIPT_MAX_QUALITY = 2;

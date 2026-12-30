@@ -169,7 +169,8 @@ Windows GUI and the command-line report.
 3. For a match, replace its assembly range with a `cpp` entry named
    `game/<address>`. Keep assembly on either side. Give each new data
    range a dotted entry with its own address. For local statics include
-   any guard words. Use a `.bss` row with `vram` for zero-filled storage.
+   any guard words. Use a `.bss` row with `vram` for uninitialised storage
+   and a `.data` row for statics with explicit zero initialisers.
    Use eight upper-case hex digits in each piece name.
    See [splat segments](units.md#splat-segments).
    A class's first ordinary virtual also brings
