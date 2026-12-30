@@ -700,8 +700,8 @@ struct WadEntry {
     int size;                       // 0x4
     char name[24];                  // 0x8
 
-    // Several handlers set this bit. The loader tests 0x4000 to leave
-    // the buffer with the handler.
+    // Several handlers do this. What 0x1000 means is not known. The loader's
+    // release of the buffer tests 0x4000 instead.
     void MarkIfAllocated() {
         if (flags & WAD_ENTRY_ALLOCATED) {
             flags |= 0x1000;

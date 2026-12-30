@@ -558,6 +558,7 @@ void Class_002BE470::Slot3() {
                 }
                 playing->waiting = D_0029C3A4;
                 playing->params.handle = SOUND_HANDLE_PENDING;
+                // The id is read before the parameters are copied.
                 SoundId id = playing->id;
                 SoundStartRequest request;
                 request.params = playing->params;
@@ -591,7 +592,8 @@ void Class_002BE470::Slot3() {
     }
 }
 
-// Hold the file until the driver is done with it. The wad loader owns the buffer.
+// Make a bank or a driver file. The file stays in the pending slot until the driver is
+// done with it, and is not freed then.
 ItemHeader *Class_002BE470::Slot10(WadEntry *entry, const ItemHeader *data) {
     switch (data->Type()) {
     case SOUND_BANK_KIND:

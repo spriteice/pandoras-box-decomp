@@ -198,7 +198,8 @@ extern float soundMicMaxDistance;
 extern float soundMicBoomRatio;
 extern int D_0029C804;              // files held in the slot
 extern SoundBankList D_002FD8C8;    // banks being loaded
-// The group sets three scales to SOUND_SCALE_ONE. Music uses 0 and other sounds use 1.
+// Volume scales. The group's constructor sets all three to SOUND_SCALE_ONE. The menu's
+// music volume sets the first and its sound volume the second.
 extern int D_00334F20[3];
 
 extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
