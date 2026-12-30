@@ -47,8 +47,8 @@ struct stdDynaStringDB {
     // This and func_00175B08 need an existing entry.
     void *func_00175A90(const char *name);
     // Both return null on a miss. A stored value can also be null.
-    // Sound references pass func_00175780(name, 0) as the hash. That is the
-    // stored one only for names shorter than DYNA_STRING_LENGTH.
+    // Sound references made from a name pass func_00175780(name, 0). That is the
+    // hash stored for the name only if it is shorter than DYNA_STRING_LENGTH.
     void *func_00175AB0(const char *name);
     void *func_00175AD8(unsigned int hash);
     void func_00175B08(const char *name, void *value);
