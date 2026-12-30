@@ -13,7 +13,10 @@ struct WadPoolNode : RenderLink {
 // Class_002BFEF0. A class between the two, Class_002BFFD0, owns the first
 // fields. Where it ends is unknown.
 struct wadContext : Class_002C0978 {
-    char pad24[0x28];               // 0x24
+    char pad24[0x14];               // 0x24
+    ServerNodeHead children;        // 0x38
+    char pad40[8];                  // 0x40
+    void *unk48;                    // 0x48  current in D_002FDDC8 while the wad is
     stdDynaStringDB *m_db;          // 0x4C
     wadContext *m_children[6];      // 0x50
     char pad68[0xC];                // 0x68
@@ -41,6 +44,25 @@ struct wadContext : Class_002C0978 {
         return m_pools[index];
     }
 };
+
+// The unk48 of the wads that are current. D_0029C74C holds a copy of the top.
+struct WadUnk48Stack {
+    void *entries[16];              // 0x0
+    int top;                        // 0x40
+
+    void Push(void *value) {
+        GAME_ASSERT();
+        entries[++top] = value;
+    }
+
+    void Pop() {
+        GAME_ASSERT();
+        top--;
+    }
+};
+
+extern WadUnk48Stack D_002FDDC8;
+extern void *D_0029C74C;
 
 inline wadContext *CurrentWad() {
     return static_cast<wadContext *>(ServerOf(27)->Slot18());

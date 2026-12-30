@@ -36,6 +36,7 @@
 #include "game/stdTree.cpp"
 #include "game/wadEntry.cpp"
 #include "game/listPool.cpp"
+#include "game/serverFactory.cpp"
 #include "game/sys.cpp"
 #include "game/file.cpp"
 #include "game/Class_002C03A8.cpp"

@@ -184,7 +184,11 @@ struct ItemServerManager : ServerManager {
     unsigned int unk34;             // 0x34
     unsigned int unk38;             // 0x38
 
-    ItemServerManager(const ServerRecord *record);
+    // The two defaults reverse order between the record and the manager.
+    ItemServerManager(const ServerGroupRecord *record)
+        : ServerManager(record), unk34(record->unk18), unk38(record->unk14) {
+        flags &= ~0x20;
+    }
     // See ServerManager's destructor.
     virtual ~ItemServerManager() {}
     // No additional setup.
@@ -294,7 +298,7 @@ struct Class_002C2E68 : Class_002C2F80 {
 
 // Manager of the script servers, one per loaded wad.
 struct Class_002BD9D0 : ItemServerManager {
-    Class_002BD9D0(const ServerRecord *record);
+    Class_002BD9D0(const ServerGroupRecord *record) : ItemServerManager(record) {}
     virtual void Slot3();
     // Allocate a script server from its record.
     virtual Class_002C0978 *Slot19(ItemHeader *header) {
@@ -306,6 +310,19 @@ struct Class_002BD9D0 : ItemServerManager {
     }
     virtual int Slot24(Class_002C0978 *server);
     virtual int Slot25(Class_002C0978 *server);
+};
+
+// The script group. Its default manager is a Class_002BD9D0.
+struct Class_002BD910 : Class_002C2A78 {
+    Class_002BD910(const ServerGroupRecord *record) : Class_002C2A78(record) {
+        func_00135FC0(4);
+    }
+    virtual ~Class_002BD910() {}
+    // The manager's type is fixed.
+    virtual ItemServerManager *Slot22() {
+        ServerGroupRecord record(4, unk18, unk14, unkCC, unkD0);
+        return new Class_002BD9D0(&record);
+    }
 };
 
 #endif
