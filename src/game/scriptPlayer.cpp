@@ -426,9 +426,9 @@ const float EQUAL_TOLERANCE = 0.000001f;
 // Actions from 0x80 carry a 16-bit length. Jumps start at the end of the operands.
 // Paths start at the original clip, except in variable names, where they start at the
 // current target. So an empty path in ACTION_SET_TARGET or ACTION_SET_TARGET_2 gives
-// the original clip back. Both can leave target null. Then playback changes, commands and new variable values are dropped,
-// and every variable reads as an empty string, even one named with a path. Properties
-// and a frame named with a path still work.
+// the original clip back. Both can leave target null. Then playback changes, commands
+// and new variable values are dropped, and every variable reads as an empty string,
+// even one named with a path. Properties and a frame named with a path still work.
 // Pushes and pops never check the stack bounds. For an unknown property,
 // ACTION_GET_PROPERTY pushes a type and pointer that the getter never set.
 extern "C" void func_001452F8(unsigned char *start, Class_002BF4E0 *object) {
