@@ -1,11 +1,11 @@
 #ifndef GAME_SCRIPTVALUE_H
 #define GAME_SCRIPTVALUE_H
 
+#include "game/assert.h"
 #include "game/heap.h"
 
-// Stack and property types handled by the conversions. The numbers and
-// action 0x96 in func_001452F8, which reads a string for type 0 and otherwise a float,
-// suggest ActionScript.
+// ActionScript types handled by the conversions. ACTION_PUSH reads a string
+// for SCRIPT_STRING and treats every other type as a float.
 enum ScriptValueType {
     SCRIPT_STRING = 0,
     SCRIPT_FLOAT = 1,
@@ -34,12 +34,6 @@ struct ScriptVariableTable {
     int func_00144138(const unsigned char *name, int type, const void *data);
 };
 
-// A popped value. The pointer goes into the stack, where a later push can write over the data.
-struct ScriptValue {
-    int type;                      // 0x0
-    const void *data;              // 0x4
-};
-
 struct ScriptStackEntry {
     unsigned short type;           // 0x0
     unsigned short offset;         // 0x2  of the value in the stack's data
@@ -57,13 +51,22 @@ struct ScriptStack {
     void func_00144410(float value);
     void func_00144450(const char *text, int size);
 
-    // Remove the last entry and give its type and a pointer to its data. Nothing checks
-    // for an empty stack.
-    void Pop(ScriptValue *value) {
+    // Remove the last entry and give its type and a pointer to its data, which a later push
+    // can write over. Nothing checks for an empty stack. The padded label after ACTION_IF
+    // and the stores of both results to the stack in each conversion suggest an assert.
+    void Pop(int *type, const void **value) {
+        GAME_ASSERT();
         count--;
         used = entries[count].offset;
-        value->type = entries[count].type;
-        value->data = data + used;
+        *type = entries[count].type;
+        *value = data + used;
+    }
+
+    // Discard the last entry. The padded label after ACTION_POP suggests an assert.
+    void Drop() {
+        GAME_ASSERT();
+        count--;
+        used = entries[count].offset;
     }
 };
 

@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 607 / 5,935 | 6 | 125,328 / 1,488,080 | 8.42% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 609 / 5,935 | 6 | 128,912 / 1,488,080 | 8.66% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 607 / 6,839 | 6 | 125,328 / 1,686,436 | 7.43% |
+| All of `.text` |  | 609 / 6,839 | 6 | 128,912 / 1,686,436 | 7.64% |
 
 Functions marked `FAKEMATCH`: 0.
 
@@ -33,7 +33,7 @@ Functions marked `FAKEMATCH`: 0.
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 1 / 3 | 12 / 87,808 | 0.01% |
-| `.rodata` | 57 / 95 | 6,468 / 89,368 | 7.24% |
+| `.rodata` | 57 / 95 | 7,276 / 89,368 | 8.14% |
 
 <!-- progress: end -->
 
@@ -88,9 +88,9 @@ Functions marked `FAKEMATCH`: 0.
   image in `func_00143620` make the next flip rebuild its packet. The latter
   stretches the top 448 rows of the 640 by 480 playback buffer, which lies in
   the depth buffer's pages, over the display buffer.
-- Continue at `func_001452F8`, the interpreter for the script byte code.
-  Its 881 instructions exceed the batch picker's limit. Take it as a batch
-  of its own.
+- Continue with the script queue. `func_001460C0` adds an entry at either
+  end. `func_00146158` runs the scripts and frees each entry, or clears
+  the queue without visiting the entries.
 - The three older near misses, `func_0013D710` and `func_0013DC78` in
   `src/game/heap.cpp` and `func_0013F8E8` in `src/game/packet.cpp`. About
   35,000 shapes with the current options gave no match. In `func_0013D710`,

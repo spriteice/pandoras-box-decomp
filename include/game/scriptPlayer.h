@@ -19,7 +19,7 @@ struct Class_002C2E30 {
     virtual int Slot1(const char *text, int *type, char **value);
     virtual int Slot2(const char *text, int type, const void *data);
     // Run a command. The player ignores the return code.
-    virtual int Slot3(const char *text, const char *target, int number);
+    virtual int Slot3(const char *text, const char *arguments, int number);
     // The result of the command with this number as text, or null.
     virtual char *Slot4(int number);
     // Update the handler before the player visits the clips.
@@ -113,14 +113,21 @@ enum ScriptProperty {
     PROPERTY_SOUND_BUFFER_TIME = 18,
 };
 
+// Without a flag a playing clip also moves to nextFrame. PLAYBACK_STOP alone keeps the
+// frame. PLAYBACK_JUMP moves there before stopping, and queues the frame's actions even
+// if the frame stays the same.
+const int PLAYBACK_PLAY = 1;
+const int PLAYBACK_STOP = 2;
+const int PLAYBACK_JUMP = 0x80;
+
 // A clip, the kind of object that a path can name.
 struct Class_002BF4C0 : Class_002BF4E0 {
     const char *name;              // 0x8  or null
     int playing;                   // 0xC
     unsigned int frame;            // 0x10  starts at -1 before the first update
     int nextFrame;                 // 0x14
-    int playbackFlags;             // 0x18  1 play, 2 stop, 0x81 and 0x82 the same with a jump to
-                                   //       nextFrame. Each update clears it.
+    int playbackFlags;             // 0x18  PLAYBACK_PLAY or PLAYBACK_STOP, optionally with
+                                   //       PLAYBACK_JUMP. Cleared when processed.
     ScriptClipData *data;          // 0x1C
     ScriptPlayer *player;          // 0x20
     ScriptVariableTable variables; // 0x24
@@ -151,12 +158,62 @@ struct ScriptPlayer {
     Class_002BF4C0 *root;          // 0xCD4
     unsigned char padCD8[8];
     Class_002C2E30 *handlers;      // 0xCE0
-    unsigned char padCE4[0x4C];
+    unsigned char padCE4[0xC];
+    unsigned int startTime;        // 0xCF0  timer 0 ticks divided by SCRIPT_TIMER_TICKS
+    unsigned char padCF4[0x3C];
     Class_002BF4C0 *current;       // 0xD30  clip for slots 1 to 3, cleared after the call
     int quality;                   // 0xD34  0 to 2, initially 2
 };
 
 const int SCRIPT_MAX_QUALITY = 2;
+
+// Flash's numbers for the actions the interpreter knows. Those from 0x80 have a length.
+enum ScriptActionCode {
+    ACTION_NEXT_FRAME = 0x04,
+    ACTION_PREVIOUS_FRAME = 0x05,
+    ACTION_PLAY = 0x06,
+    ACTION_STOP = 0x07,
+    ACTION_TOGGLE_QUALITY = 0x08,
+    ACTION_ADD = 0x0A,
+    ACTION_SUBTRACT = 0x0B,
+    ACTION_MULTIPLY = 0x0C,
+    ACTION_DIVIDE = 0x0D,
+    ACTION_EQUALS = 0x0E,
+    ACTION_LESS = 0x0F,
+    ACTION_AND = 0x10,
+    ACTION_OR = 0x11,
+    ACTION_NOT = 0x12,
+    ACTION_STRING_EQUALS = 0x13,
+    ACTION_STRING_LENGTH = 0x14,
+    ACTION_STRING_EXTRACT = 0x15,
+    ACTION_POP = 0x17,
+    ACTION_TO_INTEGER = 0x18,
+    ACTION_GET_VARIABLE = 0x1C,
+    ACTION_SET_VARIABLE = 0x1D,
+    ACTION_SET_TARGET_2 = 0x20,
+    ACTION_STRING_ADD = 0x21,
+    ACTION_GET_PROPERTY = 0x22,
+    ACTION_SET_PROPERTY = 0x23,
+    ACTION_TRACE = 0x26,
+    ACTION_STRING_LESS = 0x29,
+    ACTION_RANDOM_NUMBER = 0x30,
+    ACTION_CHAR_TO_ASCII = 0x32,
+    ACTION_ASCII_TO_CHAR = 0x33,
+    ACTION_GET_TIME = 0x34,
+    ACTION_GOTO_FRAME = 0x81,
+    ACTION_GET_URL = 0x83,
+    ACTION_WAIT_FOR_FRAME = 0x8A,
+    ACTION_SET_TARGET = 0x8B,
+    ACTION_GOTO_LABEL = 0x8C,
+    ACTION_WAIT_FOR_FRAME_2 = 0x8D,
+    ACTION_PUSH = 0x96,
+    ACTION_JUMP = 0x99,
+    ACTION_GET_URL_2 = 0x9A,
+    ACTION_IF = 0x9D,
+    ACTION_CALL = 0x9E,
+    ACTION_GOTO_FRAME_2 = 0x9F,
+};
+const int ACTION_HAS_LENGTH = 0x80;
 
 extern "C" void func_00144680(ScriptPlayer *player, const char *name, Class_002C2E30 *handler);
 extern "C" Class_002C2E30 *func_00144730(ScriptPlayer *player, const char *text);
@@ -168,10 +225,12 @@ extern "C" int func_00144A20(Class_002BF4C0 *object, const char *name, int *type
 extern "C" int func_00144BE8(Class_002BF4C0 *object, const char *name, int type, const void *data);
 extern "C" int func_00144D20(const char *label, Class_002BF4C0 *object);
 extern "C" int func_00144DE8(const char *text, Class_002BF4C0 *object);
-extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *target);
+extern "C" void func_00144E40(Class_002BF4C0 *object, const char *url, const char *window);
 extern "C" void func_00144F18(Class_002BF4C0 *clip, int property, int *type, const void **value);
 extern "C" void func_001451E0(Class_002BF4C0 *clip, int property, int type, const void *data);
 extern "C" void func_001452F0(const char *text);
+
+extern "C" void func_001452F8(unsigned char *code, Class_002BF4E0 *object);
 
 // The nearest clip, starting with the object itself and going up through its parents.
 extern "C" Class_002BF4C0 *func_00149B10(Class_002BF4E0 *object);

@@ -136,7 +136,7 @@ segments:
       - [0x42350, cpp, game/00141350]
       - [0x42880, asm, text_00141880]  # ends of unused functions
       - [0x428C8, cpp, game/001418C8]
-      - [0x462F8, asm, text_001452F8]
+      - [0x470C0, asm, text_001460C0]
       - [0x51F80, cpp, game/00150F80]
       - [0x521F0, asm, text_001511F0]
       - [0x523B8, cpp, game/001513B8]
@@ -261,7 +261,7 @@ segments:
       - [0x141EC0, asm, text_00240EC0]
       - [0x142120, cpp, game/00241120]
       - [0x142418, cpp, game/00241418]
-      - [0x142420, asm, text_00241420]
+      - [0x142458, asm, text_00241458]
       - [0x1429C8, cpp, game/002419C8]
       - [0x142AE0, asm, text_00241AE0]  # end of an unused function
       - [0x142AE8, cpp, game/00241AE8]
@@ -331,10 +331,11 @@ segments:
       - [0x1B26B0, .rodata, game/002B16B0]  # camera name format and prefix
       - [0x1B26C0, rodata, rodata_002B16C0]
       - [0x1B26D0, .rodata, game/002B16D0]  # names of the kicks around a flip
-      # Script values and jump tables, path components, command prefix, result names
-      # and the clip properties' movie address and jump tables.
+      # Script values and jump tables, path components, command prefix, result names,
+      # the clip properties' movie address and jump tables, and the interpreter's debug
+      # texts and jump table.
       - [0x1B2718, .rodata, game/002B1718]
-      - [0x1B28F8, rodata, rodata_002B18F8]
+      - [0x1B2C20, rodata, rodata_002B1C20]
       - [0x1B33F0, .rodata, game/002B23F0]  # 0x2B23F0 its jump table
       - [0x1B3410, rodata, rodata_002B2410]
       - [0x1B35E0, .rodata, game/002B25E0]  # sound emitter name prefix
