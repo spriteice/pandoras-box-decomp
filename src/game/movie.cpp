@@ -3,6 +3,7 @@
 #include "game/snd.h"
 #include "game/pad.h"
 #include "game/serverContext.h"
+#include "game/soundBank.h"
 #include "game/unknown.h"
 #include "game/vid.h"
 
@@ -433,10 +434,10 @@ void func_00189020(void) {
             while (!func_00189B00()) {
                 D_002FDE10.Poll();
                 if (D_0029C83C && --countdown < 0) {
-                    if (D_002FD9C0[0].Released(PAD_CROSS) || D_002FD9C0[0].Released(PAD_CIRCLE)
-                        || D_002FD9C0[0].Released(PAD_SQUARE)
-                        || D_002FD9C0[0].Released(PAD_TRIANGLE)) {
-                        if (D_002FD9C0[0].Released(PAD_TRIANGLE)) {
+                    if (PadAt(0).Released(PAD_CROSS) || PadAt(0).Released(PAD_CIRCLE)
+                        || PadAt(0).Released(PAD_SQUARE)
+                        || PadAt(0).Released(PAD_TRIANGLE)) {
+                        if (PadAt(0).Released(PAD_TRIANGLE)) {
                             D_0029C840 = 1;
                         }
                         break;

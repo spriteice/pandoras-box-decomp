@@ -16,11 +16,12 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   One `.data` range holds three local statics for clip properties.
   One `.bss` range holds the clip property text buffer, two prefix lengths
   and their guards.
-- `src/game/soundBank.cpp` supplies 54 functions in five ranges. They cover
-  banks, driver files, sound references, playing sounds, their server,
-  its manager and its group. Five more functions in the inline block construct a sound link
-  and the server's three lists and destroy the manager. The same source supplies
-  three vtables, the update's jump table, two bank name strings and six setting names.
+- `src/game/soundBank.cpp` supplies 54 functions in five ordinary ranges.
+  They cover banks, driver files, sound references, playing sounds, the
+  sound server, its manager and its group. The inline block adds four
+  constructors for a sound link and the server's three lists, plus the
+  manager's destructor. The same source supplies three vtables, the sound
+  server's update jump table, two bank name strings and six setting names.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -290,9 +291,10 @@ bases, and `Class_002BBA28` (the manager of the camera servers), which shares th
 `Class_002BE110` and defines three slots and a destructor of its own.
 The sound server `Class_002BE470` also derives from `Class_002BFC10` and overrides
 7 of 26 slots. Its manager `Class_002BE390` derives from `Class_002C3040`. It
-defines slots 19, 21, 23 and 24 and has an implicit destructor. The sound group
-`Class_002BE2D0` makes that manager. Like the emitters' group it derives from
-`Class_002C2F80`, writes out its destructor and leaves slots 12 and 13 empty.
+defines slots 19, 21, 23 and 24 and has an implicit destructor.
+The sound group `Class_002BE2D0` derives from `Class_002C2F80`. It has a
+written destructor and empty slots 12 and 13. Slot 22 makes the manager.
+Slot 3 updates group volumes before it calls the manager.
 The three packet contexts each have a destructor and a buffer swap.
 `Class_002BFD30` leaves the swap empty, `Class_002BFD10` alternates between
 two halves of a buffer and `Class_002BFCF0` also counts the space reserved

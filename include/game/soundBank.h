@@ -181,22 +181,29 @@ struct SoundDriverFileIterator {
     }
 };
 
+// Inferred from the order of the mode names after the volume scale indices.
+enum SoundMode {
+    SOUND_MODE_SURROUND = 0,
+    SOUND_MODE_MONO = 1,
+    SOUND_MODE_STEREO = 2
+};
+
 enum SoundFadeState {
     SOUND_FADE_NONE = 0,
     SOUND_FADE_OUT = 1,
-    SOUND_FADE_SILENT = 2,
+    SOUND_FADE_OUT_DONE = 2,
     SOUND_FADE_IN = 3
 };
 
-// The fade of a driver group. The volume is multiplied by 1 - time / duration, so a fade in
-// counts the time back to zero.
+// Slot 3 counts time up on a fade out and down on a fade in.
+// func_00175148 can reverse a fade without resetting the time.
 struct SoundFade {
-    int state;                      // 0x0
+    SoundFadeState state;           // 0x0
     float time;                     // 0x4
     float duration;                 // 0x8
 };
 
-// All driver groups but the last, SOUND_GROUP_REVERB.
+// Only the first 15 levels go to the driver as group volumes.
 const int SOUND_FADE_COUNT = 15;
 
 struct DriverFileStatus;
@@ -226,13 +233,14 @@ extern float soundMicMaxDistance;
 extern float soundMicBoomRatio;
 extern int D_0029C804;              // files held in the slot
 extern SoundBankList D_002FD8C8;    // banks being loaded
-// Volume scales, chosen for each group by D_0029C3F8. The group's constructor sets all three to SOUND_SCALE_ONE. The menu's
-// music volume sets the first and its sound volume the second.
-extern int D_00334F20[3];
-extern int D_0029C3F8[SOUND_GROUP_COUNT]; // index of each group's volume scale
-extern unsigned int D_0029C4B0;     // groups whose fade out has ended, one bit each
+extern Class_002BE2D0 *D_0029C4AC;  // the movie player calls the group's Slot3 directly
+extern unsigned int D_0029C4B0;     // bits set at the end of a fade out, cleared on fade in
 extern SoundFade D_003049B0[SOUND_FADE_COUNT];
-extern int D_00334F30[5];           // the driver's replies to five queries of the group update
+// The menu sets scale 0 for music and 1 for sound. Groups 1 and 9 use the
+// music scale. The other 13 use the sound scale. Slot 3 skips base reverb.
+extern int D_00334F20[3];
+extern int D_0029C3F8[SOUND_GROUP_COUNT];
+extern int D_00334F30[5];           // replies to commands 0x42 (0 and 1), 0x41, 0x4A and 0x4B
 
 extern "C" void func_00172CC8(const ItemHeader *file, int freeAfter);
 extern "C" void func_00172D08(void);

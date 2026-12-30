@@ -788,8 +788,6 @@ struct ContextServerManager;
 
 // The server of each item type.
 extern Class_002C0978 *D_0032E848[SERVER_TYPE_COUNT];
-// The sound server's group, Class_002BE2D0. Its slot 3 updates the sound driver.
-extern Class_002C0978 *D_0029C4AC;
 
 // The callers match only with the assert, and it aligns the target after the
 // call in func_00130E60.

@@ -12,24 +12,31 @@ extern "C" {
 int func_0026B6D0(int flags);
 // Poll for completion and run callbacks. Returns 1 while busy.
 int func_0026B918(void);
+// Wait for command 1, then clear D_002A1344.
 void func_0026BB30(void);
-int func_0026BB68(SndCallback callback, long user);
-// Queue a group's volume, and read it back.
+// Queue command 0x41 with no data. The callback receives the reply.
+void func_0026BB68(SndCallback callback, long user);
+// Queue a group volume with command 9. Command 0xA waits for the volume.
 void func_0026BCF0(int group, int volume);
 int func_0026BD28(int group);
 // Queue the sound mode as one word in command 0xB, with no callback.
 void func_0026BD58(int mode);
-void func_0026BDA0(int group, int first, int last);
+// Queue three words with command 0x4E and one with command 0x64.
+void func_0026BDA0(int, int, int);
 void func_0026BDE0(int);
-int func_0026BEF8(int, SndCallback callback, long user);
-// Open and close a batch of commands.
+// The group update requests command 0x42 for indices 0 and 1.
+void func_0026BEF8(int index, SndCallback callback, long user);
+// Defer dispatch of queued commands. The queue can still flush when full.
 void func_0026C5E8(void);
+// Allow dispatch again and poll once.
 void func_0026C5F8(void);
+// Queue two words with command 0xE.
 void func_0026C728(int, int);
-// The sound group passes its reverb value twice.
+// Command 0xF takes three words. The group sends 2 and the reverb value twice.
 void func_0026C760(int, int, int);
-int func_0026C7E0(SndCallback callback, long user);
-int func_0026C818(SndCallback callback, long user);
+// Queue commands 0x4A and 0x4B with no data.
+void func_0026C7E0(SndCallback callback, long user);
+void func_0026C818(SndCallback callback, long user);
 
 // Set up, close, start and query the movie sound stream.
 int func_0026C848(int size, int, int step, int, int, int kind);

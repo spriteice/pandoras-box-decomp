@@ -9,7 +9,7 @@ const int EMITTER_SOUND_COUNT = 4;
 const int EMITTER_NAME_SIZE = 24;
 const int EMITTER_BIND_COUNT = 9;
 const int SOUND_GROUP_COUNT = 16;
-const int SOUND_GROUP_REVERB = 15;  // its volume is the base of the reverb value
+const int SOUND_GROUP_BASE_REVERB = 15;
 const int SOUND_SCALE_ONE = 0x400;
 const int REVERB_PRESET_COUNT = 8;
 const unsigned int EMITTER_REGISTER_BY_NAME = 2;
@@ -365,11 +365,15 @@ struct SoundRegion {
     unsigned char endVolume[2];     // 0x3E  at depth 1
 };
 
-// The volumes of the driver groups. The last entry is no volume but the base of the reverb
-// value (func_00172870).
+// func_00229E90 interpolates all 16 levels and copies the set to current.
+// The last is "Base Reverb" in the group name table.
+struct SoundVolumeSet {
+    float level[SOUND_GROUP_COUNT]; // 0x0
+};
+
 struct SoundVolumes {
-    float current[SOUND_GROUP_COUNT]; // 0x0  before the scale and the fade
-    float sent[SOUND_GROUP_COUNT];  // 0x40  the current ones at the last send
+    SoundVolumeSet current;         // 0x0
+    SoundVolumeSet sent;            // 0x40  levels at the last send, before scaling and fading
 };
 
 struct SoundReverb {

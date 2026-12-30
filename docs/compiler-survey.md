@@ -817,13 +817,17 @@ itself is in [classes.md](classes.md#layout).
 - In slot 3 of the sound group the conversion of the volume to `int` is a
   statement of its own, before the scale. Written into the product, the
   scale is loaded before the volume is saved as sent.
-- The constant step of the group's fades is a local variable set in the
-  loop. With the constant written in both cases, each case loads it.
+- The same loop needs both empty cases, 0 and 2. With only case 2,
+  23 words differ. With only case 0, the function is 16 bytes short.
+  A local holds the fade step. With the literal in both active cases,
+  each case loads it.
+- The padded label after the group mask update shows an assert. It matches
+  both before the driver call and between the call and the mask update.
 - `Pad::Pressed` in `include/game/pad.h` needs an assert, as `Released`
-  does. Without it `previous` is loaded first.
-- An offset into a global array added by an instruction of its own can mean
-  that the constant index was an argument of an inline function (`PadAt` in
-  the same header).
+  does. Without it slot 3 reads `previous` first and four words differ.
+- The sound group adds the offset of pad 1 separately. An inline accessor
+  (`PadAt` in the same header) and a local index both match. A literal
+  subscript or a reference bound to that element changes 11 words.
 
 ## Running the survey
 
