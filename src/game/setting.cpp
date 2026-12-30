@@ -233,7 +233,8 @@ Class_002C0458 *func_0017E778(const char *path) {
     return func_00181020(D_0029C744, path);
 }
 
-// The second copy of the path is never read.
+// The second copy of the path is never read. One pointer scans the name and then holds
+// the data (docs/compiler-survey.md#source-shapes-found-so-far).
 int func_0017E7A0(const char *name, const char *path, int minVersion, int) {
     int result = -1;
     Class_002C03D0 *previous = D_0029C744->group;

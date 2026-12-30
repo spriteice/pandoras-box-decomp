@@ -34,7 +34,7 @@ struct Class_002C0380 : Class_002C03A8 {
     virtual void Transfer(void *data, unsigned int size);
     virtual unsigned char PeekByte();
 
-    // Stop when a short final buffer has been consumed.
+    // Whether everything is used up. Only the end of the file leaves the buffer under half full.
     bool AtEnd();
     // Once the first half is used up, move the second half down and read more.
     void Refill();

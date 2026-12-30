@@ -1,15 +1,19 @@
 #include "game/Class_002C0380.h"
 #include "game/libc.h"
 
-// The buffer has one user at a time.
-Class_002C0380::Class_002C0380(Class_002BD8E0 *source) : Class_002C03A8(0) {
-    char *storage = D_00303638;
+// The buffer has one user at a time. Its address is formed before the test, which shows
+// an argument.
+static inline char *ClaimBuffer(char *storage) {
     if (D_0029C790) {
         func_0028A0C8("Used!\n");
         exit(-1);
     }
     D_0029C790 = true;
-    buffer = storage;
+    return storage;
+}
+
+Class_002C0380::Class_002C0380(Class_002BD8E0 *source) : Class_002C03A8(0) {
+    buffer = ClaimBuffer(D_00303638);
     file = source;
     position = 0;
     available = file->Read(buffer, SETTING_FILE_BUFFER_SIZE, SETTING_FILE_BUFFER_SIZE);

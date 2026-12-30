@@ -925,6 +925,10 @@ itself is in [classes.md](classes.md#layout).
 - In `src/game/wadLists.cpp` the two removal loops and the first loop of
   the destructor need the list head on the left of the comparison, as in
   `&lists->groups != node`.
+- The constructor of `Class_002C0380` forms the buffer's address before the test
+  of the in-use flag and stores it after. The address is the argument of an inline
+  function that makes the test (`ClaimBuffer` in `src/game/Class_002C0380.cpp`).
+  Written out in place, without a local for the address, it does not match.
 - In `func_0017E7A0` one pointer scans the name and then holds the result
   of the lookup. With separate variables the compiler swaps the registers
   of the saved block and the directory.
