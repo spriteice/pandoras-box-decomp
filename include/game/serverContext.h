@@ -11,6 +11,7 @@
 // These names are ours and describe only the structure of the objects.
 const unsigned int SERVER_RECORD_FLAG = 0x8000;
 const unsigned int SERVER_INDEX_STACK_CAPACITY = 16;
+const unsigned int CONTEXT_SERVER_TYPE = 1;
 const unsigned int CONTEXT_LIST_INDEX_COUNT = 64;
 const unsigned int SERVER_LIST_COUNT = 13;
 const unsigned int SERVER_NODE_STACK_CAPACITY = 16;
@@ -44,6 +45,12 @@ struct ServerFile;
 // An entry in the circular list of headers that a record can own.
 struct ItemHeaderNode : RenderLink {
     ItemHeader *header;             // 0x8
+
+    void Init(ItemHeader *value) {
+        next = 0;
+        prev = 0;
+        header = value;
+    }
 };
 
 // Context, script and server records all start with that list.
@@ -1453,7 +1460,7 @@ struct Class_002C0620 : Class_002C0700 {
 
 // The type 1 server.
 inline Class_002C0480 *ContextServer() {
-    return static_cast<Class_002C0480 *>(ServerOf(1));
+    return static_cast<Class_002C0480 *>(ServerOf(CONTEXT_SERVER_TYPE));
 }
 
 // It finds the server of the wad a context comes from. As a method of the

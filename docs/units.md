@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 48 parts. Its one object supplies 131
+- `src/game.cpp` includes 49 parts. Its one object supplies 132
   `cpp` ranges and 63 `.rodata` ranges with 15 jump tables, 39 vtables,
   59 non-empty strings, two empty strings and three other constants.
   One `.data` range holds three local statics for clip properties.
@@ -40,6 +40,10 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   The inline block adds the node constructor and the two methods that set
   the color. The top bit of the value marks a red node. Empty links point
   to a shared black node.
+- `src/game/wadEntry.cpp` supplies five wad entry handlers. They find or
+  create item headers, append them to the current record and manage the
+  record and server stacks. They share a range with the list pools.
+  The inline block adds the constructor of `ItemHeaderListBase`.
 - `src/game/listPool.cpp` supplies six functions for lists of item headers.
   A head and a node each take 12 bytes. The head stores a pool pointer
   where a node stores the header pointer. The head's pool is selected
@@ -116,7 +120,7 @@ same shape. Nothing else is left of those functions, so the runs stay in
 assembly.
 
 A run can hide the start of the function after it, because splat takes both
-as one. `config/symbol_addrs.txt` pins five such starts.
+as one. `config/symbol_addrs.txt` pins the four such starts still in assembly.
 
 ## Dropped functions
 
