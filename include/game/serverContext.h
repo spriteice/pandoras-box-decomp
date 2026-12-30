@@ -44,6 +44,13 @@ struct ServerFile;
 // An entry in the circular list of headers that a record can own.
 struct ItemHeaderNode : RenderLink {
     ItemHeader *header;             // 0x8
+
+    void Init(ItemHeader *value) {
+        next = 0;
+        prev = 0;
+        GAME_ASSERT();
+        header = value;
+    }
 };
 
 // Context, script and server records all start with that list.

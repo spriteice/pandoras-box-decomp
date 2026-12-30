@@ -34,6 +34,7 @@
 #include "game/sphereList.cpp"
 #include "game/stdDynaStringDB.cpp"
 #include "game/stdTree.cpp"
+#include "game/wadEntry.cpp"
 #include "game/listPool.cpp"
 #include "game/sys.cpp"
 #include "game/file.cpp"

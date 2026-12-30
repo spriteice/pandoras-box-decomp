@@ -1,7 +1,7 @@
 #ifndef GAME_LISTPOOL_H
 #define GAME_LISTPOOL_H
 
-#include "game/heap.h"
+#include "game/serverContext.h"
 
 // The default pool for lists. func_00178DF8 returns it when neither the wad
 // group nor the current wad has a pool of its own.
@@ -17,5 +17,23 @@ void func_00178DD0(void *item);
 Pool *func_00178DF8(void);
 void func_00178E50(Pool *pool);
 }
+
+// The compiler emits this struct's implicit constructor at 0x00238800. The
+// result is ignored, so a written constructor must sit between the two.
+struct ItemHeaderListBase : ServerNodeHead {};
+
+// The head of the circular list of headers that a record can own. It keeps the
+// pool that its nodes come from.
+struct ItemHeaderList : ItemHeaderListBase {
+    Pool *pool;                     // 0x8
+
+    ItemHeaderList() {
+        pool = func_00178DF8();
+    }
+
+    void *operator new(unsigned int) {
+        return func_0013DA10(func_00178DF8());
+    }
+};
 
 #endif

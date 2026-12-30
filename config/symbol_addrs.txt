@@ -408,6 +408,11 @@ func_00176CF8 = 0x00176CF8; // type:func size:0x2D0
 func_00176FC8 = 0x00176FC8; // type:func size:0xBB8
 func_00177B80 = 0x00177B80; // type:func size:0xA70
 func_001785F0 = 0x001785F0; // type:func size:0x3E0
+func_001789E0 = 0x001789E0; // type:func size:0x208
+func_00178BE8 = 0x00178BE8; // type:func size:0x10
+func_00178BF8 = 0x00178BF8; // type:func size:0x78
+func_00178C70 = 0x00178C70; // type:func size:0x88
+func_00178CF8 = 0x00178CF8; // type:func size:0x40
 func_00178D38 = 0x00178D38; // type:func size:0x28
 func_00178D60 = 0x00178D60; // type:func size:0x48
 func_00178DA8 = 0x00178DA8; // type:func size:0x28
@@ -486,6 +491,7 @@ _$_14Class_002BE110 = 0x00236860; // type:func size:0xA0
 _$_14Class_002BFCF0 = 0x00236358; // type:func size:0x20
 _$_14Class_002BD9D0 = 0x00236928; // type:func size:0x28
 _$_14Class_002BBA28 = 0x00236C78; // type:func size:0x28
+__18ItemHeaderListBase = 0x00238800; // type:func size:0x10
 _$_10ServerItem = 0x00238860; // type:func size:0x28
 Record__14Class_002C0978PC12ServerRecord = 0x00238888; // type:func size:0x8
 _$_14Class_002C0978 = 0x00238890; // type:func size:0x28
@@ -873,7 +879,6 @@ func_00241AE0 = 0x00241AE0; // type:func
 // Starts that splat merged into the leftover of an unused function before
 // them (docs/units.md#leftovers-of-unused-functions). Code takes the address of
 // each, and nothing refers to the leftovers.
-func_001789E0 = 0x001789E0; // type:func
 func_00182DD8 = 0x00182DD8; // type:func
 func_001F0E18 = 0x001F0E18; // type:func
 func_00244870 = 0x00244870; // type:func
