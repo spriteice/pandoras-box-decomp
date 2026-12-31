@@ -59,6 +59,9 @@ struct Class_002BEBC0 : RenderLink {
         return node.setting;
     }
 
+    short SettingCount();
+    Class_002C0308 *SettingAt(short index);
+
     virtual ~Class_002BEBC0();
     // Release one use of the instance.
     virtual void Slot2(Class_002BEAD8 *instance) = 0;
@@ -70,9 +73,17 @@ struct InstanceSettingIterator {
     RenderLink *head;               // 0x0
     RenderLink *current;            // 0x4
 
+    RenderLink *First() const {
+        return head->next;
+    }
+
+    RenderLink *Next() const {
+        return current->next;
+    }
+
     InstanceSettingIterator(Class_002BEBC0 *list) {
         head = list;
-        current = list->next;
+        current = First();
     }
 
     bool Done() const {
@@ -84,9 +95,28 @@ struct InstanceSettingIterator {
     }
 
     void Advance() {
-        current = current->next;
+        current = Next();
     }
 };
+
+inline short Class_002BEBC0::SettingCount() {
+    short count = 0;
+    for (InstanceSettingIterator it(this); !it.Done(); it.Advance()) {
+        count++;
+    }
+    return count;
+}
+
+inline Class_002C0308 *Class_002BEBC0::SettingAt(short index) {
+    short i = 0;
+    for (InstanceSettingIterator it(this); !it.Done(); it.Advance()) {
+        if (i == index) {
+            return it.Get()->setting;
+        }
+        i++;
+    }
+    return 0;
+}
 
 // Registry for one type. The constructor puts the number and a command
 // to create an instance in the type's settings group.

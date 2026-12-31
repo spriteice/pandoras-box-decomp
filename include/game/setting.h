@@ -978,28 +978,46 @@ struct Class_002BEB60 : Class_002C03D0 {
     virtual ~Class_002BEB60();
 };
 
-// A group for one instance. On entry it binds the shared settings to that instance.
+// In derived groups, the inlined operator new stores the size including this header.
+struct InstanceGroupHeader {
+    unsigned int size;
+};
+
+// A group for one instance. The shared settings precede its own entries.
+// On entry it binds the shared settings to that instance.
 struct Class_002BEAF8 : Class_002C03D0 {
     Class_002BEBC0 *registry;       // 0x24
     Class_002BEAD8 *instance;       // 0x28
 
     // Inlined in derived groups. The parameter order is inferred.
     Class_002BEAF8(const char *name, Class_002C03D0 *parent, Class_002BEBC0 *registry);
-    virtual ~Class_002BEAF8();
+    virtual ~Class_002BEAF8() {
+        registry->Slot3(this);
+    }
+    // Only the group's own entries can be removed through these slots.
     virtual void Slot4(short index);
     virtual short Slot5(Class_002C0458 *entry);
-    virtual void Slot6();
+    virtual void Slot6() {
+        func_001811E0(registry, this, instance);
+    }
     virtual Class_002C0458 *Slot7(int index);
-    virtual short Slot8();
+    virtual short Slot8() {
+        return registry->SettingCount() + Class_002C03D0::Slot8();
+    }
     virtual void Slot9(int index);
     virtual void Slot11() = 0;
-};
 
-// The load callback of a setting while it is bound to an instance. The group is always
-// that instance's. The original may have this as a static method of the group.
-inline void OnInstanceSettingLoaded(Class_002C0308 *setting) {
-    static_cast<Class_002BEAF8 *>(setting->group)->Slot11();
-}
+    // A bound setting points back to the group of the instance being loaded.
+    static void OnSettingLoaded(Class_002C0308 *setting) {
+        static_cast<Class_002BEAF8 *>(setting->group)->Slot11();
+    }
+
+    void operator delete(void *object) {
+        InstanceGroupHeader *afterHeader = static_cast<InstanceGroupHeader *>(object);
+        Pool *pool = func_0017E9B8(afterHeader[-1].size);
+        func_0013DB18(pool, afterHeader - 1);
+    }
+};
 
 // A type 0x71 payload kept for a later load. The size excludes the added zero byte.
 struct SettingBlock {
