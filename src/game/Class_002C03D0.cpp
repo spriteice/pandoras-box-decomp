@@ -421,3 +421,13 @@ int func_00180090(Class_002BD8E0 *file, SettingCursor *cursor, const char *, int
     }
     return version;
 }
+
+int func_00180928(Class_002C03D0 *group, Class_002C0458 *entry) {
+    int count = group->Slot8();
+    for (short i = 0; i < count; i++) {
+        if (group->Slot7(i) == entry) {
+            return i;
+        }
+    }
+    return -1;
+}

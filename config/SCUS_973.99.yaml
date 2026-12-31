@@ -205,21 +205,19 @@ segments:
       # settings, shared pools, lists of a wad, the stream from a file and groups
       - [0x7F528, cpp, game/0017E528]
       - [0x80A38, asm, text_0017FA38]  # end of an unused function
-      - [0x80A40, cpp, game/0017FA40]  # groups of settings and the file loader
-      - [0x81928, asm, text_00180928]
-      - [0x819D0, cpp, game/001809D0]  # call a settings callback
-      - [0x81A10, cpp, game/00180A10]  # base of the settings and groups
+      # Groups of settings, the file loader, callback and base entry constructors and destructor.
+      - [0x80A40, cpp, game/0017FA40]
       - [0x81A90, asm, text_00180A90]
-      - [0x81B40, cpp, game/00180B40]  # base of the settings and groups
-      - [0x81BC8, asm, text_00180BC8]
-      - [0x81CD8, cpp, game/00180CD8]  # cursor root and group
+      - [0x81B40, cpp, game/00180B40]  # entry names, group creation and cursor setup
       - [0x81DE8, asm, text_00180DE8]  # end of an unused function
       - [0x81DF0, cpp, game/00180DF0]  # follow a settings path
       - [0x81F48, asm, text_00180F48]  # ends of unused functions
-      - [0x81F58, cpp, game/00180F58]  # look up an entry by path
-      - [0x82020, asm, text_00181020]
-      - [0x820B8, cpp, game/001810B8]  # instances in a settings group
-      - [0x821A0, asm, text_001811A0]
+      - [0x81F58, cpp, game/00180F58]  # look up entries by path
+      - [0x82060, asm, text_00181060]  # end of an unused function
+      - [0x82068, cpp, game/00181068]  # global settings, instances and the node pool
+      - [0x821D8, asm, text_001811D8]  # end of an unused function
+      - [0x821E0, cpp, game/001811E0]  # bind and clear an instance's settings
+      - [0x823B0, asm, text_001813B0]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
       - [0x84190, asm, text_00183190]
       - [0x847B8, cpp, game/001837B8]  # 0x1837B8 Flip
@@ -306,6 +304,8 @@ segments:
       - [0x13C5C0, asm, text_0023B5C0]
       - [0x13C870, cpp, game/0023B870]
       - [0x13C8E8, asm, text_0023B8E8]
+      - [0x13D710, cpp, game/0023C710]  # instance setting load callback
+      - [0x13D740, asm, text_0023C740]
       - [0x13D850, cpp, game/0023C850]
       - [0x13D8B0, asm, text_0023C8B0]
       - [0x13DAB8, cpp, game/0023CAB8]
@@ -471,7 +471,8 @@ segments:
       - [0x1B3CE0, .rodata, game/002B2CE0]  # shared pool item counts
       - [0x1B3D10, .rodata, game/002B2D10]  # instance number format
       - [0x1B3D20, .rodata, game/002B2D20]  # settings payload size jump table
-      - [0x1B3D40, rodata, rodata_002B2D40]
+      - [0x1B3D40, .rodata, game/002B2D40]  # "/System"
+      - [0x1B3D48, rodata, rodata_002B2D48]
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20

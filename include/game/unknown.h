@@ -14,6 +14,7 @@ int func_001D8730(void *self, int kind);
 // Send the packets "Black Screen Kick" and "MPEG End Copy Kick" and wait for DMA.
 void func_00140AB8(void);
 void func_00140C28(void);
+void func_0014B570(void);
 // These three only return 0.
 int func_0021FD20(void);
 int func_0021FEF0(void);

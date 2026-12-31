@@ -57,6 +57,7 @@
 #include "game/Class_002C0430.cpp"
 #include "game/Class_002C0458.cpp"
 #include "game/settingCursor.cpp"
+#include "game/instanceSettings.cpp"
 #include "game/func_00183150.cpp"
 #include "game/vid.cpp"
 #include "game/wadContext.cpp"

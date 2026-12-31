@@ -1,7 +1,35 @@
 #include "game/instanceRegistry.h"
 #include "game/libc.h"
 #include "game/setting.h"
+#include "game/soundBank.h"
 #include "game/stdTree.h"
+#include "game/unknown.h"
+
+Class_002C03D0 *func_00180BC8(SettingCursor *cursor, const char *path) {
+    Class_002C03D0 *previous = cursor->group;
+    const char *part = func_00180E90(cursor, path, 0);
+    Class_002C0458 *found = func_0017FD10(cursor->group, part, 0, 0);
+    if (!found) {
+        found = func_0017FBC0(cursor->group, part);
+    }
+    func_00180D08(cursor, previous);
+    // Only the order of the restores after the result is copied shows the assert.
+    GAME_ASSERT();
+    return static_cast<Class_002C03D0 *>(found);
+}
+
+Class_002C03D0 *func_00180C50(SettingCursor *cursor, const char *path) {
+    Class_002C03D0 *previous = cursor->group;
+    const char *part = func_00180E90(cursor, path, 0);
+    Class_002C0458 *found = func_0017FD10(cursor->group, part, 0, 0);
+    if (!found) {
+        found = func_0017FC68(cursor->group, part);
+    }
+    func_00180D08(cursor, previous);
+    // As in func_00180BC8, only the order of the restores shows the assert.
+    GAME_ASSERT();
+    return static_cast<Class_002C03D0 *>(found);
+}
 
 void func_00180CD8(SettingCursor *cursor, Class_002C03D0 *root) {
     cursor->root = root;
@@ -98,6 +126,20 @@ Class_002C0458 *func_00180F58(SettingCursor *cursor, const char *path, Class_002
         group = static_cast<Class_002C03D0 *>(result);
     } while (path);
     return result;
+}
+
+Class_002C0458 *func_00181020(SettingCursor *cursor, const char *path) {
+    const char *part = func_00180E90(cursor, path, 0);
+    return func_0017FD10(cursor->group, part, 0, 0);
+}
+
+void func_00181068(void) {
+    D_0029C74C = 0;
+    func_0017E6B8("/System");
+    func_0017E6E0(D_0029BD38);
+    func_00174768();
+    func_0014B570();
+    D_0029C74C = 0;
 }
 
 bool func_001810B8(Class_002BEB60 *group, unsigned short number) {
