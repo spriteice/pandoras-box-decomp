@@ -169,7 +169,6 @@ inline void TransferSettingText(Class_002C03A8 *stream, char *text, unsigned int
 
 typedef void (*SettingLoadCallback)(Class_002C0308 *setting);
 extern unsigned char D_0029C678;    // next free index, starts at 1
-// Load callbacks for individual settings. The create command holds its own callback.
 extern SettingLoadCallback D_0029C680[32];
 
 // Settings share a slot for each distinct callback. A new slot uses the index
@@ -979,8 +978,9 @@ struct PooledCallback : Class_002C0458 {
 
 // An entry that calls a function with three saved arguments.
 struct Class_002C0430 : PooledCallback {
-    // Inline in the registry constructor. Its assembly build needs the
-    // out-of-line definition to emit this table and implicit destructor.
+    // The original's registry constructor has this inlined. That constructor is a near miss,
+    // so the normal build needs a definition outside the class to write out the vtable and
+    // the implicit destructor.
 #ifdef NONMATCHING
     inline
 #endif
@@ -1002,8 +1002,7 @@ struct Class_002BEB60 : Class_002C03D0 {
     Class_002C0290 *number;         // 0x2C  InstanceRefNum
     unsigned int index;             // 0x30  loop index in func_0018C168
 
-    // Inline in the registry constructor. Its assembly build needs the
-    // out-of-line definition to emit this table and implicit destructor.
+    // Inline in the original, as the constructor of Class_002C0430.
 #ifdef NONMATCHING
     inline
 #endif

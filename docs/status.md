@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 1,033 / 5,935 | 19 | 197,992 / 1,488,080 | 13.31% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 1,046 / 5,935 | 20 | 199,808 / 1,488,080 | 13.43% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 1,033 / 6,839 | 19 | 197,992 / 1,686,436 | 11.74% |
+| All of `.text` |  | 1,046 / 6,839 | 20 | 199,808 / 1,686,436 | 11.85% |
 
 Functions marked `FAKEMATCH`: 2.
 
@@ -33,7 +33,7 @@ Functions marked `FAKEMATCH`: 2.
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 2 / 5 | 24 / 87,808 | 0.03% |
-| `.rodata` | 110 / 156 | 13,252 / 89,368 | 14.83% |
+| `.rodata` | 115 / 161 | 13,580 / 89,368 | 15.20% |
 
 <!-- progress: end -->
 
@@ -155,6 +155,14 @@ Functions marked `FAKEMATCH`: 2.
   after the test of the node pool, which the original does not. About 13,000 shapes gave
   no match. Matching the group also removes both `FAKEMATCH` markers in
   `src/game/instanceSettingInline.cpp`.
+- The constructor of the registry `Class_002BEA98` in the same file, at `0x001825E0`,
+  differs in 4 of 119 instructions. It allocates its number setting the same way, and the
+  address of the number is formed before that call instead of after it. An assert in an
+  accessor for the address moves it after the call, but still leaves it one instruction
+  too late. About 600 forms of the allocation, the accessor, the setting's constructor and
+  the statements after it gave no match. This is the smallest case of the
+  difference, so try new ideas for the nine here first. A match makes the constructors of
+  `Class_002C0430` and `Class_002BEB60` inline again and removes their two dropped entries.
 - Reach every path of `func_00137AF8`. It is `func_00137508` with one more
   test, and its draft differs in 39 of 388 words. The check compared 1,260
   inputs without a difference but missed 7 instructions. They need a mask word

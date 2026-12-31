@@ -41,8 +41,9 @@ void func_001813A8(Class_002BEA98 *registry) {
 #ifdef NONMATCHING
 // The compiler swaps the saved registers of the hash and the value, and loads the node
 // pool's address before the call that allocates the setting. The original loads its high
-// half after that call. The other eight near misses here differ in the same way. The padded
-// join after the test of the setting's pool shows the assert, as in func_00181D28.
+// half after that call. The other eight near misses that add a setting differ in the same
+// way. The padded join after the test of the setting's pool shows the assert, as in
+// func_00181D28.
 Class_002C0308 *func_001813B0(Class_002BEBC0 *list, unsigned int hash, void *sample,
                               unsigned short *value) {
     GAME_ASSERT();
@@ -243,8 +244,9 @@ Class_002BEB60::Class_002BEB60(const char *name, Class_002C03D0 *parent)
 }
 
 #ifdef NONMATCHING
-// The compiler forms the address of number earlier, at the allocation of
-// InstanceRefNum. The pool test and the call differ in four words.
+// The compiler forms the address of number before the call that allocates InstanceRefNum.
+// The original forms it after that call. The branch of the pool test, that call and their
+// delay slots differ, four words in all. The cause is probably that of func_001813B0.
 Class_002BEA98::Class_002BEA98(const char *typeName) {
     strcpy(name, typeName);
     Class_002C03D0 *parent = static_cast<Class_002C03D0 *>(func_0017E778("/TweakTemplates"));
