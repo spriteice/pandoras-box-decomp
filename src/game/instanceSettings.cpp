@@ -42,7 +42,8 @@ void func_001813A8(Class_002BEA98 *registry) {
 // pool's address before the call that allocates the setting. The original loads its high
 // half after that call. The other seven near misses here differ in the same way. The padded
 // join after the test of the setting's pool shows the assert, as in func_00181D28.
-Class_002C0308 *func_001813B0(Class_002BEBC0 *list, unsigned int hash, void *sample, unsigned short *value) {
+Class_002C0308 *func_001813B0(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned short *value) {
     GAME_ASSERT();
     InstanceSettingNode node;
     node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
@@ -51,7 +52,8 @@ Class_002C0308 *func_001813B0(Class_002BEBC0 *list, unsigned int hash, void *sam
 }
 
 // Differs from the original like func_001813B0.
-Class_002C0308 *func_001814B8(Class_002BEBC0 *list, unsigned int hash, void *sample, unsigned short *value) {
+Class_002C0308 *func_001814B8(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned short *value) {
     GAME_ASSERT();
     InstanceSettingNode node;
     node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
@@ -69,7 +71,8 @@ Class_002C0308 *func_001815C0(Class_002BEBC0 *list, unsigned int hash, void *sam
 }
 
 // Differs from the original like func_001813B0.
-Class_002C0308 *func_001816C8(Class_002BEBC0 *list, unsigned int hash, void *sample, unsigned int *value) {
+Class_002C0308 *func_001816C8(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned int *value) {
     GAME_ASSERT();
     InstanceSettingNode node;
     node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
@@ -87,7 +90,8 @@ Class_002C0308 *func_001817D8(Class_002BEBC0 *list, unsigned int hash, void *sam
 }
 
 // Differs from the original like func_001813B0.
-Class_002C0308 *func_001818E8(Class_002BEBC0 *list, unsigned int hash, void *sample, unsigned short *value) {
+Class_002C0308 *func_001818E8(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned short *value) {
     GAME_ASSERT();
     InstanceSettingNode node;
     node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
@@ -105,7 +109,8 @@ Class_002C0308 *func_001819F8(Class_002BEBC0 *list, unsigned int hash, void *sam
 }
 
 // Differs from the original like func_001813B0.
-Class_002C0308 *func_00181B08(Class_002BEBC0 *list, unsigned int hash, void *sample, unsigned char *value) {
+Class_002C0308 *func_00181B08(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned char *value) {
     GAME_ASSERT();
     InstanceSettingNode node;
     node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
@@ -114,7 +119,8 @@ Class_002C0308 *func_00181B08(Class_002BEBC0 *list, unsigned int hash, void *sam
 }
 #endif
 
-Class_002C0308 *func_00181D28(Class_002BEBC0 *list, unsigned int hash, void *sample, short *value, const char **names, int last) {
+Class_002C0308 *func_00181D28(Class_002BEBC0 *list, unsigned int hash, void *sample, short *value,
+                              const char **names, int last) {
     // The padded join after the test of the setting's pool shows the assert.
     GAME_ASSERT();
     InstanceSettingNode node;
@@ -123,7 +129,8 @@ Class_002C0308 *func_00181D28(Class_002BEBC0 *list, unsigned int hash, void *sam
     return list->Append(node);
 }
 
-Class_002C0308 *func_00181F48(Class_002BEBC0 *list, unsigned int hash, void *sample, unsigned int *value, unsigned int mask) {
+Class_002C0308 *func_00181F48(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned int *value, unsigned int mask) {
     // As in func_00181D28, the padded join shows the assert.
     GAME_ASSERT();
     InstanceSettingNode node;
@@ -136,7 +143,8 @@ Class_002C0308 *func_00182048(Class_002BEBC0 *list, unsigned int hash, void *sam
     return func_00181D28(list, hash, sample, reinterpret_cast<short *>(value), settingBoolNames, 0);
 }
 
-Class_002C0308 *func_00182070(Class_002BEBC0 *list, unsigned int hash, void *sample, char *value, int size) {
+Class_002C0308 *func_00182070(Class_002BEBC0 *list, unsigned int hash, void *sample, char *value,
+                              int size) {
     InstanceSettingNode node;
     // The padded join shows the assert, and the order of the first instructions its place.
     GAME_ASSERT();
@@ -145,7 +153,8 @@ Class_002C0308 *func_00182070(Class_002BEBC0 *list, unsigned int hash, void *sam
     return list->Append(node);
 }
 
-Class_002C0308 *func_00182178(Class_002BEBC0 *list, unsigned int hash, void *sample, unsigned int *value, int size) {
+Class_002C0308 *func_00182178(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned int *value, int size) {
     InstanceSettingNode node;
     // As in func_00182070.
     GAME_ASSERT();
@@ -154,8 +163,8 @@ Class_002C0308 *func_00182178(Class_002BEBC0 *list, unsigned int hash, void *sam
     return list->Append(node);
 }
 
-int func_00182280(Class_002BEBC0 *list, unsigned int hash, void *sample, float *value, int mask, int,
-                  const char *letters) {
+int func_00182280(Class_002BEBC0 *list, unsigned int hash, void *sample, float *value, int mask,
+                  int, const char *letters) {
     // Only the order of the argument copies shows the assert.
     GAME_ASSERT();
     for (int i = 0; i < 4; i++) {
