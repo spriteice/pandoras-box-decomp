@@ -40,7 +40,7 @@ void func_001813A8(Class_002BEA98 *registry) {
 #ifdef NONMATCHING
 // The compiler swaps the saved registers of the hash and the value, and loads the node
 // pool's address before the call that allocates the setting. The original loads its high
-// half after that call. The other seven near misses here differ in the same way. The padded
+// half after that call. The other eight near misses here differ in the same way. The padded
 // join after the test of the setting's pool shows the assert, as in func_00181D28.
 Class_002C0308 *func_001813B0(Class_002BEBC0 *list, unsigned int hash, void *sample,
                               unsigned short *value) {
@@ -117,6 +117,16 @@ Class_002C0308 *func_00181B08(Class_002BEBC0 *list, unsigned int hash, void *sam
     node.setting = new Class_002BAF48(hash, value);
     return list->Append(node);
 }
+
+// Differs from the original like func_001813B0.
+Class_002C0308 *func_00181C18(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              signed char *value) {
+    GAME_ASSERT();
+    InstanceSettingNode node;
+    node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
+    node.setting = new Class_002BAED0(hash, value);
+    return list->Append(node);
+}
 #endif
 
 Class_002C0308 *func_00181D28(Class_002BEBC0 *list, unsigned int hash, void *sample, short *value,
@@ -126,6 +136,16 @@ Class_002C0308 *func_00181D28(Class_002BEBC0 *list, unsigned int hash, void *sam
     InstanceSettingNode node;
     node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
     node.setting = new Class_002BAC78(hash, value, names, last);
+    return list->Append(node);
+}
+
+Class_002C0308 *func_00181E38(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              signed char *value, const char **names, int last) {
+    // The padded join after the test of the setting's pool shows the assert.
+    GAME_ASSERT();
+    InstanceSettingNode node;
+    node.offset = reinterpret_cast<char *>(value) - static_cast<char *>(sample);
+    node.setting = new Class_002BAC00(hash, value, names, last);
     return list->Append(node);
 }
 

@@ -5,3 +5,10 @@
 float Class_002C0218::GetFloat() {
     return *value / 65535.0f;
 }
+
+// FAKEMATCH: GetFloat lies with the inline methods in the original. Only func_00181C18
+// creates this class. It is a near miss, so the normal build needs an out-of-line
+// virtual to emit the vtable.
+float Class_002BAED0::GetFloat() {
+    return *value;
+}

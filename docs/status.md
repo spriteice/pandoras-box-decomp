@@ -23,17 +23,17 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 1,011 / 5,935 | 18 | 195,528 / 1,488,080 | 13.14% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 1,025 / 5,935 | 19 | 196,960 / 1,488,080 | 13.24% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 1,011 / 6,839 | 18 | 195,528 / 1,686,436 | 11.59% |
+| All of `.text` |  | 1,025 / 6,839 | 19 | 196,960 / 1,686,436 | 11.68% |
 
-Functions marked `FAKEMATCH`: 1.
+Functions marked `FAKEMATCH`: 2.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 2 / 5 | 24 / 87,808 | 0.03% |
-| `.rodata` | 107 / 154 | 12,908 / 89,368 | 14.44% |
+| `.rodata` | 109 / 154 | 13,148 / 89,368 | 14.71% |
 
 <!-- progress: end -->
 
@@ -144,16 +144,17 @@ Functions marked `FAKEMATCH`: 1.
   The timer reads, the limits and the final products agree. About 11,000 shapes
   gave no match. An assert after the division moves the addresses, but it changes
   the code around it too much.
-- Eight near misses in `src/game/instanceSettings.cpp`, `func_001813B0` to `func_00181B08`,
+- Nine near misses in `src/game/instanceSettings.cpp`, `func_001813B0` to `func_00181C18`,
   add a setting to an instance registry's list. They have the same source except for
   the setting's class, and each differs in 8 words. The draft swaps the
   saved registers of the hash and the value, and loads the high half of the node
   pool's address before the call that allocates the setting, the original after it. Their
-  four neighbours whose setting has its constructor outside the class match with the same
+  five neighbours whose setting has its constructor outside the class match with the same
   steps, so what is missing lies between the allocation and an inlined constructor. An
   assert inside the constructor gives the right registers, but it also pads the join
-  after the test of the node pool, which the original does not. About 5,000 shapes gave
-  no match. A match also removes the `FAKEMATCH` in `src/game/instanceSettingInline.cpp`.
+  after the test of the node pool, which the original does not. About 13,000 shapes gave
+  no match. Matching the group also removes both `FAKEMATCH` markers in
+  `src/game/instanceSettingInline.cpp`.
 - Reach every path of `func_00137AF8`. It is `func_00137508` with one more
   test, and its draft differs in 39 of 388 words. The check compared 1,260
   inputs without a difference but missed 7 instructions. They need a mask word
@@ -177,8 +178,8 @@ Functions marked `FAKEMATCH`: 1.
   and `Class_002C3B28` also repeat the same methods. The array
   `Class_002BF448` and its base `Class_002C2E18` were probably templates too:
   16 and 8 other functions have the code of their destructors.
-  Six number settings in `include/game/setting.h` differ in the number's type,
-  its type code and its pool. The signed char version remains in assembly.
+  Seven number settings in `include/game/setting.h` differ in the number's type,
+  its type code and its pool.
 - Add game functions that share strings or use out-of-line inline
   functions. Check their placement against the disc.
 - The library region, after the game (spriteice's choice on 2026-12-24):

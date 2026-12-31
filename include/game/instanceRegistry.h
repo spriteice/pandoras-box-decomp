@@ -129,9 +129,13 @@ Class_002C0308 *func_001818E8(Class_002BEBC0 *list, unsigned int hash, void *sam
 Class_002C0308 *func_001819F8(Class_002BEBC0 *list, unsigned int hash, void *sample, short *value);
 Class_002C0308 *func_00181B08(Class_002BEBC0 *list, unsigned int hash, void *sample,
                               unsigned char *value);
-// The setting's constructor ignores the names and the last argument.
+Class_002C0308 *func_00181C18(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              signed char *value);
+// Both constructors ignore the names and the last argument.
 Class_002C0308 *func_00181D28(Class_002BEBC0 *list, unsigned int hash, void *sample, short *value,
                               const char **names, int last);
+Class_002C0308 *func_00181E38(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              signed char *value, const char **names, int last);
 // The bits of the mask, read and set as 0 or 1.
 Class_002C0308 *func_00181F48(Class_002BEBC0 *list, unsigned int hash, void *sample,
                               unsigned int *value, unsigned int mask);

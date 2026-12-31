@@ -27,8 +27,9 @@ const unsigned int SETTING_INT = 1;
 const unsigned int SETTING_UNSIGNED_INT = 2;
 const unsigned int SETTING_SHORT = 3;
 const unsigned int SETTING_UNSIGNED_SHORT = 4;
+const unsigned int SETTING_SIGNED_CHAR = 5;
 const unsigned int SETTING_UNSIGNED_CHAR = 6;
-const unsigned int SETTING_NAMED_SHORT = 7;
+const unsigned int SETTING_NAMED = 7;
 const unsigned int SETTING_STRING = 10;
 
 // The fields of Class_002C0458, without its virtual functions. As a member of the class
@@ -183,8 +184,9 @@ inline void SetLoadCallback(Class_002C0308 *setting, SettingLoadCallback callbac
     D_0029C678++;
 }
 
-// The settings for one number. The next six classes differ only in the number's type,
-// their type code and their pool, so the original probably has a template here.
+// The settings for one number. The next seven classes share the same virtual methods
+// apart from the number's type and the pool. Each has its own type code. The original
+// probably has a template here.
 extern Pool *D_0029C718;            // pool of the objects
 
 struct Class_002BACF0 : Class_002C0308 {
@@ -405,6 +407,59 @@ struct Class_002BAE58 : Class_002C0308 {
     }
     virtual void SetValue(void *address) {
         value = static_cast<short *>(address);
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int) {
+        if (format.Count()) {
+            int number = GetInt();
+            stream->Transfer(&number, sizeof(number));
+            SetInt(number);
+        } else {
+            stream->Transfer(value, sizeof(*value));
+        }
+    }
+};
+
+extern Pool *D_0029C704;            // pool of the objects
+
+struct Class_002BAED0 : Class_002C0308 {
+    void *operator new(unsigned int) {
+        if (!D_0029C704) {
+            D_0029C704 = func_0017E9B8(sizeof(Class_002BAED0));
+        }
+        return func_0013DA10(D_0029C704);
+    }
+    // The padding after the pool free in the destructor shows the assert.
+    void operator delete(void *object) {
+        GAME_ASSERT();
+        func_0013DB18(D_0029C704, object);
+    }
+
+    signed char *value;            // 0x18
+
+    Class_002BAED0(unsigned int hash, signed char *address) : Class_002C0308(hash), value(address) {
+        format.word = SETTING_SIGNED_CHAR;
+    }
+
+    virtual ~Class_002BAED0() {}
+    virtual float GetFloat();
+    virtual int GetInt() {
+        if (format.Count()) {
+            return ReadSettingBits(value, format);
+        }
+        return *value;
+    }
+    virtual void SetFloat(float number) {
+        *value = static_cast<signed char>(number);
+    }
+    virtual void SetInt(int number) {
+        if (format.Count()) {
+            func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
+        } else {
+            *value = number;
+        }
+    }
+    virtual void SetValue(void *address) {
+        value = static_cast<signed char *>(address);
     }
     virtual void Transfer(Class_002C03A8 *stream, int) {
         if (format.Count()) {
@@ -698,9 +753,9 @@ struct Class_002C00B0 : Class_002C0308 {
     virtual void Transfer(Class_002C03A8 *stream, int);
 };
 
-// A setting for a short with a name for each value. The entry does not keep the names.
-// Another vtable has the same methods for a signed char, so the original probably has a
-// template here.
+// Settings for a short or a signed char with a name for each value. Neither keeps
+// the names. The virtual methods differ only in the value type and pool, so the
+// original probably has a template here.
 extern Pool *D_0029C71C;            // pool of the objects
 
 struct Class_002BAC78 : Class_002C0308 {
@@ -753,6 +808,62 @@ struct Class_002BAC78 : Class_002C0308 {
     }
     virtual void Transfer(Class_002C03A8 *stream, int) {
         short number = Get();
+        stream->Transfer(&number, sizeof(number));
+        Set(number);
+    }
+};
+
+extern Pool *D_0029C720;            // pool of the objects
+
+struct Class_002BAC00 : Class_002C0308 {
+    void *operator new(unsigned int) {
+        if (!D_0029C720) {
+            D_0029C720 = func_0017E9B8(sizeof(Class_002BAC00));
+        }
+        return func_0013DA10(D_0029C720);
+    }
+    // The padding after the pool free in the destructor shows the assert.
+    void operator delete(void *object) {
+        GAME_ASSERT();
+        func_0013DB18(D_0029C720, object);
+    }
+
+    signed char *value;            // 0x18
+
+    Class_002BAC00(unsigned int hash, signed char *address, const char **names, int);
+
+    // Reading a bit field reads four bytes from the address of the signed char.
+    signed char Get() const {
+        if (format.Count()) {
+            return func_0017DA78(value, format.Shift(), format.Count(), format.Offset());
+        }
+        return *value;
+    }
+    void Set(signed char number) {
+        if (format.Count()) {
+            func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
+        } else {
+            *value = number;
+        }
+    }
+
+    virtual ~Class_002BAC00() {}
+    virtual int GetInt() {
+        return Get();
+    }
+    // SetInt passes the address of the int. Transfer passes a copy of the signed char.
+    virtual void SetInt(int number) {
+        if (format.Count()) {
+            func_0017D970(&number, value, format.Shift(), format.Count(), format.Offset());
+        } else {
+            *value = number;
+        }
+    }
+    virtual void SetValue(void *address) {
+        value = static_cast<signed char *>(address);
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int) {
+        signed char number = Get();
         stream->Transfer(&number, sizeof(number));
         Set(number);
     }

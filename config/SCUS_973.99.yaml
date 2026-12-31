@@ -218,9 +218,7 @@ segments:
       - [0x821D8, asm, text_001811D8]  # end of an unused function
       - [0x821E0, cpp, game/001811E0]  # bind and clear an instance's settings
       - [0x823B0, asm, text_001813B0]
-      - [0x82D28, cpp, game/00181D28]  # add a named setting to an instance's list
-      - [0x82E38, asm, text_00181E38]
-      - [0x82F48, cpp, game/00181F48]  # add bits, text and vector settings to an instance's list
+      - [0x82D28, cpp, game/00181D28]  # add named, bit, text and vector settings to an instance's list
       - [0x83340, asm, text_00182340]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
       - [0x84190, asm, text_00183190]
@@ -234,8 +232,8 @@ segments:
       - [0x8BF50, asm, text_0018AF50]
       - [0xD9730, cpp, game/001D8730]  # 0x1D8730 func_001D8730
       - [0xD9788, asm, text_001D8788]
-      - [0x133F88, cpp, game/00232F88]  # constructors of Class_002BAC78
-      - [0x134038, asm, text_00233038]
+      - [0x133F88, cpp, game/00232F88]  # constructors of Class_002BAC78 and Class_002BAC00
+      - [0x134090, asm, text_00233090]
       - [0x1370E0, cpp, game/002360E0]
       - [0x137108, cpp, game/00236108]
       - [0x137158, asm, text_00236158]
@@ -254,7 +252,7 @@ segments:
       - [0x137D40, cpp, game/00236D40]
       - [0x137D68, asm, text_00236D68]
       - [0x137DB8, cpp, game/00236DB8]
-      - [0x137E18, asm, text_00236E18]
+      - [0x137E78, asm, text_00236E78]
       - [0x139800, cpp, game/00238800]
       - [0x139810, asm, text_00238810]
       - [0x139860, cpp, game/00238860]
@@ -364,9 +362,7 @@ segments:
       - [0x146910, asm, text_00245910]
       - [0x146938, cpp, game/00245938]
       - [0x146940, asm, text_00245940]
-      - [0x14F828, cpp, game/0024E828]
-      - [0x1502B8, asm, text_0024F2B8]
-      - [0x1504E8, cpp, game/0024F4E8]
+      - [0x14F688, cpp, game/0024E688]
       - [0x150718, cpp, game/0024F718]
       - [0x150E40, cpp, game/0024FE40]
       - [0x150E88, cpp, game/0024FE88]
@@ -484,13 +480,13 @@ segments:
       - [0x1B7AD0, .rodata, game/002B6AD0]  # 0x2B6AD0 its jump table
       - [0x1B7B00, rodata, rodata_002B6B00]
       - [0x1BBBD8, .rodata, game/002BABD8]  # vtable of Class_002BABD8
-      - [0x1BBC00, rodata, rodata_002BAC00]
+      - [0x1BBC00, .rodata, game/002BAC00]  # vtable of Class_002BAC00
       - [0x1BBC78, .rodata, game/002BAC78]  # vtable of Class_002BAC78
       - [0x1BBCF0, .rodata, game/002BACF0]  # vtable of Class_002BACF0
       - [0x1BBD68, .rodata, game/002BAD68]  # vtable of Class_002BAD68
       - [0x1BBDE0, .rodata, game/002BADE0]  # vtable of Class_002BADE0
       - [0x1BBE58, .rodata, game/002BAE58]  # vtable of Class_002BAE58
-      - [0x1BBED0, rodata, rodata_002BAED0]
+      - [0x1BBED0, .rodata, game/002BAED0]  # vtable of Class_002BAED0
       - [0x1BBF48, .rodata, game/002BAF48]  # vtable of Class_002BAF48
       - [0x1BBFC0, .rodata, game/002BAFC0]  # vtable of Class_002BAFC0
       - [0x1BBFE0, .rodata, game/002BAFE0]  # the shared empty string

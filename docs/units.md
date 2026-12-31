@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 70 parts. Its one object supplies 183
-  `cpp` ranges and 107 `.rodata` ranges with 19 jump tables, 66 vtables,
+- `src/game.cpp` includes 70 parts. Its one object supplies 181
+  `cpp` ranges and 109 `.rodata` ranges with 19 jump tables, 68 vtables,
   115 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
@@ -128,18 +128,21 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   group searched. The setup function supplies the string "/System".
   The last three test for an instance, retain it for a wad and copy its
   data into pooled storage.
-- `src/game/instanceSettings.cpp` supplies ten functions in four ranges.
+- `src/game/instanceSettings.cpp` supplies eleven functions in three ranges.
   They set up the node pool, bind shared settings to one instance, clear
-  the list and add settings to it. The fourth is empty. Eight more that add
+  the list and add settings to it. The fourth is empty. Nine more that add
   a setting are near misses. The inline block adds the constructor of the
   list's node and a load callback that calls slot 11 of the instance's group.
-- `src/game/instanceSettingInline.cpp` supplies one method of the setting for a
-  fraction in 16 bits. The inline block adds the other four from `setting.h`,
-  which also supplies the vtable. The method is written outside its class only
-  while `func_001813B0`, the one user of the class, is a near miss.
-- `src/game/namedSetting.cpp` supplies the two constructors for a short
-  with named values. They follow the other ordinary functions. The inline
-  block adds five methods from `setting.h`, which also supplies the vtable.
+- `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
+  16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
+  create these settings. Both are near misses. Defining `GetFloat` outside
+  each class makes the normal build emit both vtables. The inline block
+  adds four more methods for the fraction and six for the signed char
+  from `setting.h`.
+- `src/game/namedSetting.cpp` supplies two constructors for a short with
+  named values and one for a signed char with named values. They follow
+  the other ordinary functions. The inline block adds five methods per
+  class from `setting.h`, which also supplies both vtables.
 - Assembly supplies the rest of the code and data.
 
 | Unit | Range | What it is |
@@ -384,7 +387,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Sixty-five tables link this way, starting with `Class_002BE9F8` (an ordinary
+Sixty-eight tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -448,15 +451,18 @@ The action map `Class_002BAFC0` supplies its table through the destructor in
 slot 1. Slot 2 updates the axes and action masks.
 
 The setting base `Class_002C0308` has 13 slots. Slots 12 and 13 are pure.
-Six number classes hold pointers to a float (`Class_002BACF0`), an
+Seven number classes hold pointers to a float (`Class_002BACF0`), an
 unsigned int (`Class_002BAD68`), an int (`Class_002BADE0`), a short
-(`Class_002BAE58`), an unsigned char (`Class_002BAF48`) or an unsigned
-short (`Class_002C0290`). The last is also the base of `Class_002C01A0`.
-It stores a float in 16 bits and transfers it as a full float.
+(`Class_002BAE58`), a signed char (`Class_002BAED0`), an unsigned char
+(`Class_002BAF48`) or an unsigned short (`Class_002C0290`). The last is
+also the base of `Class_002C01A0` (a half float) and `Class_002C0218`
+(a fraction from 0 to 1). Both transfer a full float.
 
 `Class_002C0128` tests and sets masked bits of a word. `Class_002C00B0`
-transfers text or reads text to make a hash. `Class_002BAC78` transfers
-a short. Its constructors take a table of names but keep no copy of it.
+transfers text or reads text to make a hash. For named values,
+`Class_002BAC78` transfers a short and `Class_002BAC00` a signed char.
+Both use type code 7. Their constructors take a table of names but keep
+no copy of it.
 
 The setting group `Class_002C03D0` has ten methods. It inherits slots 2 and 3
 from `Class_002C0458`, whose table has only its destructor and these two.
