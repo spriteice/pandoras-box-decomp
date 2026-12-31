@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 70 parts. Its one object supplies 181
-  `cpp` ranges and 109 `.rodata` ranges with 19 jump tables, 68 vtables,
+- `src/game.cpp` includes 70 parts. Its one object supplies 182
+  `cpp` ranges and 110 `.rodata` ranges with 19 jump tables, 69 vtables,
   115 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
@@ -128,11 +128,13 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   group searched. The setup function supplies the string "/System".
   The last three test for an instance, retain it for a wad and copy its
   data into pooled storage.
-- `src/game/instanceSettings.cpp` supplies eleven functions in three ranges.
-  They set up the node pool, bind shared settings to one instance, clear
-  the list and add settings to it. The fourth is empty. Nine more that add
-  a setting are near misses. The inline block adds the constructor of the
-  list's node and a load callback that calls slot 11 of the instance's group.
+- `src/game/instanceSettings.cpp` supplies fifteen functions in three ordinary
+  ranges. They set up the node pool, bind shared settings to one instance,
+  clear the list and add settings to it. The fourth is empty. Nine more
+  that add a setting are near misses. The last four ordinary methods look
+  up entries and remove the group's own entries. The inline block adds
+  the node constructor, the group destructor, slots 6 and 8, the load
+  callback and `operator delete`.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
   create these settings. Both are near misses. Defining `GetFloat` outside
@@ -387,7 +389,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Sixty-eight tables link this way, starting with `Class_002BE9F8` (an ordinary
+Sixty-nine tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -466,8 +468,12 @@ no copy of it.
 
 The setting group `Class_002C03D0` has ten methods. It inherits slots 2 and 3
 from `Class_002C0458`, whose table has only its destructor and these two.
-The callback entry `Class_002C0430` and the instance group `Class_002BEB60`
-each override only the destructor. Their tables stay in assembly.
+The group for one instance (`Class_002BEAF8`) overrides the destructor and
+slots 4 to 9. Its indices count the registry's shared settings first, then
+the group's own entries. Its load callback calls slot 11, which is pure.
+The source supplies its table. The callback entry `Class_002C0430` and the
+group for one type of instance (`Class_002BEB60`) each override only the
+destructor. Their tables stay in assembly.
 
 The file stream `Class_002C0380` implements both pure virtuals of
 `Class_002C03A8`. One copies bytes and the other reads the next byte

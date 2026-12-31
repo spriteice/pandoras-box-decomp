@@ -246,6 +246,10 @@ struct RenderLink {
     RenderLink *next;              // 0x0
     RenderLink *prev;              // 0x4
 
+    RenderLink *Next() const {
+        return next;
+    }
+
     // Only the order in SoundEmitter::Play and in Slot19 of the emitter servers'
     // manager shows the assert. The old tail is read before the arguments of the
     // next call or the list's address are copied.

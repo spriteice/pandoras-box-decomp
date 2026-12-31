@@ -978,28 +978,48 @@ struct Class_002BEB60 : Class_002C03D0 {
     virtual ~Class_002BEB60();
 };
 
-// A group for one instance. On entry it binds the shared settings to that instance.
+// Lies in front of an instance group. Operator new, which only derived groups use,
+// stores the size of the whole block, this header included.
+struct InstanceGroupHeader {
+    unsigned int size;
+};
+
+// A group for one instance. Its entries are the settings of the registry, which all
+// instances share, and then its own. On entry it binds the shared ones to that instance.
 struct Class_002BEAF8 : Class_002C03D0 {
     Class_002BEBC0 *registry;       // 0x24
     Class_002BEAD8 *instance;       // 0x28
 
     // Inlined in derived groups. The parameter order is inferred.
     Class_002BEAF8(const char *name, Class_002C03D0 *parent, Class_002BEBC0 *registry);
-    virtual ~Class_002BEAF8();
+    virtual ~Class_002BEAF8() {
+        registry->Slot3(this);
+    }
+    // Slots 4, 5 and 9 leave the shared settings alone.
     virtual void Slot4(short index);
     virtual short Slot5(Class_002C0458 *entry);
-    virtual void Slot6();
+    virtual void Slot6() {
+        func_001811E0(registry, this, instance);
+    }
     virtual Class_002C0458 *Slot7(int index);
-    virtual short Slot8();
+    virtual short Slot8() {
+        return registry->SettingCount() + Class_002C03D0::Slot8();
+    }
     virtual void Slot9(int index);
     virtual void Slot11() = 0;
-};
 
-// The load callback of a setting while it is bound to an instance. The group is always
-// that instance's. The original may have this as a static method of the group.
-inline void OnInstanceSettingLoaded(Class_002C0308 *setting) {
-    static_cast<Class_002BEAF8 *>(setting->group)->Slot11();
-}
+    // The load callback of a setting while it is bound to an instance. The setting's group
+    // is always that instance's.
+    static void OnSettingLoaded(Class_002C0308 *setting) {
+        static_cast<Class_002BEAF8 *>(setting->group)->Slot11();
+    }
+
+    // The destructor calls this out of line, which shows that it comes later.
+    void operator delete(void *object) {
+        InstanceGroupHeader *afterHeader = static_cast<InstanceGroupHeader *>(object);
+        func_0013DB18(func_0017E9B8(afterHeader[-1].size), afterHeader - 1);
+    }
+};
 
 // A type 0x71 payload kept for a later load. The size excludes the added zero byte.
 struct SettingBlock {

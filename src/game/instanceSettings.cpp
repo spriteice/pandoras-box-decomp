@@ -17,7 +17,7 @@ void func_001811E0(Class_002BEBC0 *list, Class_002BEAF8 *group, Class_002BEAD8 *
         }
         Class_002C0308 *setting = node->setting;
         setting->SetValue(reinterpret_cast<char *>(instance) + node->offset);
-        SetLoadCallback(setting, OnInstanceSettingLoaded);
+        SetLoadCallback(setting, Class_002BEAF8::OnSettingLoaded);
         setting->group = group;
     }
 }
@@ -197,4 +197,34 @@ int func_00182280(Class_002BEBC0 *list, unsigned int hash, void *sample, float *
         }
     }
     return 0;
+}
+
+Class_002C0458 *Class_002BEAF8::Slot7(int index) {
+    int shared = registry->SettingCount();
+    if (index >= shared) {
+        return Class_002C03D0::Slot7(index - shared);
+    }
+    return registry->SettingAt(index);
+}
+
+void Class_002BEAF8::Slot9(int index) {
+    int shared = registry->SettingCount();
+    if (index >= shared) {
+        Class_002C03D0::Slot9(index - shared);
+    }
+}
+
+void Class_002BEAF8::Slot4(short index) {
+    if (index >= registry->SettingCount()) {
+        Class_002C03D0::Slot5(Slot7(index));
+    }
+}
+
+short Class_002BEAF8::Slot5(Class_002C0458 *entry) {
+    int shared = registry->SettingCount();
+    int index = func_00180928(this, entry);
+    if (index >= shared) {
+        Class_002C03D0::Slot4(index);
+    }
+    return index;
 }
