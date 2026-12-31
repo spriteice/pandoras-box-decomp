@@ -10,9 +10,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 68 parts. Its one object supplies 184
-  `cpp` ranges and 105 `.rodata` ranges with 19 jump tables, 65 vtables,
-  114 non-empty strings, two empty strings and five other constants.
+- `src/game.cpp` includes 69 parts. Its one object supplies 183
+  `cpp` ranges and 106 `.rodata` ranges with 19 jump tables, 65 vtables,
+  115 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
   One `.bss` range holds the clip property text buffer, two prefix lengths
@@ -106,11 +106,11 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   loads settings from a file. It reads an optional version header and
   refills half of a shared buffer at a time. The inline block adds its
   destructor. The source also supplies the vtable and the buffer error text.
-- `src/game/Class_002C03D0.cpp` supplies thirteen functions for groups of settings.
+- `src/game/Class_002C03D0.cpp` supplies fourteen functions for groups of settings.
   They make a pool for each of the eight array sizes, add, remove and delete
   entries and free the array. A full array moves to the next size, from 4 up to
-  650 entries. They also create child groups, search by name and load instances
-  by path. The search wraps once. The file loader reads each value into
+  650 entries. They also create child groups, find an entry's index and load
+  instances by path. The name search wraps once. The file loader reads each value into
   the scratchpad. It tries the next entry first, then searches the group by
   hash. The source supplies the payload size jump table and the number
   format "%d". It shares "/" and ".." with `scriptPlayer.cpp`.
@@ -122,10 +122,16 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 - `src/game/Class_002C0458.cpp` supplies five functions for the base of settings
   and groups in two ordinary ranges: both constructors, the destructor and the
   two methods that set the name's hash. The source also supplies the vtable.
-- `src/game/settingCursor.cpp` supplies ten functions in four ranges.
-  They set the root, enter a group, follow paths and look up entries without
-  moving the cursor. The last three test for an instance, retain it for a wad
-  and copy its data into pooled storage.
+- `src/game/settingCursor.cpp` supplies fourteen functions in four ranges.
+  They set the root, enter groups and look up paths. Two restore the previous
+  group after finding or creating a child. Another leaves the cursor at the
+  group searched. The setup function supplies the string "/System".
+  The last three test for an instance, retain it for a wad and copy its
+  data into pooled storage.
+- `src/game/instanceSettings.cpp` supplies four functions in two ranges.
+  They set up the node pool, bind shared settings to one instance and clear
+  the list. The fourth is empty. The inline block adds a load callback that
+  calls slot 11 of the instance's group.
 - `src/game/namedSetting.cpp` supplies the two constructors for a short
   with named values. They follow the other ordinary functions. The inline
   block adds five methods from `setting.h`, which also supplies the vtable.

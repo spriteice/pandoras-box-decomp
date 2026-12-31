@@ -944,6 +944,14 @@ itself is in [classes.md](classes.md#layout).
   wanted hash, the registers differ. An inline function for the comparison makes
   the function 8 bytes longer. The count is a `short`, as are the arguments of
   both bounds helpers. An `int` count adds a conversion at the upper bound.
+- An assert just before a return can show only in the order of the restores.
+  In `func_00180BC8` and `func_00180C50` the first two restores trade places
+  without it. In the first function an assert before the call that restores
+  the group leaves the same difference.
+- Taking the address of an inline static method can leave an undefined
+  reference. Build 136 does this for the load callback as a method of
+  `Class_002BEAF8`, whose first ordinary virtual is still in assembly.
+  As a method of `InstanceSettingNode` it gets a copy in the inline block.
 
 ## Running the survey
 

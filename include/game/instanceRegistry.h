@@ -2,6 +2,7 @@
 #define GAME_INSTANCEREGISTRY_H
 
 #include "game/heap.h"
+#include "game/packet.h"
 #include "game/stdTree.h"
 
 // An instance in a registry. The destructor frees its saved data if present.
@@ -19,19 +20,47 @@ struct Class_002BEAD8 {
 
 struct Class_002BEAF8;
 struct Class_002BEB60;
-struct InstanceSettingNode;
+struct Class_002C0308;
 
-// Head of the circular list of settings shared by instances. The links
-// initially point to the head itself. The vtable pointer follows at 0x8.
-struct Class_002BEBC0 {
-    InstanceSettingNode *next;      // 0x0
-    InstanceSettingNode *prev;      // 0x4
+extern Pool *D_0029C7BC;            // pool of InstanceSettingNode
 
+struct InstanceSettingNode : RenderLink {
+    static void OnSettingLoaded(Class_002C0308 *setting);
+
+    Class_002C0308 *setting;        // 0x8
+    int offset;                     // 0xC  byte offset in the instance, negative skips binding
+};
+
+// Head of the circular list of settings shared by instances of one type.
+// Both links point to the head when empty. The vtable pointer follows at 0x8.
+struct Class_002BEBC0 : RenderLink {
     virtual ~Class_002BEBC0();
     // Release one use of the instance.
     virtual void Slot2(Class_002BEAD8 *instance) = 0;
     // Empty here. Two derived classes pass the group's instance to slot 2.
     virtual void Slot3(Class_002BEAF8 *group);
+};
+
+struct InstanceSettingIterator {
+    RenderLink *head;               // 0x0
+    RenderLink *current;            // 0x4
+
+    InstanceSettingIterator(Class_002BEBC0 *list) {
+        head = list;
+        current = list->next;
+    }
+
+    bool Done() const {
+        return current == head;
+    }
+
+    InstanceSettingNode *Get() const {
+        return static_cast<InstanceSettingNode *>(current);
+    }
+
+    void Advance() {
+        current = current->next;
+    }
 };
 
 // Registry for one type. The constructor puts the number and a command
@@ -51,7 +80,15 @@ struct Class_002BEA98 : Class_002BEBC0 {
     virtual void Slot6(Class_002BEAD8 *instance) = 0;
 };
 
+extern "C" {
+void func_001811A0(void);
+void func_001811E0(Class_002BEBC0 *list, Class_002BEAF8 *group, Class_002BEAD8 *instance);
+void func_00181318(Class_002BEBC0 *list);
+// Empty. Called before or between additions to a registry's list.
+void func_001813A8(Class_002BEA98 *registry);
+
 // Return the instance for the key or null. With load set, try loading a missing key once.
-extern "C" Class_002BEAD8 *func_00182BD8(Class_002BEA98 *registry, int key, int load);
+Class_002BEAD8 *func_00182BD8(Class_002BEA98 *registry, int key, int load);
+}
 
 #endif

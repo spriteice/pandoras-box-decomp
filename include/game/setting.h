@@ -4,6 +4,7 @@
 #include "game/Class_002C03A8.h"
 #include "game/assert.h"
 #include "game/heap.h"
+#include "game/instanceRegistry.h"
 #include "game/libc.h"
 #include "game/sharedPool.h"
 #include "game/wadLists.h"
@@ -62,7 +63,7 @@ struct SettingBits {
     unsigned int shift : 5;
     unsigned int count : 4;
     unsigned int offset : 4;
-    // After loading the value, call D_0029C680[callback] with the setting. Zero skips the call.
+    // Index in D_0029C680. Zero skips the callback after loading the value.
     unsigned int callback : 5;
 };
 
@@ -165,7 +166,22 @@ inline void TransferSettingText(Class_002C03A8 *stream, char *text, unsigned int
 }
 
 typedef void (*SettingLoadCallback)(Class_002C0308 *setting);
+extern unsigned char D_0029C678;    // next free index, starts at 1
 extern SettingLoadCallback D_0029C680[32];
+
+// Settings share a slot for each distinct callback. A new slot uses the index
+// read back from the five-bit field, with no check for a full table.
+inline void SetLoadCallback(Class_002C0308 *setting, SettingLoadCallback callback) {
+    for (int i = 0; i < D_0029C678; i++) {
+        if (callback == D_0029C680[i]) {
+            setting->format.bits.callback = i;
+            return;
+        }
+    }
+    setting->format.bits.callback = D_0029C678;
+    D_0029C680[setting->format.bits.callback] = callback;
+    D_0029C678++;
+}
 
 // The settings for one number. The next six classes differ only in the number's type,
 // their type code and their pool, so the original probably has a template here.
@@ -805,6 +821,27 @@ struct Class_002BEB60 : Class_002C03D0 {
     virtual ~Class_002BEB60();
 };
 
+// A group for one instance. On entry it binds the shared settings to that instance.
+struct Class_002BEAF8 : Class_002C03D0 {
+    Class_002BEBC0 *registry;       // 0x24
+    Class_002BEAD8 *instance;       // 0x28
+
+    // Inlined in derived groups. The parameter order is inferred.
+    Class_002BEAF8(const char *name, Class_002C03D0 *parent, Class_002BEBC0 *registry);
+    virtual ~Class_002BEAF8();
+    virtual void Slot4(short index);
+    virtual short Slot5(Class_002C0458 *entry);
+    virtual void Slot6();
+    virtual Class_002C0458 *Slot7(int index);
+    virtual short Slot8();
+    virtual void Slot9(int index);
+    virtual void Slot11() = 0;
+};
+
+inline void InstanceSettingNode::OnSettingLoaded(Class_002C0308 *setting) {
+    static_cast<Class_002BEAF8 *>(setting->group)->Slot11();
+}
+
 // A type 0x71 payload kept for a later load. The size excludes the added zero byte.
 struct SettingBlock {
     int size;                      // 0x0  bytes that follow
@@ -830,6 +867,7 @@ struct SettingCursor {
     }
 };
 
+extern const char *D_0029BD38;      // "/Debug"
 extern Class_002C03D0 *D_0029C740;  // root of all groups
 extern SettingCursor *D_0029C744;   // current cursor
 extern Class_002C0430 *D_0029C748;  // entry during the callback
@@ -863,9 +901,10 @@ void func_0017E528(const char *path);
 void func_0017E530(void);
 // Make the group at this path the one in use.
 void func_0017E690(const char *path);
-// Find or create a group of kind 3 and restore the previous group.
+// Both look up the last part of the path and restore the previous group.
+// Only a missing last part is created, with kind 3 or 6 respectively.
 void func_0017E6B8(const char *path);
-// The same for kind 6. Both functions can create only the last part of the path.
+// Return the group found or created.
 Class_002C03D0 *func_0017E6E0(const char *path);
 // The same as func_0017D948 with the path first. Restores the previous group.
 void func_0017E708(const char *path, Class_002C0458 *setting);
@@ -908,7 +947,9 @@ const char *func_00180E90(SettingCursor *cursor, const char *path, int enterLast
 // Look up a path without moving the cursor.
 Class_002C0458 *func_00180F58(SettingCursor *cursor, const char *path, Class_002C03D0 *group,
                               short start, short *index);
+// Enter the parent along the path and look up the last part there.
 Class_002C0458 *func_00181020(SettingCursor *cursor, const char *path);
+// Set up /System, /Debug and the sound and flash settings outside any wad.
 void func_00181068(void);
 // Test for an instance, retain it for the current wad or save a copy of its data.
 bool func_001810B8(Class_002BEB60 *group, unsigned short number);
