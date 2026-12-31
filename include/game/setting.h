@@ -263,6 +263,9 @@ struct Class_002BAD68 : Class_002C0308 {
     Class_002BAD68(const char *name, unsigned int *address) : Class_002C0308(name), value(address) {
         format.word = SETTING_UNSIGNED_INT;
     }
+    Class_002BAD68(unsigned int hash, unsigned int *address) : Class_002C0308(hash), value(address) {
+        format.word = SETTING_UNSIGNED_INT;
+    }
 
     virtual ~Class_002BAD68() {}
     virtual float GetFloat() {
@@ -316,6 +319,9 @@ struct Class_002BADE0 : Class_002C0308 {
     int *value;                    // 0x18
 
     Class_002BADE0(const char *name, int *address) : Class_002C0308(name), value(address) {
+        format.word = SETTING_INT;
+    }
+    Class_002BADE0(unsigned int hash, int *address) : Class_002C0308(hash), value(address) {
         format.word = SETTING_INT;
     }
 
@@ -373,6 +379,9 @@ struct Class_002BAE58 : Class_002C0308 {
     Class_002BAE58(const char *name, short *address) : Class_002C0308(name), value(address) {
         format.word = SETTING_SHORT;
     }
+    Class_002BAE58(unsigned int hash, short *address) : Class_002C0308(hash), value(address) {
+        format.word = SETTING_SHORT;
+    }
 
     virtual ~Class_002BAE58() {}
     virtual float GetFloat() {
@@ -426,6 +435,9 @@ struct Class_002BAF48 : Class_002C0308 {
     unsigned char *value;          // 0x18
 
     Class_002BAF48(const char *name, unsigned char *address) : Class_002C0308(name), value(address) {
+        format.word = SETTING_UNSIGNED_CHAR;
+    }
+    Class_002BAF48(unsigned int hash, unsigned char *address) : Class_002C0308(hash), value(address) {
         format.word = SETTING_UNSIGNED_CHAR;
     }
 
@@ -484,6 +496,10 @@ struct Class_002C0290 : Class_002C0308 {
         : Class_002C0308(name), value(address) {
         format.word = SETTING_UNSIGNED_SHORT;
     }
+    Class_002C0290(unsigned int hash, unsigned short *address)
+        : Class_002C0308(hash), value(address) {
+        format.word = SETTING_UNSIGNED_SHORT;
+    }
 
     virtual ~Class_002C0290() {}
     virtual float GetFloat() {
@@ -537,6 +553,9 @@ struct Class_002C01A0 : Class_002C0290 {
     Class_002C01A0(const char *name, unsigned short *address) : Class_002C0290(name, address) {
         format.word = SETTING_FLOAT;
     }
+    Class_002C01A0(unsigned int hash, unsigned short *address) : Class_002C0290(hash, address) {
+        format.word = SETTING_FLOAT;
+    }
 
     virtual float GetFloat() {
         unsigned int bits = *value;
@@ -550,6 +569,33 @@ struct Class_002C01A0 : Class_002C0290 {
         *value = ((bits & 0x80000000) | (bits << 3)) >> 16;
     }
     // Takes the bits of a float.
+    virtual void SetInt(int number) {
+        SetFloat(FloatFromBits(number));
+    }
+    virtual void Transfer(Class_002C03A8 *stream, int) {
+        float number = GetFloat();
+        stream->Transfer(&number, sizeof(number));
+        SetFloat(number);
+    }
+};
+
+// Holds the number that stands for 1 in Class_002C0218. Only a constant read from a
+// structure gives SetFloat's code, a plain one is shorter.
+struct FractionScale {
+    float maximum;
+};
+
+// A number from 0 to 1 held in 16 bits.
+struct Class_002C0218 : Class_002C0290 {
+    Class_002C0218(unsigned int hash, unsigned short *address) : Class_002C0290(hash, address) {
+        format.word = SETTING_FLOAT;
+    }
+
+    virtual float GetFloat();
+    virtual void SetFloat(float number) {
+        const FractionScale scale = { 65535.0f };
+        *value = static_cast<unsigned short>(number * scale.maximum);
+    }
     virtual void SetInt(int number) {
         SetFloat(FloatFromBits(number));
     }

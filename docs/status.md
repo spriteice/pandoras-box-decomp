@@ -23,17 +23,17 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 999 / 5,935 | 10 | 193,880 / 1,488,080 | 13.03% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 1,011 / 5,935 | 18 | 195,528 / 1,488,080 | 13.14% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 999 / 6,839 | 10 | 193,880 / 1,686,436 | 11.50% |
+| All of `.text` |  | 1,011 / 6,839 | 18 | 195,528 / 1,686,436 | 11.59% |
 
-Functions marked `FAKEMATCH`: 0.
+Functions marked `FAKEMATCH`: 1.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 2 / 5 | 24 / 87,808 | 0.03% |
-| `.rodata` | 106 / 154 | 12,788 / 89,368 | 14.31% |
+| `.rodata` | 107 / 154 | 12,908 / 89,368 | 14.44% |
 
 <!-- progress: end -->
 
@@ -144,6 +144,16 @@ Functions marked `FAKEMATCH`: 0.
   The timer reads, the limits and the final products agree. About 11,000 shapes
   gave no match. An assert after the division moves the addresses, but it changes
   the code around it too much.
+- Eight near misses in `src/game/instanceSettings.cpp`, `func_001813B0` to `func_00181B08`,
+  add a setting to an instance registry's list. They have the same source except for
+  the setting's class, and each differs in 8 words. The draft swaps the
+  saved registers of the hash and the value, and loads the high half of the node
+  pool's address before the call that allocates the setting, the original after it. Their
+  four neighbours whose setting has its constructor outside the class match with the same
+  steps, so what is missing lies between the allocation and an inlined constructor. An
+  assert inside the constructor gives the right registers, but it also pads the join
+  after the test of the node pool, which the original does not. About 5,000 shapes gave
+  no match. A match also removes the `FAKEMATCH` in `src/game/instanceSettingInline.cpp`.
 - Reach every path of `func_00137AF8`. It is `func_00137508` with one more
   test, and its draft differs in 39 of 388 words. The check compared 1,260
   inputs without a difference but missed 7 instructions. They need a mask word

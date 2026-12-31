@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 69 parts. Its one object supplies 183
-  `cpp` ranges and 106 `.rodata` ranges with 19 jump tables, 65 vtables,
+- `src/game.cpp` includes 70 parts. Its one object supplies 183
+  `cpp` ranges and 107 `.rodata` ranges with 19 jump tables, 66 vtables,
   115 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
@@ -128,10 +128,15 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   group searched. The setup function supplies the string "/System".
   The last three test for an instance, retain it for a wad and copy its
   data into pooled storage.
-- `src/game/instanceSettings.cpp` supplies four functions in two ranges.
-  They set up the node pool, bind shared settings to one instance and clear
-  the list. The fourth is empty. The inline block adds a load callback that
-  calls slot 11 of the instance's group.
+- `src/game/instanceSettings.cpp` supplies ten functions in four ranges.
+  They set up the node pool, bind shared settings to one instance, clear
+  the list and add settings to it. The fourth is empty. Eight more that add
+  a setting are near misses. The inline block adds the constructor of the
+  list's node and a load callback that calls slot 11 of the instance's group.
+- `src/game/instanceSettingInline.cpp` supplies one method of the setting for a
+  fraction in 16 bits. The inline block adds the other four from `setting.h`,
+  which also supplies the vtable. The method is written outside its class only
+  while `func_001813B0`, the one user of the class, is a near miss.
 - `src/game/namedSetting.cpp` supplies the two constructors for a short
   with named values. They follow the other ordinary functions. The inline
   block adds five methods from `setting.h`, which also supplies the vtable.

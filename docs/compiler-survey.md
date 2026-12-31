@@ -954,6 +954,12 @@ itself is in [classes.md](classes.md#layout).
   As an inline function outside the class (`OnInstanceSettingLoaded` in
   `include/game/setting.h`) it gets a copy in the inline block, so the match
   does not show whether the original has it as a method.
+- A `float` constant read from a local aggregate, such as a structure with one
+  member or an array of one, gives longer code than a plain or named constant. In
+  `SetFloat` of `Class_002C0218` in `include/game/setting.h` only the aggregate matches.
+- When the unit defines a class's first ordinary virtual only because the
+  class's user is still a near miss, the inline constructor is written out too.
+  It is a [dropped function](units.md#dropped-functions).
 
 ## Running the survey
 
