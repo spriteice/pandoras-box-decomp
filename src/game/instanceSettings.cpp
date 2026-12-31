@@ -2,6 +2,7 @@
 #include "game/setting.h"
 #include "game/sharedPool.h"
 #include "game/stdDynaString.h"
+#include "game/wadContext.h"
 
 void func_001811A0(void) {
     if (!D_0029C7BC) {
@@ -40,8 +41,9 @@ void func_001813A8(Class_002BEA98 *registry) {
 #ifdef NONMATCHING
 // The compiler swaps the saved registers of the hash and the value, and loads the node
 // pool's address before the call that allocates the setting. The original loads its high
-// half after that call. The other eight near misses here differ in the same way. The padded
-// join after the test of the setting's pool shows the assert, as in func_00181D28.
+// half after that call. The other eight near misses that add a setting differ in the same
+// way. The padded join after the test of the setting's pool shows the assert, as in
+// func_00181D28.
 Class_002C0308 *func_001813B0(Class_002BEBC0 *list, unsigned int hash, void *sample,
                               unsigned short *value) {
     GAME_ASSERT();
@@ -227,4 +229,149 @@ short Class_002BEAF8::Slot5(Class_002C0458 *entry) {
         Class_002C03D0::Slot4(index);
     }
     return index;
+}
+
+Class_002C0430::Class_002C0430(const char *name, SettingCallback callback,
+                               void *arg1, void *arg2, void *arg3)
+    : PooledCallback(name, callback, arg1, arg2, arg3) {}
+
+Class_002BEB60::Class_002BEB60(const char *name, Class_002C03D0 *parent)
+    : Class_002C03D0(name, parent, SETTING_KIND_INSTANCE_GROUP) {
+    create = 0;
+    number = 0;
+    registry = 0;
+    index = 0;
+}
+
+#ifdef NONMATCHING
+// The compiler forms the address of number before the call that allocates InstanceRefNum.
+// The original forms it after that call. The branch of the pool test, that call and their
+// delay slots differ, four words in all. The cause is probably that of func_001813B0.
+Class_002BEA98::Class_002BEA98(const char *typeName) {
+    strcpy(name, typeName);
+    Class_002C03D0 *parent = static_cast<Class_002C03D0 *>(func_0017E778("/TweakTemplates"));
+    group = new Class_002BEB60(name, parent);
+    func_0017F448(parent, group);
+
+    Class_002C0290 *setting = new Class_002C0290("InstanceRefNum", &number);
+    group->registry = this;
+    func_0017F448(group, setting);
+    group->number = setting;
+
+    Class_002C0430 *command = new Class_002C0430("Create Instance",
+        reinterpret_cast<SettingCallback>(func_00182830), this, 0, 0);
+    func_0017F448(group, command);
+    group->create = command;
+}
+#endif
+
+Class_002BEA98::~Class_002BEA98() {
+}
+
+void func_00182810(void) {
+    func_0017E6B8("/TweakTemplates");
+}
+
+Class_002BEAD8 *func_00182830(Class_002BEA98 *registry) {
+    // The stack layout gives upper bounds for both buffers.
+    char path[64];
+    char text[16];
+    // Only the order shows the assert. The saves precede the first format string.
+    GAME_ASSERT();
+    func_0028A2B0(path, "/TweakTemplates/%s", registry->name);
+    func_0028A2B0(text, "%03d", registry->number);
+    Class_002BEAD8 *instance = func_00182BD8(registry, registry->number, 0);
+    Class_002BEAF8 *group =
+        static_cast<Class_002BEAF8 *>(func_0017FD10(registry->group, text, 0, 0));
+    if (instance) {
+        if (!group) {
+            instance->Slot2(0);
+            registry->Slot5(path, text, instance);
+        } else {
+            instance->Slot2(group);
+            instance->references++;
+        }
+    } else {
+        instance = registry->Slot4(path, text, registry->number);
+        func_00176C58(&registry->instances, instance, registry->number);
+        // The join after insertion is padded.
+        GAME_ASSERT();
+    }
+    func_0017EE70(D_0029C74C, registry, instance);
+    return instance;
+}
+
+void func_00182970(Class_002BEA98 *registry) {
+    func_00182830(registry);
+    if (!registry->skipSavedSettings) {
+        char file[128];
+        char path[128];
+        func_0028A2B0(path, "/TweakTemplates/%s/%03d", registry->name, registry->number);
+        func_0028A2B0(file, "%s_%03d.twk", registry->name, registry->number);
+        if (!D_0029C73C) {
+            func_0017E7A0(file, path, -1, 1);
+        }
+    }
+}
+
+Class_002BEAD8 *func_00182A10(Class_002BEA98 *registry, const char *name, stdTreeNode *node) {
+    Class_002BEAD8 *instance = static_cast<Class_002BEAD8 *>(node->Value());
+    if (instance && instance->nameHash == func_00175780(name, 0)) {
+        return instance;
+    }
+
+    Class_002BEAD8 *result = 0;
+    if (node->Left() != stdTree::Sentinel()) {
+        result = func_00182A10(registry, name, node->Left());
+    }
+    if (result) {
+        return result;
+    }
+    if (node->Right() != stdTree::Sentinel()) {
+        result = func_00182A10(registry, name, node->Right());
+    }
+    return result;
+}
+
+Class_002BEAD8 *func_00182BB0(Class_002BEA98 *registry, const char *name) {
+    if (registry->instances.m_root) {
+        return func_00182A10(registry, name, registry->instances.m_root);
+    }
+    return 0;
+}
+
+Class_002BEAD8 *func_00182BD8(Class_002BEA98 *registry, int key, int load) {
+    stdTreeNode *node = func_001769F8(&registry->instances, key);
+    if (node) {
+        // Padding after this return aligns the test of load.
+        GAME_ASSERT();
+        return static_cast<Class_002BEAD8 *>(node->Value());
+    }
+    if (load) {
+        unsigned short saved = registry->number;
+        registry->number = key;
+        func_00182970(registry);
+        registry->number = saved;
+        return func_00182BD8(registry, key, 0);
+    }
+    return 0;
+}
+
+void func_00182C68(Class_002BEA98 *registry, int number) {
+    char text[16];
+    func_0028A2B0(text, "%03d", number);
+    Class_002C0458 *entry = func_0017FD10(registry->group, text, 0, 0);
+    if (entry) {
+        registry->group->Slot5(entry);
+    }
+
+    stdTreeNode *node = func_001769F8(&registry->instances, number);
+    if (node) {
+        WadLists *lists = CurrentWad()->lists;
+        if (lists) {
+            func_0017EEC8(lists, registry, static_cast<Class_002BEAD8 *>(node->Value()));
+        }
+        registry->Slot6(static_cast<Class_002BEAD8 *>(node->Value()));
+        func_00177B80(&registry->instances, node);
+    }
 }

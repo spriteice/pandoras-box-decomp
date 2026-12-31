@@ -17,6 +17,7 @@ struct WadEntry;
 
 // Some of the kinds stored in the flags of Class_002C0458. Kind 6, made by func_0017FC68,
 // is a group too. How it differs from kind 3 is unknown.
+const int SETTING_KIND_CALLBACK = 1;
 const int SETTING_KIND_GROUP = 3;
 const int SETTING_KIND_VALUE = 4;
 const int SETTING_KIND_INSTANCE_GROUP = 5;
@@ -955,27 +956,57 @@ struct Class_002C03D0 : Class_002C0458 {
 
 typedef void (*SettingCallback)(void *, void *, void *);
 
-// An entry that calls a function with three saved arguments.
-struct Class_002C0430 : Class_002C0458 {
+// Both destructors free to the same pool. The inner one calls ~Class_002C0458.
+// Which callback fields belong to this inferred base is unknown.
+struct PooledCallback : Class_002C0458 {
+    void *operator new(unsigned int) {
+        return func_0013DA10(func_0017E998());
+    }
+    void operator delete(void *object) {
+        func_0013DB18(func_0017E998(), object);
+    }
+
     SettingCallback callback;      // 0x10
     void *arg1;                    // 0x14
     void *arg2;                    // 0x18
     void *arg3;                    // 0x1C
 
+    PooledCallback(const char *name, SettingCallback callback, void *arg1, void *arg2, void *arg3)
+        : Class_002C0458(name, SETTING_KIND_CALLBACK), callback(callback),
+          arg1(arg1), arg2(arg2), arg3(arg3) {}
+};
+
+// An entry that calls a function with three saved arguments.
+struct Class_002C0430 : PooledCallback {
+    // The original's registry constructor has this inlined. That constructor is a near miss,
+    // so the normal build needs a definition outside the class to write out the vtable and
+    // the implicit destructor.
+#ifdef NONMATCHING
+    inline
+#endif
     Class_002C0430(const char *name, SettingCallback callback,
                    void *arg1, void *arg2, void *arg3);
-    virtual ~Class_002C0430();
 };
 
 // The settings group for one type of instance under /TweakTemplates.
 struct Class_002BEB60 : Class_002C03D0 {
-    Class_002C0430 *create;         // 0x24  Create Instance
-    Class_002BEA98 *registry;       // 0x28
-    Class_002C0290 *number;         // 0x2C  InstanceRefNum
-    unsigned int unk30;             // 0x30
+    void *operator new(unsigned int) {
+        return func_0013DA10(func_0017E978());
+    }
+    void operator delete(void *object) {
+        func_0013DB18(func_0017E978(), object);
+    }
 
+    Class_002C0430 *create;         // 0x24  Create Instance
+    Class_002BEA98 *registry;       // 0x28  null in groups made by func_0018C168
+    Class_002C0290 *number;         // 0x2C  InstanceRefNum
+    unsigned int index;             // 0x30  loop index in func_0018C168
+
+    // Inline in the original, as the constructor of Class_002C0430.
+#ifdef NONMATCHING
+    inline
+#endif
     Class_002BEB60(const char *name, Class_002C03D0 *parent);
-    virtual ~Class_002BEB60();
 };
 
 // Lies in front of an instance group. Operator new, which only derived groups use,
