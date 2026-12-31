@@ -5,20 +5,23 @@
 #include "game/packet.h"
 #include "game/stdTree.h"
 
+struct Class_002BEAF8;
+
 // An instance in a registry. The destructor frees its saved data if present.
 // The vtable pointer follows at 0x14.
 struct Class_002BEAD8 {
     unsigned int unk0;              // 0x0
-    unsigned int unk4;              // 0x4
+    unsigned int nameHash;          // 0x4
     void *data;                     // 0x8
     Pool *pool;                     // 0xC
     unsigned short references;      // 0x10
+    unsigned short number;          // 0x12
 
     virtual ~Class_002BEAD8();
-    virtual void Slot2();
+    // The argument type is a guess. The registry passes the group or null.
+    virtual void Slot2(Class_002BEAF8 *group);
 };
 
-struct Class_002BEAF8;
 struct Class_002BEB60;
 struct Class_002C0308;
 
@@ -75,6 +78,11 @@ struct InstanceSettingIterator {
 // Head of the circular list of settings shared by instances of one type.
 // Both links point to the head when empty. The vtable pointer follows at 0x8.
 struct Class_002BEBC0 : RenderLink {
+    Class_002BEBC0() {
+        next = this;
+        prev = this;
+    }
+
     // Add a copy of the node at the end.
     Class_002C0308 *Append(const InstanceSettingNode &node) {
         (new InstanceSettingNode(node))->InsertBefore(this);
@@ -101,23 +109,36 @@ struct Class_002BEBC0 : RenderLink {
         return 0;
     }
 
-    virtual ~Class_002BEBC0();
+    virtual ~Class_002BEBC0() {}
     // Release one use of the instance.
     virtual void Slot2(Class_002BEAD8 *instance) = 0;
     // Empty here. Two derived classes pass the group's instance to slot 2.
-    virtual void Slot3(Class_002BEAF8 *group);
+    virtual void Slot3(Class_002BEAF8 *group) {}
+};
+
+// Inferred second base at 0xC. Its fields are set before the registry's vtable.
+// The registry ignores the delete flag, though the list alone honours it.
+struct InstanceRegistryFields {
+    int skipSavedSettings;          // 0x0
+    unsigned short number;          // 0x4
+    char name[32];                  // 0x6   size inferred from the gap before the tree
+    stdTree instances;              // 0x28  keyed by number
+    Class_002BEB60 *group;          // 0x2C
+
+    InstanceRegistryFields() {
+        skipSavedSettings = 0;
+        number = 0;
+    }
+
+    // With an implicit destructor the tree cleanup stays out of line.
+    ~InstanceRegistryFields() {}
+    void operator delete(void *) {}
 };
 
 // Registry for one type. The constructor puts the number and a command
 // to create an instance in the type's settings group.
-struct Class_002BEA98 : Class_002BEBC0 {
-    int unkC;                       // 0xC   nonzero skips the saved settings lookup
-    unsigned short number;          // 0x10
-    char name[32];                  // 0x12  length inferred from the space before the tree
-    stdTree instances;              // 0x34  keyed by number
-    Class_002BEB60 *group;          // 0x38
-
-    Class_002BEA98(const char *name);
+struct Class_002BEA98 : Class_002BEBC0, InstanceRegistryFields {
+    Class_002BEA98(const char *typeName);
     virtual ~Class_002BEA98();
     // Slots 2 and 3 are inherited. Create, rebuild or delete an instance.
     virtual Class_002BEAD8 *Slot4(const char *path, const char *name, unsigned short number) = 0;
@@ -172,8 +193,19 @@ Class_002C0308 *func_00182178(Class_002BEBC0 *list, unsigned int hash, void *sam
 int func_00182280(Class_002BEBC0 *list, unsigned int hash, void *sample, float *value, int mask,
                   int, const char *letters);
 
+// Create the parent group of all instance types.
+void func_00182810(void);
+// Create or retain the numbered instance and add it to the current wad's lists.
+Class_002BEAD8 *func_00182830(Class_002BEA98 *registry);
+// Also try to load its saved settings.
+void func_00182970(Class_002BEA98 *registry);
+// Search by name hash, starting at a node or at the root.
+Class_002BEAD8 *func_00182A10(Class_002BEA98 *registry, const char *name, stdTreeNode *node);
+Class_002BEAD8 *func_00182BB0(Class_002BEA98 *registry, const char *name);
 // Return the instance for the key or null. With load set, try loading a missing key once.
 Class_002BEAD8 *func_00182BD8(Class_002BEA98 *registry, int key, int load);
+// Remove the group and the instance with this number.
+void func_00182C68(Class_002BEA98 *registry, int number);
 }
 
 #endif

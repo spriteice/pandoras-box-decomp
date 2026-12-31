@@ -964,6 +964,11 @@ itself is in [classes.md](classes.md#layout).
 - When the unit defines a class's first ordinary virtual only because the
   class's user is still a near miss, the inline constructor is written out too.
   It is a [dropped function](units.md#dropped-functions).
+- In the recursive name search `func_00182A10`, return a successful left
+  result before testing the right link. Testing both conditions together
+  leaves the same size but changes the register choices in 20 words.
+  Reusing the current instance for the result shortens the code by eight
+  bytes.
 
 ## Running the survey
 

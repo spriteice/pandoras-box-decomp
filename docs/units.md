@@ -10,9 +10,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 70 parts. Its one object supplies 182
-  `cpp` ranges and 110 `.rodata` ranges with 19 jump tables, 69 vtables,
-  115 non-empty strings, two empty strings and five other constants.
+- `src/game.cpp` includes 70 parts. Its one object supplies 184
+  `cpp` ranges and 115 `.rodata` ranges with 19 jump tables, 73 vtables,
+  120 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
   One `.bss` range holds the clip property text buffer, two prefix lengths
@@ -40,7 +40,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   A duplicate key leaves the new node unlinked, and the caller still gets it.
   The inline block adds the node constructor and the two methods that set
   the color. The top bit of the value marks a red node. Empty links point
-  to a shared black node.
+  to a shared black node. The registry destructor inlines the tree
+  destructor, which deletes the nodes if the root is set.
 - `src/game/wadEntry.cpp` supplies five wad entry handlers. They find or
   create item headers, append them to the current record and manage the
   record and server stacks. They share a range with the list pools.
@@ -128,13 +129,18 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   group searched. The setup function supplies the string "/System".
   The last three test for an instance, retain it for a wad and copy its
   data into pooled storage.
-- `src/game/instanceSettings.cpp` supplies fifteen functions in three ordinary
-  ranges. They set up the node pool, bind shared settings to one instance,
-  clear the list and add settings to it. The fourth is empty. Nine more
-  that add a setting are near misses. The last four ordinary methods look
-  up entries and remove the group's own entries. The inline block adds
-  the node constructor, the group destructor, slots 6 and 8, the load
-  callback and `operator delete`.
+- `src/game/instanceSettings.cpp` supplies 23 functions in four ordinary
+  ranges. The first fifteen set up the node pool, bind shared settings to
+  one instance, clear the list, add settings and manage a group's own
+  entries. The fourth is empty. Nine more that add a setting are near misses.
+  The last eight destroy the registry, set up "/TweakTemplates", create or
+  load an instance, find it by name hash or number and remove it. They
+  supply the parent path and four formats. The registry constructor is a
+  near miss. Its two setting names still link from assembly.
+  The inline block adds the node constructor, the list destructor and slot 3,
+  the instance group destructor, slots 6 and 8, the load callback and
+  `operator delete`. It also holds the destructor of the group for one type
+  and the two destructors of the callback entry and its base.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
   create these settings. Both are near misses. Defining `GetFloat` outside
@@ -389,7 +395,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Sixty-nine tables link this way, starting with `Class_002BE9F8` (an ordinary
+Seventy-three tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -471,9 +477,17 @@ from `Class_002C0458`, whose table has only its destructor and these two.
 The group for one instance (`Class_002BEAF8`) overrides the destructor and
 slots 4 to 9. Its indices count the registry's shared settings first, then
 the group's own entries. Its load callback calls slot 11, which is pure.
-The source supplies its table. The callback entry `Class_002C0430` and the
-group for one type of instance (`Class_002BEB60`) each override only the
-destructor. Their tables stay in assembly.
+The callback entry `Class_002C0430` and the group for one type of instance
+(`Class_002BEB60`) each override only the destructor. Both are implicit.
+The normal build needs their constructors out of line to emit the tables
+while the registry constructor is a near miss. The two unused copies are
+[dropped](#dropped-functions).
+
+The registry `Class_002BEA98` inherits the list of shared settings from
+`Class_002BEBC0`. Both leave slot 2 pure and slot 3 empty. The registry
+adds three pure slots to create, rebuild and delete an instance. Its
+destructor deletes the tree nodes. The instance base `Class_002BEAD8`
+still has its table in assembly.
 
 The file stream `Class_002C0380` implements both pure virtuals of
 `Class_002C03A8`. One copies bytes and the other reads the next byte

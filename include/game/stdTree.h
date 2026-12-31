@@ -155,6 +155,9 @@ struct stdTree {
     stdTree() : m_root(0) {
     }
 
+    // Delete the nodes without clearing the root or freeing the values.
+    ~stdTree();
+
     // By value. With the node's accessor here the rotations, the search and
     // the insertion do not match.
     static stdTreeNode *Sentinel() {
@@ -177,5 +180,11 @@ extern "C" void func_00175CD0(void);
 extern "C" void func_00175DD8(stdTree *tree, stdTreeNode *node);
 extern "C" void func_001763E8(stdTree *tree, stdTreeNode *node);
 extern "C" void func_00176B28(stdTree *tree, stdTreeNode *node);
+
+inline stdTree::~stdTree() {
+    if (m_root) {
+        func_00176B28(this, m_root);
+    }
+}
 
 #endif

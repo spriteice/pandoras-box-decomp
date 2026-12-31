@@ -220,6 +220,8 @@ segments:
       - [0x823B0, asm, text_001813B0]
       - [0x82D28, cpp, game/00181D28]  # add shared settings and manage one instance's entries
       - [0x835E0, asm, text_001825E0]
+      - [0x837C0, cpp, game/001827C0]  # instance registry
+      - [0x83D68, asm, text_00182D68]
       - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
       - [0x84190, asm, text_00183190]
       - [0x847B8, cpp, game/001837B8]  # 0x1837B8 Flip
@@ -236,11 +238,11 @@ segments:
       - [0x134090, asm, text_00233090]
       - [0x1370E0, cpp, game/002360E0]
       - [0x137108, cpp, game/00236108]
-      - [0x137158, asm, text_00236158]
-      - [0x1371B0, cpp, game/002361B0]
       - [0x137330, asm, text_00236330]
       - [0x137358, cpp, game/00236358]
       - [0x137378, asm, text_00236378]
+      - [0x137708, cpp, game/00236708]  # destructor of the group for one type
+      - [0x137790, asm, text_00236790]
       - [0x137838, cpp, game/00236838]
       - [0x137900, asm, text_00236900]
       - [0x137928, cpp, game/00236928]
@@ -272,6 +274,8 @@ segments:
       - [0x13A590, asm, text_00239590]
       - [0x13A5A0, cpp, game/002395A0]
       - [0x13A8B0, asm, text_002398B0]
+      - [0x13A918, cpp, game/00239918]  # destructor of PooledCallback
+      - [0x13A970, asm, text_00239970]  # end of an unused function
       - [0x13A978, cpp, game/00239978]
       - [0x13A9F0, asm, text_002399F0]  # end of an unused function
       - [0x13A9F8, cpp, game/002399F8]
@@ -302,8 +306,8 @@ segments:
       - [0x13C5C0, asm, text_0023B5C0]
       - [0x13C870, cpp, game/0023B870]
       - [0x13C8E8, asm, text_0023B8E8]
-      - [0x13D590, cpp, game/0023C590]
-      - [0x13D5A0, asm, text_0023C5A0]
+      - [0x13D590, cpp, game/0023C590]  # node constructor, list destructor and slot 3
+      - [0x13D5D8, asm, text_0023C5D8]  # end of an unused function
       - [0x13D5E0, cpp, game/0023C5E0]  # instance group destructor, binding, count and load callback
       - [0x13D740, asm, text_0023C740]
       - [0x13D748, cpp, game/0023C748]  # instance group operator delete
@@ -472,7 +476,9 @@ segments:
       - [0x1B3D10, .rodata, game/002B2D10]  # instance number format
       - [0x1B3D20, .rodata, game/002B2D20]  # settings payload size jump table
       - [0x1B3D40, .rodata, game/002B2D40]  # "/System"
-      - [0x1B3D48, rodata, rodata_002B2D48]
+      - [0x1B3D48, .rodata, game/002B2D48]  # parent of the registry groups
+      - [0x1B3D58, rodata, rodata_002B2D58]
+      - [0x1B3D78, .rodata, game/002B2D78]  # registry paths and formats
       - [0x1B3DC0, .rodata, game/002B2DC0]  # 0x2B2DC0 its jump table
       - [0x1B3EB0, rodata, rodata_002B2EB0]
       - [0x1B3F18, .rodata, game/002B2F18]  # movie heap's name and the jump table of func_00188F20
@@ -528,8 +534,11 @@ segments:
       - [0x1BF840, rodata, rodata_002BE840]
       - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8
       - [0x1BFA18, rodata, rodata_002BEA18]
+      - [0x1BFA98, .rodata, game/002BEA98]  # vtable of Class_002BEA98
+      - [0x1BFAD8, rodata, rodata_002BEAD8]
       - [0x1BFAF8, .rodata, game/002BEAF8]  # vtable of Class_002BEAF8
-      - [0x1BFB60, rodata, rodata_002BEB60]
+      - [0x1BFB60, .rodata, game/002BEB60]  # vtables of Class_002BEB60 and Class_002BEBC0
+      - [0x1BFBE8, rodata, rodata_002BEBE8]
       - [0x1C0448, .rodata, game/002BF448]  # vtable of Class_002BF448
       - [0x1C0460, rodata, rodata_002BF460]
       - [0x1C0880, .rodata, game/002BF880]  # vtable of Class_002BF880
@@ -549,7 +558,7 @@ segments:
       - [0x1C1380, .rodata, game/002C0380]  # vtable of Class_002C0380
       - [0x1C13A8, .rodata, game/002C03A8]  # vtable of Class_002C03A8
       - [0x1C13D0, .rodata, game/002C03D0]  # vtable of Class_002C03D0
-      - [0x1C1430, rodata, rodata_002C0430]
+      - [0x1C1430, .rodata, game/002C0430]  # vtable of Class_002C0430
       - [0x1C1458, .rodata, game/002C0458]  # vtable of Class_002C0458
       - [0x1C1480, .rodata, game/002C0480]  # vtable of Class_002C0480
       - [0x1C1540, .rodata, game/002C0540]  # vtable of Class_002C0540
