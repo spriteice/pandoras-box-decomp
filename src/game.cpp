@@ -67,5 +67,6 @@
 #include "game/func_001D8730.cpp"
 #include "game/namedSetting.cpp"
 // These bodies come after everything that uses them.
+#include "game/instanceSettingInline.cpp"
 #include "game/packetContext.cpp"
 #include "game/serverGroup.cpp"

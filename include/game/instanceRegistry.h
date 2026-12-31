@@ -24,7 +24,24 @@ struct Class_002C0308;
 
 extern Pool *D_0029C7BC;            // pool of InstanceSettingNode
 
-struct InstanceSettingNode : RenderLink {
+// Make the pool of the nodes unless it exists.
+extern "C" void func_001811A0(void);
+
+// A link that starts out of any list.
+struct InstanceSettingLink : RenderLink {
+    InstanceSettingLink() {
+        next = 0;
+        prev = 0;
+    }
+};
+
+struct InstanceSettingNode : InstanceSettingLink {
+    void *operator new(unsigned int) {
+        if (!D_0029C7BC) {
+            func_001811A0();
+        }
+        return func_0013DA10(D_0029C7BC);
+    }
     void operator delete(void *object) {
         func_0013DB18(D_0029C7BC, object);
     }
@@ -36,6 +53,12 @@ struct InstanceSettingNode : RenderLink {
 // Head of the circular list of settings shared by instances of one type.
 // Both links point to the head when empty. The vtable pointer follows at 0x8.
 struct Class_002BEBC0 : RenderLink {
+    // Add a copy of the node at the end.
+    Class_002C0308 *Append(const InstanceSettingNode &node) {
+        (new InstanceSettingNode(node))->InsertBefore(this);
+        return node.setting;
+    }
+
     virtual ~Class_002BEBC0();
     // Release one use of the instance.
     virtual void Slot2(Class_002BEAD8 *instance) = 0;
@@ -83,14 +106,47 @@ struct Class_002BEA98 : Class_002BEBC0 {
 };
 
 extern "C" {
-// Make the pool of the nodes unless it exists.
-void func_001811A0(void);
 // Point the list's settings at the values of one instance and put them in its group.
 void func_001811E0(Class_002BEBC0 *list, Class_002BEAF8 *group, Class_002BEAD8 *instance);
 // Delete all settings of the list and their nodes.
 void func_00181318(Class_002BEBC0 *list);
 // Empty. Called before or between additions to a registry's list.
 void func_001813A8(Class_002BEA98 *registry);
+
+// These add a setting to the list and return it. The hash is that of the setting's name.
+// The value lies in the sample instance, which gives its offset in every instance.
+Class_002C0308 *func_001813B0(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned short *value);
+// The value is a float in 16 bits.
+Class_002C0308 *func_001814B8(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned short *value);
+Class_002C0308 *func_001815C0(Class_002BEBC0 *list, unsigned int hash, void *sample, float *value);
+Class_002C0308 *func_001816C8(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned int *value);
+Class_002C0308 *func_001817D8(Class_002BEBC0 *list, unsigned int hash, void *sample, int *value);
+Class_002C0308 *func_001818E8(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned short *value);
+Class_002C0308 *func_001819F8(Class_002BEBC0 *list, unsigned int hash, void *sample, short *value);
+Class_002C0308 *func_00181B08(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned char *value);
+// The setting's constructor ignores the names and the last argument.
+Class_002C0308 *func_00181D28(Class_002BEBC0 *list, unsigned int hash, void *sample, short *value,
+                              const char **names, int last);
+// The bits of the mask, read and set as 0 or 1.
+Class_002C0308 *func_00181F48(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned int *value, unsigned int mask);
+// The names are "FALSE" and "TRUE". The setting uses the low half of the word.
+Class_002C0308 *func_00182048(Class_002BEBC0 *list, unsigned int hash, void *sample, int *value);
+// The text in a buffer of the given size.
+Class_002C0308 *func_00182070(Class_002BEBC0 *list, unsigned int hash, void *sample, char *value,
+                              int size);
+// The value is the address of a 32-bit hash. The size limits the text it is made from.
+Class_002C0308 *func_00182178(Class_002BEBC0 *list, unsigned int hash, void *sample,
+                              unsigned int *value, int size);
+// Add one of four floats for each bit set in the mask, named by the name, a colon and the
+// float's letter. The sixth argument is not used. Callers pass more, which are left out here.
+int func_00182280(Class_002BEBC0 *list, unsigned int hash, void *sample, float *value, int mask,
+                  int, const char *letters);
 
 // Return the instance for the key or null. With load set, try loading a missing key once.
 Class_002BEAD8 *func_00182BD8(Class_002BEA98 *registry, int key, int load);

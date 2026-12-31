@@ -56,6 +56,10 @@ function = "__14Class_002C0898PC12ServerRecord"
 why = "Build 136 writes out the inline constructor because the unit defines Slot19, the first ordinary virtual of Class_002C0898. func_0017A398 inlines it. Nothing refers to the copy and its code is absent from the original."
 
 [[game.dropped]]
+function = "__14Class_002C0218UiPUs"
+why = "Build 136 writes out the inline constructor because the unit defines GetFloat outside the class. func_001813B0 inlines it. Nothing refers to the copy and its code is absent from the original."
+
+[[game.dropped]]
 function = "__14Class_002C0308PCc"
 why = "Build 136 writes out the inline constructor because the unit defines Slot4, the first ordinary virtual of Class_002C0308. func_0017DB30 and its neighbours inline it. Nothing refers to the copy and its code is absent from the original."
 
