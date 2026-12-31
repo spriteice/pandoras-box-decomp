@@ -16,7 +16,7 @@ void func_001811E0(Class_002BEBC0 *list, Class_002BEAF8 *group, Class_002BEAD8 *
         }
         Class_002C0308 *setting = node->setting;
         setting->SetValue(reinterpret_cast<char *>(instance) + node->offset);
-        SetLoadCallback(setting, InstanceSettingNode::OnSettingLoaded);
+        SetLoadCallback(setting, OnInstanceSettingLoaded);
         setting->group = group;
     }
 }
@@ -27,9 +27,10 @@ void func_00181318(Class_002BEBC0 *list) {
         InstanceSettingNode *node = it.Get();
         it.Advance();
         delete node->setting;
-        func_0013DB18(D_0029C7BC, node);
+        delete node;
     }
-    list->prev = list->next = list;
+    list->next = list;
+    list->prev = list;
 }
 
 void func_001813A8(Class_002BEA98 *registry) {

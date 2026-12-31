@@ -838,7 +838,9 @@ struct Class_002BEAF8 : Class_002C03D0 {
     virtual void Slot11() = 0;
 };
 
-inline void InstanceSettingNode::OnSettingLoaded(Class_002C0308 *setting) {
+// The load callback of a setting while it is bound to an instance. The group is always
+// that instance's. The original may have this as a static method of the group.
+inline void OnInstanceSettingLoaded(Class_002C0308 *setting) {
     static_cast<Class_002BEAF8 *>(setting->group)->Slot11();
 }
 

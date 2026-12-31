@@ -25,7 +25,9 @@ struct Class_002C0308;
 extern Pool *D_0029C7BC;            // pool of InstanceSettingNode
 
 struct InstanceSettingNode : RenderLink {
-    static void OnSettingLoaded(Class_002C0308 *setting);
+    void operator delete(void *object) {
+        func_0013DB18(D_0029C7BC, object);
+    }
 
     Class_002C0308 *setting;        // 0x8
     int offset;                     // 0xC  byte offset in the instance, negative skips binding
@@ -81,8 +83,11 @@ struct Class_002BEA98 : Class_002BEBC0 {
 };
 
 extern "C" {
+// Make the pool of the nodes unless it exists.
 void func_001811A0(void);
+// Point the list's settings at the values of one instance and put them in its group.
 void func_001811E0(Class_002BEBC0 *list, Class_002BEAF8 *group, Class_002BEAD8 *instance);
+// Delete all settings of the list and their nodes.
 void func_00181318(Class_002BEBC0 *list);
 // Empty. Called before or between additions to a registry's list.
 void func_001813A8(Class_002BEA98 *registry);

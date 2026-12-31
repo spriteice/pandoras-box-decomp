@@ -951,7 +951,9 @@ itself is in [classes.md](classes.md#layout).
 - Taking the address of an inline static method can leave an undefined
   reference. Build 136 does this for the load callback as a method of
   `Class_002BEAF8`, whose first ordinary virtual is still in assembly.
-  As a method of `InstanceSettingNode` it gets a copy in the inline block.
+  As an inline function outside the class (`OnInstanceSettingLoaded` in
+  `include/game/setting.h`) it gets a copy in the inline block, so the match
+  does not show whether the original has it as a method.
 
 ## Running the survey
 
