@@ -954,6 +954,10 @@ itself is in [classes.md](classes.md#layout).
   in source it emits `OnSettingLoaded` between slot 8 and `operator delete`,
   as in the original. A free inline function also matches the callback's
   bytes. Its place in the inline block suggests a method.
+- An accessor for one field can change the code of an inlined iterator. In `Slot7` of
+  `Class_002BEAF8` the second walk reads the iterator from the stack again in each round
+  only if its constructor and `Advance` call `RenderLink::Next()`. With `next` read
+  directly in both, the function is 32 bytes shorter.
 - A `float` constant read from a local aggregate, such as a structure with one
   member or an array of one, gives longer code than a plain or named constant. In
   `SetFloat` of `Class_002C0218` in `include/game/setting.h` only the aggregate matches.

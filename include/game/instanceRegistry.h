@@ -50,40 +50,13 @@ struct InstanceSettingNode : InstanceSettingLink {
     int offset;                     // 0xC  byte offset in the instance, negative skips binding
 };
 
-// Head of the circular list of settings shared by instances of one type.
-// Both links point to the head when empty. The vtable pointer follows at 0x8.
-struct Class_002BEBC0 : RenderLink {
-    // Add a copy of the node at the end.
-    Class_002C0308 *Append(const InstanceSettingNode &node) {
-        (new InstanceSettingNode(node))->InsertBefore(this);
-        return node.setting;
-    }
-
-    short SettingCount();
-    Class_002C0308 *SettingAt(short index);
-
-    virtual ~Class_002BEBC0();
-    // Release one use of the instance.
-    virtual void Slot2(Class_002BEAD8 *instance) = 0;
-    // Empty here. Two derived classes pass the group's instance to slot 2.
-    virtual void Slot3(Class_002BEAF8 *group);
-};
-
 struct InstanceSettingIterator {
     RenderLink *head;               // 0x0
     RenderLink *current;            // 0x4
 
-    RenderLink *First() const {
-        return head->next;
-    }
-
-    RenderLink *Next() const {
-        return current->next;
-    }
-
-    InstanceSettingIterator(Class_002BEBC0 *list) {
+    InstanceSettingIterator(RenderLink *list) {
         head = list;
-        current = First();
+        current = list->Next();
     }
 
     bool Done() const {
@@ -95,28 +68,45 @@ struct InstanceSettingIterator {
     }
 
     void Advance() {
-        current = Next();
+        current = current->Next();
     }
 };
 
-inline short Class_002BEBC0::SettingCount() {
-    short count = 0;
-    for (InstanceSettingIterator it(this); !it.Done(); it.Advance()) {
-        count++;
+// Head of the circular list of settings shared by instances of one type.
+// Both links point to the head when empty. The vtable pointer follows at 0x8.
+struct Class_002BEBC0 : RenderLink {
+    // Add a copy of the node at the end.
+    Class_002C0308 *Append(const InstanceSettingNode &node) {
+        (new InstanceSettingNode(node))->InsertBefore(this);
+        return node.setting;
     }
-    return count;
-}
 
-inline Class_002C0308 *Class_002BEBC0::SettingAt(short index) {
-    short i = 0;
-    for (InstanceSettingIterator it(this); !it.Done(); it.Advance()) {
-        if (i == index) {
-            return it.Get()->setting;
+    short SettingCount() {
+        short count = 0;
+        for (InstanceSettingIterator it(this); !it.Done(); it.Advance()) {
+            count++;
         }
-        i++;
+        return count;
     }
-    return 0;
-}
+
+    // Null at or above the count.
+    Class_002C0308 *SettingAt(short index) {
+        short i = 0;
+        for (InstanceSettingIterator it(this); !it.Done(); it.Advance()) {
+            if (i == index) {
+                return it.Get()->setting;
+            }
+            i++;
+        }
+        return 0;
+    }
+
+    virtual ~Class_002BEBC0();
+    // Release one use of the instance.
+    virtual void Slot2(Class_002BEAD8 *instance) = 0;
+    // Empty here. Two derived classes pass the group's instance to slot 2.
+    virtual void Slot3(Class_002BEAF8 *group);
+};
 
 // Registry for one type. The constructor puts the number and a command
 // to create an instance in the type's settings group.

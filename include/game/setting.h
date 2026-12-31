@@ -978,13 +978,14 @@ struct Class_002BEB60 : Class_002C03D0 {
     virtual ~Class_002BEB60();
 };
 
-// In derived groups, the inlined operator new stores the size including this header.
+// Lies in front of an instance group. Operator new, which only derived groups use,
+// stores the size of the whole block, this header included.
 struct InstanceGroupHeader {
     unsigned int size;
 };
 
-// A group for one instance. The shared settings precede its own entries.
-// On entry it binds the shared settings to that instance.
+// A group for one instance. Its entries are the settings of the registry, which all
+// instances share, and then its own. On entry it binds the shared ones to that instance.
 struct Class_002BEAF8 : Class_002C03D0 {
     Class_002BEBC0 *registry;       // 0x24
     Class_002BEAD8 *instance;       // 0x28
@@ -994,7 +995,7 @@ struct Class_002BEAF8 : Class_002C03D0 {
     virtual ~Class_002BEAF8() {
         registry->Slot3(this);
     }
-    // Only the group's own entries can be removed through these slots.
+    // Slots 4, 5 and 9 leave the shared settings alone.
     virtual void Slot4(short index);
     virtual short Slot5(Class_002C0458 *entry);
     virtual void Slot6() {
@@ -1007,15 +1008,16 @@ struct Class_002BEAF8 : Class_002C03D0 {
     virtual void Slot9(int index);
     virtual void Slot11() = 0;
 
-    // A bound setting points back to the group of the instance being loaded.
+    // The load callback of a setting while it is bound to an instance. The setting's group
+    // is always that instance's.
     static void OnSettingLoaded(Class_002C0308 *setting) {
         static_cast<Class_002BEAF8 *>(setting->group)->Slot11();
     }
 
+    // The destructor calls this out of line, which shows that it comes later.
     void operator delete(void *object) {
         InstanceGroupHeader *afterHeader = static_cast<InstanceGroupHeader *>(object);
-        Pool *pool = func_0017E9B8(afterHeader[-1].size);
-        func_0013DB18(pool, afterHeader - 1);
+        func_0013DB18(func_0017E9B8(afterHeader[-1].size), afterHeader - 1);
     }
 };
 
