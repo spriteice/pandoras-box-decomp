@@ -23,17 +23,17 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 1,011 / 5,935 | 18 | 195,528 / 1,488,080 | 13.14% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 1,025 / 5,935 | 19 | 196,960 / 1,488,080 | 13.24% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 1,011 / 6,839 | 18 | 195,528 / 1,686,436 | 11.59% |
+| All of `.text` |  | 1,025 / 6,839 | 19 | 196,960 / 1,686,436 | 11.68% |
 
-Functions marked `FAKEMATCH`: 1.
+Functions marked `FAKEMATCH`: 2.
 
 | Data section | Ranges matched | Bytes matched | Share |
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 2 / 5 | 24 / 87,808 | 0.03% |
-| `.rodata` | 107 / 154 | 12,908 / 89,368 | 14.44% |
+| `.rodata` | 109 / 154 | 13,148 / 89,368 | 14.71% |
 
 <!-- progress: end -->
 
@@ -152,7 +152,7 @@ Functions marked `FAKEMATCH`: 1.
   five neighbours whose setting has its constructor outside the class match with the same
   steps, so what is missing lies between the allocation and an inlined constructor. An
   assert inside the constructor gives the right registers, but it also pads the join
-  after the test of the node pool, which the original does not. About 5,000 shapes gave
+  after the test of the node pool, which the original does not. About 13,000 shapes gave
   no match. Matching the group also removes both `FAKEMATCH` markers in
   `src/game/instanceSettingInline.cpp`.
 - Reach every path of `func_00137AF8`. It is `func_00137508` with one more
