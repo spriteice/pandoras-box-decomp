@@ -157,11 +157,14 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   `vid::WaitForDMAComplete`.
 - `src/game/vu0Upload.cpp` sends a program and data to VU0 through VIF0
   and waits for DMA. The chain stays in assembly.
-- `src/game/mathFunctions.cpp` supplies eleven functions. Four approximate
-  sine, cosine or both. The others give the sign of a float, the angle of
-  a direction, three inverse trigonometric functions, a cube root and the
-  quaternion for three rotation rows. The source also supplies the four
-  coefficients of the sine polynomial. Both parts share the video range.
+- `src/game/mathFunctions.cpp` supplies 20 functions in the video range.
+  Four approximate sine, cosine or both. Six give the sign of a float, the
+  angle of a direction, three inverse trigonometric functions and a cube root.
+  The next four construct a quaternion from rotation rows, blend two
+  quaternions, generate a random float and construct a random vector.
+  Five rotate matrices about X, Y and Z separately or in sequence. One
+  builds a rotation about a unit axis. The source also supplies the four
+  coefficients of the sine polynomial.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
   create these settings. Both are near misses. Defining `GetFloat` outside

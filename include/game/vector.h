@@ -13,10 +13,15 @@ struct Vector {
     Quadword func_00239278() const;
 };
 
-// A rotation as a quaternion with w last. func_00184210, still in assembly,
-// blends two of them on the sphere.
+// A rotation as a quaternion with w last.
 struct Quaternion : Vector {
+    Quaternion() {}
     Quaternion(Vector r0, Vector r1, Vector r2);
+};
+
+// Four independent random floats from 0 to about 1.
+struct RandomVector : Vector {
+    RandomVector();
 };
 
 struct Matrix {
@@ -274,6 +279,20 @@ inline float GetZ(Quadword q) {
     return value;
 }
 
+// Blend two unit quaternions on the sphere.
+extern "C" Quaternion func_00184210(Quaternion a, Quaternion b, float t, float turns);
+
+// Rotate the first three rows about one coordinate axis.
+extern "C" void func_00184488(Matrix *m, float angle);  // X
+extern "C" void func_00184578(Matrix *m, float angle);  // Y
+extern "C" void func_00184668(Matrix *m, float angle);  // Z
+
+// Set the rotation about a unit axis.
+extern "C" void func_00184748(Matrix *m, Vector axis, float angle);
+
+// Rotate the first three rows about X, Y and Z in that order.
+extern "C" void func_001848C8(Matrix *m, float x, float y, float z);
+
 // Start at identity and rotate about X, Y and Z in that order.
 extern "C" void func_00184920(Matrix *m, float x, float y, float z);
 
@@ -347,6 +366,31 @@ inline Quadword PackX(float value) {
         ".endif"
         : "=j,j"(q), "=r,r"(scratch) : "r,F"(value));
     return q;
+}
+
+// PackX with the value in the scratch register itself. func_00184488,
+// func_00184578 and func_00184668 need it for the cosine. In func_00184748 the
+// compiler stops at this form with an impossible reload.
+inline Quadword PackXInPlace(float value) {
+    Quadword q, scratch;
+    asm(".if %A1\n\t"
+        "li.s %1, %2\n\t"
+        "qmtc2 %1, %0\n\t"
+        ".else\n\t"
+        "qmtc2 %2, %0\n\t"
+        ".endif"
+        : "=j,j"(q), "=r,r"(scratch) : "1,F"(value));
+    return q;
+}
+
+// Only the order in RandomVector shows the assert. Both copies of the
+// constants are stored before x is broadcast.
+inline Vector BroadcastX(Quadword v) {
+    Vector result;
+    Quadword zero = PackedZero();
+    GAME_ASSERT();
+    asm("vaddx.xyzw %0, %1, %2x" : "=j"(result.q) : "j"(zero), "j"(v));
+    return result;
 }
 
 // Add the x component of b to the x component of a.
@@ -515,6 +559,13 @@ inline Quadword AbsoluteVector(Quadword v) {
     return result;
 }
 
+// Only the order in func_00184210 places the assert here. The negated
+// quaternion is stored before the dot product changes sign.
+inline void Negate(Vector &v) {
+    v.q = Subtract(ZeroVector(), v.q);
+    GAME_ASSERT();
+}
+
 // Negate x by subtracting it from zero in VU0.
 inline Quadword NegativeX(Quadword v) {
     Quadword result;
@@ -636,6 +687,43 @@ inline Quadword MultiplyWByX(Quadword a, Quadword b) {
     GAME_ASSERT();
     Quadword product;
     asm("vmulx.w %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+// Each square or product fills only the lane of its first factor.
+inline Quadword SquareX(Quadword v) {
+    Quadword square;
+    asm("vmulx.x %0, %1, %1x" : "=j"(square) : "j"(v));
+    return square;
+}
+
+inline Quadword SquareY(Quadword v) {
+    Quadword square;
+    asm("vmuly.y %0, %1, %1y" : "=j"(square) : "j"(v));
+    return square;
+}
+
+inline Quadword SquareZ(Quadword v) {
+    Quadword square;
+    asm("vmulz.z %0, %1, %1z" : "=j"(square) : "j"(v));
+    return square;
+}
+
+inline Quadword MultiplyXByY(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmuly.x %0, %1, %2y" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+inline Quadword MultiplyXByZ(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulz.x %0, %1, %2z" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+inline Quadword MultiplyYByZ(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulz.y %0, %1, %2z" : "=j"(product) : "j"(a), "j"(b));
     return product;
 }
 
@@ -769,6 +857,12 @@ inline Quadword AddZToX(Quadword a, Quadword b) {
     return sum;
 }
 
+inline Quadword AddXToY(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddx.y %0, %1, %2x" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
 inline Quadword AddZToY(Quadword a, Quadword b) {
     Quadword sum;
     asm("vaddz.y %0, %1, %2z" : "=j"(sum) : "j"(a), "j"(b));
@@ -778,6 +872,12 @@ inline Quadword AddZToY(Quadword a, Quadword b) {
 inline Quadword AddXToZ(Quadword a, Quadword b) {
     Quadword sum;
     asm("vaddx.z %0, %1, %2x" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+inline Quadword AddYToZ(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddy.z %0, %1, %2y" : "=j"(sum) : "j"(a), "j"(b));
     return sum;
 }
 

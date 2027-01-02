@@ -240,6 +240,8 @@ itself is in [classes.md](classes.md#layout).
   vectors by value. Returning a plain 16-byte class in a trial passed
   the result in a register. Scaling at the end of each case lets the
   compiler share the first three scales and keep the fourth separate.
+  In `func_00184210`, `Quaternion` with an empty default constructor and
+  plain `Vector` give identical code. Both return the result in a register.
 - Six chained float stores keep `0.0` in `$f0`; separate assignments become
   integer `sw $0`.
 - A hash call must be its own statement before the lookup, or the argument of an

@@ -1,3 +1,4 @@
+#include "game/libc.h"
 #include "game/math.h"
 #include "game/vector.h"
 
@@ -318,4 +319,182 @@ Quaternion::Quaternion(Vector r0, Vector r1, Vector r2) {
     SetYFromY(*this, AddZToY(c, b));
     SetWFromY(*this, SubtractXFromY(a, b));
     ScaleQuaternion(*this, s);
+}
+
+// The blend uses a half turn slightly smaller than PI.
+const float BLEND_HALF_TURN = 3.14159203f;
+
+// Blend from a to b on the sphere as t goes from 0 to 1. Of b and -b, take the
+// one nearer to a. Each unit of turns adds about half a turn to the way, so an
+// even number still ends there. Nearly equal inputs blend linearly and ignore
+// turns.
+Quaternion func_00184210(Quaternion a, Quaternion b, float t, float turns) {
+    float dot = Dot4(a.q, b.q);
+    if (dot < 0.0f) {
+        Negate(b);
+        dot = -dot;
+    }
+
+    float first, second;
+    if (1.0f - dot > 1e-07f) {
+        float angle = func_00183E20(dot);
+        float total = angle + turns * BLEND_HALF_TURN;
+        float scale = 1.0f / func_00183A00(angle);
+        float share = t * total;
+        first = func_00183A00(angle - share) * scale;
+        second = func_00183A00(share) * scale;
+    } else {
+        first = 1.0f - t;
+        second = t;
+    }
+
+    Quaternion result;
+    result.q = Add(MultiplyRowX(a, PackX(first)), MultiplyRowX(b, PackX(second)));
+    return result;
+}
+
+const int RANDOM_MODULUS = 65537;
+
+// Map the random integer to (0, 1].
+float func_00184348() {
+    return (rand() % RANDOM_MODULUS + 1) / float(RANDOM_MODULUS);
+}
+
+// Adding 128 truncates the product to steps of 1/65536. Remove the bias and
+// subtract the full product to leave minus the part that was cut off.
+static inline Vector NegativeRemainder(Quadword seed, Quadword bias, Quadword constants) {
+    register int acc asm("accum");
+    Vector result;
+    asm("vaddax.xyzw ACC, %1, $vf0x" : "=a"(acc) : "j"(bias));
+    asm("vmadday.xyzw ACC, %1, %2y" : "=a"(acc) : "j"(seed), "j"(constants), "0"(acc));
+    asm("vmsubaw.xyzw ACC, %1, $vf0w" : "=a"(acc) : "j"(bias), "0"(acc));
+    asm("vmsuby.xyzw %0, %1, %2y" : "=j"(result.q) : "j"(seed), "j"(constants), "a"(acc));
+    return result;
+}
+
+// Multiply the negative remainder by -65537 and truncate again.
+static inline Vector ScaleRemainder(Quadword remainder, Quadword bias, Quadword constants) {
+    register int acc asm("accum");
+    Vector result;
+    asm("vaddax.xyzw ACC, %1, $vf0x" : "=a"(acc) : "j"(bias));
+    asm("vmsubaz.xyzw ACC, %1, %2z" : "=a"(acc) : "j"(remainder), "j"(constants), "0"(acc));
+    asm("vmsubw.xyzw %0, %1, $vf0w" : "=j"(result.q) : "j"(bias), "a"(acc));
+    return result;
+}
+
+// Advance four random floats by one step of a second generator, which multiplies
+// by 75 modulo 65537. In floats that is about the fractional part of 75 times the
+// seed. The 1/65536 steps move a few of the points where it wraps.
+RandomVector::RandomVector() {
+    // Only the order shows the assert. The compiler copies the object
+    // pointer before saving the floats.
+    GAME_ASSERT();
+    float x = func_00184348();
+    float y = func_00184348();
+    float z = func_00184348();
+    float w = func_00184348();
+    FloatVector seed(x, y, z, w);
+
+    const float roundingBias = 128.0f;
+    const float multiplierOverModulus = 0.001144392f;  // About 75 / 65537.
+    FloatVector constants(roundingBias, multiplierOverModulus, RANDOM_MODULUS);
+    Vector bias = BroadcastX(constants.q);
+    seed.q = NegativeRemainder(seed.q, bias.q, constants.q).q;
+    seed.q = ScaleRemainder(seed.q, bias.q, constants.q).q;
+    q = seed.q;
+}
+
+static inline void RotateRowX(Vector &v, float cosine, float sine) {
+    Vector row = v;
+    float y = GetY(SubtractZFromY(MultiplyYByX(row.q, PackXInPlace(cosine)),
+                                  MultiplyZByX(row.q, PackXInPlace(sine))));
+    SetZFromZ(v, AddYToZ(MultiplyZByX(row.q, PackXInPlace(cosine)),
+                         MultiplyYByX(row.q, PackXInPlace(sine))));
+    SetY(v, y);
+}
+
+// Rotate the first three rows about X in place.
+void func_00184488(Matrix *m, float angle) {
+    float cosine;
+    float sine = func_00183B88(angle, &cosine);
+    RotateRowX(m->x, cosine, sine);
+    RotateRowX(m->y, cosine, sine);
+    RotateRowX(m->z, cosine, sine);
+}
+
+static inline void RotateRowY(Vector &v, float cosine, float sine) {
+    Vector row = v;
+    float x = GetZ(AddXToZ(MultiplyZByX(row.q, PackXInPlace(sine)),
+                           MultiplyXByX(row.q, PackXInPlace(cosine))));
+    SetZFromZ(v, SubtractXFromZ(MultiplyZByX(row.q, PackXInPlace(cosine)),
+                                MultiplyXByX(row.q, PackXInPlace(sine))));
+    SetX(v, x);
+}
+
+// Rotate the first three rows about Y in place.
+void func_00184578(Matrix *m, float angle) {
+    float cosine;
+    float sine = func_00183B88(angle, &cosine);
+    RotateRowY(m->x, cosine, sine);
+    RotateRowY(m->y, cosine, sine);
+    RotateRowY(m->z, cosine, sine);
+}
+
+static inline void RotateRowZ(Vector &v, float cosine, float sine) {
+    Vector row = v;
+    float x = GetX(SubtractYFromX(MultiplyXByX(row.q, PackXInPlace(cosine)),
+                                  MultiplyYByX(row.q, PackXInPlace(sine))));
+    SetYFromY(v, AddXToY(MultiplyYByX(row.q, PackXInPlace(cosine)),
+                         MultiplyXByX(row.q, PackXInPlace(sine))));
+    SetX(v, x);
+}
+
+// Rotate the first three rows about Z in place.
+void func_00184668(Matrix *m, float angle) {
+    float cosine;
+    float sine = func_00183B88(angle, &cosine);
+    RotateRowZ(m->x, cosine, sine);
+    RotateRowZ(m->y, cosine, sine);
+    RotateRowZ(m->z, cosine, sine);
+}
+
+// Set the rotation about a unit axis. The caller supplies the w components
+// and the entire fourth row, which stay unchanged.
+void func_00184748(Matrix *m, Vector axis, float angle) {
+    float cosine;
+    float sine = func_00183B88(angle, &cosine);
+    float t = 1.0f - cosine;
+    SetXFromX(m->x, AddScalarToX(MultiplyXByX(SquareX(axis.q), PackX(t)), cosine));
+    SetYFromY(m->y, AddToY(MultiplyYByX(SquareY(axis.q), PackX(t)), PackX(cosine)));
+    SetZFromZ(m->z, AddToZ(MultiplyZByX(SquareZ(axis.q), PackX(t)), PackX(cosine)));
+
+    float product = GetX(MultiplyXByX(MultiplyXByY(axis.q, axis.q), PackX(t)));
+    float turn = GetZ(MultiplyZByX(axis.q, PackX(sine)));
+    SetX(m->y, product + turn);
+    SetY(m->x, product - turn);
+
+    product = GetX(MultiplyXByX(MultiplyXByZ(axis.q, axis.q), PackX(t)));
+    turn = GetY(MultiplyYByX(axis.q, PackX(sine)));
+    SetX(m->z, product - turn);
+    SetZ(m->x, product + turn);
+
+    product = GetY(MultiplyYByX(MultiplyYByZ(axis.q, axis.q), PackX(t)));
+    turn = GetX(MultiplyXByX(axis.q, PackX(sine)));
+    SetY(m->z, product + turn);
+    SetZ(m->y, product - turn);
+}
+
+// Rotate in place about X, then Y, then Z.
+void func_001848C8(Matrix *m, float x, float y, float z) {
+    func_00184488(m, x);
+    func_00184578(m, y);
+    func_00184668(m, z);
+}
+
+// Build the same rotation from the identity matrix.
+void func_00184920(Matrix *m, float x, float y, float z) {
+    SetIdentity(*m);
+    func_00184488(m, x);
+    func_00184578(m, y);
+    func_00184668(m, z);
 }

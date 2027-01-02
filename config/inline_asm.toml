@@ -608,3 +608,75 @@ file = "include/game/vector.h"
 function = "SetWFromZ"
 uses = ["asm"]
 why = "VU0 broadcasts z and adds it to zero with only w enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "PackXInPlace"
+uses = ["asm"]
+why = "Transfer a scalar into VU0's x lane. In func_00184488, func_00184578 and func_00184668 the cosine uses the scratch register. Tying the input in PackX itself prevents func_00184748 from compiling."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "BroadcastX"
+uses = ["asm"]
+why = "VU0 adds x to all four lanes of a packed zero to replicate the rounding bias, including in w."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquareX"
+uses = ["asm"]
+why = "VU0 squares the axis's x component in x alone for the first diagonal entry."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquareY"
+uses = ["asm"]
+why = "VU0 squares the axis's y component in y alone for the second diagonal entry."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquareZ"
+uses = ["asm"]
+why = "VU0 squares the axis's z component in z alone for the third diagonal entry."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyXByY"
+uses = ["asm"]
+why = "VU0 multiplies x by the broadcast y component, writing only x for the xy pair of the rotation matrix."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyXByZ"
+uses = ["asm"]
+why = "VU0 multiplies x by the broadcast z component, writing only x for the xz pair of the rotation matrix."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyYByZ"
+uses = ["asm"]
+why = "VU0 multiplies y by the broadcast z component, writing only y for the yz pair of the rotation matrix."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddXToY"
+uses = ["asm"]
+why = "VU0 adds the broadcast x component to y, writing only y for the rotation about Z."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddYToZ"
+uses = ["asm"]
+why = "VU0 adds the broadcast y component to z, writing only z for the rotation about X."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "NegativeRemainder"
+uses = ["asm", "register"]
+why = "VU0 accumulates the four scaled seeds with a rounding bias, then subtracts the bias and the same products. The accumulator operand carries all four intermediate values between operations."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "ScaleRemainder"
+uses = ["asm", "register"]
+why = "VU0 subtracts four products from the rounding bias in its accumulator, then removes the bias. The accumulator operand carries the rounded values to the final subtraction."
