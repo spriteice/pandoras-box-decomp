@@ -271,6 +271,8 @@ itself is in [classes.md](classes.md#layout).
   an immediate load, which the text makes, and a zero beside a variable is a
   register move, which the compiler makes. `func_00243EC0` and `func_002429D0`
   also match in trials with this helper.
+- In `func_001853D8`, directly constructed `FloatVector` rows go back to the
+  stack after scaling. Assigning temporaries instead removes all three stores.
 - Take a component of a packed vector with `GetX`, `GetY` or `GetZ` in the same
   header. The shuffle and the instruction after it are never apart in the 418
   cases, and that instruction moves the value to the FPU (363), to a general

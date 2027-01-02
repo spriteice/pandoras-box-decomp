@@ -54,7 +54,8 @@ inline Vector UnitW() {
     return v;
 }
 
-// The same as a packed value. func_00185318 stores it into a matrix without a copy.
+// A packed (0, 0, 0, 1). Returning a Vector as in UnitW adds a stack
+// copy of the last row in func_00185318.
 inline Quadword PackedUnitW() {
     Quadword q;
     asm("vmove.xyzw %0, $vf0" : "=j"(q));
@@ -206,44 +207,16 @@ inline void PackFloats(Quadword &q, float x, float y, float z, float w) {
     asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
 }
 
-// Pack three components, with w 0. func_0013A570 converts its components from
-// bytes. With the operands tied, ee-gcc stops there with an impossible reload.
-// The scratch registers must be floats for it to match. That only the first
-// pair keeps its high scratch apart from the inputs (=&r) is a guess the code
-// needs. Without it func_0013CFF0 uses one zero twice where the game has two.
+// Pack three floats with w zero. The byte conversions in func_0013A570
+// need float scratch registers and untied inputs. In the first pair only
+// the high scratch must stay apart from the inputs for func_0013CFF0.
+// RotationRow in mathFunctions.cpp needs the other two outputs separate.
 inline void PackFloats(Quadword &q, float x, float y, float z) {
     Quadword xy, zw;
     float high, low;
     PACK_PAIR(xy, y, x, high, low, "=r,r", "=&r,r", "r,F", "r,F");
     PACK_PAIR(zw, 0.0f, z, high, low, "=r,r", "=r,r", "r,F", "r,F");
     asm("ppacw %0, %1, %2" : "=r"(q) : "r"(zw), "r"(xy));
-}
-
-// Three components with w 0, for the rotation rows of func_001849A8. Here the first
-// pair keeps its result and its low scratch apart from the inputs, and the high
-// scratch may share. func_0013CFF0 needs it the other way round.
-inline Vector RotationRow(float x, float y, float z) {
-    Vector row;
-    Quadword xy, zw;
-    float high, low;
-    PACK_PAIR(xy, y, x, high, low, "=&r,r", "=r,r", "r,F", "r,F");
-    PACK_PAIR(zw, 0.0f, z, high, low, "=r,r", "=r,r", "r,F", "r,F");
-    asm("ppacw %0, %1, %2" : "=r"(row.q) : "r"(zw), "r"(xy));
-    return row;
-}
-
-// A row from floats. Unlike FloatVector it has no assert. func_001849A8 and
-// func_00184F40 finish three rows before they store the first.
-inline Vector Row(float x, float y, float z) {
-    Vector row;
-    PackFloats(row.q, x, y, z);
-    return row;
-}
-
-inline Vector Row(float x, float y, float z, float w) {
-    Vector row;
-    PackFloats(row.q, x, y, z, w);
-    return row;
 }
 
 // A vector built from floats. Vector itself has no written constructor, or
@@ -336,7 +309,7 @@ inline void SetRotation(Matrix &m, Vector angles) {
     func_00184920(&m, GetX(angles.q), GetY(angles.q), GetZ(angles.q));
 }
 
-// Write just the rotation rows, leaving the last row to the caller.
+// Write the X, Y, Z rotation with zero in w and leave the fourth row alone.
 extern "C" void func_001849A8(Matrix *m, float x, float y, float z);
 
 // Each component comes from a separate out-of-line read of the packed angles.
@@ -363,21 +336,19 @@ inline Quadword Vector::func_00239278() const {
 // Return the transpose of a matrix.
 extern "C" Matrix func_00184ED0(const Matrix &m);
 
-// Look from eye to target along minus z, rolled about z. If camera is not null, it
-// gets the inverse of the view.
+// Look from eye to target along the camera's negative Z axis. If camera
+// is supplied, it receives the inverse of the rolled view.
 extern "C" void func_00184F40(Matrix *view, Vector eye, Vector target, Vector up, float roll,
                               Matrix *camera);
 
-// Rebuild the axes from the first two rows, preserving the translation and the
-// w component of every row. If the two are not perpendicular, the new y and z axes
-// are shorter than 1.
+// Rebuild perpendicular axes from x and y. Preserve each w and the last row.
 extern "C" Matrix func_00185270(const Matrix &m);
 
 // Invert a rotation with a translation. The axes must be perpendicular and of length 1.
 extern "C" Matrix func_00185318(const Matrix &m);
 
-// Invert any matrix whose fourth column is 0 0 0 1, shear included. The determinant
-// is not tested for zero.
+// Invert an affine matrix, including scale and shear. The last column
+// must be (0, 0, 0, 1) and the determinant must be nonzero.
 extern "C" Matrix func_001853D8(const Matrix &m);
 
 // The packed w setters need zero without a preceding assert. With the
@@ -385,6 +356,14 @@ extern "C" Matrix func_001853D8(const Matrix &m);
 inline Quadword PackedZero() {
     Quadword zero;
     asm("vsub.xyzw %0, $vf0, $vf0" : "=j"(zero));
+    return zero;
+}
+
+// Return zero as a Vector. With PackedZero the compiler omits the stack
+// copy of the initial row in func_001849A8.
+inline Vector ZeroRow() {
+    Vector zero;
+    asm("vsub.xyzw %0, $vf0, $vf0" : "=j"(zero.q));
     return zero;
 }
 
@@ -433,6 +412,11 @@ inline Vector BroadcastX(Quadword v) {
     GAME_ASSERT();
     asm("vaddx.xyzw %0, %1, %2x" : "=j"(result.q) : "j"(zero), "j"(v));
     return result;
+}
+
+inline Vector AddOneToX(Vector v) {
+    asm("vaddw.x %0, %0, $vf0w" : "=j"(v.q) : "0"(v.q));
+    return v;
 }
 
 // Add the x component of b to the x component of a.
@@ -608,8 +592,8 @@ inline void Negate(Vector &v) {
     GAME_ASSERT();
 }
 
-// Zero minus a vector. Only the order in func_00184F40 and func_00185318 shows the
-// assert. The zero is ready before the vector is loaded.
+// Only the order shows the assert. The first three view rows precede
+// the negation of side. In func_00185318 zero precedes the load of m.w.
 inline Quadword Negated(const Vector &v) {
     Quadword zero = PackedZero();
     GAME_ASSERT();
@@ -718,30 +702,44 @@ inline Quadword MultiplyZByW(Quadword a, Quadword b) {
     return product;
 }
 
-// Multiply just x by the second vector's x. Only the order in func_00142E00 shows the
-// asserts in the products of y, z and w. It stores each component before the next
-// multiply. The assert here is a guess that the function's registers need.
-inline Quadword MultiplyXByX(Quadword a, Quadword b) {
-    GAME_ASSERT();
+// Multiply a single component by x. The cofactor inverse uses these
+// products without the asserts in MultiplyXByX, MultiplyYByX and MultiplyZByX.
+inline Quadword PackedMultiplyXByX(Quadword a, Quadword b) {
     Quadword product;
     asm("vmulx.x %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
     return product;
 }
 
-// Multiply just y by the second vector's x.
-inline Quadword MultiplyYByX(Quadword a, Quadword b) {
-    GAME_ASSERT();
+inline Quadword PackedMultiplyYByX(Quadword a, Quadword b) {
     Quadword product;
     asm("vmulx.y %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
     return product;
 }
 
-// Multiply just z by the second vector's x.
-inline Quadword MultiplyZByX(Quadword a, Quadword b) {
-    GAME_ASSERT();
+inline Quadword PackedMultiplyZByX(Quadword a, Quadword b) {
     Quadword product;
     asm("vmulx.z %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
     return product;
+}
+
+// Only the order in func_00142E00 shows the asserts for y, z and w.
+// Each component is stored before the next multiply. The assert for x
+// is inferred from the compiler's register choices there.
+inline Quadword MultiplyXByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    return PackedMultiplyXByX(a, b);
+}
+
+// Multiply just y by the second vector's x.
+inline Quadword MultiplyYByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    return PackedMultiplyYByX(a, b);
+}
+
+// Multiply just z by the second vector's x.
+inline Quadword MultiplyZByX(Quadword a, Quadword b) {
+    GAME_ASSERT();
+    return PackedMultiplyZByX(a, b);
 }
 
 // Multiply just w by the second vector's x.
@@ -771,23 +769,9 @@ inline Quadword SquareZ(Quadword v) {
     return square;
 }
 
-// The first three have no assert, unlike MultiplyXByX, MultiplyYByX and MultiplyZByX.
-// The stores in func_001853D8 stay together only without it.
-inline Quadword PackedMultiplyXByX(Quadword a, Quadword b) {
+inline Quadword MultiplyXByY(Quadword a, Quadword b) {
     Quadword product;
-    asm("vmulx.x %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
-    return product;
-}
-
-inline Quadword PackedMultiplyYByX(Quadword a, Quadword b) {
-    Quadword product;
-    asm("vmulx.y %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
-    return product;
-}
-
-inline Quadword PackedMultiplyZByX(Quadword a, Quadword b) {
-    Quadword product;
-    asm("vmulx.z %0, %1, %2x" : "=j"(product) : "j"(a), "j"(b));
+    asm("vmuly.x %0, %1, %2y" : "=j"(product) : "j"(a), "j"(b));
     return product;
 }
 
@@ -803,18 +787,6 @@ inline Quadword MultiplyZByY(Quadword a, Quadword b) {
     return product;
 }
 
-inline Quadword MultiplyZByZ(Quadword a, Quadword b) {
-    Quadword product;
-    asm("vmulz.z %0, %1, %2z" : "=j"(product) : "j"(a), "j"(b));
-    return product;
-}
-
-inline Quadword MultiplyXByY(Quadword a, Quadword b) {
-    Quadword product;
-    asm("vmuly.x %0, %1, %2y" : "=j"(product) : "j"(a), "j"(b));
-    return product;
-}
-
 inline Quadword MultiplyXByZ(Quadword a, Quadword b) {
     Quadword product;
     asm("vmulz.x %0, %1, %2z" : "=j"(product) : "j"(a), "j"(b));
@@ -824,6 +796,12 @@ inline Quadword MultiplyXByZ(Quadword a, Quadword b) {
 inline Quadword MultiplyYByZ(Quadword a, Quadword b) {
     Quadword product;
     asm("vmulz.y %0, %1, %2z" : "=j"(product) : "j"(a), "j"(b));
+    return product;
+}
+
+inline Quadword MultiplyZByZ(Quadword a, Quadword b) {
+    Quadword product;
+    asm("vmulz.z %0, %1, %2z" : "=j"(product) : "j"(a), "j"(b));
     return product;
 }
 
