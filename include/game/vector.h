@@ -19,6 +19,7 @@ struct Quaternion : Vector {
     Quaternion(Vector r0, Vector r1, Vector r2);
 };
 
+// Four independent random floats from 0 to about 1.
 struct RandomVector : Vector {
     RandomVector();
 };
@@ -367,8 +368,9 @@ inline Quadword PackX(float value) {
     return q;
 }
 
-// The three axis turns load the cosine into the scratch register.
-// Tying the input this way in PackX gives an impossible reload in func_00184748.
+// PackX with the value in the scratch register itself. func_00184488,
+// func_00184578 and func_00184668 need it for the cosine. In func_00184748 the
+// compiler stops at this form with an impossible reload.
 inline Quadword PackXInPlace(float value) {
     Quadword q, scratch;
     asm(".if %A1\n\t"
@@ -688,7 +690,7 @@ inline Quadword MultiplyWByX(Quadword a, Quadword b) {
     return product;
 }
 
-// Each square or product writes only the lane of the first factor.
+// Each square or product fills only the lane of its first factor.
 inline Quadword SquareX(Quadword v) {
     Quadword square;
     asm("vmulx.x %0, %1, %1x" : "=j"(square) : "j"(v));

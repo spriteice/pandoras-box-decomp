@@ -324,9 +324,10 @@ Quaternion::Quaternion(Vector r0, Vector r1, Vector r2) {
 // The blend uses a half turn slightly smaller than PI.
 const float BLEND_HALF_TURN = 3.14159203f;
 
-// Choose the nearer sign of b. Each unit of turns adds about half a turn
-// on the quaternion sphere, so two add a full circuit back toward that b.
-// Nearly parallel inputs use a linear blend that ignores turns.
+// Blend from a to b on the sphere as t goes from 0 to 1. Of b and -b, take the
+// one nearer to a. Each unit of turns adds about half a turn to the way, so an
+// even number still ends there. Nearly equal inputs blend linearly and ignore
+// turns.
 Quaternion func_00184210(Quaternion a, Quaternion b, float t, float turns) {
     float dot = Dot4(a.q, b.q);
     if (dot < 0.0f) {
@@ -359,8 +360,8 @@ float func_00184348() {
     return (rand() % RANDOM_MODULUS + 1) / float(RANDOM_MODULUS);
 }
 
-// Adding 128 truncates to steps of 1/65536. Remove the bias and
-// subtract the full product to leave the negative remainder.
+// Adding 128 truncates the product to steps of 1/65536. Remove the bias and
+// subtract the full product to leave minus the part that was cut off.
 static inline Vector NegativeRemainder(Quadword seed, Quadword bias, Quadword constants) {
     register int acc asm("accum");
     Vector result;
@@ -381,9 +382,9 @@ static inline Vector ScaleRemainder(Quadword remainder, Quadword bias, Quadword 
     return result;
 }
 
-// Approximate one step of a multiplicative generator modulo 65537 in
-// four lanes. The 1/65536 spacing shifts the wrap points slightly from
-// those of the fractional part of 75 times each seed.
+// Advance four random floats by one step of a second generator, which multiplies
+// by 75 modulo 65537. In floats that is about the fractional part of 75 times the
+// seed. The 1/65536 steps move a few of the points where it wraps.
 RandomVector::RandomVector() {
     // Only the order shows the assert. The compiler copies the object
     // pointer before saving the floats.
