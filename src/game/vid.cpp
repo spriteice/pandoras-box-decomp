@@ -65,7 +65,6 @@ void func_00183330(void) {
     func_00182FB0();
 }
 
-#ifdef NONMATCHING
 const unsigned int GS_PMODE = 0x12000000;
 const unsigned int GS_SMODE2 = 0x12000020;
 const unsigned int GS_DISPFB1 = 0x12000070;
@@ -134,22 +133,26 @@ struct GsBackground {
     unsigned int reservedHigh : 32;
 };
 
-// Round up to cover the line. The horizontal scale field holds one less.
-// Passing the width as an argument makes the compiler test a different
-// copy for zero on this path too.
-inline unsigned int NtscScale() {
-    unsigned int width = D_002FDD50.width;
-    return (DISPLAY_NTSC_DOTS + width - 1) / width;
+// The original keeps two copies of the width. With a direct read the compiler
+// drops one or uses them the other way round, depending on where the read is.
+// The height also matches when read directly.
+inline unsigned int DisplayWidth() {
+    return D_002FDD50.width;
 }
 
-// No plain read tried matches. The compiler moves the first read into
-// the delay slot of the circuit 1 test. The original leaves it empty.
+inline unsigned int DisplayHeight() {
+    return D_002FDD50.height;
+}
+
+// The setting is read as volatile, as the register is written. In the original
+// the branch around the settings of circuit 1 has an empty delay slot. The
+// compiler moves the first read after it into the slot when that read is plain.
 inline void WriteGs(unsigned int address, const void *value) {
     *(volatile unsigned long *)address = *(const volatile unsigned long *)value;
 }
 
-// The compiler exchanges the display width and its copy in the buffer
-// setup and the 480p calculation. Six instructions differ.
+// Program both read circuits for the current mode. This is the flip that
+// vid::Flip calls, but it always shows the same buffer.
 void func_00183360(void) {
     GsScanMode scan;
     GsOutputMode output;
@@ -177,14 +180,16 @@ void func_00183360(void) {
     output.reservedLow = 0;
     output.reservedHigh = 0;
 
+    unsigned int width = DisplayWidth();
+    unsigned int height = DisplayHeight();
     buffer2.page = D_00331074;
-    buffer2.width = D_002FDD50.width / GS_BUFFER_WIDTH_UNIT;
+    buffer2.width = width / GS_BUFFER_WIDTH_UNIT;
     buffer2.format = D_00331070;
     buffer2.x = 0;
     buffer2.y = 0;
 
-    unsigned int width = D_002FDD50.width;
-    unsigned int height = D_002FDD50.height;
+    // The scale fields hold one less than the scale. 480p rounds it down, the
+    // other modes round it up to fill the line.
     if (D_00331078 == DISPLAY_480P) {
         window2.x = DISPLAY_480P_X;
         window2.y = DISPLAY_Y;
@@ -195,9 +200,9 @@ void func_00183360(void) {
     } else {
         window2.x = DISPLAY_NTSC_X;
         window2.y = DISPLAY_Y;
-        window2.magX = NtscScale() - 1;
+        window2.magX = (DISPLAY_NTSC_DOTS + width - 1) / width - 1;
         window2.magY = 0;
-        window2.width = NtscScale() * width - 1;
+        window2.width = (DISPLAY_NTSC_DOTS + width - 1) / width * width - 1;
         if (D_00334F5C == DISPLAY_FIELD) {
             window2.height = height - 1;
         } else {
@@ -225,7 +230,6 @@ void func_00183360(void) {
     background.blue = 0;
     WriteGs(GS_BGCOLOR, &background);
 }
-#endif
 
 void vid::Flip() {
     func_00183360();

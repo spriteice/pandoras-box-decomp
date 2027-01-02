@@ -224,9 +224,7 @@ segments:
       - [0x83DD0, asm, text_00182DD0]  # end of an unused function
       - [0x83DD8, cpp, game/00182DD8]  # GS and vblank interrupt handlers, install and remove
       - [0x83FE0, asm, text_00182FE0]  # ends of two unused functions
-      - [0x83FF0, cpp, game/00182FF0]  # video startup, mode change, func_00183150, buffer layout, GS reset and shutdown
-      - [0x84360, asm, text_00183360]  # display setup in vid::Flip
-      - [0x847B8, cpp, game/001837B8]  # 0x1837B8 Flip, frame count, mode setters and wait for FINISH
+      - [0x83FF0, cpp, game/00182FF0]  # video startup, mode change, func_00183150, buffer layout, GS reset and shutdown, vid::Flip, mode setters, wait for FINISH
       - [0x848D0, asm, text_001838D0]
       - [0x87710, cpp, game/00186710]  # 0x186710 FindData
       - [0x87818, asm, text_00186818]

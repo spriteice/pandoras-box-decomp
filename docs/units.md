@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 71 parts. Its one object supplies 187
+- `src/game.cpp` includes 71 parts. Its one object supplies 186
   `cpp` ranges and 114 `.rodata` ranges with 19 jump tables, 74 vtables,
   120 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
@@ -147,15 +147,14 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   The first has the GS FINISH and vertical blank handlers and the functions
   that install and remove them. The second starts video and changes the
   display mode. It shares this range with `func_00183150.cpp`, which gives
-  the bytes per pixel, and the start of `vid.cpp`. The inline block adds
+  the bytes per pixel, and `vid.cpp`. The inline block adds
   the callback that ends an unchained packet with a DMA return tag.
-- `src/game/vid.cpp` supplies twelve functions in two ordinary ranges.
+- `src/game/vid.cpp` supplies thirteen functions in the same range.
   The first three apply the mode, lay out the drawing, depth and display
-  buffers, reset the GS and shut video down. The second range has
-  `vid::Flip`, the frame count update, six mode setters and
-  `vid::WaitForDMAComplete`. The function that programs the display,
-  `func_00183360`, is a near miss between the two ranges. In field mode
-  it blends adjacent lines using both read circuits.
+  buffers, reset the GS and shut video down. `func_00183360` programs the
+  display for `vid::Flip`. In field mode it blends adjacent lines using both
+  read circuits. The rest are the frame count update, six mode setters and
+  `vid::WaitForDMAComplete`.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
   create these settings. Both are near misses. Defining `GetFloat` outside

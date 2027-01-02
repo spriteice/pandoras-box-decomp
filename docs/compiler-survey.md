@@ -980,6 +980,14 @@ itself is in [classes.md](classes.md#layout).
   `(flags & 2) > 0` matches. With `!= 0` or a conditional that selects
   1 or 0, the same two instructions differ. An inline helper returning
   either `int` or `bool` matches with `> 0`.
+- A local set from an inline function that returns a global can keep a copy
+  that a direct read does not. In `func_00183360` the display width matches
+  only that way, and only if the local is set before the first field that uses
+  it. With the direct read there the function comes out shorter. With
+  the direct read after that field, six instructions use the other copy.
+- An empty delay slot where the branch target starts with a load can show that
+  the load is volatile. In `func_00183360` every plain form tried moves that
+  load into the slot.
 
 ## Running the survey
 
