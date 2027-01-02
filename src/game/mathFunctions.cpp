@@ -690,10 +690,10 @@ void func_00184F40(Matrix *view, Vector eye, Vector target, Vector up, float rol
         Matrix turn;
         SetIdentity(turn);
         func_00184668(&turn, -roll);
-        CopyMatrix(*view, Multiply(turn, *view));
+        *view = Multiply(turn, *view);
     }
     if (camera) {
-        CopyMatrix(*camera, func_00184ED0(*view));
+        *camera = func_00184ED0(*view);
         // Only the order shows the assert. The transpose is stored before w is cleared.
         GAME_ASSERT();
         camera->x = Direction(camera->x);
@@ -730,7 +730,7 @@ Matrix func_00185318(const Matrix &m) {
     inverse.w.q = PackedUnitW();
     // Only the order shows the assert. All rows are stored before setting up the call.
     GAME_ASSERT();
-    CopyMatrix(inverse, func_00184ED0(inverse));
+    inverse = func_00184ED0(inverse);
     Vector translation;
     translation.q = Transform(inverse, Negated(m.w));
     SetWFromX(translation, NegativeW(translation.q));
