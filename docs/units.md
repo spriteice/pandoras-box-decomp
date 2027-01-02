@@ -11,7 +11,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 
 - The executable splits and relinks byte-identical.
 - `src/game.cpp` includes 73 parts. Its one object supplies 186
-  `cpp` ranges and 114 `.rodata` ranges with 19 jump tables, 74 vtables,
+  `cpp` ranges and 115 `.rodata` ranges with 20 jump tables, 74 vtables,
   120 non-empty strings, two empty strings and five other constants.
   Three `.data` ranges hold three local statics for clip properties,
   the name table for boolean settings and four sine coefficients.
@@ -157,14 +157,18 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   `vid::WaitForDMAComplete`.
 - `src/game/vu0Upload.cpp` sends a program and data to VU0 through VIF0
   and waits for DMA. The chain stays in assembly.
-- `src/game/mathFunctions.cpp` supplies 20 functions in the video range.
+- `src/game/mathFunctions.cpp` supplies 26 functions in the video range.
   Four approximate sine, cosine or both. Six give the sign of a float, the
   angle of a direction, three inverse trigonometric functions and a cube root.
   The next four construct a quaternion from rotation rows, blend two
   quaternions, generate a random float and construct a random vector.
   Five rotate matrices about X, Y and Z separately or in sequence. One
-  builds a rotation about a unit axis. The source also supplies the four
-  coefficients of the sine polynomial.
+  builds a rotation about a unit axis. An eight-way switch writes just the
+  rotation rows, skipping zero angles. The next three transpose a matrix,
+  build a look-at view and its optional inverse, and rebuild perpendicular
+  axes from the first two rows. The last two invert a rigid transform by
+  transposing its rotation or an affine transform by cofactors. The source
+  also supplies the rotation jump table and the four sine coefficients.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
   create these settings. Both are near misses. Defining `GetFloat` outside

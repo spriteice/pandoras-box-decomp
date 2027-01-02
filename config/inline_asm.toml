@@ -187,7 +187,7 @@ why = "VU0's masked vaddx adds the packed scalar to zero in w while preserving t
 file = "include/game/vector.h"
 function = "WithUnitW"
 uses = ["asm"]
-why = "VU0's masked vmove copies the constant register's 1 into w, preserving the centre in xyz."
+why = "Set w to one in VU0 without changing the point in xyz."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -199,7 +199,7 @@ why = "VU0's masked vmulx scales only w by the scalar in x, keeping the radius i
 file = "include/game/vector.h"
 function = "CopyW"
 uses = ["asm"]
-why = "VU0's masked vmove copies the scaled radius between packed vectors without changing xyz."
+why = "Copy w between packed vectors in VU0 without changing xyz. This preserves a scaled radius or the original w of a rebuilt axis."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -341,21 +341,21 @@ why = "VU0's vmulw multiplies the z lane by the w of another vector and writes z
 
 [[allow]]
 file = "include/game/vector.h"
-function = "MultiplyXByX"
+function = "PackedMultiplyXByX"
 uses = ["asm"]
-why = "VU0's vmulx multiplies the x lane by the x of another vector and writes x only."
+why = "VU0 multiplies x by the second vector's x component and writes only x."
 
 [[allow]]
 file = "include/game/vector.h"
-function = "MultiplyYByX"
+function = "PackedMultiplyYByX"
 uses = ["asm"]
-why = "VU0's vmulx multiplies the y lane by the x of another vector and writes y only."
+why = "VU0 multiplies y by the second vector's x component and writes only y."
 
 [[allow]]
 file = "include/game/vector.h"
-function = "MultiplyZByX"
+function = "PackedMultiplyZByX"
 uses = ["asm"]
-why = "VU0's vmulx multiplies the z lane by the x of another vector and writes z only."
+why = "VU0 multiplies z by the second vector's x component and writes only z."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -680,3 +680,81 @@ file = "src/game/mathFunctions.cpp"
 function = "ScaleRemainder"
 uses = ["asm", "register"]
 why = "VU0 subtracts four products from the rounding bias in its accumulator, then removes the bias. The accumulator operand carries the rounded values to the final subtraction."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "PackedUnitW"
+uses = ["asm"]
+why = "Read the VU0 constant vector (0, 0, 0, 1) as a packed value. UnitW returns a Vector and adds a stack copy in func_00185318."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "ZeroRow"
+uses = ["asm"]
+why = "Subtract the VU0 constant vector from itself to clear all four lanes. Returning the packed value as in PackedZero loses the initial row copy in func_001849A8."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddOneToX"
+uses = ["asm"]
+why = "Add VU0's constant w to x in place, leaving the other three components alone."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "NegativeY"
+uses = ["asm"]
+why = "VU0 subtracts y from its constant zero in x and writes only x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "NegativeW"
+uses = ["asm"]
+why = "VU0 subtracts w from its constant zero in x and writes only x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyYByY"
+uses = ["asm"]
+why = "VU0 multiplies y by the second vector's y component and writes only y."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyZByY"
+uses = ["asm"]
+why = "VU0 multiplies z by the second vector's y component and writes only z."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "MultiplyZByZ"
+uses = ["asm"]
+why = "VU0 multiplies z by the second vector's z component and writes only z."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "RotationRow"
+uses = ["asm"]
+why = "Pack two pairs of floats into one EE quadword with zero in w. The first pair in func_001849A8 needs its result and low scratch separate from the inputs."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "MergeLow"
+uses = ["asm"]
+why = "Interleave the two low words of each of two EE quadwords in one operation for the transpose."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "MergeHigh"
+uses = ["asm"]
+why = "Interleave the two high words of each of two EE quadwords in one operation for the transpose."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "JoinLow"
+uses = ["asm"]
+why = "Combine the low halves of two EE quadwords into one row of the transpose."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "JoinHigh"
+uses = ["asm"]
+why = "Combine the high halves of two EE quadwords into one row of the transpose."

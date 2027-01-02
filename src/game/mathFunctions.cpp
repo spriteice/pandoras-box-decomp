@@ -498,3 +498,293 @@ void func_00184920(Matrix *m, float x, float y, float z) {
     func_00184578(m, y);
     func_00184668(m, z);
 }
+
+// Pack a row without the assert in FloatVector. In func_00184F40 all
+// three direction rows are packed before any of them is stored.
+static inline Vector Row(float x, float y, float z) {
+    Vector row;
+    PackFloats(row.q, x, y, z);
+    return row;
+}
+
+static inline Vector Row(float x, float y, float z, float w) {
+    Vector row;
+    PackFloats(row.q, x, y, z, w);
+    return row;
+}
+
+// Pack three floats with w zero. In the first pair func_001849A8 needs
+// the result and low scratch apart from the inputs. The three-float
+// PackFloats keeps the high scratch separate instead for func_0013CFF0.
+static inline Vector RotationRow(float x, float y, float z) {
+    Vector row;
+    Quadword xy, zw;
+    float high, low;
+    PACK_PAIR(xy, y, x, high, low, "=&r,r", "=r,r", "r,F", "r,F");
+    PACK_PAIR(zw, 0.0f, z, high, low, "=r,r", "=r,r", "r,F", "r,F");
+    asm("ppacw %0, %1, %2" : "=r"(row.q) : "r"(zw), "r"(xy));
+    return row;
+}
+
+// Build the first three rows of an X, Y, Z rotation, skipping zero
+// angles. Leave the fourth row untouched.
+void func_001849A8(Matrix *m, float x, float y, float z) {
+    enum { X = 4, Y = 2, Z = 1 };
+
+    // Shifting out the sign makes both zeros count as zero.
+    FloatWord angle;
+    angle.value = x;
+    int axes = 0;
+    if (angle.bits << 1) {
+        axes += X;
+    }
+    angle.value = y;
+    if (angle.bits << 1) {
+        axes += Y;
+    }
+    angle.value = z;
+    if (angle.bits << 1) {
+        axes += Z;
+    }
+
+    float sinX, sinY, sinZ, cosX, cosY, cosZ;
+    switch (axes) {
+    case 0:
+    default:
+        m->x = ZeroRow();
+        m->x = AddOneToX(m->x);
+        m->z = RotateComponents(m->x);
+        m->z = RotateComponents(m->z);
+        m->y = RotateComponents(m->z);
+        break;
+    case Z:
+        sinZ = func_00183B88(z, &cosZ);
+        m->x = RotationRow(cosZ, sinZ, 0.0f);
+        m->y = RotationRow(-sinZ, cosZ, 0.0f);
+        m->z = Row(0.0f, 0.0f, 1.0f, 0.0f);
+        break;
+    case Y:
+        sinY = func_00183B88(y, &cosY);
+        m->x = RotationRow(cosY, 0.0f, -sinY);
+        m->y = Row(0.0f, 1.0f, 0.0f, 0.0f);
+        m->z = RotationRow(sinY, 0.0f, cosY);
+        break;
+    case Y | Z:
+        sinY = func_00183B88(y, &cosY);
+        sinZ = func_00183B88(z, &cosZ);
+        m->x = RotationRow(cosY * cosZ, cosY * sinZ, -sinY);
+        m->y = RotationRow(-sinZ, cosZ, 0.0f);
+        m->z = RotationRow(sinY * cosZ, sinY * sinZ, cosY);
+        break;
+    case X:
+        sinX = func_00183B88(x, &cosX);
+        m->x = Row(1.0f, 0.0f, 0.0f, 0.0f);
+        m->y = RotationRow(0.0f, cosX, sinX);
+        m->z = RotationRow(0.0f, -sinX, cosX);
+        break;
+    case X | Z:
+        sinX = func_00183B88(x, &cosX);
+        sinZ = func_00183B88(z, &cosZ);
+        m->x = RotationRow(cosZ, sinZ, 0.0f);
+        m->y = RotationRow(-cosX * sinZ, cosX * cosZ, sinX);
+        m->z = RotationRow(sinX * sinZ, -sinX * cosZ, cosX);
+        break;
+    case X | Y:
+        sinX = func_00183B88(x, &cosX);
+        sinY = func_00183B88(y, &cosY);
+        m->x = RotationRow(cosY, 0.0f, -sinY);
+        m->y = RotationRow(sinX * sinY, cosX, sinX * cosY);
+        m->z = RotationRow(cosX * sinY, -sinX, cosX * cosY);
+        break;
+    case X | Y | Z:
+        sinX = func_00183B88(x, &cosX);
+        sinY = func_00183B88(y, &cosY);
+        sinZ = func_00183B88(z, &cosZ);
+        float sinXSinZ = sinX * sinZ;
+        float cosXSinZ = cosX * sinZ;
+        float cosXCosZ = cosX * cosZ;
+        float sinXCosZ = sinX * cosZ;
+        m->x = RotationRow(cosY * cosZ, cosY * sinZ, -sinY);
+        m->y = RotationRow(sinXCosZ * sinY - cosXSinZ, sinXSinZ * sinY + cosXCosZ, sinX * cosY);
+        m->z = RotationRow(cosXCosZ * sinY + sinXSinZ, cosXSinZ * sinY - sinXCosZ, cosX * cosY);
+        break;
+    }
+}
+
+static inline Vector MergeLow(const Vector &a, const Vector &b) {
+    Vector merged;
+    asm("pextlw %0, %1, %2" : "=r"(merged.q) : "r"(b.q), "r"(a.q));
+    return merged;
+}
+
+static inline Vector MergeHigh(const Vector &a, const Vector &b) {
+    Vector merged;
+    asm("pextuw %0, %1, %2" : "=r"(merged.q) : "r"(b.q), "r"(a.q));
+    return merged;
+}
+
+static inline Vector JoinLow(const Vector &a, const Vector &b) {
+    Vector joined;
+    asm("pcpyld %0, %1, %2" : "=r"(joined.q) : "r"(b.q), "r"(a.q));
+    return joined;
+}
+
+static inline Vector JoinHigh(const Vector &a, const Vector &b) {
+    Vector joined;
+    asm("pcpyud %0, %1, %2" : "=r"(joined.q) : "r"(a.q), "r"(b.q));
+    return joined;
+}
+
+// Transpose by interleaving pairs of rows, then joining the halves
+// that belong to each column.
+Matrix func_00184ED0(const Matrix &m) {
+    Vector xyLow = MergeLow(m.x, m.y);
+    Vector xyHigh = MergeHigh(m.x, m.y);
+    Vector zwLow = MergeLow(m.z, m.w);
+    Vector zwHigh = MergeHigh(m.z, m.w);
+    // Only the order shows the assert. All four merges are stored before the first join.
+    GAME_ASSERT();
+    return Matrix(JoinLow(xyLow, zwLow), JoinHigh(xyLow, zwLow), JoinLow(xyHigh, zwHigh),
+                  JoinHigh(xyHigh, zwHigh));
+}
+
+static inline Vector Direction(const Vector &v) {
+    Vector direction;
+    direction.q = ClearW(v.q);
+    // Only the order shows the assert. Each axis is stored before the next w changes.
+    GAME_ASSERT();
+    return direction;
+}
+
+static inline Vector Point(const Vector &v) {
+    Vector point;
+    point.q = WithUnitW(v.q);
+    // The assert leaves a direct VU0 store of the eye followed by exit padding.
+    GAME_ASSERT();
+    return point;
+}
+
+static inline Vector UnitCross(const Vector &a, const Vector &b) {
+    Vector product;
+    product.q = Cross(a, b);
+    return NormalizeDirection(product);
+}
+
+// Build the view with side, top and negative ahead as its first three
+// columns. Apply the negative roll before deriving the optional camera.
+void func_00184F40(Matrix *view, Vector eye, Vector target, Vector up, float roll,
+                   Matrix *camera) {
+    SetIdentity(*view);
+    target.q = Subtract(target.q, eye.q);
+    // Only the order shows the assert. Identity stores finish before normalization.
+    GAME_ASSERT();
+    Vector ahead = NormalizeDirection(target);
+    Vector side = UnitCross(ahead, up);
+    Vector top = UnitCross(side, ahead);
+    view->x = Row(GetX(side.q), GetX(top.q), GetX(NegativeX(ahead.q)));
+    view->y = Row(GetY(side.q), GetY(top.q), GetX(NegativeY(ahead.q)));
+    view->z = Row(GetZ(side.q), GetZ(top.q), GetX(NegativeZ(ahead.q)));
+    view->w = Row(Dot(Negated(side), eye.q), Dot(Negated(top), eye.q), Dot(ahead.q, eye.q), 1.0f);
+
+    if (roll != 0.0f) {
+        Matrix turn;
+        SetIdentity(turn);
+        func_00184668(&turn, -roll);
+        *view = Multiply(turn, *view);
+    }
+    if (camera) {
+        *camera = func_00184ED0(*view);
+        // Only the order shows the assert. The transpose is stored before w is cleared.
+        GAME_ASSERT();
+        camera->x = Direction(camera->x);
+        camera->y = Direction(camera->y);
+        camera->z = Direction(camera->z);
+        camera->w = Point(eye);
+    }
+}
+
+// Normalize x and y, then rebuild z and y without normalizing
+// either cross product.
+Matrix func_00185270(const Matrix &m) {
+    Vector x = NormalizeDirection(m.x);
+    Vector y = NormalizeDirection(m.y);
+    Vector z;
+    z.q = Cross(x, y);
+    y.q = Cross(z, x);
+    Vector w = m.w;
+    x.q = CopyW(x.q, m.x.q);
+    y.q = CopyW(y.q, m.y.q);
+    z.q = CopyW(z.q, m.z.q);
+    return Matrix(x, y, z, w);
+}
+
+// Invert a rigid transform by transposing its rotation and applying
+// that to the negated translation. Undo the negation of w.
+Matrix func_00185318(const Matrix &m) {
+    // Only the order shows the assert. The prologue precedes the constant row.
+    GAME_ASSERT();
+    Matrix inverse;
+    inverse.x = m.x;
+    inverse.y = m.y;
+    inverse.z = m.z;
+    inverse.w.q = PackedUnitW();
+    // Only the order shows the assert. All rows are stored before setting up the call.
+    GAME_ASSERT();
+    inverse = func_00184ED0(inverse);
+    Vector translation;
+    translation.q = Transform(inverse, Negated(m.w));
+    SetWFromX(translation, NegativeW(translation.q));
+    inverse.w = translation;
+    return inverse;
+}
+
+// Dot a row with one column of the three axes. Each sum ends up in x.
+static inline Quadword DotColumnX(Quadword row, const Vector &x, const Vector &y, const Vector &z) {
+    return AddZToX(AddYToX(PackedMultiplyXByX(row, x.q), PackedMultiplyYByX(row, y.q)),
+                   PackedMultiplyZByX(row, z.q));
+}
+
+static inline Quadword DotColumnY(Quadword row, const Vector &x, const Vector &y, const Vector &z) {
+    return AddZToX(AddYToX(MultiplyXByY(row, x.q), MultiplyYByY(row, y.q)), MultiplyZByY(row, z.q));
+}
+
+static inline Quadword DotColumnZ(Quadword row, const Vector &x, const Vector &y, const Vector &z) {
+    return AddZToX(AddYToX(MultiplyXByZ(row, x.q), MultiplyYByZ(row, y.q)), MultiplyZByZ(row, z.q));
+}
+
+static inline void ScaleAxis(Vector &v, Quadword scale) {
+    v.q = ScaleVector(v.q, scale);
+    // Only the order shows the assert. Each scaled row is stored before the next multiply.
+    GAME_ASSERT();
+}
+
+// Invert the linear part by cofactors, then undo the translation.
+// The reciprocal is taken without checking for a zero determinant.
+Matrix func_001853D8(const Matrix &m) {
+    Quadword a = m.x.q, b = m.y.q, c = m.z.q, t = m.w.q;
+    // The columns of the adjugate are b cross c, c cross a and a cross b.
+    FloatVector x(
+        GetY(SubtractZFromY(MultiplyYByZ(b, c), MultiplyZByY(b, c))),
+        GetZ(SubtractYFromZ(MultiplyZByY(a, c), MultiplyYByZ(a, c))),
+        GetY(SubtractZFromY(MultiplyYByZ(a, b), MultiplyZByY(a, b))));
+    FloatVector y(
+        GetZ(SubtractXFromZ(PackedMultiplyZByX(b, c), MultiplyXByZ(b, c))),
+        GetX(SubtractZFromX(MultiplyXByZ(a, c), PackedMultiplyZByX(a, c))),
+        GetZ(SubtractXFromZ(PackedMultiplyZByX(a, b), MultiplyXByZ(a, b))));
+    FloatVector z(
+        GetX(SubtractYFromX(MultiplyXByY(b, c), PackedMultiplyYByX(b, c))),
+        GetY(SubtractXFromY(PackedMultiplyYByX(a, c), MultiplyXByY(a, c))),
+        GetX(SubtractYFromX(MultiplyXByY(a, b), PackedMultiplyYByX(a, b))));
+
+    float determinant = GetX(DotColumnX(a, x, y, z));
+    // Only the order shows the assert. The FPU receives the determinant before 1.0.
+    GAME_ASSERT();
+    Quadword reciprocal = PackX(1.0f / determinant);
+    ScaleAxis(x, reciprocal);
+    ScaleAxis(y, reciprocal);
+    ScaleAxis(z, reciprocal);
+
+    FloatVector w(GetX(NegativeX(DotColumnX(t, x, y, z))), GetX(NegativeX(DotColumnY(t, x, y, z))),
+                  GetX(NegativeX(DotColumnZ(t, x, y, z))), 1.0f);
+    return Matrix(x, y, z, w);
+}
