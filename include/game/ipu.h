@@ -16,7 +16,6 @@ const unsigned int DMA_ENABLE_WRITE = 0x1000F590;
 const unsigned int IPU_ERROR = 0x4000;      // error code detected in IPU_CONTROL
 const unsigned int IPU_RESET = 0x40000000;
 const unsigned int IPU_BUSY = 0x80000000;
-const unsigned int DMA_BUSY = 0x100;        // in a channel's control
 const unsigned int DMA_SUSPEND = 0x10000;   // in the enable register
 
 const int DMA_FROM_IPU = 3;

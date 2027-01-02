@@ -107,9 +107,9 @@ why = "Bring the third component to the low word with the EE pexew instruction a
 
 [[allow]]
 file = "include/game/vector.h"
-function = "ZeroVector"
+function = "PackedZero"
 uses = ["asm"]
-why = "Subtract VU0's constant register vf0 from itself with vsub to get the zero vector."
+why = "Form a zero vector in VU0 by subtracting its constant vector from itself. Both ZeroVector and the packed w setters use it."
 
 [[allow]]
 file = "include/game/vector.h"
@@ -434,3 +434,177 @@ file = "include/game/libkernl.h"
 function = "EndInterrupt"
 uses = ["asm"]
 why = "Both video interrupt handlers finish with the EE memory barrier and then enable interrupts. C++ cannot express either operation."
+
+[[allow]]
+file = "include/game/math.h"
+function = "AbsoluteValue"
+uses = ["asm"]
+why = "An exception spriteice approved on 2027-01-02 for func_00183CA8, func_00183D78 and func_00183E20 only. C++ can express absolute value, but the built-in starts it before loading 1. About 2,800 C++ forms were tried. The closest put three instructions around the comparison with 1 in a different order."
+
+[[allow]]
+file = "src/game/vu0Upload.cpp"
+function = "WaitForVif0"
+uses = ["asm"]
+why = "C++ cannot branch on COP0's DMA condition. The loop starts off the eight-byte boundary without the padding the compiler gives a loop head, so the whole wait belongs to the assembly."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "func_00183948"
+uses = ["asm"]
+why = "Handwritten cosine. It loads an unused pi, keeps the coefficients in a fixed vector register and numbers the even powers by exponent. With individual operations the compiler omits pi, schedules the table load among the arithmetic and reuses low registers."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "func_00183A00"
+uses = ["asm"]
+why = "Handwritten sine. It loads an unused half pi in the same sequence as the cosine, keeps the same fixed coefficients and powers and evaluates two lanes for a single result."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "func_00183AB8"
+uses = ["asm"]
+why = "Handwritten paired sine and cosine. It repeats the scalar routines' unscheduled loads and angle reduction but uses a separate set of high vector registers throughout. It leaves both results in a fixed VU0 register outside the C++ calling convention."
+
+[[allow]]
+file = "src/game/mathFunctions.cpp"
+function = "ReadSineCosine"
+uses = ["asm"]
+why = "The only caller of func_00183AB8 reads its fixed VU0 result and extracts both lanes into the FPU together. Separate component getters send the cosine straight from a general register to memory."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddYToX"
+uses = ["asm"]
+why = "Add the y lane of the second vector to the x lane of the first in VU0, writing only x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddZToX"
+uses = ["asm"]
+why = "Add the z lane of the second vector to the x lane of the first in VU0, writing only x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddZToY"
+uses = ["asm"]
+why = "Add the z lane of the second vector to the y lane of the first in VU0, writing only y."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddXToZ"
+uses = ["asm"]
+why = "Add the x lane of the second vector to the z lane of the first in VU0, writing only z."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractYFromZ"
+uses = ["asm"]
+why = "Subtract the y lane of the second vector from the z lane of the first in VU0, writing only z."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractZFromX"
+uses = ["asm"]
+why = "Subtract the z lane of the second vector from the x lane of the first in VU0, writing only x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractXFromY"
+uses = ["asm"]
+why = "Subtract the x lane of the second vector from the y lane of the first in VU0, writing only y."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractZFromY"
+uses = ["asm"]
+why = "Subtract the z lane of the second vector from the y lane of the first in VU0, writing only y."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractYFromX"
+uses = ["asm"]
+why = "Subtract the y lane of the second vector from the x lane of the first in VU0, writing only x."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SubtractXFromZ"
+uses = ["asm"]
+why = "Subtract the x lane of the second vector from the z lane of the first in VU0, writing only z."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "AddScalarToX"
+uses = ["asm"]
+why = "Broadcast the packed scalar and add it to x alone in VU0. The trace sum replaces the scalar, which AddToX cannot do because it updates the first operand."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquareRootY"
+uses = ["asm"]
+why = "VU0 takes the square root directly from y. Its wait, transfer to x and two empty steps form the same sequence as in the other non-x case of the quaternion constructor."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SquareRootZ"
+uses = ["asm"]
+why = "VU0 takes the square root directly from z. Its wait, transfer to x and two empty steps form the same sequence as in the other non-x case of the quaternion constructor."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetXFromX"
+uses = ["asm"]
+why = "VU0 broadcasts x and adds it to zero with only x enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetXFromZ"
+uses = ["asm"]
+why = "VU0 broadcasts z and adds it to zero with only x enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetYFromX"
+uses = ["asm"]
+why = "VU0 broadcasts x and adds it to zero with only y enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetYFromY"
+uses = ["asm"]
+why = "VU0 broadcasts y and adds it to zero with only y enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetZFromX"
+uses = ["asm"]
+why = "VU0 broadcasts x and adds it to zero with only z enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetZFromY"
+uses = ["asm"]
+why = "VU0 broadcasts y and adds it to zero with only z enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetZFromZ"
+uses = ["asm"]
+why = "VU0 broadcasts z and adds it to zero with only z enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetWFromX"
+uses = ["asm"]
+why = "VU0 broadcasts x and adds it to zero with only w enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetWFromY"
+uses = ["asm"]
+why = "VU0 broadcasts y and adds it to zero with only w enabled, preserving the other three components."
+
+[[allow]]
+file = "include/game/vector.h"
+function = "SetWFromZ"
+uses = ["asm"]
+why = "VU0 broadcasts z and adds it to zero with only w enabled, preserving the other three components."

@@ -1,6 +1,7 @@
 #include "game/camera.h"
 #include "game/Class_002BBB08.h"
 #include "game/libc.h"
+#include "game/math.h"
 #include "game/stdDynaStringDB.h"
 #include "game/wadContext.h"
 

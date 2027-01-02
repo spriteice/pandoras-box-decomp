@@ -13,6 +13,10 @@ struct Vector {
     Quadword func_00239278() const;
 };
 
+struct Quaternion : Vector {
+    Quaternion(Vector r0, Vector r1, Vector r2);
+};
+
 struct Matrix {
     Vector x;                      // 0x0
     Vector y;                      // 0x10
@@ -313,13 +317,19 @@ extern "C" Matrix func_00185270(const Matrix &m);
 // Invert a matrix made of a rotation, a scale and a translation.
 extern "C" Matrix func_001853D8(const Matrix &m);
 
-// The zero vector. Only the instruction order in func_00136870 shows the
-// assert. The scale reaches its vector register first.
-inline Quadword ZeroVector() {
-    GAME_ASSERT();
+// The packed w setters need zero without a preceding assert. With the
+// assert two component stores in the quaternion constructor move earlier.
+inline Quadword PackedZero() {
     Quadword zero;
     asm("vsub.xyzw %0, $vf0, $vf0" : "=j"(zero));
     return zero;
+}
+
+// Only the instruction order in func_00136870 shows the assert. The scale
+// reaches its vector register first.
+inline Quadword ZeroVector() {
+    GAME_ASSERT();
+    return PackedZero();
 }
 
 // Move a float to the x component. The other three hold leftovers that nothing
@@ -741,6 +751,185 @@ inline int EqualWords(Quadword a, Quadword b) {
     asm("pceqw %0, %1, %2" : "=r"(equal) : "r"(a), "r"(b));
     asm("ppach %0, $0, %1" : "=r"(mask) : "r"(equal));
     return mask == ~0UL;
+}
+
+// The following sums and differences produce just the named destination
+// component. The other three lanes are unused.
+inline Quadword AddYToX(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddy.x %0, %1, %2y" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+inline Quadword AddZToX(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddz.x %0, %1, %2z" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+inline Quadword AddZToY(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddz.y %0, %1, %2z" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+inline Quadword AddXToZ(Quadword a, Quadword b) {
+    Quadword sum;
+    asm("vaddx.z %0, %1, %2x" : "=j"(sum) : "j"(a), "j"(b));
+    return sum;
+}
+
+inline Quadword SubtractYFromZ(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsuby.z %0, %1, %2y" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+inline Quadword SubtractZFromX(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubz.x %0, %1, %2z" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+inline Quadword SubtractXFromY(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubx.y %0, %1, %2x" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+inline Quadword SubtractZFromY(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubz.y %0, %1, %2z" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+inline Quadword SubtractYFromX(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsuby.x %0, %1, %2y" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+inline Quadword SubtractXFromZ(Quadword a, Quadword b) {
+    Quadword difference;
+    asm("vsubx.z %0, %1, %2x" : "=j"(difference) : "j"(a), "j"(b));
+    return difference;
+}
+
+// Only the order in the quaternion constructor shows the assert. The
+// addition follows the packed constant and precedes the first result load.
+// Unlike AddToX, the sum can take the place of the second operand.
+inline Quadword AddScalarToX(Quadword v, float value) {
+    Quadword x = PackX(value);
+    GAME_ASSERT();
+    Quadword sum;
+    asm("vaddx.x %0, %1, %2x" : "=j"(sum) : "j"(v), "j"(x));
+    return sum;
+}
+
+// Take the square root of y in VU0 and read the result through x.
+inline float SquareRootY(Quadword v) {
+    Quadword root;
+    asm("vsqrt Q, %1y\n\tvwaitq\n\tvaddq.x %0, $vf0, Q\n\tvnop\n\tvnop"
+        : "=j"(root) : "j"(v));
+    return GetX(root);
+}
+
+// Take the square root of z in VU0 and read the result through x.
+inline float SquareRootZ(Quadword v) {
+    Quadword root;
+    asm("vsqrt Q, %1z\n\tvwaitq\n\tvaddq.x %0, $vf0, Q\n\tvnop\n\tvnop"
+        : "=j"(root) : "j"(v));
+    return GetX(root);
+}
+
+// Copy one component through VU0, preserving the other three.
+inline void SetXFromX(Vector &v, Quadword value) {
+    Quadword q = v.q;
+    asm("vaddx.x %0, $vf0, %2x" : "=j"(q) : "0"(q), "j"(value));
+    v.q = q;
+}
+
+inline void SetXFromZ(Vector &v, Quadword value) {
+    Quadword q = v.q;
+    asm("vaddz.x %0, $vf0, %2z" : "=j"(q) : "0"(q), "j"(value));
+    v.q = q;
+}
+
+inline void SetYFromX(Vector &v, Quadword value) {
+    Quadword q = v.q;
+    asm("vaddx.y %0, $vf0, %2x" : "=j"(q) : "0"(q), "j"(value));
+    v.q = q;
+}
+
+inline void SetYFromY(Vector &v, Quadword value) {
+    Quadword q = v.q;
+    asm("vaddy.y %0, $vf0, %2y" : "=j"(q) : "0"(q), "j"(value));
+    v.q = q;
+}
+
+inline void SetZFromX(Vector &v, Quadword value) {
+    Quadword q = v.q;
+    asm("vaddx.z %0, $vf0, %2x" : "=j"(q) : "0"(q), "j"(value));
+    v.q = q;
+}
+
+inline void SetZFromY(Vector &v, Quadword value) {
+    Quadword q = v.q;
+    asm("vaddy.z %0, $vf0, %2y" : "=j"(q) : "0"(q), "j"(value));
+    v.q = q;
+}
+
+inline void SetZFromZ(Vector &v, Quadword value) {
+    Quadword q = v.q;
+    asm("vaddz.z %0, $vf0, %2z" : "=j"(q) : "0"(q), "j"(value));
+    v.q = q;
+}
+
+// The constant vector has a one in w, so these three setters need a
+// separate zero vector. Only the order in the quaternion constructor puts
+// the asserts here. The earlier components are stored before w is set.
+inline void SetWFromX(Vector &v, Quadword value) {
+    Quadword zero = PackedZero();
+    Quadword q = v.q;
+    GAME_ASSERT();
+    asm("vaddx.w %0, %2, %3x" : "=j"(q) : "0"(q), "j"(zero), "j"(value));
+    v.q = q;
+}
+
+inline void SetWFromY(Vector &v, Quadword value) {
+    Quadword zero = PackedZero();
+    Quadword q = v.q;
+    GAME_ASSERT();
+    asm("vaddy.w %0, %2, %3y" : "=j"(q) : "0"(q), "j"(zero), "j"(value));
+    v.q = q;
+}
+
+inline void SetWFromZ(Vector &v, Quadword value) {
+    Quadword zero = PackedZero();
+    Quadword q = v.q;
+    GAME_ASSERT();
+    asm("vaddz.w %0, %2, %3z" : "=j"(q) : "0"(q), "j"(zero), "j"(value));
+    v.q = q;
+}
+
+// The padded joins of the quaternion constructor show asserts. Only the
+// instruction order places these three after packing the scalar.
+inline void SetX(Vector &v, float value) {
+    Quadword scalar = PackX(value);
+    GAME_ASSERT();
+    SetXFromX(v, scalar);
+}
+
+inline void SetY(Vector &v, float value) {
+    Quadword scalar = PackX(value);
+    GAME_ASSERT();
+    SetYFromX(v, scalar);
+}
+
+inline void SetZ(Vector &v, float value) {
+    Quadword scalar = PackX(value);
+    GAME_ASSERT();
+    SetZFromX(v, scalar);
 }
 
 #endif

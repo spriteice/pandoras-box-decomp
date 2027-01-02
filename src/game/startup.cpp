@@ -5,6 +5,7 @@
 #include "game/snd.h"
 #include "game/sys.h"
 #include "game/unknown.h"
+#include "game/vu0Upload.h"
 
 const unsigned int TIMER0_MODE = 0x10000010;
 const unsigned int TIMER1_MODE = 0x10000810;

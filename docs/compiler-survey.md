@@ -64,9 +64,15 @@ fields covered by relocations are masked.
     register restores and their matrices pass through the stack, as values
     the compiler handles. For `func_00130370`, the best source with fixed
     register names and no option still differed in 2 words.
-  - Of the 669 game functions with VU0 code, about four look as if someone
-    chose their registers by hand: `func_00183948`, `func_00183A00`,
-    `func_00183AB8` and `func_00183B88`.
+  - Of the 669 game functions with VU0 code, four share a result register
+    chosen by hand. The cosine (`func_00183948`) loads an unused pi and
+    the sine (`func_00183A00`) an unused half pi. Both number the even
+    powers by exponent. In a cosine trial with separate operations the
+    compiler omitted pi, moved the coefficient load into the arithmetic
+    and reused low registers. `func_00183AB8` uses high registers for the
+    paired calculation. Its only caller, `func_00183B88`, matches with
+    just the extraction of the two lanes in assembly. The compiler handles
+    the call and the cosine store.
   - The end of the range is open. `func_00130140` needs at least `vf8`, and
     compiler-looking code reaches `vf13`. Ends of 13, 15 and 31 give the same
     code so far. `vf31` covers every register the game uses.
@@ -230,6 +236,10 @@ itself is in [classes.md](classes.md#layout).
 
 ## Source shapes found so far
 
+- The quaternion at `0x00183F60` matches as a constructor taking three
+  vectors by value. Returning a plain 16-byte class in a trial passed
+  the result in a register. Scaling at the end of each case lets the
+  compiler share the first three scales and keep the fourth separate.
 - Six chained float stores keep `0.0` in `$f0`; separate assignments become
   integer `sw $0`.
 - A hash call must be its own statement before the lookup, or the argument of an
