@@ -1,4 +1,5 @@
 #include "game/movie.h"
+#include "game/dmaChannel.h"
 #include "game/libc.h"
 #include "game/libkernl.h"
 

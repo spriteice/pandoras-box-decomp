@@ -17,7 +17,6 @@ void func_0014B570(void);
 int func_0021FD20(void);
 int func_0021FEF0(void);
 int func_0021FEF8(void);
-void func_001838D0(void);
 void func_0021FF60(void);
 }
 

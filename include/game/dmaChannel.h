@@ -7,7 +7,20 @@ const int DMA_GIF = 2;
 const int DMA_FROM_SPR = 8;
 const int DMA_TO_SPR = 9;
 
-// The registers of one DMA channel. Only the first is used directly.
+// VIF0 and the DMA controller's shared status and condition registers.
+const unsigned int DMA0_CONTROL = 0x10008000;
+const unsigned int DMA0_COUNT = 0x10008020;
+const unsigned int DMA0_TAG_ADDRESS = 0x10008030;
+const unsigned int DMA_STATUS = 0x1000E010;
+const unsigned int DMA_CONDITION_MASK = 0x1000E020;
+
+// Channel control bits. Starting a transfer sets the busy bit.
+const unsigned int DMA_FROM_MEMORY = 0x01;
+const unsigned int DMA_CHAIN = 0x04;
+const unsigned int DMA_TRANSFER_TAG = 0x40;  // send the upper 64 bits to VIF
+const unsigned int DMA_BUSY = 0x100;
+
+// The first register of a DMA channel.
 struct DmaChannel {
     unsigned int control;           // 0x0
 };

@@ -46,7 +46,7 @@ why = "An interrupt handler. Only its sync and ei cannot come from plain C++."
 
 [[compiled]]
 address = 0x001838D0
-why = "A wait loop. Only its bc0f branches cannot come from plain C++."
+why = "C++ sets up the VIF0 transfer. The unpadded wait loop branches on COP0's DMA condition in assembly."
 
 [[compiled]]
 address = 0x00185A20

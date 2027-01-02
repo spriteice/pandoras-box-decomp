@@ -224,8 +224,8 @@ segments:
       - [0x83DD0, asm, text_00182DD0]  # end of an unused function
       - [0x83DD8, cpp, game/00182DD8]  # GS and vblank interrupt handlers, install and remove
       - [0x83FE0, asm, text_00182FE0]  # ends of two unused functions
-      - [0x83FF0, cpp, game/00182FF0]  # video startup, mode change, func_00183150, buffer layout, GS reset and shutdown, vid::Flip, mode setters, wait for FINISH
-      - [0x848D0, asm, text_001838D0]
+      - [0x83FF0, cpp, game/00182FF0]  # video startup, mode change, func_00183150, buffer layout, GS reset and shutdown, vid::Flip, mode setters, wait for FINISH, VU0 upload and math
+      - [0x85210, asm, text_00184210]
       - [0x87710, cpp, game/00186710]  # 0x186710 FindData
       - [0x87818, asm, text_00186818]
       - [0x892E8, cpp, game/001882E8]
@@ -418,6 +418,8 @@ segments:
       - [0x19CFFC, data, data_0029BFFC]
       - [0x19D730, .data, game/0029C730]  # boolean setting names
       - [0x19D73C, data, data_0029C73C]
+      - [0x19D7F0, .data, game/0029C7F0]  # sine polynomial
+      - [0x19D800, data, data_0029C800]
       # .rodata 0x2B1300 (align 0x10). Holds the GCC 2.x vtables. A .rodata
       # entry links a piece of the compiled unit at its address. Each
       # runs to the next entry, so the zero padding that aligns the next

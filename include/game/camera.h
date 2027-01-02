@@ -12,9 +12,6 @@ extern "C" const char D_002B1300[];
 extern "C" const char D_002B16B0[];
 extern "C" const char D_002B16B8[];
 
-// Return the sine and write the cosine of the same angle.
-extern "C" float func_00183B88(float angle, float *cosine);
-
 struct CameraElementName {
     char text[CAMERA_NAME_SIZE];    // 0x0
 

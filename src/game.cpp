@@ -61,6 +61,8 @@
 #include "game/vidStart.cpp"
 #include "game/func_00183150.cpp"
 #include "game/vid.cpp"
+#include "game/vu0Upload.cpp"
+#include "game/mathFunctions.cpp"
 #include "game/wadContext.cpp"
 #include "game/movie.cpp"
 #include "game/moviePlayer.cpp"
