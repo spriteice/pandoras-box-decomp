@@ -144,9 +144,18 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   and the two destructors of the callback entry and its base. The instance
   base adds its destructor, slot 2 and an empty `operator delete`.
 - `src/game/vidStart.cpp` supplies eight functions in two ordinary ranges.
-  They handle GS FINISH and the vertical blank, install and remove both
-  handlers, start video and change the display mode. The inline block adds the callback that ends an unchained
-  packet with a DMA return tag.
+  The first has the GS FINISH and vertical blank handlers and the functions
+  that install and remove them. The second starts video and changes the
+  display mode. It shares this range with `func_00183150.cpp`, which gives
+  the bytes per pixel, and the start of `vid.cpp`. The inline block adds
+  the callback that ends an unchained packet with a DMA return tag.
+- `src/game/vid.cpp` supplies twelve functions in two ordinary ranges.
+  The first three apply the mode, lay out the drawing, depth and display
+  buffers, reset the GS and shut video down. The second range has
+  `vid::Flip`, the frame count update, six mode setters and
+  `vid::WaitForDMAComplete`. The function that programs the display,
+  `func_00183360`, is a near miss between the two ranges. In field mode
+  it blends adjacent lines using both read circuits.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
   create these settings. Both are near misses. Defining `GetFloat` outside

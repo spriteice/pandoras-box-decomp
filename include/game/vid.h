@@ -8,34 +8,52 @@ const unsigned long GS_IMR_FINISH = 1UL << 9;
 const int INTC_GS = 0;
 const int INTC_VBLANK_START = 2;
 
-struct DisplayMode {
-    char pad0[0x20];                // 0x0
-    int mode;                       // 0x20  number for sceGsResetGraph
-    char pad24[0x14];               // 0x24
-};
-
 const int DISPLAY_480P = 0x50;
+const unsigned int GS_PAGE_BYTES = 0x2000;
 
 struct ScreenSize {
     unsigned int width;             // 0x0
     unsigned int height;            // 0x4
 };
 
-// Size of the drawing and depth buffers. func_00183820 sets both words
-// from the mode.
-extern ScreenSize D_002FDD58;
-// Size of the display buffer, set by func_00183838.
-extern ScreenSize D_002FDD50;
+struct DisplayColor {
+    unsigned char r;
+    unsigned char g;
+    unsigned char b;
+    unsigned char a;
+};
+
+struct DisplayMode {
+    int flags;                      // 0x0
+    ScreenSize display;             // 0x4
+    ScreenSize draw;                // 0xC
+    unsigned int displayFormat;     // 0x14
+    unsigned int drawFormat;        // 0x18
+    unsigned int depthFormat;       // 0x1C
+    int mode;                       // 0x20  number for sceGsResetGraph
+    unsigned int frame;             // 0x24  0 for field, 1 for frame
+    DisplayColor unk28;
+    DisplayColor unk2C;
+    float aspectRatio;              // 0x30  4:3 or 16:9
+    char unk34[4];
+};
+
 extern DisplayMode D_002FD900;      // NTSC, mode 2
 extern DisplayMode D_002FD938;      // 480p
-// GS memory of the display, in pages of 2048 words. func_00183190 lays the three
-// buffers out in the order D_0032F1AC (always 0), D_0032F1A0 and D_00331074.
-extern unsigned int D_0032F1A0;
-extern unsigned int D_00331074;
-extern unsigned int D_0032F1AC;
-extern unsigned int D_0032F19C;     // ZBUF depth format, set by func_00183810
-extern unsigned int D_0032F1A8;     // FRAME pixel format, set by func_00183850
-extern unsigned int D_00331070;     // FRAME pixel format of the display buffer, set by func_00183850
+extern ScreenSize D_002FDD50;       // display buffer
+extern ScreenSize D_002FDD58;       // drawing and depth buffers
+// Nothing found reads either color after func_00183190 copies them.
+extern DisplayColor D_002FDD60;
+extern DisplayColor D_002FDD68;
+extern float D_0032F1B0;            // func_001B5A98 changes the aspect ratio in both modes too
+extern unsigned int D_00334F5C;     // field or frame
+// func_00183190 lays out GS memory in pages of 2048 words.
+extern unsigned int D_0032F1AC;     // drawing buffer, always at page 0
+extern unsigned int D_0032F1A0;     // depth buffer
+extern unsigned int D_00331074;     // display buffer
+extern unsigned int D_0032F19C;     // ZBUF depth format
+extern unsigned int D_0032F1A8;     // FRAME pixel format of the drawing buffer
+extern unsigned int D_00331070;     // pixel format of the display buffer
 extern int D_0033382C;              // the first page after them
 extern int D_00331078;              // number of the current display mode
 
@@ -50,6 +68,8 @@ extern int D_00331054;
 extern volatile int D_00334F58;     // vblank count polled during a mode change
 
 extern "C" {
+void sceGsResetGraph(short reset, short interlace, short mode, short frame);
+void sceGsResetPath(void);
 int sceGsSyncV(int mode);
 unsigned long sceGsPutIMR(unsigned long mask);
 // Probably sceGsGetIMR. It just returns the result of GsGetIMR.
@@ -68,6 +88,13 @@ void func_001830D8(DisplayMode *mode, int reset);
 void func_00183190(DisplayMode *mode);
 void func_001832E8(void);
 void func_00183330(void);
+void func_00183360(void);
+void func_001837F0(const DisplayColor &color);
+void func_00183810(unsigned int depthFormat);
+void func_00183820(unsigned int width, unsigned int height);
+void func_00183838(unsigned int width, unsigned int height);
+void func_00183850(unsigned int displayFormat, unsigned int drawFormat);
+void func_00183868(unsigned int frame);
 }
 
 namespace vid {

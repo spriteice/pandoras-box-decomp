@@ -11,7 +11,8 @@ extern int D_0029C668;              // ticks of timer 0 the last frame took, onl
 extern int D_0029C66C;              // timer 0 ticks from sending the chain to FINISH, only written
 extern volatile int D_0029C7D4;     // vblanks since the last wait, counted by func_00182F28
 extern int D_0029C7DC;              // which of two buffers, changes with every flip
-// Bit 2 of D_0032F1B4.
+// Display mode flags in D_0032F1B4.
+const int DISPLAY_INTERLACE = 1 << 1;
 const int TIME_GS_FINISH = 1 << 2;
 // The first word of the display mode. func_0017A0E0 clears bit 2 while the flip
 // packet is drawn and sets it for the frame's own packets. func_00182DD8 notes how

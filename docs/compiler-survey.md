@@ -976,6 +976,10 @@ itself is in [classes.md](classes.md#layout).
 - Updates of several globals that each finish before the next starts can show that
   all of them are volatile. The handler `func_00182F28` updates three, and with
   `D_0029C7D8` plain, build 136 overlaps the updates in all six statement orders.
+- In `func_001832E8`, build 136 passes bit 1 of an `int` as a `short`.
+  `(flags & 2) > 0` matches. With `!= 0` or a conditional that selects
+  1 or 0, the same two instructions differ. An inline helper returning
+  either `int` or `bool` matches with `> 0`.
 
 ## Running the survey
 
