@@ -976,6 +976,18 @@ itself is in [classes.md](classes.md#layout).
 - Updates of several globals that each finish before the next starts can show that
   all of them are volatile. The handler `func_00182F28` updates three, and with
   `D_0029C7D8` plain, build 136 overlaps the updates in all six statement orders.
+- In `func_001832E8`, build 136 passes bit 1 of an `int` as a `short`.
+  `(flags & 2) > 0` matches. With `!= 0` or a conditional that selects
+  1 or 0, the same two instructions differ. An inline helper returning
+  either `int` or `bool` matches with `> 0`.
+- A local set from an inline function that returns a global can keep a copy
+  that a direct read does not. In `func_00183360` the display width matches
+  only that way, and only if the local is set before the first field that uses
+  it. With the direct read there the function comes out shorter. With
+  the direct read after that field, six instructions use the other copy.
+- An empty delay slot where the branch target starts with a load can show that
+  the load is volatile. In `func_00183360` every plain form tried moves that
+  load into the slot.
 
 ## Running the survey
 
