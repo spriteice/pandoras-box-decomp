@@ -23,9 +23,9 @@ sh tools/limit.sh python3 tools/check_matches.py --status write
 | `.text` region | Addresses | Functions matched | Near misses | Bytes matched | Share |
 |---|---|---:|---:|---:|---:|
 | `startup` | `0x00100000`-`0x00100200` | 0 / 4 | 0 | 0 / 512 | 0.00% |
-| `game_code` | `0x00100200`-`0x0026b6d0` | 1,046 / 5,935 | 20 | 199,808 / 1,488,080 | 13.43% |
+| `game_code` | `0x00100200`-`0x0026b6d0` | 1,059 / 5,935 | 20 | 200,976 / 1,488,080 | 13.51% |
 | `library` | `0x0026b6d0`-`0x0029bba4` | 0 / 900 | 0 | 0 / 197,844 | 0.00% |
-| All of `.text` |  | 1,046 / 6,839 | 20 | 199,808 / 1,686,436 | 11.85% |
+| All of `.text` |  | 1,059 / 6,839 | 20 | 200,976 / 1,686,436 | 11.92% |
 
 Functions marked `FAKEMATCH`: 2.
 
@@ -33,7 +33,7 @@ Functions marked `FAKEMATCH`: 2.
 |---|---:|---:|---:|
 | `.bss` | 1 / 3 | 272 / 610,600 | 0.04% |
 | `.data` | 2 / 5 | 24 / 87,808 | 0.03% |
-| `.rodata` | 115 / 161 | 13,580 / 89,368 | 15.20% |
+| `.rodata` | 114 / 159 | 13,612 / 89,368 | 15.23% |
 
 <!-- progress: end -->
 
