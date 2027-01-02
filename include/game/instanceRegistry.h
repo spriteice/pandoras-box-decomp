@@ -17,9 +17,24 @@ struct Class_002BEAD8 {
     unsigned short references;      // 0x10
     unsigned short number;          // 0x12
 
-    virtual ~Class_002BEAD8();
+    Class_002BEAD8() {
+        nameHash = 0;
+        data = 0;
+        pool = 0;
+        references = 0;
+    }
+
+    virtual ~Class_002BEAD8() {
+        if (data) {
+            func_0013DB18(pool, data);
+        }
+    }
+
     // The argument type is a guess. The registry passes the group or null.
-    virtual void Slot2(Class_002BEAF8 *group);
+    virtual void Slot2(Class_002BEAF8 *group) {}
+
+    // The destructor calls this out of line, so its body likely comes before this one.
+    void operator delete(void *) {}
 };
 
 struct Class_002BEB60;
@@ -206,6 +221,8 @@ Class_002BEAD8 *func_00182BB0(Class_002BEA98 *registry, const char *name);
 Class_002BEAD8 *func_00182BD8(Class_002BEA98 *registry, int key, int load);
 // Remove the group and the instance with this number.
 void func_00182C68(Class_002BEA98 *registry, int number);
+// Add the name setting shared by the registry's instances.
+void func_00182D68(Class_002BEA98 *registry);
 }
 
 #endif

@@ -303,16 +303,6 @@ extern "C" Class_002BFD30 *func_0013FCA8(unsigned int size, unsigned int key, Re
     return context;
 }
 
-// Only the order in func_0013FE10 shows the assert. Both tag words and
-// the new write pointer are stored before the pop starts aligning it.
-inline void WriteDmaTag(unsigned int code, unsigned int address) {
-    unsigned int *p = AlignPacket(D_0032F168);
-    *p++ = code;
-    *p++ = address;
-    D_0032F168 = p;
-    GAME_ASSERT();
-}
-
 // Run the callbacks, each in its own context. Then end each packet with a jump to
 // the next one, except the last. Empty packets and entries with either flag are
 // left out.

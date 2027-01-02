@@ -10,8 +10,8 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 70 parts. Its one object supplies 184
-  `cpp` ranges and 115 `.rodata` ranges with 19 jump tables, 73 vtables,
+- `src/game.cpp` includes 71 parts. Its one object supplies 187
+  `cpp` ranges and 114 `.rodata` ranges with 19 jump tables, 74 vtables,
   120 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
   the name table for boolean settings.
@@ -129,18 +129,24 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   group searched. The setup function supplies the string "/System".
   The last three test for an instance, retain it for a wad and copy its
   data into pooled storage.
-- `src/game/instanceSettings.cpp` supplies 23 functions in four ordinary
+- `src/game/instanceSettings.cpp` supplies 24 functions in four ordinary
   ranges. The first fifteen set up the node pool, bind shared settings to
   one instance, clear the list, add settings and manage a group's own
   entries. The fourth is empty. Nine more that add a setting are near misses.
-  The last eight destroy the registry, set up "/TweakTemplates", create or
+  The next eight destroy the registry, set up "/TweakTemplates", create or
   load an instance, find it by name hash or number and remove it. They
-  supply the parent path and four formats. The registry constructor is a
-  near miss. Its two setting names still link from assembly.
+  supply the parent path and four formats. The last uses a sample instance
+  to add the setting for its name hash. The registry constructor is a near
+  miss. Its two setting names still link from assembly.
   The inline block adds the node constructor, the list destructor and slot 3,
   the instance group destructor, slots 6 and 8, the load callback and
   `operator delete`. It also holds the destructor of the group for one type
-  and the two destructors of the callback entry and its base.
+  and the two destructors of the callback entry and its base. The instance
+  base adds its destructor, slot 2 and an empty `operator delete`.
+- `src/game/vidStart.cpp` supplies eight functions in two ordinary ranges.
+  They handle GS FINISH and the vertical blank, install and remove both
+  handlers, start video and change the display mode. The inline block adds the callback that ends an unchained
+  packet with a DMA return tag.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
   create these settings. Both are near misses. Defining `GetFloat` outside
@@ -222,7 +228,7 @@ same shape. Nothing else is left of those functions, so the runs stay in
 assembly.
 
 A run can hide the start of the function after it, because splat takes both
-as one. `config/symbol_addrs.txt` pins the four such starts still in assembly.
+as one. `config/symbol_addrs.txt` pins the three such starts still in assembly.
 
 ## Dropped functions
 
@@ -395,7 +401,7 @@ unused ones. The linker inputs omit `.mdebug`.
 A compiled vtable reaches its original address like any other named
 constant: the compiler puts it in the unit's one `.rodata`, and the cutter
 gives it its own range. It needs no linker rule or further option.
-Seventy-three tables link this way, starting with `Class_002BE9F8` (an ordinary
+Seventy-four tables link this way, starting with `Class_002BE9F8` (an ordinary
 virtual and an inline one), `Class_002C03A8` (a destructor and two pure virtuals), `Class_002C0978`
 (the root of all servers, with only pure and inline virtuals),
 `Class_002BDAB0` (the script server, which inherits 18 of its 26 slots),
@@ -486,8 +492,9 @@ while the registry constructor is a near miss. The two unused copies are
 The registry `Class_002BEA98` inherits the list of shared settings from
 `Class_002BEBC0`. Both leave slot 2 pure and slot 3 empty. The registry
 adds three pure slots to create, rebuild and delete an instance. Its
-destructor deletes the tree nodes. The instance base `Class_002BEAD8`
-still has its table in assembly.
+destructor deletes the tree nodes. Both virtuals of the instance base
+`Class_002BEAD8` are inline. Its destructor returns saved data to the pool
+and slot 2 is empty. The sample in `func_00182D68` brings in the table.
 
 The file stream `Class_002C0380` implements both pure virtuals of
 `Class_002C03A8`. One copies bytes and the other reads the next byte

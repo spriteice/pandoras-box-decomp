@@ -375,3 +375,9 @@ void func_00182C68(Class_002BEA98 *registry, int number) {
         func_00177B80(&registry->instances, node);
     }
 }
+
+void func_00182D68(Class_002BEA98 *registry) {
+    Class_002BEAD8 sample;
+    // Computed with func_00175740("Instance Name", 0). The text is absent from the executable.
+    func_00182178(registry, 0x55B00CF6, &sample, &sample.nameHash, 16);
+}

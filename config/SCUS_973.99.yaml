@@ -221,8 +221,10 @@ segments:
       - [0x82D28, cpp, game/00181D28]  # add shared settings and manage one instance's entries
       - [0x835E0, asm, text_001825E0]
       - [0x837C0, cpp, game/001827C0]  # instance registry
-      - [0x83D68, asm, text_00182D68]
-      - [0x84150, cpp, game/00183150]  # 0x183150 func_00183150
+      - [0x83DD0, asm, text_00182DD0]  # end of an unused function
+      - [0x83DD8, cpp, game/00182DD8]  # GS and vblank interrupt handlers, install and remove
+      - [0x83FE0, asm, text_00182FE0]  # ends of two unused functions
+      - [0x83FF0, cpp, game/00182FF0]  # video startup, mode change and func_00183150
       - [0x84190, asm, text_00183190]
       - [0x847B8, cpp, game/001837B8]  # 0x1837B8 Flip
       - [0x847D8, asm, text_001837D8]
@@ -312,6 +314,8 @@ segments:
       - [0x13D740, asm, text_0023C740]
       - [0x13D748, cpp, game/0023C748]  # instance group operator delete
       - [0x13D780, asm, text_0023C780]
+      - [0x13D788, cpp, game/0023C788]  # instance base destructor and slot 2
+      - [0x13D7F0, asm, text_0023C7F0]
       - [0x13D850, cpp, game/0023C850]
       - [0x13D8B0, asm, text_0023C8B0]
       - [0x13DAB8, cpp, game/0023CAB8]
@@ -341,6 +345,8 @@ segments:
       - [0x13EF90, asm, text_0023DF90]  # end of an unused function
       - [0x13EF98, cpp, game/0023DF98]
       - [0x13F140, asm, text_0023E140]
+      - [0x13F7A8, cpp, game/0023E7A8]  # packet return tag callback
+      - [0x13F7F8, asm, text_0023E7F8]
       - [0x140830, cpp, game/0023F830]
       - [0x140838, asm, text_0023F838]
       - [0x141818, cpp, game/00240818]
@@ -391,7 +397,7 @@ segments:
       - [0x159B18, cpp, game/00258B18]
       - [0x159BD8, asm, text_00258BD8]
       - [0x159D60, cpp, game/00258D60]
-      - [0x159DD8, asm, text_00258DD8]
+      - [0x159DE0, asm, text_00258DE0]
       - [0x15A220, cpp, game/00259220]
       - [0x15A268, asm, text_00259268]
       - [0x15A2F8, cpp, game/002592F8]
@@ -534,9 +540,7 @@ segments:
       - [0x1BF840, rodata, rodata_002BE840]
       - [0x1BF9F8, .rodata, game/002BE9F8]  # vtable of Class_002BE9F8
       - [0x1BFA18, rodata, rodata_002BEA18]
-      - [0x1BFA98, .rodata, game/002BEA98]  # vtable of Class_002BEA98
-      - [0x1BFAD8, rodata, rodata_002BEAD8]
-      - [0x1BFAF8, .rodata, game/002BEAF8]  # vtable of Class_002BEAF8
+      - [0x1BFA98, .rodata, game/002BEA98]  # vtables of Class_002BEA98, Class_002BEAD8 and Class_002BEAF8
       - [0x1BFB60, .rodata, game/002BEB60]  # vtables of Class_002BEB60 and Class_002BEBC0
       - [0x1BFBE8, rodata, rodata_002BEBE8]
       - [0x1C0448, .rodata, game/002BF448]  # vtable of Class_002BF448

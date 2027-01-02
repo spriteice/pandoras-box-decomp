@@ -428,3 +428,9 @@ file = "src/game/frame.cpp"
 function = "func_0017A380"
 uses = ["asm"]
 why = "The whole body of the original is three nops, which C++ cannot ask for. The function has no label, so they cannot be padding."
+
+[[allow]]
+file = "include/game/libkernl.h"
+function = "EndInterrupt"
+uses = ["asm"]
+why = "Both video interrupt handlers finish with the EE memory barrier and then enable interrupts. C++ cannot express either operation."
