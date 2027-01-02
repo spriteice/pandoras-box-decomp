@@ -498,3 +498,252 @@ void func_00184920(Matrix *m, float x, float y, float z) {
     func_00184578(m, y);
     func_00184668(m, z);
 }
+
+static inline Vector ClearVector() {
+    Vector zero;
+    asm("vsub.xyzw %0, $vf0, $vf0" : "=j"(zero.q));
+    return zero;
+}
+
+static inline Vector AddOneToX(Vector v) {
+    asm("vaddw.x %0, %0, $vf0w" : "=j"(v.q) : "0"(v.q));
+    return v;
+}
+
+// The rows of the rotation that func_00184920 builds, with w 0. Each case leaves out
+// the angles that are zero. The fourth row is not written.
+void func_001849A8(Matrix *m, float x, float y, float z) {
+    // Shifting out the sign makes both zeros count as zero.
+    FloatWord angle;
+    angle.value = x;
+    int axes = 0;
+    if (angle.bits << 1) {
+        axes += 4;
+    }
+    angle.value = y;
+    if (angle.bits << 1) {
+        axes += 2;
+    }
+    angle.value = z;
+    if (angle.bits << 1) {
+        axes += 1;
+    }
+
+    float sinX, sinY, sinZ, cosX, cosY, cosZ;
+    switch (axes) {
+    case 0:
+    default:
+        m->x = ClearVector();
+        m->x = AddOneToX(m->x);
+        m->z = RotateComponents(m->x);
+        m->z = RotateComponents(m->z);
+        m->y = RotateComponents(m->z);
+        break;
+    case 1:
+        sinZ = func_00183B88(z, &cosZ);
+        m->x = RotationRow(cosZ, sinZ, 0.0f);
+        m->y = RotationRow(-sinZ, cosZ, 0.0f);
+        m->z = Row(0.0f, 0.0f, 1.0f, 0.0f);
+        break;
+    case 2:
+        sinY = func_00183B88(y, &cosY);
+        m->x = RotationRow(cosY, 0.0f, -sinY);
+        m->y = Row(0.0f, 1.0f, 0.0f, 0.0f);
+        m->z = RotationRow(sinY, 0.0f, cosY);
+        break;
+    case 3:
+        sinY = func_00183B88(y, &cosY);
+        sinZ = func_00183B88(z, &cosZ);
+        m->x = RotationRow(cosY * cosZ, cosY * sinZ, -sinY);
+        m->y = RotationRow(-sinZ, cosZ, 0.0f);
+        m->z = RotationRow(sinY * cosZ, sinY * sinZ, cosY);
+        break;
+    case 4:
+        sinX = func_00183B88(x, &cosX);
+        m->x = Row(1.0f, 0.0f, 0.0f, 0.0f);
+        m->y = RotationRow(0.0f, cosX, sinX);
+        m->z = RotationRow(0.0f, -sinX, cosX);
+        break;
+    case 5:
+        sinX = func_00183B88(x, &cosX);
+        sinZ = func_00183B88(z, &cosZ);
+        m->x = RotationRow(cosZ, sinZ, 0.0f);
+        m->y = RotationRow(-cosX * sinZ, cosX * cosZ, sinX);
+        m->z = RotationRow(sinX * sinZ, -sinX * cosZ, cosX);
+        break;
+    case 6:
+        sinX = func_00183B88(x, &cosX);
+        sinY = func_00183B88(y, &cosY);
+        m->x = RotationRow(cosY, 0.0f, -sinY);
+        m->y = RotationRow(sinX * sinY, cosX, sinX * cosY);
+        m->z = RotationRow(cosX * sinY, -sinX, cosX * cosY);
+        break;
+    case 7:
+        sinX = func_00183B88(x, &cosX);
+        sinY = func_00183B88(y, &cosY);
+        sinZ = func_00183B88(z, &cosZ);
+        float sinSin = sinX * sinZ;
+        float cosSin = cosX * sinZ;
+        float cosCos = cosX * cosZ;
+        float sinCos = sinX * cosZ;
+        m->x = RotationRow(cosY * cosZ, cosY * sinZ, -sinY);
+        m->y = RotationRow(sinCos * sinY - cosSin, sinSin * sinY + cosCos, sinX * cosY);
+        m->z = RotationRow(cosCos * sinY + sinSin, cosSin * sinY - sinCos, cosX * cosY);
+        break;
+    }
+}
+
+static inline Vector MergeLow(const Vector &a, const Vector &b) {
+    Vector merged;
+    asm("pextlw %0, %1, %2" : "=r"(merged.q) : "r"(b.q), "r"(a.q));
+    return merged;
+}
+
+static inline Vector MergeHigh(const Vector &a, const Vector &b) {
+    Vector merged;
+    asm("pextuw %0, %1, %2" : "=r"(merged.q) : "r"(b.q), "r"(a.q));
+    return merged;
+}
+
+static inline Vector JoinLow(const Vector &a, const Vector &b) {
+    Vector joined;
+    asm("pcpyld %0, %1, %2" : "=r"(joined.q) : "r"(b.q), "r"(a.q));
+    return joined;
+}
+
+static inline Vector JoinHigh(const Vector &a, const Vector &b) {
+    Vector joined;
+    asm("pcpyud %0, %1, %2" : "=r"(joined.q) : "r"(a.q), "r"(b.q));
+    return joined;
+}
+
+Matrix func_00184ED0(const Matrix &m) {
+    Vector xyLow = MergeLow(m.x, m.y);
+    Vector xyHigh = MergeHigh(m.x, m.y);
+    Vector zwLow = MergeLow(m.z, m.w);
+    Vector zwHigh = MergeHigh(m.z, m.w);
+    GAME_ASSERT();
+    return Matrix(JoinLow(xyLow, zwLow), JoinHigh(xyLow, zwLow), JoinLow(xyHigh, zwHigh),
+                  JoinHigh(xyHigh, zwHigh));
+}
+
+static inline Vector Direction(const Vector &v) {
+    Vector direction;
+    direction.q = ClearW(v.q);
+    GAME_ASSERT();
+    return direction;
+}
+
+static inline Vector Point(const Vector &v) {
+    Vector point;
+    point.q = WithUnitW(v.q);
+    GAME_ASSERT();
+    return point;
+}
+
+static inline Vector CrossVector(const Vector &a, const Vector &b) {
+    Vector product;
+    product.q = Cross(a, b);
+    return product;
+}
+
+void func_00184F40(Matrix *view, Vector eye, Vector target, Vector up, float roll,
+                   Matrix *camera) {
+    SetIdentity(*view);
+    target.q = Subtract(target.q, eye.q);
+    GAME_ASSERT();
+    Vector ahead = NormalizeDirection(target);
+    Vector side = NormalizeDirection(CrossVector(ahead, up));
+    Vector top = NormalizeDirection(CrossVector(side, ahead));
+    view->x = Row(GetX(side.q), GetX(top.q), GetX(NegativeX(ahead.q)));
+    view->y = Row(GetY(side.q), GetY(top.q), GetX(NegativeY(ahead.q)));
+    view->z = Row(GetZ(side.q), GetZ(top.q), GetX(NegativeZ(ahead.q)));
+    view->w = Row(Dot(Negated(side), eye.q), Dot(Negated(top), eye.q), Dot(ahead.q, eye.q), 1.0f);
+    if (roll != 0.0f) {
+        Matrix turn;
+        SetIdentity(turn);
+        func_00184668(&turn, -roll);
+        *view = Multiply(turn, *view);
+    }
+    if (camera) {
+        *camera = func_00184ED0(*view);
+        GAME_ASSERT();
+        camera->x = Direction(camera->x);
+        camera->y = Direction(camera->y);
+        camera->z = Direction(camera->z);
+        camera->w = Point(eye);
+    }
+}
+
+Matrix func_00185270(const Matrix &m) {
+    Vector x = NormalizeDirection(m.x);
+    Vector y = NormalizeDirection(m.y);
+    Vector z;
+    z.q = Cross(x, y);
+    y.q = Cross(z, x);
+    Vector w = m.w;
+    x.q = CopyW(x.q, m.x.q);
+    y.q = CopyW(y.q, m.y.q);
+    z.q = CopyW(z.q, m.z.q);
+    return Matrix(x, y, z, w);
+}
+
+Matrix func_00185318(const Matrix &m) {
+    GAME_ASSERT();
+    Matrix inverse;
+    inverse.x = m.x;
+    inverse.y = m.y;
+    inverse.z = m.z;
+    inverse.w.q = PackedUnitW();
+    GAME_ASSERT();
+    inverse = func_00184ED0(inverse);
+    Vector translation;
+    translation.q = Transform(inverse, Negated(m.w));
+    SetWFromX(translation, NegativeW(translation.q));
+    inverse.w = translation;
+    return inverse;
+}
+
+// The dot product of a row with one column of three rows, in the x component.
+static inline Quadword DotColumnX(Quadword row, const Vector &x, const Vector &y, const Vector &z) {
+    return AddZToX(AddYToX(PackedMultiplyXByX(row, x.q), PackedMultiplyYByX(row, y.q)),
+                   PackedMultiplyZByX(row, z.q));
+}
+
+static inline Quadword DotColumnY(Quadword row, const Vector &x, const Vector &y, const Vector &z) {
+    return AddZToX(AddYToX(MultiplyXByY(row, x.q), MultiplyYByY(row, y.q)), MultiplyZByY(row, z.q));
+}
+
+static inline Quadword DotColumnZ(Quadword row, const Vector &x, const Vector &y, const Vector &z) {
+    return AddZToX(AddYToX(MultiplyXByZ(row, x.q), MultiplyYByZ(row, y.q)), MultiplyZByZ(row, z.q));
+}
+
+static inline void ScaleAxis(Vector &v, Quadword scale) {
+    v.q = ScaleVector(v.q, scale);
+    GAME_ASSERT();
+}
+
+Matrix func_001853D8(const Matrix &m) {
+    Quadword a = m.x.q, b = m.y.q, c = m.z.q, t = m.w.q;
+    FloatVector x(
+        GetY(SubtractZFromY(MultiplyYByZ(b, c), MultiplyZByY(b, c))),
+        GetZ(SubtractYFromZ(MultiplyZByY(a, c), MultiplyYByZ(a, c))),
+        GetY(SubtractZFromY(MultiplyYByZ(a, b), MultiplyZByY(a, b))));
+    FloatVector y(
+        GetZ(SubtractXFromZ(PackedMultiplyZByX(b, c), MultiplyXByZ(b, c))),
+        GetX(SubtractZFromX(MultiplyXByZ(a, c), PackedMultiplyZByX(a, c))),
+        GetZ(SubtractXFromZ(PackedMultiplyZByX(a, b), MultiplyXByZ(a, b))));
+    FloatVector z(
+        GetX(SubtractYFromX(MultiplyXByY(b, c), PackedMultiplyYByX(b, c))),
+        GetY(SubtractXFromY(PackedMultiplyYByX(a, c), MultiplyXByY(a, c))),
+        GetX(SubtractYFromX(MultiplyXByY(a, b), PackedMultiplyYByX(a, b))));
+    float determinant = GetX(DotColumnX(a, x, y, z));
+    GAME_ASSERT();
+    Quadword scale = PackX(1.0f / determinant);
+    ScaleAxis(x, scale);
+    ScaleAxis(y, scale);
+    ScaleAxis(z, scale);
+    FloatVector w(GetX(NegativeX(DotColumnX(t, x, y, z))), GetX(NegativeX(DotColumnY(t, x, y, z))),
+                  GetX(NegativeX(DotColumnZ(t, x, y, z))), 1.0f);
+    return Matrix(x, y, z, w);
+}
