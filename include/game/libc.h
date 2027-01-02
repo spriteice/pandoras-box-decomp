@@ -21,6 +21,7 @@ extern "C" int func_0028A2B0(char *dest, const char *format, ...);
 // sscanf
 extern "C" int func_0028A338(const char *str, const char *format, ...);
 extern "C" char *strtok(char *str, const char *delimiters);
+extern "C" int rand(void);
 extern "C" int atoi(const char *str);
 // strcasecmp
 extern "C" int func_0028D270(const char *left, const char *right);

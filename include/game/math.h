@@ -26,6 +26,8 @@ float func_00183D78(float x);
 float func_00183E20(float x);
 // Cube root by Newton iteration.
 float func_00183EC8(float x);
+// Random float in (0, 1].
+float func_00184348();
 }
 
 // spriteice approved this exception for func_00183CA8, func_00183D78 and
