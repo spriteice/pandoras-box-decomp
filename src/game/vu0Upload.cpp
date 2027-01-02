@@ -1,7 +1,9 @@
 #include "game/vu0Upload.h"
 #include "game/dmaChannel.h"
 
-// Poll COP0's DMA condition. The unpadded loop head puts the wait in assembly.
+// Wait until the DMA condition of COP0 says that every channel in the
+// controller's condition mask has finished. The unpadded loop head puts the
+// wait in assembly.
 static inline void WaitForVif0() {
     asm volatile(".set noreorder\n"
                  "1: nop\n nop\n nop\n nop\n nop\n"

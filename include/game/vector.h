@@ -13,6 +13,8 @@ struct Vector {
     Quadword func_00239278() const;
 };
 
+// A rotation as a quaternion with w last. func_00184210, still in assembly,
+// blends two of them on the sphere.
 struct Quaternion : Vector {
     Quaternion(Vector r0, Vector r1, Vector r2);
 };

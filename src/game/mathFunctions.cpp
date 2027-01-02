@@ -9,13 +9,14 @@ SineCoefficients D_0029C7F0 = {
 
 // All three routines load the same constants and truncate the number of
 // turns toward zero. Subtract those turns to get a signed remainder.
-#define REDUCE_ANGLE(coefficients, zero) \
-    "lqc2 " coefficients ", 0(%1)\n\t" \
-    "li.s $f1, %3\n\t" \
-    "li.s $f2, %4\n\t" \
-    "li.s $f3, %5\n\t" \
-    "mtc1 " zero ", $f4\n\t" \
-    "mtc1 %2, $f5\n\t" \
+// The callers name their operands, because the paired routine has no output.
+#define REDUCE_ANGLE(coefficients, table, angle, pi, twoPi, halfPi) \
+    "lqc2 " coefficients ", 0(" table ")\n\t" \
+    "li.s $f1, " pi "\n\t" \
+    "li.s $f2, " twoPi "\n\t" \
+    "li.s $f3, " halfPi "\n\t" \
+    "mtc1 $0, $f4\n\t" \
+    "mtc1 " angle ", $f5\n\t" \
     "div.s $f6, $f5, $f2\n\t" \
     "cvt.w.s $f6, $f6\n\t" \
     "cvt.s.w $f6, $f6\n\t" \
@@ -65,7 +66,8 @@ SineCoefficients D_0029C7F0 = {
 // Approximate the cosine of an angle in radians.
 float func_00183948(float angle) {
     float result;
-    asm(REDUCE_ANGLE("$vf10", "$0") COSINE_ARGUMENT("%0") SINGLE_ANGLE_POLYNOMIAL
+    asm(REDUCE_ANGLE("$vf10", "%1", "%2", "%3", "%4", "%5")
+        COSINE_ARGUMENT("%0") SINGLE_ANGLE_POLYNOMIAL
         : "=&r"(result)
         : "r"(D_0029C7F0), "r"(angle), "F"(PI), "F"(TWO_PI), "F"(HALF_PI)
         : "$f1", "$f2", "$f3", "$f4", "$f5", "$f6", "$f7",
@@ -77,7 +79,8 @@ float func_00183948(float angle) {
 // Approximate the sine of an angle in radians.
 float func_00183A00(float angle) {
     float result;
-    asm(REDUCE_ANGLE("$vf10", "$0") SINE_ARGUMENT("$f5", "%0") SINGLE_ANGLE_POLYNOMIAL
+    asm(REDUCE_ANGLE("$vf10", "%1", "%2", "%3", "%4", "%5")
+        SINE_ARGUMENT("$f5", "%0") SINGLE_ANGLE_POLYNOMIAL
         : "=&r"(result)
         : "r"(D_0029C7F0), "r"(angle), "F"(PI), "F"(TWO_PI), "F"(HALF_PI)
         : "$f1", "$f2", "$f3", "$f4", "$f5", "$f6", "$f7",
@@ -89,7 +92,8 @@ float func_00183A00(float angle) {
 // Leave sine in x and cosine in y of the last VU0 vector register.
 // Only the wrapper below reads this private result.
 static void func_00183AB8(float angle) {
-    asm(REDUCE_ANGLE("$vf17", "%z0") COSINE_ARGUMENT("$3") SINE_ARGUMENT("$f8", "$2")
+    asm volatile(REDUCE_ANGLE("$vf17", "%0", "%1", "%2", "%3", "%4")
+        COSINE_ARGUMENT("$3") SINE_ARGUMENT("$f8", "$2")
         // Pack the folded arguments for parallel evaluation.
         "pextlw $2, $3, $2\n\t"
         "qmtc2 $2, $vf16\n\t"
@@ -109,7 +113,7 @@ static void func_00183AB8(float angle) {
         "vmadda.xy ACC, $vf28, $vf25\n\t"
         "vmadd.xy $vf31, $vf29, $vf27"
         :
-        : "J"(0), "r"(D_0029C7F0), "r"(angle), "F"(PI), "F"(TWO_PI), "F"(HALF_PI)
+        : "r"(D_0029C7F0), "r"(angle), "F"(PI), "F"(TWO_PI), "F"(HALF_PI)
         : "$2", "$3", "$f1", "$f2", "$f3", "$f4", "$f5", "$f6", "$f7", "$f8",
           "vf16", "vf17", "vf18", "vf19", "vf20", "vf25", "vf26",
           "vf27", "vf28", "vf29", "vf31", "accum", "memory");
@@ -124,11 +128,11 @@ static void func_00183AB8(float angle) {
 static inline float ReadSineCosine(float *cosine) {
     Quadword pair, high;
     float sine, cosineValue;
-    asm("qmfc2 %1, $vf31\n\t"
-        "mtc1 %1, %2\n\t"
-        "prot3w %0, %1\n\t"
-        "mtc1 %0, %3"
-        : "=r"(high), "=r"(pair), "=f"(sine), "=f"(cosineValue));
+    asm volatile("qmfc2 %1, $vf31\n\t"
+                 "mtc1 %1, %2\n\t"
+                 "prot3w %0, %1\n\t"
+                 "mtc1 %0, %3"
+                 : "=r"(high), "=r"(pair), "=f"(sine), "=f"(cosineValue));
     *cosine = cosineValue;
     // Only the instruction order shows the assert. Both restores follow the store.
     GAME_ASSERT();
