@@ -378,8 +378,9 @@ inline unsigned int *AlignPacket(unsigned int *p) {
     return p;
 }
 
-// Only the order in func_0013FE10 shows the assert. Both tag words and
-// the new write pointer are stored before the pop starts aligning it.
+// The order in func_0013FE10 shows the assert. Both tag words and the new
+// write pointer are stored before the pop starts aligning it. Without the
+// assert func_0023E7A8 does not match either.
 inline void WriteDmaTag(unsigned int code, unsigned int address) {
     unsigned int *p = AlignPacket(D_0032F168);
     *p++ = code;
