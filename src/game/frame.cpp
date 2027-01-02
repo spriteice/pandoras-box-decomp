@@ -39,12 +39,12 @@ void Class_002BB348::Slot2() {
 
 // Flip, call the frame callback and send the new frame's packets.
 extern "C" void func_0017A0E0(void) {
-    D_0032F1B4 &= ~4;
+    D_0032F1B4 &= ~TIME_GS_FINISH;
     if (D_00334F50) {
         func_00140948();
     }
     D_0029C7D0 = GS_FINISH_PENDING;
-    D_0032F1B4 |= 4;
+    D_0032F1B4 |= TIME_GS_FINISH;
     vid::Flip();
     D_0032F1B4 &= ~8;
     if (D_0029C4D4) {

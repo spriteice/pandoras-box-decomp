@@ -297,6 +297,7 @@ struct NodePool {
 };
 
 const int GS_FINISH_PENDING = 1;
+const int GS_FINISH_DONE = 2;
 
 // How func_001429E8 draws the last displayed image: red, green, blue, the share of
 // the new picture (0x80 is all of it) and the margin to leave out, in 1/16 pixel.
@@ -324,8 +325,8 @@ extern short D_0029BFE8;           // the copy to use without an effect, 0 or 1
 extern int D_0029BFEC;             // the flip packet must be rebuilt
 
 extern int D_0029C7CC;
-// The GS interrupt handler func_00182DD8 sets this to 2 on FINISH.
-// vid::WaitForDMAComplete and slot 3 of Class_002BD7C8 poll it while it is 1.
+// On FINISH the GS interrupt handler func_00182DD8 sets this to GS_FINISH_DONE.
+// vid::WaitForDMAComplete and slot 3 of Class_002BD7C8 poll it while it is GS_FINISH_PENDING.
 extern volatile int D_0029C7D0;
 extern NodePool D_002C7910;
 extern PacketStateStack D_002CBB98;
@@ -375,6 +376,16 @@ inline unsigned int *AlignPacket(unsigned int *p) {
         *p++ = 0;
     }
     return p;
+}
+
+// Only the order in func_0013FE10 shows the assert. Both tag words and
+// the new write pointer are stored before the pop starts aligning it.
+inline void WriteDmaTag(unsigned int code, unsigned int address) {
+    unsigned int *p = AlignPacket(D_0032F168);
+    *p++ = code;
+    *p++ = address;
+    D_0032F168 = p;
+    GAME_ASSERT();
 }
 
 inline PacketQuad PackTag(PacketHalf dma, PacketHalf vif) {

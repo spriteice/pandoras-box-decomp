@@ -969,6 +969,10 @@ itself is in [classes.md](classes.md#layout).
   leaves the same size but changes the register choices in 20 words.
   Reusing the current instance for the result shortens the code by eight
   bytes.
+- The empty wait for a change in the vblank count in `func_001830D8`
+  matches with `do {} while (D_00334F58 == vblank);`. With a plain
+  `while` loop, build 136 leaves the loop head unaligned and exchanges
+  the registers for the address and the saved count.
 
 ## Running the survey
 
