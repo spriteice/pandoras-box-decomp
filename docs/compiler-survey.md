@@ -973,6 +973,9 @@ itself is in [classes.md](classes.md#layout).
   matches with `do {} while (D_00334F58 == vblank);`. With a plain
   `while` loop, build 136 leaves the loop head unaligned and exchanges
   the registers for the address and the saved count.
+- Updates of several globals that each finish before the next starts can show that
+  all of them are volatile. The handler `func_00182F28` updates three, and with
+  `D_0029C7D8` plain, build 136 overlaps the updates in all six statement orders.
 
 ## Running the survey
 

@@ -36,6 +36,14 @@ void func_00182EE8(void) {
     RemoveIntcHandler(INTC_GS, D_0029C7C0);
 }
 
+int func_00182F28(int cause) {
+    D_0029C7D8 ^= 1;
+    D_0029C7D4++;
+    D_00334F58++;
+    EndInterrupt();
+    return 0;
+}
+
 void func_00182F68(void) {
     while (!sceGsSyncV(0)) {
     }
@@ -48,6 +56,7 @@ void func_00182FB0(void) {
     RemoveIntcHandler(INTC_VBLANK_START, D_0029C7C4);
 }
 
+// End the packet of D_0032ED5C, which no other packet follows.
 extern "C" inline void func_0023E7A8(void) {
     WriteDmaTag(DMA_RET, 0);
 }

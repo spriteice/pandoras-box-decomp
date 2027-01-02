@@ -33,7 +33,7 @@ struct Class_002BEAD8 {
     // The argument type is a guess. The registry passes the group or null.
     virtual void Slot2(Class_002BEAF8 *group) {}
 
-    // The destructor calls this out of line. It likely precedes this definition.
+    // The destructor calls this out of line, so its body likely comes before this one.
     void operator delete(void *) {}
 };
 

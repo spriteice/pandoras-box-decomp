@@ -41,7 +41,9 @@ extern int D_00331078;              // number of the current display mode
 
 extern int D_0029C7C0;              // GS handler id, initially -1
 extern int D_0029C7C4;              // vblank handler id, initially -1
-extern int D_0029C7D8;              // toggled at each vblank
+// Changes between 0 and 1 at each vblank. Nothing found reads it. It is volatile because
+// func_00182F28 finishes this update before the next, which it does not if this one is plain.
+extern volatile int D_0029C7D8;
 extern int D_0032F1F0;
 extern int D_00331050;
 extern int D_00331054;
@@ -53,10 +55,10 @@ unsigned long sceGsPutIMR(unsigned long mask);
 // Probably sceGsGetIMR. It just returns the result of GsGetIMR.
 unsigned long func_00279E30(void);
 
-int func_00182DD8(int cause);
+int func_00182DD8(int cause);       // GS handler
 void func_00182E88(void);           // install the GS handler and unmask FINISH
 void func_00182EE8(void);           // mask FINISH and remove the GS handler
-int func_00182F28(int cause);       // vblank handler, still in assembly
+int func_00182F28(int cause);       // vblank handler
 void func_00182F68(void);           // install the vblank handler
 void func_00182FB0(void);           // remove the vblank handler
 // Set the initial mode, create the packet contexts and install both handlers.

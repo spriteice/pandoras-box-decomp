@@ -222,9 +222,7 @@ segments:
       - [0x835E0, asm, text_001825E0]
       - [0x837C0, cpp, game/001827C0]  # instance registry
       - [0x83DD0, asm, text_00182DD0]  # end of an unused function
-      - [0x83DD8, cpp, game/00182DD8]  # GS interrupt handler, install and remove
-      - [0x83F28, asm, text_00182F28]  # vblank interrupt handler
-      - [0x83F68, cpp, game/00182F68]  # install and remove the vblank handler
+      - [0x83DD8, cpp, game/00182DD8]  # GS and vblank interrupt handlers, install and remove
       - [0x83FE0, asm, text_00182FE0]  # ends of two unused functions
       - [0x83FF0, cpp, game/00182FF0]  # video startup, mode change and func_00183150
       - [0x84190, asm, text_00183190]

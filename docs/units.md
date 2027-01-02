@@ -10,7 +10,7 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
 ## Where it stands
 
 - The executable splits and relinks byte-identical.
-- `src/game.cpp` includes 71 parts. Its one object supplies 188
+- `src/game.cpp` includes 71 parts. Its one object supplies 187
   `cpp` ranges and 114 `.rodata` ranges with 19 jump tables, 74 vtables,
   120 non-empty strings, two empty strings and five other constants.
   Two `.data` ranges hold three local statics for clip properties and
@@ -143,10 +143,9 @@ The split is described by `config/SCUS_973.99.yaml` (splat) and named by
   `operator delete`. It also holds the destructor of the group for one type
   and the two destructors of the callback entry and its base. The instance
   base adds its destructor, slot 2 and an empty `operator delete`.
-- `src/game/vidStart.cpp` supplies seven functions in three ordinary ranges.
-  They handle GS FINISH, install and remove the GS and vblank handlers,
-  start video and change the display mode. The vblank handler remains in
-  assembly. The inline block adds the callback that ends an unchained
+- `src/game/vidStart.cpp` supplies eight functions in two ordinary ranges.
+  They handle GS FINISH and the vertical blank, install and remove both
+  handlers, start video and change the display mode. The inline block adds the callback that ends an unchained
   packet with a DMA return tag.
 - `src/game/instanceSettingInline.cpp` supplies `GetFloat` for a fraction in
   16 bits and for a signed char. Only `func_001813B0` and `func_00181C18`
